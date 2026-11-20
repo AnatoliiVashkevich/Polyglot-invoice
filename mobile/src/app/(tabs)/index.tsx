@@ -98,7 +98,7 @@ export default function CalendarScreen() {
     async (item: Item) => {
       try {
         const [full, settings] = await Promise.all([getItem(item.id), fetchSettings()]);
-        await sendInvoice(full, settings.doc_language);
+        await sendInvoice(full, settings.doc_language, () => load(month));
         load(month);
       } catch (e) {
         Alert.alert(t('Could not send'), t(e instanceof Error ? e.message : 'Something went wrong.'));

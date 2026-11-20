@@ -18,6 +18,7 @@ import { ContactBar } from '@/components/contact-bar';
 import { EditButton } from '@/components/edit-button';
 import { BigButton } from '@/components/form';
 import { MarkPaidSheet } from '@/components/mark-paid-sheet';
+import { ShareTaskSheet } from '@/components/share-task-sheet';
 import { LANGUAGES, t, type Lang } from '@/i18n';
 import { fetchClients, fetchSettings, type Client, type Settings } from '@/lib/clients';
 import { formatDay, formatTime } from '@/lib/dates';
@@ -28,6 +29,7 @@ import { syncNotifications } from '@/lib/notifications';
 import { cleanOldPdfs, downloadPdf } from '@/lib/pdf';
 import { reminderLabel, reminderMessage, type ReminderMinutes } from '@/lib/reminders';
 import { repeatLabel } from '@/lib/repeat-rule';
+import { taskMessage } from '@/lib/share-result';
 import { isAhead, statusHelp } from '@/lib/status-help';
 import { isOverdue } from '@/lib/status';
 import { kindColors, radius, useColors } from '@/theme';
@@ -55,6 +57,7 @@ export default function JobScreen() {
   const [showLinked, setShowLinked] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [previewLang, setPreviewLang] = useState<Lang | null>(null); // null = the invoice language
+  const [shareText, setShareText] = useState<string | null>(null); // 📤 share a task: the message being edited
 
   const load = useCallback(async () => {
     try {
@@ -114,7 +117,7 @@ export default function JobScreen() {
     }
   };
 
-  const send = () => item && run(() => sendInvoice(item, settings?.doc_language ?? 'en'));
+  const send = () => item && run(() => sendInvoice(item, settings?.doc_language ?? 'en', load));
 
   // not sent yet: ask before leaving (the back button, the swipe, or ‹ Calendar)
   const unsent = !!item && (item.kind === 'invoice' || item.kind === 'estimate') && item.status === 'created' && !leaving;
@@ -169,7 +172,7 @@ export default function JobScreen() {
   const askToSend = (inv: ServerItem) =>
     Alert.alert(t('The invoice {number} isn’t sent yet', { number: inv.number }), t('Send it to the client now?'), [
       { text: t('Later'), style: 'cancel' },
-      { text: t('Send now'), onPress: () => run(() => sendInvoice(inv, settings?.doc_language ?? 'en')) },
+      { text: t('Send now'), onPress: () => run(() => sendInvoice(inv, settings?.doc_language ?? 'en', load)) },
     ]);
 
   const edit = () => {
@@ -270,6 +273,21 @@ export default function JobScreen() {
     if ((item.kind === 'task' || item.kind === 'note') && item.status === 'done')
       small.push({ label: t('Not done'), onPress: () => run(() => patchItem(item.id, { status: 'created' })) });
     if (item.status === 'paid') small.push({ label: t('Undo payment'), onPress: undo });
+    // 📤 a task for a helper: a ready message, editable before sending (§6x)
+    if (item.kind === 'task')
+      small.push({
+        label: `📤 ${t('Share')}`,
+        onPress: () =>
+          setShareText(
+            taskMessage({
+              title: item.title,
+              when: `${formatDay(item.date, 'en-US')}${item.time ? ` ${t('at')} ${formatTime(item.time)}` : ''}`,
+              clientName: client?.name,
+              phone: client?.phone,
+              address: item.address || client?.address,
+            }),
+          ),
+      });
     if (item.status !== 'paid') small.push({ label: t('Delete'), onPress: remove });
   }
   const linkedInvoice = related.find((r) => r.kind === 'invoice');
@@ -486,6 +504,8 @@ export default function JobScreen() {
           </View>
         </View>
       )}
+
+      <ShareTaskSheet message={shareText} onClose={() => setShareText(null)} />
 
       <MarkPaidSheet
         item={paying ? item : null}

@@ -235,8 +235,7 @@ the website address (polyglotinvoice.com) and a USPTO trademark search.
 - **PDF:** the client's name, address, phone and email are together under BILL TO. JOB SITE shows only when the job
   address differs from the client's address.
 - **Calendar:** shows only the weeks the month needs (4–6), no extra row of next month.
-- **Send stays automatic** (owner, 2026-11-19): closing the share sheet after Send switches the invoice to Requested,
-  without asking "Did you send it?". The status can still be changed by hand.
+- ~~Send stays automatic~~ → replaced 2026-11-20 by §6x: only a real send counts.
 - **Day list rows:** a long, multi-line description is shortened to one line; the amount and the status always show.
 
 ## 6f. Details agreed while testing step 5 (2026-11-19)
@@ -448,6 +447,15 @@ the website address (polyglotinvoice.com) and a USPTO trademark search.
 - The main way still works: change your own text, and only that line is translated again.
 - When a line with a hand-fixed wording is changed in the user's language, Save asks: "You fixed the English wording of
   this line by hand. The line changed. Translate it again, or keep your wording?" → Translate again / Keep my wording.
+
+## 6x. "Sent" only when really sent; sharing a task (2026-11-20)
+
+- Owner: closing the share sheet marked the invoice as sent, which is wrong. Now the iPhone's share result decides:
+  sent through Messages, Mail, WhatsApp, Telegram… → the invoice becomes Requested / the estimate Sent, and a note
+  says **"Marked as sent via Messages."** with **Undo** (a few seconds). Closed, saved to Files, printed or copied →
+  it stays **Not sent yet** ("Not sent: the invoice stays “Not sent yet”."). Sending again says "Sent again via …".
+- **📤 Share a task** (for a helper): a ready message — the work, when, the client with phone, the address and a map
+  link, **no prices** — that the user edits before sending; the task itself doesn't change.
 
 ## 13. Database (decided 2026-11-19)
 

@@ -1,4 +1,6 @@
 // Jobs (tasks, estimates, invoices) from the server, and the actions on them (send, mark paid, undo payment).
+import { showToast } from '@/components/toast';
+import { t } from '@/i18n';
 import { api } from '@/lib/api';
 import type { Line, TaxAppliesTo } from '@/lib/invoice-math';
 import type { RepeatRule } from '@/lib/repeat-rule';
@@ -92,13 +94,32 @@ export const deleteItem = (id: string, scope: Scope = 'one') =>
 export const undoPayment = (id: string) => patchItem(id, { status: 'requested' });
 
 /**
- * Send: download the PDF in the document language, open the share sheet, and when it closes switch a Created
- * invoice to Requested (product-decisions.md §4). Returns the item as it is now.
+ * Send: download the PDF in the document language and open the share sheet. ONLY when it was really sent to someone
+ * (Messages, Mail, WhatsApp…) a Created invoice becomes Requested / an estimate Sent (§6x); closing the sheet,
+ * saving to Files, printing or copying changes nothing. Then a short note says so, with Undo.
  */
-export async function sendInvoice(item: ServerItem, docLang: string): Promise<ServerItem> {
+export async function sendInvoice(item: ServerItem, docLang: string, afterUndo?: () => void): Promise<ServerItem> {
   const file = await downloadPdf(item, docLang);
-  const shared = await sharePdf(file);
-  if (shared && item.kind === 'invoice' && item.status === 'created') return patchItem(item.id, { status: 'requested' });
-  if (shared && item.kind === 'estimate' && item.status === 'created') return patchItem(item.id, { status: 'sent' });
-  return item;
+  const outcome = await sharePdf(file);
+  const word = item.kind === 'estimate' ? t('estimate') : t('invoice');
+  if (!outcome.sent) {
+    if (item.status === 'created') showToast({ text: t('Not sent: the {what} stays “Not sent yet”.', { what: word }) });
+    return item;
+  }
+  if (item.status !== 'created') {
+    showToast({ text: t('Sent again via {app}.', { app: t(outcome.via) }) });
+    return item;
+  }
+  const updated = await patchItem(item.id, { status: item.kind === 'estimate' ? 'sent' : 'requested' });
+  showToast({
+    text: t('Marked as sent via {app}.', { app: t(outcome.via) }),
+    action: {
+      label: t('Undo'),
+      onPress: () =>
+        patchItem(item.id, { status: 'created' })
+          .then(() => afterUndo?.())
+          .catch(() => {}),
+    },
+  });
+  return updated;
 }

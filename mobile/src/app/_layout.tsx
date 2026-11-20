@@ -7,6 +7,7 @@ import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { ToastHost } from '@/components/toast';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { setUpNotifications } from '@/lib/notifications';
 
@@ -55,6 +56,7 @@ export default function RootLayout() {
         <AuthProvider>
           <Screens />
         </AuthProvider>
+        <ToastHost />
       </ThemeProvider>
     </GestureHandlerRootView>
   );

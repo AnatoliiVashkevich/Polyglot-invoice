@@ -1,10 +1,11 @@
 // The invoice PDF: downloaded from the server into the phone's cache, shown on the invoice screen, and sent
 // through the iPhone share sheet (Mail, Messages, WhatsApp…). Sending switches the invoice to Requested.
 import { Directory, File, Paths } from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
+import { Share } from 'react-native';
 
 import { accessToken, api, API_URL } from '@/lib/api';
 import type { ServerItem } from '@/lib/items';
+import { shareOutcome, type ShareOutcome } from '@/lib/share-result';
 
 /** INV-0012-EN.pdf (the same name the server gives). */
 export function pdfName(item: Pick<ServerItem, 'number'>, lang: string) {
@@ -27,11 +28,15 @@ export async function downloadPdf(item: ServerItem, lang: string): Promise<File>
   });
 }
 
-/** Opens the share sheet. Resolves when it closes. Returns false if sharing isn't possible. */
-export async function sharePdf(file: File): Promise<boolean> {
-  if (!(await Sharing.isAvailableAsync())) return false;
-  await Sharing.shareAsync(file.uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' });
-  return true;
+/** Opens the share sheet; resolves when it closes with what really happened (§6x): sent (and via which app), or
+ *  not (closed, saved to Files, printed, copied). */
+export async function sharePdf(file: File): Promise<ShareOutcome> {
+  try {
+    const r = await Share.share({ url: file.uri });
+    return shareOutcome(r.action, r.activityType);
+  } catch {
+    return { sent: false, via: '' };
+  }
 }
 
 /** Remove downloaded PDFs older than a day (they are only copies). */
