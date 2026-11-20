@@ -456,6 +456,9 @@ the website address (polyglotinvoice.com) and a USPTO trademark search.
 2. ~~Repeating tasks~~ → decided, §6g.
 3. ~~History~~ → decided, §6h (the calendar and the client's page are enough).
 4. ~~Notes~~ → decided, §6g.
+7. **Voice for the whole app (future, owner 2026-11-20):** navigate and create anything by voice; while the user
+   speaks, a guide on the screen shows what to say (the client's full name; phone and address for a new client; the
+   work with prices) and that anything missed can be added later. To think through before building.
 6. **The client's copy in their language — REMIND THE OWNER AT THE LAST POINT (before release).** Hidden now (§6n).
    To decide: how to send two files (one PDF with both languages · Mail + Messages with two attachments · two shares).
 5. **Charging before the visit (prepayment / deposit)** — asked again 2026-11-19; planned with step 8 (Money): today an invoice can already be made from an estimate before
