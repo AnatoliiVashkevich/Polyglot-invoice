@@ -259,6 +259,12 @@ export default function JobScreen() {
       small.push({ label: t('Send again'), onPress: send });
     }
     if (item.kind === 'estimate' && item.status === 'sent') small.push({ label: t('Send again'), onPress: send });
+    // ✏️ the wording in the invoice language, when the user writes in another one (§6w)
+    if ((item.kind === 'invoice' || item.kind === 'estimate') && item.status !== 'paid' && settings && settings.app_language && settings.app_language !== settings.doc_language)
+      small.push({
+        label: `✏️ ${t('{language} wording', { language: LANGUAGES[settings.doc_language] })}`,
+        onPress: () => router.push({ pathname: '/translation/[id]', params: { id: item.id, lang: settings.doc_language } }),
+      });
     if (item.kind === 'task' && item.status !== 'done' && !item.series_id && !linkedInvoiceEarly)
       small.push({ label: t('Finished, no invoice'), onPress: markDone }); // the big button finishes AND makes the invoice
     if ((item.kind === 'task' || item.kind === 'note') && item.status === 'done')

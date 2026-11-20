@@ -4,7 +4,15 @@
 
 export type LineKind = 'work' | 'material' | 'discount';
 /** A "discount" line (§6o): pct% of the subtotal, or price = a fixed amount. One per invoice. */
-export type Line = { text: string; qty: number; price: number; kind: LineKind; pct?: number };
+export type Line = {
+  text: string;
+  qty: number;
+  price: number;
+  kind: LineKind;
+  pct?: number;
+  /** translations for the PDFs; hand = the user's own wording (§6w) */
+  tr?: Record<string, { src: string; text: string; v?: number; hand?: boolean }>;
+};
 export type TaxAppliesTo = 'materials' | 'everything';
 export type Totals = { subtotal: number; discount: number; tax: number; total: number };
 

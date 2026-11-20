@@ -211,7 +211,7 @@ class Line(BaseModel):
     kind: Literal["work", "material", "discount"] = "work"
     pct: float | None = Field(None, ge=0, le=100)   # a discount line: % of the subtotal (else price is the amount)
     # translations made for the PDFs: {"en": {"src": the text it was made from, "text": the translation}}
-    tr: dict[str, dict[str, str | int]] | None = None
+    tr: dict[str, dict[str, str | bool | int]] | None = None   # hand: True = fixed by the user, never replaced
 
 
 class Repeat(BaseModel):
@@ -531,9 +531,9 @@ def _translated(item: dict, lang: str, uid: str, trade: str = "") -> dict:
     """The item with its line texts in `lang` for the PDF (§9). Each line is translated once, in the trade sense
     (ai.CONTEXT), and remembered; a changed line is translated again. No AI -> the PDF keeps the user's words."""
     lines = [dict(line) for line in item.get("lines") or []]
-    def fresh(line: dict) -> bool:   # a remembered translation of this very text, made by the current rules
+    def fresh(line: dict) -> bool:   # a remembered translation of this very text: by the current rules, or by hand
         entry = (line.get("tr") or {}).get(lang) or {}
-        return entry.get("src") == line.get("text") and entry.get("v") == ai.TR_VERSION
+        return entry.get("src") == line.get("text") and (entry.get("v") == ai.TR_VERSION or entry.get("hand") is True)
 
     todo = [i for i, line in enumerate(lines) if line.get("text") and not fresh(line)]
     if todo:
@@ -546,6 +546,53 @@ def _translated(item: dict, lang: str, uid: str, trade: str = "") -> dict:
             log.warning("PDF without translation (%s)", lang)
     shown = [{**line, "text": line["tr"][lang]["text"]} if fresh(line) else line for line in lines]
     return {**item, "lines": shown}
+
+
+class FixedLine(BaseModel):
+    index: int = Field(..., ge=0, le=199)
+    text: str = Field("", max_length=500)   # "" = back to the AI's translation
+
+
+class FixedTranslation(BaseModel):
+    lang: Lang
+    lines: list[FixedLine] = Field(..., max_length=200)
+
+
+@app.get("/api/items/{item_id}/translation")
+def get_translation(item_id: str, lang: Lang, uid: str = Depends(auth.current_user)):
+    """✏️ Fix translation (§6w): each line in the user's words and in `lang` (translated now if needed)."""
+    item = _item_or_404(item_id, uid)
+    business = _business(uid)
+    shown = _translated(item, lang, uid, business.get("trade") or "")["lines"]
+    original = _item_or_404(item_id, uid).get("lines") or []
+    out = []
+    for i, (line, mine) in enumerate(zip(shown, original)):
+        if mine.get("kind") == "discount" or not (mine.get("text") or "").strip():
+            continue
+        entry = (mine.get("tr") or {}).get(lang) or {}
+        out.append({"index": i, "text": mine["text"], "translation": line.get("text", ""), "hand": entry.get("hand") is True})
+    return {"lang": lang, "lines": out}
+
+
+@app.put("/api/items/{item_id}/translation")
+def fix_translation(item_id: str, body: FixedTranslation, uid: str = Depends(auth.current_user)):
+    """Saves the user's own wording for lines in `lang` (kept, never replaced by the AI). "" = the AI's again."""
+    item = _item_or_404(item_id, uid)
+    if item["status"] == "paid":
+        raise HTTPException(409, "A paid invoice is locked. Undo the payment to edit it.")
+    lines = [dict(line) for line in item.get("lines") or []]
+    for fix in body.lines:
+        if fix.index >= len(lines) or lines[fix.index].get("kind") == "discount":
+            raise HTTPException(400, "That line doesn't exist.")
+        line = lines[fix.index]
+        tr = dict(line.get("tr") or {})
+        if fix.text.strip():
+            tr[body.lang] = {"src": line.get("text", ""), "text": fix.text.strip(), "v": ai.TR_VERSION, "hand": True}
+        else:
+            tr.pop(body.lang, None)
+        line["tr"] = tr
+    db.update_row("items", item_id, {"lines": lines, "updated_at": datetime.now(timezone.utc).isoformat()}, uid)
+    return get_translation(item_id, body.lang, uid)
 
 
 @app.get("/api/items/{item_id}/pdf")

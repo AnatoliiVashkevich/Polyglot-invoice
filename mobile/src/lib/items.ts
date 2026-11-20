@@ -65,6 +65,15 @@ export async function fetchClientItems(clientId: string): Promise<Item[]> {
   return rows.map(toItem);
 }
 
+/** ✏️ Fix translation (§6w): each line in the user's words and in `lang`; hand = fixed by the user. */
+export type TranslatedLine = { index: number; text: string; translation: string; hand: boolean };
+
+export const getTranslation = (id: string, lang: string) =>
+  api<{ lang: string; lines: TranslatedLine[] }>(`/api/items/${id}/translation?lang=${lang}`);
+
+export const saveTranslation = (id: string, lang: string, lines: { index: number; text: string }[]) =>
+  api<{ lang: string; lines: TranslatedLine[] }>(`/api/items/${id}/translation`, { method: 'PUT', body: { lang, lines } });
+
 /** The same job's other stages (estimate → task → invoice), oldest first. */
 export const fetchRelated = (id: string) => api<ServerItem[]>(`/api/items/${id}/related`);
 

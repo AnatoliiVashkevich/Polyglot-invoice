@@ -323,3 +323,32 @@ def test_lines_in_the_wrong_alphabet_are_asked_again(api, monkeypatch):
     monkeypatch.setattr(ai, "_client", lambda: NS(responses=TwoTries()))
     lines = api.post("/api/ai/lines", json={"text": "painted the fence, 400 including paint"}).json()["lines"]
     assert lines[0]["text"] == "Fence painting" and len(calls) == 2 and "Latin-script" in calls[1]["instructions"]
+
+
+
+# ---------- ✏️ fixing a translation by hand (§6w) ----------
+def test_a_hand_fixed_translation_is_kept_and_shown_on_the_pdf(api, monkeypatch):
+    from tests.test_invoice_flow import pdf_text
+    tr = FakeTranslator()
+    monkeypatch.setattr(ai, "_client", lambda: NS(responses=tr))
+    inv = ru_invoice(api)
+    got = api.get(f"/api/items/{inv['id']}/translation", params={"lang": "en"}).json()["lines"]
+    assert got[0] == {"index": 0, "text": "Перестилка пола на кухне", "translation": "Kitchen floor reinstallation", "hand": False}
+    r = api.put(f"/api/items/{inv['id']}/translation", json={"lang": "en", "lines": [{"index": 0, "text": "Kitchen flooring replacement"}]})
+    assert r.json()["lines"][0] == {"index": 0, "text": "Перестилка пола на кухне", "translation": "Kitchen flooring replacement", "hand": True}
+    asked = len(tr.asked)
+    assert "Kitchen flooring replacement" in pdf_text(api, inv["id"]) and len(tr.asked) == asked   # kept, no AI
+    # an unrelated edit keeps the fix; "" gives the line back to the AI
+    api.patch(f"/api/items/{inv['id']}", json={"lines": [{"text": "Перестилка пола на кухне", "price": 1200},
+                                                          {"text": "Поездка в магазин", "price": 60}]})
+    assert "Kitchen flooring replacement" in pdf_text(api, inv["id"])
+    api.put(f"/api/items/{inv['id']}/translation", json={"lang": "en", "lines": [{"index": 0, "text": ""}]})
+    assert "Kitchen floor reinstallation" in pdf_text(api, inv["id"])
+
+
+def test_fixing_checks_the_line_and_the_paid_lock(api):
+    inv = ru_invoice(api)
+    assert api.put(f"/api/items/{inv['id']}/translation", json={"lang": "en", "lines": [{"index": 9, "text": "x"}]}).status_code == 400
+    api.patch(f"/api/items/{inv['id']}", json={"status": "paid"})
+    assert api.put(f"/api/items/{inv['id']}/translation", json={"lang": "en", "lines": [{"index": 0, "text": "x"}]}).status_code == 409
+    assert client_as(OTHER).get(f"/api/items/{inv['id']}/translation", params={"lang": "en"}).status_code == 404

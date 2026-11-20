@@ -440,6 +440,30 @@ export default function NewInvoiceScreen() {
     if (!editing || !client?.id || busy) return;
     if (!discountOk) return setError(t('Please check the discount: a percent from 0 to 100, or an amount in dollars.'));
     if (workLines.length === 0) return setError(t('Please add the work and its price.'));
+    // lines whose wording the user fixed by hand, and whose own text changed since: keep the fix, or translate again?
+    const lang = settings?.doc_language ?? 'en';
+    const before = editing.lines.filter((l) => l.kind !== 'discount');
+    const changedFixes = workLines
+      .map((l, i) => ({ i, line: l, old: before[i] }))
+      .filter((x) => x.old?.tr?.[lang]?.hand && x.old.text !== x.line.text && x.line.text.trim());
+    let keepFixes = false;
+    if (changedFixes.length) {
+      keepFixes = await new Promise<boolean>((resolve) =>
+        Alert.alert(
+          t('You fixed the {language} wording of this line by hand', { language: LANGUAGES[lang] }),
+          t('The line changed. Translate it again, or keep your wording?'),
+          [
+            { text: t('Translate again'), onPress: () => resolve(false) },
+            { text: t('Keep my wording'), onPress: () => resolve(true) },
+          ],
+        ),
+      );
+    }
+    const linesToSave = invoiceLines.map((l, i) => {
+      const fix = keepFixes ? changedFixes.find((x) => x.i === i) : undefined;
+      const old = fix?.old.tr?.[lang];
+      return fix && old ? { ...l, tr: { ...fix.old.tr, [lang]: { ...old, src: l.text } } } : l;
+    });
     setBusy(true);
     setError('');
     try {
@@ -450,7 +474,7 @@ export default function NewInvoiceScreen() {
         ...(number.trim() !== editing.number ? { number: number.trim() } : {}),
         title: workLines.filter((l) => l.kind === 'work').map((l) => l.text).join(', ').slice(0, 200),
         address: jobAddress || client.address,
-        lines: invoiceLines,
+        lines: linesToSave,
         tax_rate: taxOn ? taxRate : 0,
         tax_applies_to: taxAppliesTo,
       });

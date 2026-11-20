@@ -338,8 +338,7 @@ the website address (polyglotinvoice.com) and a USPTO trademark search.
   en / es / pt); a wrong one is redone once, then refused (the PDF then keeps the user's words).
 - **Settings (for now):** **Your language** (you write and check in it; the screens follow in step 9) and **Invoice
   language**.
-- Still to do in step 7: the client's extra copy in their language (how to send two files is to be decided), voice,
-  fixing a translation by hand, translating the terms.
+- Still to do in step 7: translating the terms (the client's extra copy is hidden until the end, §6n).
 
 ## 6m. The AI knows the user's work (2026-11-19)
 
@@ -440,6 +439,15 @@ the website address (polyglotinvoice.com) and a USPTO trademark search.
   price). No match or several → the client search opens with the name already typed: "Choose the client: I heard
   «Ann Lee». The work and the date are ready." No AI → the words wait in the ✨ box.
 - Language safety: if the lines come back in another alphabet than the user's words, the AI is asked again.
+
+## 6w. ✏️ Fixing a translation by hand (2026-11-20)
+
+- On an invoice / estimate (not paid, when the user's language differs from the invoice language): small button
+  **✏️ English wording** → a list: each line in the user's words, and its English, which can be changed. A changed
+  line is marked **✏️ yours** and is kept as written: the AI never replaces it. **Use the AI's** gives it back.
+- The main way still works: change your own text, and only that line is translated again.
+- When a line with a hand-fixed wording is changed in the user's language, Save asks: "You fixed the English wording of
+  this line by hand. The line changed. Translate it again, or keep your wording?" → Translate again / Keep my wording.
 
 ## 13. Database (decided 2026-11-19)
 
