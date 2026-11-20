@@ -183,7 +183,7 @@ export default function NewTaskScreen() {
     t('Not for a client? Make a note instead (＋ → Note).'),
     client ? client.name : '',
     '',
-    t('For regular work, like pool cleaning every week. Each visit gets its own reminder and is marked done on its own.'),
+    t('For regular work, like pool cleaning every Friday. The task will show on every date, you get a reminder before each visit, and finishing one visit does not finish the others.'),
     t('A notification on your phone before the job. The iPhone asks once to allow notifications.'),
   ][step];
 
