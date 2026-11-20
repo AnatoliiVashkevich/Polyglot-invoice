@@ -415,9 +415,9 @@ the website address (polyglotinvoice.com) and a USPTO trademark search.
   - a purchase with its own price → its own material line; when it can't tell whether it's inside the whole-job
     price it asks under the line: "Is the $20 for screws already included in the $500?" → **Extra, keep it** /
     **Included, remove this line**.
-- **Voice: up to 1 minute** (owner). The button turns orange at 0:50 ("10 s left") and stops by itself at 1:00,
-  still using everything said. **Typing: up to 4,000 letters**; a counter shows only near the end. Under the box:
-  "Type it, or say it (up to 1 minute). Talk naturally, like to a person."
+- **Voice: up to 3 minutes** (owner; first 1 minute, changed to 3 on 2026-11-20). The button turns orange at 2:30
+  ("30 s left") and stops by itself at 3:00, still using everything said. **Typing: up to 4,000 letters**; a counter shows only near the end. Under the box:
+  "Type it, or say it (up to 3 minutes). Talk naturally, like to a person."
 
 ## 6t. The task's time can't be missed (2026-11-20)
 
@@ -433,7 +433,7 @@ the website address (polyglotinvoice.com) and a USPTO trademark search.
 ## 6v. 🎤 Say the whole job (2026-11-20)
 
 - On the first screen of a new invoice / estimate: **🎤 Say the whole job** ("Invoice for Ann Lee, yesterday, door
-  installation 300, hinges three at 12", up to 1 minute). The AI returns the client's name (basic form, plus the same
+  installation 300, hinges three at 12", up to 3 minutes). The AI returns the client's name (basic form, plus the same
   name in the other alphabet so "Анна Ли" finds "Ann Lee"), the date ("yesterday", "last Friday" → the real date) and
   the lines (all the line rules: scope line, included / extra, questions, one language).
 - One client matches → it's chosen, and the app jumps to **Review** (or to the lines when one has a question or no

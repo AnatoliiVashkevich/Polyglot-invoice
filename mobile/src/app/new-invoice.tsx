@@ -520,7 +520,7 @@ export default function NewInvoiceScreen() {
                 <Text style={[styles.small, { color: colors.muted }]}>
                   {hearing
                     ? t('Reading the job…')
-                    : t('e.g. «{kind} for Ann Lee, yesterday, door installation 300, hinges three at 12». Up to 1 minute.', {
+                    : t('e.g. «{kind} for Ann Lee, yesterday, door installation 300, hinges three at 12». Up to 3 minutes.', {
                         kind: isEstimate ? t('Estimate') : t('Invoice'),
                       })}
                 </Text>
@@ -606,7 +606,7 @@ export default function NewInvoiceScreen() {
               <Text style={[styles.small, { color: describe.length > DESCRIBE_MAX - 500 ? '#F59E0B' : colors.muted }]}>
                 {describe.length > DESCRIBE_MAX - 500
                   ? `${describe.length.toLocaleString('en-US')} / ${DESCRIBE_MAX.toLocaleString('en-US')}`
-                  : t('Type it, or say it (up to 1 minute). Talk naturally, like to a person.')}
+                  : t('Type it, or say it (up to 3 minutes). Talk naturally, like to a person.')}
               </Text>
               <BigButton kind="second" title={t('Make lines')} onPress={() => makeLines()} busy={describing} disabled={!describe.trim()} />
               {!!describeNote && <Text style={[styles.small, { color: colors.muted }]}>{describeNote}</Text>}

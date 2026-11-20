@@ -9,8 +9,8 @@ import { t } from '@/i18n';
 import { askAiConsent, voiceToText } from '@/lib/ai';
 import { radius, useColors } from '@/theme';
 
-const MAX_SECONDS = 60; // owner: one minute (§6s); at the end it stops by itself and still uses everything said
-const WARN_SECONDS = 50;
+const MAX_SECONDS = 180; // owner: 3 minutes (§6s, changed 2026-11-20); at the end it stops by itself and uses everything said
+const WARN_SECONDS = 150; // orange with "30 s left"
 
 export function VoiceButton({ onText, label }: { onText: (text: string) => void; label?: string }) {
   const colors = useColors();
