@@ -393,6 +393,16 @@ the website address (polyglotinvoice.com) and a USPTO trademark search.
   name, a new address, the payment method, email + password; an invalid discount stays red while it's wrong.
   New screens follow the same rule (`INVALID` / `Field invalid` in components/form.tsx).
 
+## 6r. Step 7, part 3: 🎤 voice for the work (2026-11-20)
+
+- In the ✨ box: **🎤 Say it** (tap to start, tap to stop; "● Recording 0:12 · tap to stop"; stops by itself after
+  3 minutes). The words (any of the 5 languages) go into the box and **the lines are made right away**, with the same
+  questions when something is unclear. The box keeps the words, so the user can fix them and tap Make lines again.
+- Consent first (the same one, now "your words, typed or spoken"), then the iPhone asks for the microphone once
+  ("To say the work and prices instead of typing them."). Speech → text: OpenAI gpt-4o-transcribe, with the user's
+  trade as a hint.
+- Next: voice for the whole job from the first screen (client, date, work).
+
 ## 13. Database (decided 2026-11-19)
 
 - The new app **reuses the crm-solo Supabase project and its keys**. Its old tables hold only test data and are

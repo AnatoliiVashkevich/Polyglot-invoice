@@ -236,3 +236,39 @@ def test_alphabet_rules():
     assert ai.already_in("Встановлення дверей і вікон", "uk") and not ai.already_in("Door", "ru")
     assert ai.right_script("Установка", "ru") and not ai.right_script("Door", "ru")
     assert ai.right_script("Door installation", "en") and not ai.right_script("Установка", "es")
+
+
+
+# ---------- 🎤 voice ----------
+class FakeAudio:
+    def __init__(self, text="", error=None):
+        self.text, self.error, self.calls = text, error, []
+
+    @property
+    def transcriptions(self):
+        return self
+
+    def create(self, **kw):
+        self.calls.append(kw)
+        if self.error:
+            raise self.error
+        return NS(text=self.text)
+
+
+def test_voice_becomes_words_in_the_language_spoken(api, monkeypatch):
+    audio = FakeAudio(text="установка двери триста, покраска стен четыреста пятьдесят")
+    monkeypatch.setattr(ai, "_client", lambda: NS(audio=audio))
+    api.patch("/api/settings", json={"trade": "Handyman / repair"})
+    r = api.post("/api/ai/voice", files={"audio": ("voice.m4a", b"fake-m4a-bytes", "audio/m4a")})
+    assert r.status_code == 200 and r.json() == {"text": "установка двери триста, покраска стен четыреста пятьдесят"}
+    call = audio.calls[0]
+    assert call["model"] == ai.VOICE_MODEL and call["file"] == ("voice.m4a", b"fake-m4a-bytes") and "Handyman" in call["prompt"]
+
+
+def test_voice_problems_are_said_plainly(api, monkeypatch):
+    monkeypatch.setattr(ai, "_client", lambda: NS(audio=FakeAudio(error=RuntimeError("down"))))
+    assert api.post("/api/ai/voice", files={"audio": ("v.m4a", b"x", "audio/m4a")}).status_code == 503
+    assert api.post("/api/ai/voice", files={"audio": ("v.m4a", b"", "audio/m4a")}).status_code == 503   # empty
+    monkeypatch.setattr(ai, "MAX_VOICE_BYTES", 3)
+    assert api.post("/api/ai/voice", files={"audio": ("v.m4a", b"12345", "audio/m4a")}).status_code == 413
+    assert api.post("/api/ai/voice").status_code == 422                                                   # no file

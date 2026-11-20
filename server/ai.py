@@ -15,6 +15,8 @@ from pydantic import BaseModel, Field
 log = logging.getLogger("polyglot")
 
 TEXT_MODEL = os.getenv("AI_TEXT_MODEL", "gpt-5.4-mini")   # fast and cheap; checked available 2026-11-19
+VOICE_MODEL = os.getenv("AI_VOICE_MODEL", "gpt-4o-transcribe")   # speech -> text, any of the 5 languages
+MAX_VOICE_BYTES = 25 * 1024 * 1024   # OpenAI's limit for one recording
 
 REPAIR_WORDS = """For repair and construction work: "пол" is a floor (never gender), "плитка" tile, "гипсокартон" drywall,
 "шпаклёвка" spackle / joint compound, "плинтус" baseboard, "откосы" window/door returns, "затирка" grout, "наличник"
@@ -272,3 +274,19 @@ def check_lines(texts: list[str], trade: str = "") -> list[dict]:
         raise AiUnavailable("The AI check got the lines mixed up.")
     return [{"index": i, "question": it.question.strip()[:300], "suggestion": it.suggestion.strip()[:500]}
             for i, it in enumerate(items) if it.question.strip()]
+
+
+def voice_to_text(audio: bytes, filename: str, trade: str = "") -> str:
+    """🎤 A recording (m4a from the iPhone) -> the words, in the language spoken. The trade helps with its words."""
+    if not audio:
+        raise AiUnavailable("The recording is empty.")
+    hint = (f"A {trade} professional describes paid work with prices in dollars." if trade
+            else "A self-employed professional describes paid work with prices in dollars.")
+    try:
+        res = _client().audio.transcriptions.create(model=VOICE_MODEL, file=(filename or "voice.m4a", audio), prompt=hint)
+    except AiUnavailable:
+        raise
+    except Exception as e:
+        log.warning("AI voice failed: %s", e)
+        raise AiUnavailable("The AI could not hear it right now.") from e
+    return (getattr(res, "text", "") or "").strip()[:4000]

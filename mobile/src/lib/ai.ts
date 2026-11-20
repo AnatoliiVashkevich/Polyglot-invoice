@@ -4,7 +4,7 @@ import * as SecureStore from 'expo-secure-store';
 import { Alert } from 'react-native';
 
 import { t } from '@/i18n';
-import { api } from '@/lib/api';
+import { accessToken, api, API_URL } from '@/lib/api';
 import type { Line } from '@/lib/invoice-math';
 import { quickLines } from '@/lib/quick-lines';
 
@@ -24,7 +24,7 @@ export async function askAiConsent(): Promise<boolean> {
   const yes = await new Promise<boolean>((resolve) =>
     Alert.alert(
       t('Use AI for your invoice lines?'),
-      t('Your text is sent to OpenAI, an AI company, only to tidy, check and translate your invoice lines. OpenAI does not use it to train its AI. You can always type the lines yourself.'),
+      t('Your words (typed or spoken) are sent to OpenAI, an AI company, only to turn them into invoice lines, check and translate them. OpenAI does not use them to train its AI. You can always type the lines yourself.'),
       [
         { text: t('Not now'), style: 'cancel', onPress: () => resolve(false) },
         { text: t('Yes, use AI'), onPress: () => resolve(true) },
@@ -33,6 +33,19 @@ export async function askAiConsent(): Promise<boolean> {
   );
   if (yes) await SecureStore.setItemAsync(CONSENT_KEY, 'yes').catch(() => {});
   return yes;
+}
+
+/** 🎤 A recording → the words, in the language spoken (server: OpenAI transcription). */
+export async function voiceToText(uri: string): Promise<string> {
+  await api('/api/settings'); // refreshes an expired sign-in before the upload
+  const form = new FormData();
+  form.append('audio', { uri, name: 'voice.m4a', type: 'audio/m4a' } as unknown as Blob);
+  const res = await fetch(`${API_URL}/api/ai/voice`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken()}` }, body: form });
+  if (!res.ok) {
+    const detail = await res.json().catch(() => null);
+    throw new Error(typeof detail?.detail === 'string' ? detail.detail : 'The AI could not hear it right now.');
+  }
+  return ((await res.json()) as { text: string }).text;
 }
 
 export type AiQuestion = { index: number; question: string; suggestion: string };

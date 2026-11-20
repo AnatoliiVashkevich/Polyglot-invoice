@@ -42,6 +42,12 @@
         {
           "enableRemoteNotifications": false
         }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "To say the work and prices instead of typing them."
+        }
       ]
     ],
     "experiments": {

@@ -29,6 +29,7 @@ import { BigButton, Chip, Field, INVALID, ReviewCard } from '@/components/form';
 import { BusinessSheet } from '@/components/business-sheet';
 import { AddressPicker } from '@/components/address-picker';
 import { CustomerStep } from '@/components/invoice/customer-step';
+import { VoiceButton } from '@/components/voice-button';
 import { MaterialsExpenseSheet, type PaidExpense } from '@/components/materials-expense-sheet';
 import { LANGUAGES, t, type Lang } from '@/i18n';
 import { checkLines, describeToLines } from '@/lib/ai';
@@ -221,8 +222,8 @@ export default function NewInvoiceScreen() {
   const docLang: Lang = settings?.doc_language ?? 'en';
   const sum = totals(invoiceLines, taxOn ? taxRate : 0, taxAppliesTo);
 
-  const makeLines = async () => {
-    const text = describe.trim();
+  const makeLines = async (said?: string) => {
+    const text = (said ?? describe).trim();
     if (!text || describing) return;
     setDescribing(true);
     setDescribeNote('');
@@ -527,7 +528,15 @@ export default function NewInvoiceScreen() {
                 multiline
                 style={[styles.lineText, styles.lineBox, { color: colors.text, borderColor: colors.line, backgroundColor: colors.bg, minHeight: 80 }]}
               />
-              <BigButton kind="second" title={t('Make lines')} onPress={makeLines} busy={describing} disabled={!describe.trim()} />
+              {/* 🎤 say it: the words go into the box and the lines are made right away */}
+              <VoiceButton
+                onText={(said) => {
+                  const text = describe.trim() ? `${describe.trim()}, ${said}` : said;
+                  setDescribe(text);
+                  makeLines(text);
+                }}
+              />
+              <BigButton kind="second" title={t('Make lines')} onPress={() => makeLines()} busy={describing} disabled={!describe.trim()} />
               {!!describeNote && <Text style={[styles.small, { color: colors.muted }]}>{describeNote}</Text>}
             </View>
             {work.map((w, i) => (

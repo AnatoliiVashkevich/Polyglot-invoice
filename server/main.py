@@ -9,7 +9,7 @@ from decimal import Decimal
 from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Response
+from fastapi import Depends, FastAPI, File, HTTPException, Response, UploadFile
 from pydantic import BaseModel, Field, field_validator
 
 import ai
@@ -412,6 +412,18 @@ def ai_check(body: LinesToCheck, uid: str = Depends(auth.current_user)):
     503 when the AI isn't available (the app then just goes on)."""
     try:
         return {"questions": ai.check_lines([t[:500] for t in body.texts], _business(uid).get("trade") or "")}
+    except ai.AiUnavailable as e:
+        raise HTTPException(503, str(e))
+
+
+@app.post("/api/ai/voice")
+async def ai_voice(audio: UploadFile = File(...), uid: str = Depends(auth.current_user)):
+    """Step 7: 🎤 Say it -> the words (the app puts them in the ✨ box, then makes the lines). 503 = no AI now."""
+    data = await audio.read(ai.MAX_VOICE_BYTES + 1)
+    if len(data) > ai.MAX_VOICE_BYTES:
+        raise HTTPException(413, "The recording is too long. Please keep it under a few minutes.")
+    try:
+        return {"text": ai.voice_to_text(data, audio.filename or "voice.m4a", _business(uid).get("trade") or "")}
     except ai.AiUnavailable as e:
         raise HTTPException(503, str(e))
 
