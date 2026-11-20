@@ -1,5 +1,7 @@
 // The AI shortcuts (build step 7). Asks once for consent before any text or voice goes to OpenAI (App Store rule,
 // product-decisions.md §2); without consent, or when the AI is not available, the app's own quick reader is used.
+import { File } from 'expo-file-system';
+import { fetch } from 'expo/fetch';
 import * as SecureStore from 'expo-secure-store';
 import { Alert } from 'react-native';
 
@@ -39,7 +41,7 @@ export async function askAiConsent(): Promise<boolean> {
 export async function voiceToText(uri: string): Promise<string> {
   await api('/api/settings'); // refreshes an expired sign-in before the upload
   const form = new FormData();
-  form.append('audio', { uri, name: 'voice.m4a', type: 'audio/m4a' } as unknown as Blob);
+  form.append('audio', new File(uri)); // SDK 58: an expo-file-system File is a Blob (the old {uri, name, type} part is not supported)
   const res = await fetch(`${API_URL}/api/ai/voice`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken()}` }, body: form });
   if (!res.ok) {
     const detail = await res.json().catch(() => null);
