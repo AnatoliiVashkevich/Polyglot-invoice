@@ -286,4 +286,40 @@ def test_talking_like_to_a_person_one_scope_line_and_the_included_question(api, 
     assert lines[0]["price"] == 500 and "question" not in lines[0]
     assert lines[1]["ask_included"] is True and "included" in lines[1]["question"]
     rules = fake_ai.calls[0]["instructions"]
-    assert "NEVER invent how a total splits" in rules and "ONE language" in rules and "Ignore filler" in rules
+    assert "NEVER invent how a total splits" in rules and "LANGUAGE (most important)" in rules and "Ignore filler" in rules
+
+
+
+# ---------- 🎤 the whole job (§6v) ----------
+def test_the_whole_job_in_one_go(api, monkeypatch):
+    fake_ai = use_fake(monkeypatch, answer=ai.AiJob(client_name="Ann Lee", client_name_other="Энн Ли", date="2026-11-18", lines=[
+        ai.AiLine(text="Door installation", qty=1, price=300, kind="work", question="", suggestion="", ask_included=False)]))
+    r = api.post("/api/ai/job", json={"text": "invoice for Ann Lee, yesterday, door installation 300"})
+    assert r.status_code == 200
+    assert r.json() == {"client_name": "Ann Lee", "client_name_other": "Энн Ли", "date": "2026-11-18",
+                        "lines": [{"text": "Door installation", "qty": 1, "price": 300, "kind": "work"}]}
+    rules = fake_ai.calls[0]["instructions"]
+    assert "Today is 2026-11-19 (Thursday)" in rules and "NEVER invent how a total splits" in rules
+
+
+def test_a_bad_date_from_the_ai_is_left_out_and_no_ai_says_so(api, monkeypatch):
+    use_fake(monkeypatch, answer=ai.AiJob(client_name="", client_name_other="", date="yesterday-ish", lines=[]))
+    assert api.post("/api/ai/job", json={"text": "x"}).json() == {"client_name": "", "client_name_other": "", "date": "", "lines": []}
+    use_fake(monkeypatch, error=RuntimeError("down"))
+    assert api.post("/api/ai/job", json={"text": "x"}).status_code == 503
+
+
+
+def test_lines_in_the_wrong_alphabet_are_asked_again(api, monkeypatch):
+    """An English text answered in Russian (an example's language leaked) is asked again with a language nudge."""
+    answers = [ai.AiLines(lines=[ai.AiLine(text="Покраска забора", qty=1, price=400, kind="work", question="", suggestion="", ask_included=False)]),
+               ai.AiLines(lines=[ai.AiLine(text="Fence painting", qty=1, price=400, kind="work", question="", suggestion="", ask_included=False)])]
+    calls = []
+
+    class TwoTries:
+        def parse(self, **kw):
+            calls.append(kw)
+            return NS(output_parsed=answers[len(calls) - 1])
+    monkeypatch.setattr(ai, "_client", lambda: NS(responses=TwoTries()))
+    lines = api.post("/api/ai/lines", json={"text": "painted the fence, 400 including paint"}).json()["lines"]
+    assert lines[0]["text"] == "Fence painting" and len(calls) == 2 and "Latin-script" in calls[1]["instructions"]

@@ -428,6 +428,15 @@ async def ai_voice(audio: UploadFile = File(...), uid: str = Depends(auth.curren
         raise HTTPException(503, str(e))
 
 
+@app.post("/api/ai/job")
+def ai_job(body: LinesText, uid: str = Depends(auth.current_user)):
+    """🎤 Say the whole job (§6v): words -> {client_name, date, lines}; the app finds the client and fills the screens."""
+    try:
+        return ai.describe_job(body.text, db.today_local(), _business(uid).get("trade") or "")
+    except ai.AiUnavailable as e:
+        raise HTTPException(503, str(e))
+
+
 @app.post("/api/ai/lines")
 def ai_lines(body: LinesText, uid: str = Depends(auth.current_user)):
     """Step 7, part 1: "Describe the work and prices" -> clean lines the user then checks and edits.

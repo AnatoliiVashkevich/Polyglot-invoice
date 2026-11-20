@@ -50,8 +50,9 @@ then finished the table, make a professional description, the whole job is 500".
 Talking:
 - Ignore filler ("you know", "so", "короче", "ну") and the story order; requests to you ("make a professional
   description", "сделай нормально") are instructions, never invoice lines.
-- ONE language: write every line in the language the user is speaking (the examples here are only illustrations;
-  never copy their language).
+- LANGUAGE (most important): write every line in the SAME language as the user's text. English text -> English
+  lines; Russian text -> Russian lines; Spanish -> Spanish. The examples below are in several languages only to show
+  the idea: NEVER take the language of an example.
 - A price for the WHOLE job ("the whole job is 500", "за всё 500"): make ONE scope line naming all the work done
   (professional, comma-separated, up to about 20 words: "Door repair, table assembly completion and supply run")
   with that price. NEVER invent how a total splits between tasks, and don't add $0 lines for tasks inside the scope.
@@ -63,6 +64,9 @@ Talking:
 - Something bought with its own price (screws for 20) is its own material line. When a whole-job price was also
   given and you can't tell whether that purchase is included in it, set ask_included = true and question = a short
   question in the user's language ("Is the $20 for screws already included in the $500?"). Otherwise false.
+  Do NOT ask when the user already said it: "plus", "плюс", "сверху", "extra", "más", "além" = extra (keep the line);
+  "including", "включая", "с материалами", "incluido" = included: name it inside the main line ("Deck staining,
+  including stain") and make NO separate line for it.
 Rules:
 - One line per distinct piece of work or material. Keep the user's language and wording; just tidy it
   (capital first letter, no price inside the text).
@@ -155,6 +159,14 @@ class AiLines(BaseModel):
     lines: list[AiLine]
 
 
+class AiJob(BaseModel):
+    """🎤 The whole job in one go (§6v): who it's for, when, and the lines."""
+    client_name: str   # as said, in its basic form ("Ann Lee", "Анна Ли"), "" if not said
+    client_name_other: str  # the same name in the other alphabet ("Анна Ли" <-> "Ann Lee"), so it matches a saved client
+    date: str          # YYYY-MM-DD, "" if not said ("yesterday" -> the real date)
+    lines: list[AiLine]
+
+
 class AiTexts(BaseModel):
     texts: list[str]
 
@@ -190,11 +202,26 @@ def _client():
     return OpenAI(timeout=30)
 
 
+def _same_alphabet(source: str, lines) -> bool:
+    """The lines are in the user's alphabet (Cyrillic text -> Cyrillic lines, Latin -> Latin)."""
+    cyr = _cyrillic_share(source) >= 0.5
+    return all((_cyrillic_share(x.text) >= 0.5) == cyr for x in lines if x.text.strip())
+
+
+def _language_nudge(source: str) -> str:
+    kind = ("a Cyrillic-script language (Russian or Ukrainian)" if _cyrillic_share(source) >= 0.5
+            else "a Latin-script language (English, Spanish or Portuguese)")
+    return f"\n\nIMPORTANT: the user's text is in {kind}. Write every line in exactly that language."
+
+
 def text_to_lines(text: str, trade: str = "") -> list[dict]:
     """The user's words -> [{text, qty, price, kind}], cleaned and within the invoice limits."""
     try:
-        res = _client().responses.parse(model=TEXT_MODEL, instructions=context(trade) + "\n\n" + LINES_RULES,
-                                        input=text[:4000], text_format=AiLines)
+        rules = context(trade) + "\n\n" + LINES_RULES
+        res = _client().responses.parse(model=TEXT_MODEL, instructions=rules, input=text[:4000], text_format=AiLines)
+        if res.output_parsed and not _same_alphabet(text, res.output_parsed.lines):   # answered in another language
+            res = _client().responses.parse(model=TEXT_MODEL, instructions=rules + _language_nudge(text),
+                                            input=text[:4000], text_format=AiLines)
         parsed = res.output_parsed
     except AiUnavailable:
         raise
@@ -311,3 +338,46 @@ def voice_to_text(audio: bytes, filename: str, trade: str = "") -> str:
         log.warning("AI voice failed: %s", e)
         raise AiUnavailable("The AI could not hear it right now.") from e
     return (getattr(res, "text", "") or "").strip()[:4000]
+
+
+JOB_RULES = """The professional describes a whole job in one go (often by voice), e.g. "Invoice for Ann Lee, yesterday,
+door installation 300, hinges three at 12". Return:
+- client_name: the client's name as said, in its BASIC form (nominative: "для Анны Ли" -> "Анна Ли", "у Петрова" ->
+  "Петров"), keeping its language; "" if no client was named. Words like "invoice", "estimate", "for", "для", "счёт"
+  are not part of the name.
+- client_name_other: the same name written in the other alphabet as it is usually spelled ("Анна Ли" -> "Ann Lee",
+  "John Smith" -> "Джон Смит"); "" if no client was named.
+- date: the job date as YYYY-MM-DD. Today is {today} ({weekday}). "today" / "сегодня" = today, "yesterday" / "вчера"
+  = the day before, "last Friday" = the most recent Friday before today, "on the 15th" = the 15th of this month (or of
+  last month if that is still ahead). "" if no date was said.
+- lines: the work and materials, following ALL the line rules below (the client and the date are NOT lines).
+  "plus" / "плюс" / "más" / "and also ... extra" before a purchase means it is EXTRA to the whole-job price: don't ask.
+
+"""
+
+
+def describe_job(text: str, today: str, trade: str = "") -> dict:
+    """The whole job in words -> {client_name, date, lines}. Lines are cleaned like text_to_lines()."""
+    from datetime import date as _date
+    d = _date.fromisoformat(today)
+    try:
+        rules = context(trade) + "\n\n" + JOB_RULES.format(today=today, weekday=d.strftime("%A")) + LINES_RULES
+        res = _client().responses.parse(model=TEXT_MODEL, input=text[:4000], text_format=AiJob, instructions=rules)
+        if res.output_parsed and not _same_alphabet(text, res.output_parsed.lines):   # answered in another language
+            res = _client().responses.parse(model=TEXT_MODEL, input=text[:4000], text_format=AiJob,
+                                            instructions=rules + _language_nudge(text))
+        job = res.output_parsed
+    except AiUnavailable:
+        raise
+    except Exception as e:
+        log.warning("AI job failed: %s", e)
+        raise AiUnavailable("The AI is not available right now.") from e
+    if not job:
+        raise AiUnavailable("The AI could not read it.")
+    when = job.date.strip()
+    try:
+        when = _date.fromisoformat(when).isoformat() if when else ""
+    except ValueError:
+        when = ""   # a date the AI made up badly is simply left out
+    return {"client_name": job.client_name.strip()[:200], "client_name_other": job.client_name_other.strip()[:200], "date": when,
+            "lines": clean_lines([line.model_dump() for line in job.lines])}

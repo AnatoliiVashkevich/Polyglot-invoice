@@ -430,6 +430,17 @@ the website address (polyglotinvoice.com) and a USPTO trademark search.
   work step tapping a line's description, Qty or Price scrolls that whole line to the top (owner: the keyboard
   covered the line being changed).
 
+## 6v. 🎤 Say the whole job (2026-11-20)
+
+- On the first screen of a new invoice / estimate: **🎤 Say the whole job** ("Invoice for Ann Lee, yesterday, door
+  installation 300, hinges three at 12", up to 1 minute). The AI returns the client's name (basic form, plus the same
+  name in the other alphabet so "Анна Ли" finds "Ann Lee"), the date ("yesterday", "last Friday" → the real date) and
+  the lines (all the line rules: scope line, included / extra, questions, one language).
+- One client matches → it's chosen, and the app jumps to **Review** (or to the lines when one has a question or no
+  price). No match or several → the client search opens with the name already typed: "Choose the client: I heard
+  «Ann Lee». The work and the date are ready." No AI → the words wait in the ✨ box.
+- Language safety: if the lines come back in another alphabet than the user's words, the AI is asked again.
+
 ## 13. Database (decided 2026-11-19)
 
 - The new app **reuses the crm-solo Supabase project and its keys**. Its old tables hold only test data and are

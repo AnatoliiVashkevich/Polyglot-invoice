@@ -12,7 +12,7 @@ import { radius, useColors } from '@/theme';
 const MAX_SECONDS = 60; // owner: one minute (§6s); at the end it stops by itself and still uses everything said
 const WARN_SECONDS = 50;
 
-export function VoiceButton({ onText }: { onText: (text: string) => void }) {
+export function VoiceButton({ onText, label }: { onText: (text: string) => void; label?: string }) {
   const colors = useColors();
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const state = useAudioRecorderState(recorder, 250);
@@ -85,7 +85,7 @@ export function VoiceButton({ onText }: { onText: (text: string) => void }) {
           {seconds >= WARN_SECONDS ? t('{n} s left', { n: MAX_SECONDS - seconds }) : t('tap to stop')}
         </Text>
       ) : (
-        <Text style={[styles.text, { color: colors.accent }]}>🎤 {t('Say it')}</Text>
+        <Text style={[styles.text, { color: colors.accent }]}>🎤 {label ?? t('Say it')}</Text>
       )}
     </Pressable>
   );

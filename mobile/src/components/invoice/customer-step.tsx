@@ -18,12 +18,14 @@ const MAX_ROWS = 8;
 export function CustomerStep({
   clients,
   onPick,
+  initialQuery = '',
 }: {
   clients: Client[];
   onPick: (draft: ClientDraft, original?: Client) => void;
+  initialQuery?: string; // 🎤 the name heard in "Say the whole job", when no single client matched it
 }) {
   const colors = useColors();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
   const [access, setAccess] = useState<ContactsAccess | 'unknown'>('unknown');
   const [contacts, setContacts] = useState<PhoneContact[]>([]);
 

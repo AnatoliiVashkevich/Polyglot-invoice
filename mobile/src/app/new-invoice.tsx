@@ -32,7 +32,8 @@ import { CustomerStep } from '@/components/invoice/customer-step';
 import { VoiceButton } from '@/components/voice-button';
 import { MaterialsExpenseSheet, type PaidExpense } from '@/components/materials-expense-sheet';
 import { LANGUAGES, t, type Lang } from '@/i18n';
-import { checkLines, describeToLines } from '@/lib/ai';
+import { checkLines, describeJob, describeToLines, type AiLine } from '@/lib/ai';
+import { matches } from '@/lib/client-tools';
 import { CLIENT_COPY } from '@/lib/features';
 import { api, ApiError } from '@/lib/api';
 import { addClientAddress, fetchClients, fetchNextNumber, fetchSettings, saveClient, type Client, type ClientDraft, type Settings } from '@/lib/clients';
@@ -119,6 +120,10 @@ export default function NewInvoiceScreen() {
   const [discount, setDiscount] = useState<{ mode: 'pct' | 'amount'; value: string; reason: string } | null>(null);
   const [describing, setDescribing] = useState(false);
   const [describeNote, setDescribeNote] = useState('');
+  // 🎤 "Say the whole job" (§6v): the name heard when no single client matched it, and a note for the user
+  const [heardName, setHeardName] = useState('');
+  const [jobNote, setJobNote] = useState('');
+  const [hearing, setHearing] = useState(false);
   // texts the AI already looked at (made by it, checked, or "Keep as I wrote"), so Next doesn't ask twice
   const checked = useRef(new Set<string>());
   // scrolling to the first line with a question (§6o): where the step body and each line card are
@@ -226,6 +231,54 @@ export default function NewInvoiceScreen() {
   const docLang: Lang = settings?.doc_language ?? 'en';
   const sum = totals(invoiceLines, taxOn ? taxRate : 0, taxAppliesTo);
 
+  const rowsFromAi = (lines: AiLine[]): WorkRow[] =>
+    lines.map((l) => ({
+      key: newKey(),
+      text: l.text,
+      qty: String(l.qty ?? 1),
+      price: l.price ? String(l.price) : '',
+      kind: l.kind ?? 'work',
+      question: l.question || undefined,
+      suggestion: l.suggestion || undefined,
+      askIncluded: l.ask_included || undefined,
+    }));
+
+  // 🎤 the whole job: finds the client, sets the date, makes the lines, then goes as far as it can
+  const applyJob = async (said: string) => {
+    setHearing(true);
+    setJobNote('');
+    try {
+      const job = await describeJob(said);
+      if (job.date) setDate(job.date);
+      const rows = rowsFromAi(job.lines);
+      rows.filter((r) => !r.question).forEach((r) => checked.current.add(r.text.trim()));
+      if (rows.length) setWork(rows);
+      const names = [job.client_name, job.client_name_other].filter(Boolean);
+      const found = (clients ?? []).filter((c) => names.some((n) => matches(n, c.name)));
+      const needsLines = !rows.length || rows.some((r) => r.question || !r.price.trim());
+      if (found.length === 1) {
+        const c = found[0];
+        setClient({ id: c.id, name: c.name, phone: c.phone, email: c.email, address: c.address, preferred_language: c.preferred_language });
+        setOriginal(c);
+        setJobAddress('');
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        return go(needsLines ? 2 : REVIEW);
+      }
+      // no single match: the client search, with the name already typed; the work and date wait
+      setHeardName(job.client_name || job.client_name_other);
+      setJobNote(
+        job.client_name
+          ? t('Choose the client: I heard «{name}». The work and the date are ready.', { name: job.client_name })
+          : t('Who is it for? The work and the date are ready.'),
+      );
+    } catch {
+      setDescribe(said); // nothing is lost: the words wait in the ✨ box on the work step
+      setJobNote(t('I couldn’t read the whole job. Choose the client; your words are waiting in the ✨ box.'));
+    } finally {
+      setHearing(false);
+    }
+  };
+
   const makeLines = async (said?: string) => {
     const text = (said ?? describe).trim();
     if (!text || describing) return;
@@ -234,16 +287,7 @@ export default function NewInvoiceScreen() {
     try {
       const { lines, by } = await describeToLines(text);
       if (!lines.length) return setDescribeNote(t('No lines found. Please write the work and the price, like: door installation 300.'));
-      const made = lines.map((l) => ({
-        key: newKey(),
-        text: l.text,
-        qty: String(l.qty ?? 1),
-        price: l.price ? String(l.price) : '',
-        kind: l.kind ?? 'work',
-        question: l.question || undefined, // the AI isn't sure: it asks under the line (§6n)
-        suggestion: l.suggestion || undefined,
-        askIncluded: l.ask_included || undefined,
-      }));
+      const made = rowsFromAi(lines); // the AI isn't sure: it asks under the line (§6n)
       // the new lines replace empty rows; rows the user already filled stay
       made.filter((m) => !m.question).forEach((m) => checked.current.add(m.text.trim()));
       setWork((rows) => [...rows.filter((r) => r.text.trim() || r.price.trim()), ...made]);
@@ -469,7 +513,23 @@ export default function NewInvoiceScreen() {
     switch (step) {
       case 0:
         return (
+          <View style={styles.gap}>
+            {!editing && (
+              <View style={[styles.describeCard, { backgroundColor: colors.card, borderColor: colors.accent }]}>
+                <VoiceButton label={t('Say the whole job')} onText={applyJob} />
+                <Text style={[styles.small, { color: colors.muted }]}>
+                  {hearing
+                    ? t('Reading the job…')
+                    : t('e.g. «{kind} for Ann Lee, yesterday, door installation 300, hinges three at 12». Up to 1 minute.', {
+                        kind: isEstimate ? t('Estimate') : t('Invoice'),
+                      })}
+                </Text>
+                {!!jobNote && <Text style={[styles.askText, { color: colors.text }]}>{jobNote}</Text>}
+              </View>
+            )}
           <CustomerStep
+            key={heardName}
+            initialQuery={heardName}
             clients={clients}
             onPick={(draft, orig) => {
               setClient(draft);
@@ -477,6 +537,7 @@ export default function NewInvoiceScreen() {
               go(1);
             }}
           />
+          </View>
         );
       case 1:
         return client ? (
