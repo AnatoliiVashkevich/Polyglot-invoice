@@ -419,6 +419,11 @@ the website address (polyglotinvoice.com) and a USPTO trademark search.
   still using everything said. **Typing: up to 4,000 letters**; a counter shows only near the end. Under the box:
   "Type it, or say it (up to 1 minute). Talk naturally, like to a person."
 
+## 6t. The task's time can't be missed (2026-11-20)
+
+- On "When?" the time is its own block under the calendar: **"🕘 What time? 9:00 AM"** with the iPhone time wheel
+  always open (not a small button), and **picking a day scrolls the screen to the time** (owner missed it a few times).
+
 ## 13. Database (decided 2026-11-19)
 
 - The new app **reuses the crm-solo Supabase project and its keys**. Its old tables hold only test data and are

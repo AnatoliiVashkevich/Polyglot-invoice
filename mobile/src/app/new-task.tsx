@@ -8,8 +8,8 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BigButton, Chip, INVALID } from '@/components/form';
@@ -20,7 +20,7 @@ import { RepeatPicker } from '@/components/repeat-picker';
 import { t } from '@/i18n';
 import { api } from '@/lib/api';
 import { addClientAddress, fetchClients, saveClient, type Client, type ClientDraft } from '@/lib/clients';
-import { isoDate, parseIso, todayIso } from '@/lib/dates';
+import { formatTime, isoDate, parseIso, todayIso } from '@/lib/dates';
 import { getItem, patchItem, type ServerItem } from '@/lib/items';
 import type { RepeatRule } from '@/lib/repeat-rule';
 import { askForNotifications, syncNotifications } from '@/lib/notifications';
@@ -57,6 +57,9 @@ export default function NewTaskScreen() {
   const [time, setTime] = useState('09:00');
   const [reminder, setReminder] = useState<ReminderMinutes | null>(DEFAULT_REMINDER);
   const [repeat, setRepeat] = useState<RepeatRule | null>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null); // "When?": after a day is picked, scroll to the time
+  const timeY = useRef(0);
+  const bodyY = useRef(0);
   const [fromId, setFromId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -222,17 +225,27 @@ export default function NewTaskScreen() {
                 display="inline"
                 accentColor={colors.accent}
                 style={{ alignSelf: 'stretch' }}
-                onValueChange={(_, d) => setDate(isoDate(d))}
+                onValueChange={(_, d) => {
+                  setDate(isoDate(d));
+                  // owner: the time was easy to miss — after a day is picked, the screen goes to the time
+                  setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY.current + timeY.current - 8), animated: true }), 150);
+                }}
               />
             </View>
-            <View style={[styles.timeRow, { backgroundColor: colors.card }]}>
-              <Text style={[styles.label, { color: colors.text }]}>{t('Time')}</Text>
+            {/* the time: a clear block with the wheel always open (§6t) */}
+            <View
+              onLayout={(e) => (timeY.current = e.nativeEvent.layout.y)}
+              style={[styles.timeCard, { backgroundColor: colors.card, borderColor: colors.accent }]}>
+              <Text style={[styles.timeTitle, { color: colors.text }]}>
+                🕘 {t('What time?')} <Text style={{ color: colors.accent }}>{formatTime(time)}</Text>
+              </Text>
               <DateTimePicker
                 value={timeToDate(date, time)}
                 mode="time"
-                display="compact"
+                display="spinner"
                 minuteInterval={5}
                 accentColor={colors.accent}
+                style={{ alignSelf: 'stretch', height: 150 }}
                 onValueChange={(_, d) => setTime(hhmm(d))}
               />
             </View>
@@ -272,10 +285,12 @@ export default function NewTaskScreen() {
       <View style={[styles.progress, { backgroundColor: colors.line }]}>
         <View style={[styles.progressFill, { backgroundColor: colors.accent, width: `${((step + 1) / STEPS) * 100}%` }]} />
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+      <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
         {!!clients && <Text style={[styles.title, { color: colors.text }]}>{title}</Text>}
         {!!clients && !!subtitle && <Text style={[styles.subtitle, { color: colors.muted }]}>{subtitle}</Text>}
-        <View style={{ marginTop: 16 }}>{body()}</View>
+        <View style={{ marginTop: 16 }} onLayout={(e) => (bodyY.current = e.nativeEvent.layout.y)}>
+          {body()}
+        </View>
       </ScrollView>
       <View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, 12), borderTopColor: colors.line }]}>
         {!!error && <Text style={styles.error}>{error}</Text>}
@@ -297,6 +312,8 @@ const styles = StyleSheet.create({
   what: { minHeight: 120, borderRadius: radius.md, borderWidth: 1, padding: 14, fontSize: 17, textAlignVertical: 'top' },
   card: { borderRadius: radius.md, padding: 8, alignItems: 'center' },
   timeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: radius.md, padding: 14 },
+  timeCard: { borderRadius: radius.md, borderWidth: 1.5, paddingTop: 12, paddingHorizontal: 12, alignItems: 'center' },
+  timeTitle: { fontSize: 18, fontWeight: '800', alignSelf: 'flex-start' },
   label: { fontSize: 17, fontWeight: '600' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   bottom: { paddingHorizontal: 16, paddingTop: 10, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
