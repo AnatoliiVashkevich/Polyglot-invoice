@@ -44,7 +44,25 @@ LINE_STYLE = """LINE STYLE (the same on estimates and invoices):
 - Capital letter only at the start (and for names / brands). Short: about 2–8 words; add details after a comma
   ("Door installation, 2 doors" is fine)."""
 
-LINES_RULES = """You turn the professional's description of their work into invoice lines.
+LINES_RULES = """You turn the professional's description of their work into invoice lines. They may type a list or
+TALK to you like to a person (often by voice): "you know, I fixed a door, then we went to the store for screws for 20,
+then finished the table, make a professional description, the whole job is 500".
+Talking:
+- Ignore filler ("you know", "so", "короче", "ну") and the story order; requests to you ("make a professional
+  description", "сделай нормально") are instructions, never invoice lines.
+- ONE language: write every line in the language the user is speaking (the examples here are only illustrations;
+  never copy their language).
+- A price for the WHOLE job ("the whole job is 500", "за всё 500"): make ONE scope line naming all the work done
+  (professional, comma-separated, up to about 20 words: "Door repair, table assembly completion and supply run")
+  with that price. NEVER invent how a total splits between tasks, and don't add $0 lines for tasks inside the scope.
+  Russian example: "поменял замок, съездили за шурупами на 20, доделали стол, за всю работу 500" ->
+  "Замена замка и доработка стола" 500 + "Шурупы" 20 (material, ask_included).
+- CHECK before answering: when a whole-job price was said, it must appear as the price of the scope line, the scope
+  line must name EVERY task the user mentioned (none dropped: "покрасил забор, помыл окна, вынес мусор, всего 350" ->
+  "Покраска забора, мойка окон в гостиной и вывоз мусора" 350), and no work line may be $0. Fix your lines if not.
+- Something bought with its own price (screws for 20) is its own material line. When a whole-job price was also
+  given and you can't tell whether that purchase is included in it, set ask_included = true and question = a short
+  question in the user's language ("Is the $20 for screws already included in the $500?"). Otherwise false.
 Rules:
 - One line per distinct piece of work or material. Keep the user's language and wording; just tidy it
   (capital first letter, no price inside the text).
@@ -130,6 +148,7 @@ class AiLine(BaseModel):
     kind: Literal["work", "material"]
     question: str   # "" when clear; else a question to the user in their language (§6n)
     suggestion: str  # the AI's best guess for the text when it asks, or ""
+    ask_included: bool  # "is this purchase already in the whole-job price?" -> Extra, keep it / Included, remove (§6s)
 
 
 class AiLines(BaseModel):
@@ -201,6 +220,8 @@ def clean_lines(lines: list[dict]) -> list[dict]:
             if question:   # the AI isn't sure: the app asks the user under this line
                 row["question"] = question
                 row["suggestion"] = (line.get("suggestion") or "").strip()[:500]
+                if line.get("ask_included"):
+                    row["ask_included"] = True
             out.append(row)
     return out[:200]
 

@@ -51,6 +51,7 @@ type WorkRow = {
   question?: string; // the AI isn't sure (§6n)
   suggestion?: string;
   noPrice?: boolean; // asked "Keep it at $0?" (§6o)
+  askIncluded?: boolean; // "Is this purchase already in the whole-job price?" (§6s)
 };
 type DueDays = number; // 0 = Now; the chips offer 0 / 7 / 15 / 30
 
@@ -64,6 +65,7 @@ const DUE_CHOICES: { days: DueDays; label: string }[] = [
   { days: 30, label: '30 days' },
 ];
 
+const DESCRIBE_MAX = 4000; // letters in the ✨ box (a full page); the counter shows near the end (§6s)
 let keySeq = 0;
 const newKey = () => `k${++keySeq}`;
 const emptyWork = (): WorkRow => ({ key: newKey(), text: '', qty: '1', price: '', kind: 'work' });
@@ -238,6 +240,7 @@ export default function NewInvoiceScreen() {
         kind: l.kind ?? 'work',
         question: l.question || undefined, // the AI isn't sure: it asks under the line (§6n)
         suggestion: l.suggestion || undefined,
+        askIncluded: l.ask_included || undefined,
       }));
       // the new lines replace empty rows; rows the user already filled stay
       made.filter((m) => !m.question).forEach((m) => checked.current.add(m.text.trim()));
@@ -523,6 +526,7 @@ export default function NewInvoiceScreen() {
               <TextInput
                 value={describe}
                 onChangeText={setDescribe}
+                maxLength={DESCRIBE_MAX}
                 placeholder={t('e.g. door installation 300, 2 double swing doors installation and adjustment 700, hinges 3 at 12 each')}
                 placeholderTextColor={colors.faint}
                 multiline
@@ -536,6 +540,11 @@ export default function NewInvoiceScreen() {
                   makeLines(text);
                 }}
               />
+              <Text style={[styles.small, { color: describe.length > DESCRIBE_MAX - 500 ? '#F59E0B' : colors.muted }]}>
+                {describe.length > DESCRIBE_MAX - 500
+                  ? `${describe.length.toLocaleString('en-US')} / ${DESCRIBE_MAX.toLocaleString('en-US')}`
+                  : t('Type it, or say it (up to 1 minute). Talk naturally, like to a person.')}
+              </Text>
               <BigButton kind="second" title={t('Make lines')} onPress={() => makeLines()} busy={describing} disabled={!describe.trim()} />
               {!!describeNote && <Text style={[styles.small, { color: colors.muted }]}>{describeNote}</Text>}
             </View>
@@ -562,7 +571,24 @@ export default function NewInvoiceScreen() {
                   <View style={[styles.askBox, { borderColor: '#F59E0B', backgroundColor: colors.bg }]}>
                     <Text style={[styles.askText, { color: colors.text }]}>❓ {w.question}</Text>
                     <View style={styles.chips}>
-                      {!!w.suggestion && (
+                      {w.askIncluded && (
+                        <>
+                          <Chip
+                            label={t('Extra, keep it')}
+                            active={false}
+                            onPress={() => {
+                              checked.current.add(w.text.trim());
+                              setW(w.key, { question: undefined, suggestion: undefined, askIncluded: undefined });
+                            }}
+                          />
+                          <Chip
+                            label={t('Included, remove this line')}
+                            active={false}
+                            onPress={() => setWork((rows) => (rows.length > 1 ? rows.filter((r) => r.key !== w.key) : [emptyWork()]))}
+                          />
+                        </>
+                      )}
+                      {!w.askIncluded && !!w.suggestion && (
                         <Chip
                           label={t('Use «{s}»', { s: w.suggestion })}
                           active={false}
@@ -572,6 +598,7 @@ export default function NewInvoiceScreen() {
                           }}
                         />
                       )}
+                      {!w.askIncluded && (
                       <Chip
                         label={t('Keep as I wrote')}
                         active={false}
@@ -580,6 +607,7 @@ export default function NewInvoiceScreen() {
                           setW(w.key, { question: undefined, suggestion: undefined });
                         }}
                       />
+                      )}
                     </View>
                     <Text style={[styles.small, { color: colors.muted }]}>{t('Or correct the text above.')}</Text>
                   </View>

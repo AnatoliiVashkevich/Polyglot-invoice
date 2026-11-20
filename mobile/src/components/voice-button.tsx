@@ -9,7 +9,8 @@ import { t } from '@/i18n';
 import { askAiConsent, voiceToText } from '@/lib/ai';
 import { radius, useColors } from '@/theme';
 
-const MAX_SECONDS = 180; // a few minutes is plenty for one job
+const MAX_SECONDS = 60; // owner: one minute (§6s); at the end it stops by itself and still uses everything said
+const WARN_SECONDS = 50;
 
 export function VoiceButton({ onText }: { onText: (text: string) => void }) {
   const colors = useColors();
@@ -68,7 +69,9 @@ export function VoiceButton({ onText }: { onText: (text: string) => void }) {
       style={({ pressed }) => [
         styles.btn,
         recording
-          ? { backgroundColor: '#E5484D', borderColor: '#E5484D' }
+          ? seconds >= WARN_SECONDS
+            ? { backgroundColor: '#F59E0B', borderColor: '#F59E0B' }
+            : { backgroundColor: '#E5484D', borderColor: '#E5484D' }
           : { borderColor: colors.accent, backgroundColor: pressed ? colors.line : colors.card },
       ]}>
       {busy ? (
@@ -78,7 +81,8 @@ export function VoiceButton({ onText }: { onText: (text: string) => void }) {
         </>
       ) : recording ? (
         <Text style={[styles.text, { color: '#FFFFFF' }]}>
-          ● {t('Recording')} {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')} · {t('tap to stop')}
+          ● {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')} ·{' '}
+          {seconds >= WARN_SECONDS ? t('{n} s left', { n: MAX_SECONDS - seconds }) : t('tap to stop')}
         </Text>
       ) : (
         <Text style={[styles.text, { color: colors.accent }]}>🎤 {t('Say it')}</Text>

@@ -398,13 +398,26 @@ the website address (polyglotinvoice.com) and a USPTO trademark search.
 
 ## 6r. Step 7, part 3: 🎤 voice for the work (2026-11-20)
 
-- In the ✨ box: **🎤 Say it** (tap to start, tap to stop; "● Recording 0:12 · tap to stop"; stops by itself after
-  3 minutes). The words (any of the 5 languages) go into the box and **the lines are made right away**, with the same
+- In the ✨ box: **🎤 Say it** (tap to start, tap to stop; stops by itself after 1 minute, §6s). The words (any of the 5 languages) go into the box and **the lines are made right away**, with the same
   questions when something is unclear. The box keeps the words, so the user can fix them and tap Make lines again.
 - Consent first (the same one, now "your words, typed or spoken"), then the iPhone asks for the microphone once
   ("To say the work and prices instead of typing them."). Speech → text: OpenAI gpt-4o-transcribe, with the user's
   trade as a hint.
 - Next: voice for the whole job from the first screen (client, date, work).
+
+## 6s. Talking to the AI like to a person, and limits (2026-11-20)
+
+- People talk ("you know, I fixed a door, then went for screws for 20, finished the table, make a professional
+  description, the whole job is 500"). The AI ignores filler, treats requests as instructions, writes everything in
+  the language spoken, and:
+  - a price for the **whole job** → **one scope line naming every task** with that price ("Door repair, table
+    completion and supply run" $500); it never invents a split and never adds $0 lines;
+  - a purchase with its own price → its own material line; when it can't tell whether it's inside the whole-job
+    price it asks under the line: "Is the $20 for screws already included in the $500?" → **Extra, keep it** /
+    **Included, remove this line**.
+- **Voice: up to 1 minute** (owner). The button turns orange at 0:50 ("10 s left") and stops by itself at 1:00,
+  still using everything said. **Typing: up to 4,000 letters**; a counter shows only near the end. Under the box:
+  "Type it, or say it (up to 1 minute). Talk naturally, like to a person."
 
 ## 13. Database (decided 2026-11-19)
 

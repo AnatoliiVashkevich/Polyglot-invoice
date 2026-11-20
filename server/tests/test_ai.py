@@ -25,9 +25,9 @@ def use_fake(monkeypatch, **kw):
 
 
 def test_words_become_lines_the_user_can_check(api, monkeypatch):
-    answer = ai.AiLines(lines=[ai.AiLine(text="Door installation", qty=1, price=300, kind="work", question="", suggestion=""),
-                               ai.AiLine(text="Double swing doors", qty=2, price=350, kind="work", question="", suggestion=""),
-                               ai.AiLine(text="Hinges", qty=3, price=12, kind="material", question="", suggestion="")])
+    answer = ai.AiLines(lines=[ai.AiLine(text="Door installation", qty=1, price=300, kind="work", question="", suggestion="", ask_included=False),
+                               ai.AiLine(text="Double swing doors", qty=2, price=350, kind="work", question="", suggestion="", ask_included=False),
+                               ai.AiLine(text="Hinges", qty=3, price=12, kind="material", question="", suggestion="", ask_included=False)])
     fake_ai = use_fake(monkeypatch, answer=answer)
     r = api.post("/api/ai/lines", json={"text": "door installation 300, 2 double swing doors 700, hinges 3 at 12 each"})
     assert r.status_code == 200
@@ -140,7 +140,7 @@ def test_the_translation_rules_carry_the_trade_context():
 
 
 def test_the_users_trade_from_settings_reaches_the_ai(api, monkeypatch):
-    fake_ai = use_fake(monkeypatch, answer=ai.AiLines(lines=[ai.AiLine(text="Стрижка", qty=1, price=40, kind="work", question="", suggestion="")]))
+    fake_ai = use_fake(monkeypatch, answer=ai.AiLines(lines=[ai.AiLine(text="Стрижка", qty=1, price=40, kind="work", question="", suggestion="", ask_included=False)]))
     assert api.patch("/api/settings", json={"trade": "Hair salon"}).json()["trade"] == "Hair salon"
     api.post("/api/ai/lines", json={"text": "стрижка 40"})
     assert "whose work is: Hair salon" in fake_ai.calls[0]["instructions"]
@@ -151,8 +151,8 @@ def test_when_the_ai_is_not_sure_it_asks_the_user_in_their_language(api, monkeyp
     """Owner: "пердел 100" became "curtain" in English. Now the AI keeps the words and asks, with its best guess."""
     use_fake(monkeypatch, answer=ai.AiLines(lines=[
         ai.AiLine(text="Пердел", qty=1, price=100, kind="work", question="Что вы имели в виду под «пердел»?",
-                  suggestion="Переделка работы"),
-        ai.AiLine(text="Установка двери", qty=1, price=300, kind="work", question="", suggestion="")]))
+                  suggestion="Переделка работы", ask_included=False),
+        ai.AiLine(text="Установка двери", qty=1, price=300, kind="work", question="", suggestion="", ask_included=False)]))
     lines = api.post("/api/ai/lines", json={"text": "пердел 100, установка двери 300"}).json()["lines"]
     assert lines[0] == {"text": "Пердел", "qty": 1, "price": 100, "kind": "work",
                         "question": "Что вы имели в виду под «пердел»?", "suggestion": "Переделка работы"}
@@ -189,7 +189,7 @@ def test_lines_typed_by_hand_are_checked_on_next(api, monkeypatch):
     checks = ai.AiChecks(items=[
         ai.AiCheck(source="1. Срал", question="Что вы имели в виду?", suggestion=""),
         ai.AiCheck(source="2. Спал", question="Это работа для клиента?", suggestion="Ожидание на объекте"),
-        ai.AiCheck(source="3. Установил дверь", question="", suggestion="")])
+        ai.AiCheck(source="3. Установил дверь", question="", suggestion="", ask_included=False)])
     fake_ai = use_fake(monkeypatch, answer=checks)
     r = api.post("/api/ai/check", json={"texts": ["Срал", "Спал", "Установил дверь"]})
     assert r.status_code == 200 and r.json()["questions"] == [
@@ -272,3 +272,18 @@ def test_voice_problems_are_said_plainly(api, monkeypatch):
     monkeypatch.setattr(ai, "MAX_VOICE_BYTES", 3)
     assert api.post("/api/ai/voice", files={"audio": ("v.m4a", b"12345", "audio/m4a")}).status_code == 413
     assert api.post("/api/ai/voice").status_code == 422                                                   # no file
+
+
+
+def test_talking_like_to_a_person_one_scope_line_and_the_included_question(api, monkeypatch):
+    """§6s: a whole-job price -> one scope line, never an invented split; a purchase -> asks if it's included."""
+    fake_ai = use_fake(monkeypatch, answer=ai.AiLines(lines=[
+        ai.AiLine(text="Door repair, table assembly completion and supply run", qty=1, price=500, kind="work",
+                  question="", suggestion="", ask_included=False),
+        ai.AiLine(text="Screws", qty=1, price=20, kind="material", question="Is the $20 for screws already included in the $500?",
+                  suggestion="", ask_included=True)]))
+    lines = api.post("/api/ai/lines", json={"text": "you know, i fixed a door ... the whole job is 500"}).json()["lines"]
+    assert lines[0]["price"] == 500 and "question" not in lines[0]
+    assert lines[1]["ask_included"] is True and "included" in lines[1]["question"]
+    rules = fake_ai.calls[0]["instructions"]
+    assert "NEVER invent how a total splits" in rules and "ONE language" in rules and "Ignore filler" in rules
