@@ -66,6 +66,7 @@ class FakeTranslator:
     """Answers like the AI: one translation per line, in order. Counts the lines it was asked to translate."""
     WORDS = {"Перестилка пола на кухне": "Kitchen floor reinstallation", "Поездка в магазин": "Trip to the store",
              "Замена плинтуса": "Baseboard replacement"}
+    SPANISH = {"Перестилка пола на кухне": "Reinstalación del piso de la cocina", "Поездка в магазин": "Viaje a la tienda"}
 
     def __init__(self):
         self.asked = []
@@ -76,7 +77,9 @@ class FakeTranslator:
         into = kw["instructions"].split("into ", 1)[1].split(" for ", 1)[0]
 
         def one(t):
-            return self.WORDS.get(t, t) if into.startswith("English") else f"ES:{t}" if into.startswith("Spanish") else t
+            if into.startswith("English"):
+                return self.WORDS.get(t, t)
+            return f"ES:{self.SPANISH.get(t, 'Trabajo')}" if into.startswith("Spanish") else t
         return NS(output_parsed=ai.AiTranslations(items=[ai.AiTranslation(source=f"{i + 1}. {t}", text=f"{i + 1}. {one(t)}", odd=False)
                                                          for i, t in enumerate(texts)]))
 
@@ -120,7 +123,7 @@ def test_check_in_my_language_and_the_clients_language(api, monkeypatch):
     monkeypatch.setattr(ai, "_client", lambda: NS(responses=tr))
     inv = ru_invoice(api)
     assert "Перестилка пола на кухне" in pdf_text(api, inv["id"], lang="ru")   # the user's own words
-    assert "ES:Перестилка пола на кухне" in pdf_text(api, inv["id"], lang="es")
+    assert "ES:Reinstalación del piso de la cocina" in pdf_text(api, inv["id"], lang="es")
 
 
 def test_without_the_ai_the_pdf_still_works_with_the_users_words(api):
@@ -205,4 +208,31 @@ def test_one_writing_standard_for_estimates_and_invoices():
     assert "Seam caulking" in ai.LINE_STYLE and "No past or future verbs" in ai.LINE_STYLE
     assert ai.LINE_STYLE in ai.LINES_RULES and ai.LINE_STYLE in ai.CHECK_RULES
     assert "No past or future verbs" in ai.TRANSLATE_RULES.format(language="English")
-    assert ai.TR_VERSION == 3   # older translations are redone in this style
+    assert ai.TR_VERSION == 4   # older translations are redone
+
+
+
+def test_the_russian_check_keeps_russian_lines_and_never_shows_english(monkeypatch):
+    """Owner: the Russian check showed "Drilling a hole in concrete" for "Сверление отверстия в бетоне"."""
+    calls = []
+
+    class English:   # an AI that wrongly answers in English
+        def parse(self, **kw):
+            texts = [x.split(". ", 1)[1] for x in kw["input"].split("\n")]
+            calls.append(texts)
+            return NS(output_parsed=ai.AiTranslations(items=[ai.AiTranslation(source=f"{i + 1}. {t}", text=f"{i + 1}. Door", odd=False)
+                                                             for i, t in enumerate(texts)]))
+    monkeypatch.setattr(ai, "_client", lambda: NS(responses=English()))
+    assert ai.translate_texts(["Сверление отверстия в бетоне", "Установка почтового ящика"], "ru") == [
+        "Сверление отверстия в бетоне", "Установка почтового ящика"]        # already Russian: kept, no AI
+    assert calls == []
+    with pytest.raises(ai.AiUnavailable, match="wrong language"):
+        ai.translate_texts(["Door installation"], "ru")                      # English answer for Russian: refused
+    assert len(calls) == 2                                                    # after one more try
+
+
+def test_alphabet_rules():
+    assert ai.already_in("Установка двери", "ru") and not ai.already_in("Установка двери", "uk")
+    assert ai.already_in("Встановлення дверей і вікон", "uk") and not ai.already_in("Door", "ru")
+    assert ai.right_script("Установка", "ru") and not ai.right_script("Door", "ru")
+    assert ai.right_script("Door installation", "en") and not ai.right_script("Установка", "es")

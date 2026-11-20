@@ -330,6 +330,9 @@ the website address (polyglotinvoice.com) and a USPTO trademark search.
   "плинтус" = baseboard… And it tidies the user's words into invoice wording in the same language ("съездил в
   магазин" → "Поездка в магазин за материалами") without changing the meaning.
 - **"Check in my language":** above the invoice preview, a switch **English · sent | Русский · check**.
+  Lines already written in the checked language stay exactly as the user wrote them (owner, 2026-11-20: the Russian
+  check showed English lines). Every translation is checked for the right alphabet (Cyrillic for ru / uk, Latin for
+  en / es / pt); a wrong one is redone once, then refused (the PDF then keeps the user's words).
 - **Settings (for now):** **Your language** (you write and check in it; the screens follow in step 9) and **Invoice
   language**.
 - Still to do in step 7: the client's extra copy in their language (how to send two files is to be decided), voice,

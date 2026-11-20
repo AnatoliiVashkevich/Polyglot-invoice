@@ -69,8 +69,10 @@ Rules:
 TRANSLATE_RULES = """You translate the lines of the professional's invoice into {language} for their client.
 Rules:
 - Return exactly one translation per input line, in the same order.
+- EVERY text you return MUST be written in {language} (never in the source language, never in English unless
+  {language} is English).
 - Write every translation in the LINE STYLE below, using the terms someone in this trade there would use
-  ("Заделал швы" -> "Seam caulking", not "Caulked the seams").
+  (name the service, never a past-tense verb).
 - Keep numbers, sizes, units, brand and product names as they are. Never add or drop information.
 - A line already in {language}: return it as it is (only fix obvious spelling).
 - FAITHFUL ABOVE ALL: each translation says what THAT line says. Never invent work, never borrow another line's
@@ -91,7 +93,29 @@ For each line return: source (the line exactly as given), question, suggestion.
 
 """ + LINE_STYLE
 
-TR_VERSION = 3   # translations made before this are made again (v1 could invent work; v2 had no LINE STYLE)
+TR_VERSION = 4   # older translations are made again (v1 invented work; v2 no LINE STYLE; v3 could answer in English)
+
+CYRILLIC_LANGS = ("ru", "uk")
+UKRAINIAN_LETTERS = set("іїєґІЇЄҐ")
+
+
+def _cyrillic_share(text: str) -> float:
+    letters = [ch for ch in text if ch.isalpha()]
+    return sum("\u0400" <= ch <= "\u04ff" for ch in letters) / len(letters) if letters else 0.0
+
+
+def already_in(text: str, lang: str) -> bool:
+    """A line clearly written in `lang` already (Cyrillic for ru / uk): kept exactly, the AI isn't asked (§6l)."""
+    if lang not in CYRILLIC_LANGS or _cyrillic_share(text) < 0.8:
+        return False
+    has_uk = any(ch in UKRAINIAN_LETTERS for ch in text)
+    return has_uk if lang == "uk" else not has_uk
+
+
+def right_script(text: str, lang: str) -> bool:
+    """The translation is in the right alphabet: Cyrillic for ru / uk, Latin for en / es / pt."""
+    share = _cyrillic_share(text)
+    return share >= 0.5 if lang in CYRILLIC_LANGS else share == 0.0
 
 LANGUAGE_NAMES = {"en": "English (US)", "es": "Spanish (as spoken in the USA)", "pt": "Portuguese (Brazilian)",
                   "ru": "Russian", "uk": "Ukrainian"}
@@ -180,9 +204,24 @@ def clean_lines(lines: list[dict]) -> list[dict]:
 
 
 def translate_texts(texts: list[str], lang: str, trade: str = "") -> list[str]:
-    """Invoice line texts -> the same lines in `lang`, in the sense of the user's trade. Same count, same order."""
+    """Invoice line texts -> the same lines in `lang`, in the sense of the user's trade. Same count, same order.
+    Lines already in `lang` stay exactly as the user wrote them; every answer is checked for the right alphabet."""
     if not texts:
         return []
+    out: list[str | None] = [t if already_in(t, lang) else None for t in texts]
+    todo = [i for i, t in enumerate(out) if t is None]
+    if todo:
+        done = _translate([texts[i] for i in todo], lang, trade)
+        if not all(right_script(t, lang) for t in done):
+            done = _translate([texts[i] for i in todo], lang, trade)   # one more try
+            if not all(right_script(t, lang) for t in done):
+                raise AiUnavailable("The AI answered in the wrong language.")
+        for i, t in zip(todo, done):
+            out[i] = t
+    return [t or "" for t in out]
+
+
+def _translate(texts: list[str], lang: str, trade: str) -> list[str]:
     numbered = "\n".join(f"{i + 1}. {t}" for i, t in enumerate(texts))
     try:
         res = _client().responses.parse(model=TEXT_MODEL, input=numbered[:12000], text_format=AiTranslations,
