@@ -51,6 +51,7 @@ export default function SignInScreen() {
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView
+      automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.content, { paddingTop: insets.top + 48, paddingBottom: insets.bottom + 24 }]}>
         <Text style={[styles.brand, { color: colors.accent }]}>Polyglot Invoice</Text>

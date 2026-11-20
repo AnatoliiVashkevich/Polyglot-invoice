@@ -59,7 +59,7 @@ function Body({ settings, onClose, onSaved }: { settings: Settings; onClose: () 
         <View style={[styles.handle, { backgroundColor: colors.line }]} />
         <Text style={[styles.title, { color: colors.text }]}>{t('Your business')}</Text>
         <Text style={[styles.sub, { color: colors.muted }]}>{t('Printed at the top of every invoice.')}</Text>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingVertical: 12 }}>
+        <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingVertical: 12 }}>
           <Field label={t('Business name')} value={form.name} onChangeText={set('name')} autoCapitalize="words" invalid={tried && !form.name.trim()} />
           <Field label={t('Phone')} value={form.phone} onChangeText={set('phone')} keyboardType="phone-pad" />
           <Field label={t('Email')} value={form.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" />

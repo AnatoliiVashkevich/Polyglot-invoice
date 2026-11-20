@@ -125,6 +125,8 @@ export default function NewInvoiceScreen() {
   const scrollRef = useRef<ScrollViewInstance>(null);
   const bodyY = useRef(0);
   const lineY = useRef(new Map<string, number>());
+  const showLine = (key: string) =>
+    setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY.current + (lineY.current.get(key) ?? 0) - 12), animated: true }), 300);
   const scrollToFirstAsk = (rows: WorkRow[]) => {
     const first = rows.find((r) => r.question || r.noPrice);
     if (!first) return;
@@ -556,6 +558,7 @@ export default function NewInvoiceScreen() {
                 <TextInput
                   value={w.text}
                   onChangeText={(v) => setW(w.key, { text: v, question: undefined, suggestion: undefined })}
+                  onFocus={() => showLine(w.key)}
                   placeholder={i === 0 ? t('e.g. Installed 2 doors, or the full scope of work') : t('Work')}
                   placeholderTextColor={colors.faint}
                   autoFocus={false}
@@ -630,6 +633,7 @@ export default function NewInvoiceScreen() {
                   <TextInput
                     value={w.qty}
                     onChangeText={(v) => setW(w.key, { qty: v })}
+                  onFocus={() => showLine(w.key)}
                     keyboardType="decimal-pad"
                     selectTextOnFocus
                     style={[styles.qty, { color: colors.text, borderColor: colors.line }]}
@@ -638,6 +642,7 @@ export default function NewInvoiceScreen() {
                   <TextInput
                     value={w.price}
                     onChangeText={(v) => setW(w.key, { price: v, noPrice: undefined })}
+                  onFocus={() => showLine(w.key)}
                     placeholder={t('Price')}
                     placeholderTextColor={colors.faint}
                     keyboardType="decimal-pad"
@@ -860,7 +865,7 @@ export default function NewInvoiceScreen() {
         <View style={[styles.progressFill, { backgroundColor: colors.accent, width: `${((step + 1) / STEPS.length) * 100}%` }]} />
       </View>
 
-      <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+      <ScrollView automaticallyAdjustKeyboardInsets ref={scrollRef} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
         {/* nothing until loaded: an invoice made from a task or an estimate opens on a later step */}
         {!!clients && !!settings && <Text style={[styles.title, { color: colors.text }]}>{title}</Text>}
         {!!clients && !!settings && !!subtitle && <Text style={[styles.subtitle, { color: colors.muted }]}>{subtitle}</Text>}

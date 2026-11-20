@@ -424,6 +424,12 @@ the website address (polyglotinvoice.com) and a USPTO trademark search.
 - On "When?" the time is its own block under the calendar: **"🕘 What time? 9:00 AM"** with the iPhone time wheel
   always open (not a small button), and **picking a day scrolls the screen to the time** (owner missed it a few times).
 
+## 6u. The keyboard never covers the field being typed in (2026-11-20)
+
+- Every form screen keeps the tapped field above the keyboard (iOS `automaticallyAdjustKeyboardInsets`), and on the
+  work step tapping a line's description, Qty or Price scrolls that whole line to the top (owner: the keyboard
+  covered the line being changed).
+
 ## 13. Database (decided 2026-11-19)
 
 - The new app **reuses the crm-solo Supabase project and its keys**. Its old tables hold only test data and are

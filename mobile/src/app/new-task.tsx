@@ -285,7 +285,7 @@ export default function NewTaskScreen() {
       <View style={[styles.progress, { backgroundColor: colors.line }]}>
         <View style={[styles.progressFill, { backgroundColor: colors.accent, width: `${((step + 1) / STEPS) * 100}%` }]} />
       </View>
-      <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+      <ScrollView automaticallyAdjustKeyboardInsets ref={scrollRef} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
         {!!clients && <Text style={[styles.title, { color: colors.text }]}>{title}</Text>}
         {!!clients && !!subtitle && <Text style={[styles.subtitle, { color: colors.muted }]}>{subtitle}</Text>}
         <View style={{ marginTop: 16 }} onLayout={(e) => (bodyY.current = e.nativeEvent.layout.y)}>

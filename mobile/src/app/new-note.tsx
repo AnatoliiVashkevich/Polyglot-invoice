@@ -117,7 +117,7 @@ export default function NewNoteScreen() {
       {loading ? (
         <ActivityIndicator style={{ marginTop: 40 }} />
       ) : (
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+        <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
           <TextInput
             value={text}
             onChangeText={setText}

@@ -51,7 +51,7 @@ function SheetBody({ materials, busy, onAnswer, onClose }: Props & { materials: 
         <Text style={[styles.sub, { color: colors.muted }]}>
           {t('Your expenses show how much you really earn. We count each cost once: add it here, or later from the receipt with ＋ → Expense — not both.')}
         </Text>
-        <ScrollView style={{ maxHeight: 260 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>
+        <ScrollView automaticallyAdjustKeyboardInsets style={{ maxHeight: 260 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>
           {materials.map((l, i) => (
             <View key={i} style={[styles.row, { borderColor: colors.line }]}>
               <Text style={[styles.text, { color: colors.text }]} numberOfLines={2}>
