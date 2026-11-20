@@ -153,9 +153,24 @@ export default function JobScreen() {
       : t('After this, its reminder is turned off.');
     Alert.alert(isTask ? t('Is the job finished?') : t('Mark this note done?'), message, [
       { text: t('Not yet'), style: 'cancel' },
-      { text: isTask ? t('Yes, it’s finished') : t('Yes, done'), onPress: () => run(() => patchItem(item.id, { status: 'done' })) },
+      {
+        text: isTask ? t('Yes, it’s finished') : t('Yes, done'),
+        onPress: async () => {
+          await run(() => patchItem(item.id, { status: 'done' }));
+          // the job's invoice was made but never sent: remind now (owner, 2026-11-20)
+          const unsent = related.find((r) => r.kind === 'invoice' && r.status === 'created');
+          if (isTask && unsent) askToSend(unsent);
+        },
+      },
     ]);
   };
+
+  // "Send now?" for the job's invoice that isn't sent yet (from the task page)
+  const askToSend = (inv: ServerItem) =>
+    Alert.alert(t('The invoice {number} isn’t sent yet', { number: inv.number }), t('Send it to the client now?'), [
+      { text: t('Later'), style: 'cancel' },
+      { text: t('Send now'), onPress: () => run(() => sendInvoice(inv, settings?.doc_language ?? 'en')) },
+    ]);
 
   const edit = () => {
     if (!item) return;
@@ -336,7 +351,7 @@ export default function JobScreen() {
                 <Text
                   style={[
                     styles.small,
-                    { color: linkedInvoice.status === 'paid' ? kindColors.invoice : linkedInvoice.status === 'requested' ? kindColors.unpaid : colors.muted, fontWeight: '700' },
+                    { color: linkedInvoice.status === 'paid' ? kindColors.invoice : linkedInvoice.status === 'requested' ? kindColors.unpaid : colors.accent, fontWeight: '700' },
                   ]}>
                   {linkedInvoice.status === 'paid'
                     ? t('✓ Paid')
@@ -345,6 +360,14 @@ export default function JobScreen() {
                       : t('Not sent yet')}
                 </Text>
               </View>
+              {linkedInvoice.status === 'created' && (
+                <Pressable
+                  onPress={() => askToSend(linkedInvoice)}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [styles.sendNow, { backgroundColor: pressed ? colors.line : colors.accent }]}>
+                  <Text style={[styles.sendNowText, { color: colors.onAccent }]}>{t('Send now')}</Text>
+                </Pressable>
+              )}
               <Text style={[styles.body, { color: colors.faint }]}>›</Text>
             </Pressable>
           )}
@@ -479,6 +502,8 @@ const styles = StyleSheet.create({
   topRight: { width: 90, alignItems: 'flex-end' },
   help: { fontSize: 14, marginTop: 2 },
   invoiceCard: { flexDirection: 'row', alignItems: 'center', borderWidth: 1 },
+  sendNow: { height: 38, paddingHorizontal: 14, borderRadius: radius.pill, justifyContent: 'center', marginRight: 6 },
+  sendNowText: { fontSize: 15, fontWeight: '800' },
   langSwitch: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, marginBottom: 8 },
   langBtn: { flex: 1, height: 38, borderRadius: radius.pill, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
   langText: { fontSize: 14, fontWeight: '700' },

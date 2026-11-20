@@ -290,6 +290,9 @@ the website address (polyglotinvoice.com) and a USPTO trademark search.
 - **Leaving an invoice or estimate that isn't sent yet asks** "This invoice is not sent yet. Send it to the client
   now?" → **Later** / **Send now** (owner, 2026-11-19).
 - **An invoice can still be made from a done task** ("Make invoice"), until one exists.
+- **An unsent invoice is never forgotten** (owner, 2026-11-20): finishing a task whose invoice isn't sent yet asks
+  "The invoice INV-0003 isn't sent yet. Send it to the client now?" → Later / Send now; on the task page the invoice
+  card says "Not sent yet" in orange with a **Send now** button.
 - **§6i Two stories, no "mode" to pick** (owner, 2026-11-19): the job's linked stages decide the big button.
   - Pay after the job: Estimate → Schedule the job → task → **Job done → Create invoice** → Send → Paid.
   - Pay before the job: Estimate → Make invoice → Send → **Schedule the job** (on any invoice without a task yet;
