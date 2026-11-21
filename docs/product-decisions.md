@@ -428,7 +428,11 @@ the website address (polyglotinvoice.com) and a USPTO trademark search.
   work step tapping a line's description, Qty or Price scrolls that whole line to the top (owner: the keyboard
   covered the line being changed).
 
-## 6v. 🎤 Say the whole job (2026-11-20)
+## 6v. 🎤 Say the whole job (2026-11-20) — REMOVED from the app the same day
+
+- **Removed (owner, 2026-11-20):** the first screen (choose or create the client) has no voice button any more. The
+  client is chosen by hand; voice stays on the work step (🎤 next to the ✨ box). The server's `/api/ai/job` and its
+  tests are kept for a possible later voice/chat flow (see `phone-notes.md`). What it did:
 
 - On the first screen of a new invoice / estimate: **🎤 Say the whole job** ("Invoice for Ann Lee, yesterday, door
   installation 300, hinges three at 12", up to 3 minutes). The AI returns the client's name (basic form, plus the same

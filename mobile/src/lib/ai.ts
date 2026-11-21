@@ -50,13 +50,6 @@ export async function voiceToText(uri: string): Promise<string> {
   return ((await res.json()) as { text: string }).text;
 }
 
-/** 🎤 The whole job (§6v): who, when, and the lines. */
-export type AiJob = { client_name: string; client_name_other: string; date: string; lines: AiLine[] };
-
-export async function describeJob(text: string): Promise<AiJob> {
-  return api<AiJob>('/api/ai/job', { method: 'POST', body: { text } });
-}
-
 export type AiQuestion = { index: number; question: string; suggestion: string };
 
 /** Lines typed by hand, checked on Next (§6n): questions for the unclear / rude / not-work ones. [] when the AI is
