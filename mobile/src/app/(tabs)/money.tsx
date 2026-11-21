@@ -1,6 +1,6 @@
 // MONEY TAB (product-decisions.md §10, step 8): for a period: Received · Waiting · Expenses, then Profit and how much
-// to set aside for taxes, then the list of payments and expenses, newest first. Filter chips under the Profit block
-// (owner, 2026-11-20, same look as the Calendar and Clients): All · Received · Waiting (who still owes) · Expenses. Sales tax collected is owed to the
+// to set aside for taxes, then the list of payments and expenses, newest first. Under the Profit block (owner,
+// 2026-11-20): the period chips, then the list filters All · Received · Waiting (who still owes) · Expenses. Sales tax collected is owed to the
 // state: shown on its own, not counted as income or profit (§7).
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect } from 'expo-router';
@@ -45,10 +45,7 @@ export default function MoneyScreen() {
     }, [load, period]),
   );
 
-  const choose = (key: PeriodKey) => {
-    setReport(null);
-    setPeriod(key);
-  };
+  const choose = (key: PeriodKey) => setPeriod(key); // the old numbers stay until the new ones arrive (no jumping)
 
   const open = (e: MoneyEntry) => {
     if (e.type === 'expense') return router.push({ pathname: '/expense', params: { id: e.id } });
@@ -58,21 +55,7 @@ export default function MoneyScreen() {
   const r = report;
   const header = (
     <View style={styles.gap}>
-      <View style={styles.periods}>
-        {PERIODS.map((p) => {
-          const on = p.key === period;
-          return (
-            <Pressable
-              key={p.key}
-              onPress={() => choose(p.key)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: on }}
-              style={[styles.chip, { borderColor: on ? colors.accent : colors.line, backgroundColor: on ? colors.accent : colors.card }]}>
-              <Text style={[styles.chipText, { color: on ? colors.onAccent : colors.text }]}>{t(p.label)}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <Text style={[styles.periodName, { color: colors.muted }]}>{t(PERIODS.find((p) => p.key === period)?.label ?? '')}</Text>
 
       {!!error && (
         <Pressable onPress={() => load(period)} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.line }]}>
@@ -113,6 +96,21 @@ export default function MoneyScreen() {
             )}
           </View>
 
+          <View style={styles.periods}>
+            {PERIODS.map((p) => {
+              const on = p.key === period;
+              return (
+                <Pressable
+                  key={p.key}
+                  onPress={() => choose(p.key)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  style={[styles.chip, { borderColor: on ? colors.accent : colors.line, backgroundColor: on ? colors.accent : colors.card }]}>
+                  <Text style={[styles.chipText, { color: on ? colors.onAccent : colors.text }]}>{t(p.label)}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
           <View style={styles.chips}>
             {CHIPS.map((c) => {
               const active = filter === c.key;
@@ -247,6 +245,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   title: { fontSize: 32, fontWeight: '800', letterSpacing: -0.5, paddingHorizontal: 16 },
   gap: { gap: 10, marginBottom: 2 },
+  periodName: { fontSize: 15, fontWeight: '700' },
   periods: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { paddingHorizontal: 12, height: 34, borderRadius: radius.pill, borderWidth: 1, justifyContent: 'center' },
   chipText: { fontSize: 14, fontWeight: '700' },

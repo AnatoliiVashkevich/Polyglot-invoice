@@ -227,7 +227,8 @@ Only the business name is required; everything else can be added later in Settin
 5. **Export CSV** for the accountant
 
 Built 2026-11-20 (step 8 part 1):
-- Periods: This month · Last month · This quarter · This year (custom later if needed).
+- Periods: This month · Last month · This quarter · This year (custom later if needed). Their chips sit **under the
+  Profit block**, above the list filters (owner, 2026-11-20); the chosen period is named small at the top.
 - **Received** = invoices marked Paid with the paid date in the period. **Waiting** = every invoice sent and not paid
   yet, any date (with "N late"). **Expenses** = expenses dated in the period.
 - **Profit** = received − sales tax collected − expenses. **Set aside for taxes** = profit × % (Settings, default 25%),
