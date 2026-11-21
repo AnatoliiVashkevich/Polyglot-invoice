@@ -143,6 +143,12 @@ No prices and no duration. Prices are added later, when the job becomes an invoi
    **General business**. Not linked to a specific job: jobs are harder to pick from a list.
 4. Save.
 
+Built 2026-11-20 (step 8 part 2): the photo is **kept** with the expense (owner: proof for taxes), in a private
+Supabase Storage bucket `receipts` (one folder per user). The AI reads: **store, date, total paid (tax included),
+category, what was bought** (in the user's language). Categories: Materials · Tools · Gas and vehicle · Phone and
+internet · Advertising · Insurance · Office and supplies · Meals · Other. No receipt? Type it by hand (only the amount
+is required). Tap an expense on the Money tab → open it (see the photo big, change it, Delete at the bottom).
+
 ## 7. Invoice details
 
 - **Sales tax:** **off by default**. In Settings: one **tax %** and **"Tax applies to: Materials only / Everything"**,

@@ -708,7 +708,7 @@ class ExpenseFields(BaseModel):
     category: str | None = Field(None, max_length=100)
     description: str | None = Field(None, max_length=1000)
     amount: float | None = Field(None, ge=0, le=10000000)
-    photo_url: str | None = None
+    # the photo is set only through POST /api/expenses/{id}/photo
 
     @field_validator("date")
     @classmethod
@@ -750,6 +750,69 @@ def patch_expense(expense_id: str, body: ExpenseFields, uid: str = Depends(auth.
     return db.update_row("expenses", expense_id, data, uid)
 
 
+PHOTO_TYPES = {"image/jpeg": "jpg", "image/png": "png", "image/heic": "heic", "image/webp": "webp"}
+
+
+async def _photo(photo: UploadFile) -> tuple[bytes, str]:
+    mime = (photo.content_type or "").lower()
+    if mime not in PHOTO_TYPES:   # some uploads come without a type: go by the file name
+        ext = (photo.filename or "").rsplit(".", 1)[-1].lower()
+        mime = {"jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png", "heic": "image/heic", "webp": "image/webp"}.get(ext, mime)
+    if mime not in PHOTO_TYPES:
+        raise HTTPException(415, "Please send a photo (JPEG or PNG).")
+    data = await photo.read(ai.MAX_RECEIPT_BYTES + 1)
+    if len(data) > ai.MAX_RECEIPT_BYTES:
+        raise HTTPException(413, "The photo is too big.")
+    if not data:
+        raise HTTPException(400, "The photo is empty.")
+    return data, mime
+
+
+@app.post("/api/ai/receipt")
+async def ai_receipt(photo: UploadFile = File(...), uid: str = Depends(auth.current_user)):
+    """🧾 A receipt photo -> {store, date, amount, category, description} for the user to check (§6c). 503 = no AI."""
+    data, mime = await _photo(photo)
+    biz = _business(uid)
+    try:
+        return ai.read_receipt(data, mime, db.today_local(), biz.get("trade") or "", biz.get("app_language") or "en")
+    except ai.AiUnavailable as e:
+        raise HTTPException(503, str(e))
+
+
+@app.get("/api/expense-categories")
+def expense_categories():
+    return ai.EXPENSE_CATEGORIES
+
+
+@app.get("/api/expenses/{expense_id}")
+def get_expense(expense_id: str, uid: str = Depends(auth.current_user)):
+    return _expense_or_404(expense_id, uid)
+
+
+@app.post("/api/expenses/{expense_id}/photo")
+async def put_expense_photo(expense_id: str, photo: UploadFile = File(...), uid: str = Depends(auth.current_user)):
+    """Keeps the receipt photo with the expense (owner: proof for taxes). A new photo replaces the old one."""
+    row = _expense_or_404(expense_id, uid)
+    data, mime = await _photo(photo)
+    path = db.save_receipt(uid, f"{expense_id}-{uuid.uuid4().hex[:8]}.{PHOTO_TYPES[mime]}", data, mime)
+    if row.get("photo_url"):
+        try:
+            db.delete_receipt(uid, row["photo_url"])
+        except Exception as e:
+            log.warning("old receipt photo not removed: %s", e)
+    return db.update_row("expenses", expense_id, {"photo_url": path}, uid)
+
+
+@app.get("/api/expenses/{expense_id}/photo")
+def get_expense_photo(expense_id: str, uid: str = Depends(auth.current_user)):
+    row = _expense_or_404(expense_id, uid)
+    if not row.get("photo_url"):
+        raise HTTPException(404, "No photo.")
+    ext = row["photo_url"].rsplit(".", 1)[-1]
+    mime = next((m for m, e in PHOTO_TYPES.items() if e == ext), "image/jpeg")
+    return Response(db.load_receipt(uid, row["photo_url"]), media_type=mime, headers={"Cache-Control": "private, max-age=86400"})
+
+
 @app.get("/api/money")
 def money_report(start: str, end: str, uid: str = Depends(auth.current_user)):
     """The Money screen (§10): received, waiting, expenses, profit, set aside for taxes, and the list."""
@@ -772,5 +835,10 @@ def money_report(start: str, end: str, uid: str = Depends(auth.current_user)):
 
 @app.delete("/api/expenses/{expense_id}", status_code=204)
 def delete_expense(expense_id: str, uid: str = Depends(auth.current_user)):
-    _expense_or_404(expense_id, uid)
+    row = _expense_or_404(expense_id, uid)
     db.delete_row("expenses", expense_id, uid)
+    if row.get("photo_url"):
+        try:
+            db.delete_receipt(uid, row["photo_url"])
+        except Exception as e:
+            log.warning("receipt photo not removed: %s", e)

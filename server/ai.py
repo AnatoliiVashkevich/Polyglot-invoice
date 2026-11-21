@@ -381,3 +381,73 @@ def describe_job(text: str, today: str, trade: str = "") -> dict:
         when = ""   # a date the AI made up badly is simply left out
     return {"client_name": job.client_name.strip()[:200], "client_name_other": job.client_name_other.strip()[:200], "date": when,
             "lines": clean_lines([line.model_dump() for line in job.lines])}
+
+
+# =====================================================================================================
+# 🧾 Reading a store receipt photo (step 8, §6c)
+# =====================================================================================================
+EXPENSE_CATEGORIES = ["Materials", "Tools", "Gas and vehicle", "Phone and internet", "Advertising", "Insurance",
+                      "Office and supplies", "Meals", "Other"]
+MAX_RECEIPT_BYTES = 10 * 1024 * 1024
+
+
+class AiReceipt(BaseModel):
+    readable: bool
+    store: str
+    date: str
+    amount: float
+    category: str
+    description: str
+
+
+RECEIPT_RULES = """You read a photo of a store receipt for a self-employed professional ({trade}). Return:
+- readable: false if the photo is not a receipt or is too blurry to read the total; then leave the rest empty / 0.
+- store: the store or company name as printed ("Home Depot", "Shell"), short.
+- date: the purchase date as YYYY-MM-DD. US receipts write month/day/year. Today is {today}; never a future date.
+  "" if there is no date.
+- amount: the TOTAL actually paid, in dollars, tax included (not the subtotal, not the change, not the card balance).
+- category: exactly one of: {categories}. Building / repair supplies = Materials; tools and equipment = Tools;
+  fuel, parking, tolls, car repair = Gas and vehicle.
+- description: what was bought, in a few words, written in {language} ("Tile, grout and screws"); no prices."""
+
+
+def read_receipt(image: bytes, mime: str, today: str, trade: str = "", lang: str = "en") -> dict:
+    """🧾 A receipt photo -> {store, date, amount, category, description}; the user checks it before saving."""
+    if not image:
+        raise AiUnavailable("The photo is empty.")
+    import base64
+    rules = RECEIPT_RULES.format(trade=trade or "any trade", today=today, categories=", ".join(EXPENSE_CATEGORIES),
+                                 language=LANGUAGE_NAMES.get(lang, "English"))
+    picture = f"data:{mime or 'image/jpeg'};base64,{base64.b64encode(image).decode()}"
+    try:
+        res = _client().responses.parse(
+            model=TEXT_MODEL, instructions=rules, text_format=AiReceipt,
+            input=[{"role": "user", "content": [{"type": "input_text", "text": "Read this receipt."},
+                                                {"type": "input_image", "image_url": picture}]}])
+        got = res.output_parsed
+    except AiUnavailable:
+        raise
+    except Exception as e:
+        log.warning("AI receipt failed: %s", e)
+        raise AiUnavailable("The AI could not read the receipt right now.") from e
+    if not got or not got.readable:
+        raise AiUnavailable("I couldn't read this receipt. Please take a clearer photo, or type it in.")
+    return clean_receipt(got.model_dump(), today)
+
+
+def clean_receipt(r: dict, today: str) -> dict:
+    """The AI's answer within limits: a real past date, a sane amount, a known category."""
+    from datetime import date as _d
+    day = str(r.get("date") or "")[:10]
+    try:
+        day = day if _d.fromisoformat(day).isoformat() <= today else ""
+    except ValueError:
+        day = ""
+    try:
+        amount = round(float(r.get("amount") or 0), 2)
+    except (TypeError, ValueError):
+        amount = 0.0
+    amount = amount if 0 <= amount <= 10_000_000 else 0.0
+    category = r.get("category") if r.get("category") in EXPENSE_CATEGORIES else "Other"
+    return {"store": str(r.get("store") or "").strip()[:200], "date": day, "amount": amount, "category": category,
+            "description": str(r.get("description") or "").strip()[:300]}

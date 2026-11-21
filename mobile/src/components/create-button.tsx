@@ -3,7 +3,7 @@
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { t } from '@/i18n';
@@ -43,7 +43,7 @@ export function CreateButton({
     else if (kind === 'invoice') router.push({ pathname: '/new-invoice', params: clientId ? { client: clientId } : {} });
     else if (kind === 'estimate') router.push({ pathname: '/new-invoice', params: { kind: 'estimate', ...(clientId ? { client: clientId } : {}) } });
     else if (kind === 'task') router.push({ pathname: '/new-task', params: clientId ? { client: clientId } : {} });
-    else Alert.alert(t('Coming soon'), t('This form is built in a later step.'));
+    else if (kind === 'expense') router.push({ pathname: '/expense', params: clientId ? { client: clientId } : {} });
   };
 
   return (

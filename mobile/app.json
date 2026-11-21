@@ -44,6 +44,13 @@
         }
       ],
       [
+        "expo-image-picker",
+        {
+          "cameraPermission": "To take a photo of a store receipt for your expenses.",
+          "photosPermission": "To choose a photo of a store receipt for your expenses."
+        }
+      ],
+      [
         "expo-audio",
         {
           "microphonePermission": "To say the work and prices instead of typing them."

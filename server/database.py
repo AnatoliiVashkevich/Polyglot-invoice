@@ -91,3 +91,41 @@ def update_business(user_id, data: dict) -> dict | None:
     if data:
         supabase.table("businesses").update(data).eq("id", user_id).execute()
     return get_business(user_id)
+
+
+# =====================================================================================================
+# Receipt photos (Supabase Storage, a PRIVATE bucket). Paths always start with the owner's id.
+# =====================================================================================================
+RECEIPTS = "receipts"
+_bucket_ready = False
+
+
+def _receipts():
+    global _bucket_ready
+    if not _bucket_ready:
+        try:
+            supabase.storage.create_bucket(RECEIPTS, options={"public": False})
+        except Exception:
+            pass   # already there
+        _bucket_ready = True
+    return supabase.storage.from_(RECEIPTS)
+
+
+def _own_path(owner, path: str) -> str:
+    if not owner or not path.startswith(f"{owner}/"):
+        raise RuntimeError("Receipt photo of another owner - refused")
+    return path
+
+
+def save_receipt(owner, name: str, data: bytes, content_type: str) -> str:
+    path = _own_path(owner, f"{owner}/{name}")
+    _receipts().upload(path, data, {"content-type": content_type, "upsert": "true"})
+    return path
+
+
+def load_receipt(owner, path: str) -> bytes:
+    return _receipts().download(_own_path(owner, path))
+
+
+def delete_receipt(owner, path: str) -> None:
+    _receipts().remove([_own_path(owner, path)])

@@ -51,8 +51,8 @@ export default function MoneyScreen() {
   };
 
   const open = (e: MoneyEntry) => {
-    const id = e.type === 'expense' ? e.item_id : e.id;
-    if (id) router.push({ pathname: '/job/[id]', params: { id } });
+    if (e.type === 'expense') return router.push({ pathname: '/expense', params: { id: e.id } });
+    router.push({ pathname: '/job/[id]', params: { id: e.id } });
   };
 
   const r = report;
@@ -150,7 +150,6 @@ export default function MoneyScreen() {
           />
         }
         renderItem={({ item: e }) => {
-          const tappable = e.type !== 'expense' || !!e.item_id;
           const sub =
             e.type === 'payment'
               ? [e.number, e.method].filter(Boolean).join(' · ')
@@ -160,8 +159,7 @@ export default function MoneyScreen() {
           return (
             <Pressable
               onPress={() => open(e)}
-              disabled={!tappable}
-              accessibilityRole={tappable ? 'button' : undefined}
+              accessibilityRole="button"
               style={({ pressed }) => [styles.entry, { backgroundColor: pressed ? colors.line : colors.card, borderColor: colors.line }]}>
               <Text style={[styles.date, { color: colors.muted }]}>{shortDay(e.date)}</Text>
               <View style={{ flex: 1 }}>

@@ -18,6 +18,20 @@ class FakeDB:
         self.ids = itertools.count(1)
         self.tables = {"clients": {}, "items": {}, "expenses": {}}
         self.businesses = {}
+        self.photos = {}   # receipt photos: path -> bytes
+
+    def save_receipt(self, owner, name, data, content_type):
+        path = f"{owner}/{name}"
+        self.photos[path] = data
+        return path
+
+    def load_receipt(self, owner, path):
+        assert path.startswith(f"{owner}/"), "photo of another owner"
+        return self.photos[path]
+
+    def delete_receipt(self, owner, path):
+        assert path.startswith(f"{owner}/"), "photo of another owner"
+        self.photos.pop(path, None)
 
     def _rows(self, table, owner):
         assert table in self.OWNER_TABLES and owner, f"query on {table} without an owner"
