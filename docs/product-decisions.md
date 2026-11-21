@@ -89,7 +89,8 @@ Last updated: 2026-11-19.
 - **Important first** in each day's list (owner): overdue invoice → waiting for money → not sent (invoice / estimate)
   → task to do (today or late) → future tasks and notes → finished (done, paid, sent). Same rank → by time.
 - **Filters, changed** (owner, 2026-11-20): several kind chips can be on at once (= any of them; none = everything),
-  all chips fit on screen (they wrap onto 2 lines, no sideways scrolling), "Show all" clears them. New chip
+  all chips fit on screen (they wrap onto 2 lines, no sideways scrolling); an **All** chip comes first (on when no
+  filter is on, tap = clear), the same as on the Clients tab. New chip
   **Expenses**: expenses now show on the calendar on their day (slate color, 🧾, −$ amount, tap → the expense), and
   Week / Month summaries add "Expenses: $…".
 - **The month grid scrolls away with the list** (owner): scrolling the list up moves the calendar up too, so the list
