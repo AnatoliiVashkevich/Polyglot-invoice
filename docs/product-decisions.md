@@ -239,6 +239,12 @@ Only the business name is required; everything else can be added later in Settin
    window (starts with the invoice language from Settings); the fixed words come from a ready table in the 5 app
    languages (`server/report_i18n.py`), the user's own words (what was bought, payment method) are translated by
    the AI; store and client names stay as written; without the AI the report is still made (own words as written).
+   **Any language** (owner, 2026-11-21): the window shows "your languages" as chips (invoice language, your own,
+   recently used) and "🔍 Other language…" = a list A-Z with search (English name, own name or code; ~50 languages,
+   `server/languages.py`). For a language without a ready table, the AI translates the fixed words once and the
+   server saves them (`server/.cache/report_words/`). PDF only where the font has the letters (Latin, Cyrillic,
+   Greek); Chinese, Arabic, Hindi… → Excel / CSV (the PDF button says so). Choosing the language when SENDING any
+   document stays an idea to discuss (phone-notes.md).
    **Grouped by default** (owner, 2026-11-20): by type (Received → Waiting for money → Expenses), then by a second
    level (expenses by category in the usual order, payments by payment method, waiting by Late / Not late yet),
    oldest first inside a group, each group with a subtotal and each type with a total.

@@ -9,3 +9,6 @@ venv/
 # OS / editors
 .DS_Store
 Thumbs.db
+
+# server caches (AI-translated report words)
+.cache/

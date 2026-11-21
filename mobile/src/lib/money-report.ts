@@ -2,6 +2,7 @@
 import { Directory, File, Paths } from 'expo-file-system';
 
 import { api, API_URL, freshToken } from '@/lib/api';
+import type { LanguageInfo } from '@/lib/language-list';
 
 export type MoneyEntry = {
   type: 'payment' | 'expense' | 'waiting';
@@ -35,6 +36,9 @@ export type MoneyReport = {
 };
 
 export type ReportFormat = 'pdf' | 'csv' | 'xlsx';
+
+/** Every language a report can be made in (GET /api/languages): English names A-Z, own names, PDF or not. */
+export const fetchLanguages = () => api<LanguageInfo[]>('/api/languages');
 
 /** 📄 The Money report file (GET /api/money/export) → a local copy to share or save. */
 export async function downloadMoneyReport(start: string, end: string, filter: string, format: ReportFormat, lang: string): Promise<string> {

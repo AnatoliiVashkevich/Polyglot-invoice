@@ -3,18 +3,23 @@
 // the AI translates the user's own words, owner 2026-11-21) — as a PDF,
 // a CSV or an Excel file. The file opens in the iPhone's share window (Save to Files, Mail, Messages…).
 import DateTimePicker from '@react-native-community/datetimepicker';
+import * as SecureStore from 'expo-secure-store';
 import { useEffect, useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BigButton, Chip } from '@/components/form';
-import { LANGUAGES, t, type Lang } from '@/i18n';
+import { LanguagePicker } from '@/components/language-picker';
+import { t } from '@/i18n';
 import { fetchSettings } from '@/lib/clients';
 import { isoDate, parseIso, todayIso } from '@/lib/dates';
+import type { LanguageInfo } from '@/lib/language-list';
 import { filterParam, MONEY_FILTERS, toggleFilter, type MoneyFilter } from '@/lib/money-filter';
-import { downloadMoneyReport, type ReportFormat } from '@/lib/money-report';
+import { downloadMoneyReport, fetchLanguages, type ReportFormat } from '@/lib/money-report';
 import { PERIODS, periodRange, type PeriodKey } from '@/lib/periods';
 import { radius, useColors } from '@/theme';
+
+const RECENT_KEY = 'report-languages-v1'; // the last languages used for reports (a convenience; fine to lose)
 
 const FORMATS: { key: ReportFormat; label: string; hint: string }[] = [
   { key: 'pdf', label: '📄 PDF', hint: 'to read or print' },
@@ -37,12 +42,36 @@ function Body({ filters, period, onClose }: Omit<Props, 'visible'>) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const [on, setOn] = useState<MoneyFilter[]>(filters);
-  const [lang, setLang] = useState<Lang>('en');
+  // any language (owner, 2026-11-21): "your languages" (invoice, your own, recently used) as chips, the rest in a list
+  const [lang, setLang] = useState('en');
+  const [mine, setMine] = useState<string[]>(['en']);
+  const [all, setAll] = useState<LanguageInfo[]>([]);
+  const [picking, setPicking] = useState(false);
   useEffect(() => {
-    fetchSettings()
-      .then((s) => setLang(s.doc_language as Lang))
-      .catch(() => {});
+    Promise.all([
+      fetchSettings().catch(() => null),
+      SecureStore.getItemAsync(RECENT_KEY).catch(() => null),
+      fetchLanguages().catch(() => [] as LanguageInfo[]),
+    ]).then(([s, recent, langs]) => {
+      const used: string[] = (() => {
+        try {
+          return recent ? (JSON.parse(recent) as string[]) : [];
+        } catch {
+          return [];
+        }
+      })();
+      const start = s?.doc_language ?? 'en';
+      setLang(start);
+      setMine([...new Set([start, s?.app_language ?? 'en', ...used, 'en'])].slice(0, 5));
+      setAll(langs);
+    });
   }, []);
+  const info = (code: string) => all.find((l) => l.code === code);
+  const pdfOk = info(lang)?.pdf ?? true;
+  const remember = (code: string) => {
+    const used = [code, ...mine.filter((c) => c !== code)].slice(0, 5);
+    SecureStore.setItemAsync(RECENT_KEY, JSON.stringify(used)).catch(() => {});
+  };
   const title = on.length ? MONEY_FILTERS.filter((f) => on.includes(f.key)).map((f) => t(f.title)).join(' + ') : t('Payments and expenses');
   const [choice, setChoice] = useState<PeriodKey | 'custom'>(period);
   const start0 = periodRange(period, todayIso());
@@ -59,6 +88,7 @@ function Body({ filters, period, onClose }: Omit<Props, 'visible'>) {
     try {
       const uri = await downloadMoneyReport(range.start, range.end, filterParam(on), format, lang);
       setMaking(null);
+      remember(lang);
       await Share.share({ url: uri });
     } catch (e) {
       setMaking(null);
@@ -114,10 +144,27 @@ function Body({ filters, period, onClose }: Omit<Props, 'visible'>) {
 
       <Text style={[styles.section, { color: colors.muted }]}>{t('LANGUAGE')}</Text>
       <View style={styles.chips}>
-        {(Object.keys(LANGUAGES) as Lang[]).map((l) => (
-          <Chip key={l} label={LANGUAGES[l]} active={lang === l} onPress={() => setLang(l)} />
+        {[...new Set([...mine, lang])].map((code) => (
+          <Chip key={code} label={info(code)?.native ?? code} active={lang === code} onPress={() => setLang(code)} />
         ))}
+        <Chip label={`🔍 ${t('Other language…')}`} active={false} onPress={() => setPicking(true)} />
       </View>
+      {lang !== 'en' && !['es', 'pt', 'ru', 'uk'].includes(lang) && (
+        <Text style={[styles.note, { color: colors.muted }]}>
+          {t('The first report in a new language takes a little longer: the AI translates its words once.')}
+        </Text>
+      )}
+      <LanguagePicker
+        visible={picking}
+        all={all}
+        mine={mine}
+        value={lang}
+        onPick={(code) => {
+          setLang(code);
+          setPicking(false);
+        }}
+        onClose={() => setPicking(false)}
+      />
 
       <Text style={[styles.section, { color: colors.muted }]}>{t('FILE')}</Text>
       {FORMATS.map((f) => (
@@ -127,9 +174,11 @@ function Body({ filters, period, onClose }: Omit<Props, 'visible'>) {
             title={f.label}
             onPress={() => make(f.key)}
             busy={making === f.key}
-            disabled={!!making && making !== f.key}
+            disabled={(!!making && making !== f.key) || (f.key === 'pdf' && !pdfOk)}
           />
-          <Text style={[styles.hint, { color: colors.muted }]}>{t(f.hint)}</Text>
+          <Text style={[styles.hint, { color: colors.muted }]}>
+            {f.key === 'pdf' && !pdfOk ? t('PDF in this language is not ready yet: use Excel or CSV.') : t(f.hint)}
+          </Text>
         </View>
       ))}
     </ScrollView>

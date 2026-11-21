@@ -137,12 +137,21 @@ def already_in(text: str, lang: str) -> bool:
 
 
 def right_script(text: str, lang: str) -> bool:
-    """The translation is in the right alphabet: Cyrillic for ru / uk, Latin for en / es / pt."""
+    """The translation is in the right alphabet: Cyrillic for ru / uk, Latin for en / es / pt. Other languages (the
+    Money report can be in any language) are not checked here."""
     share = _cyrillic_share(text)
-    return share >= 0.5 if lang in CYRILLIC_LANGS else share == 0.0
+    if lang in CYRILLIC_LANGS:
+        return share >= 0.5
+    return share == 0.0 if lang in LANGUAGE_NAMES else True
 
 LANGUAGE_NAMES = {"en": "English (US)", "es": "Spanish (as spoken in the USA)", "pt": "Portuguese (Brazilian)",
                   "ru": "Russian", "uk": "Ukrainian"}
+
+
+def _language_name(lang: str) -> str:
+    """The 5 app languages with their US flavor; any other one by its English name (languages.py)."""
+    from languages import name_of
+    return LANGUAGE_NAMES.get(lang) or name_of(lang)
 
 
 class AiLine(BaseModel):
@@ -275,7 +284,7 @@ def _translate(texts: list[str], lang: str, trade: str) -> list[str]:
     numbered = "\n".join(f"{i + 1}. {t}" for i, t in enumerate(texts))
     try:
         res = _client().responses.parse(model=TEXT_MODEL, input=numbered[:12000], text_format=AiTranslations,
-                                        instructions=context(trade) + "\n\n" + TRANSLATE_RULES.format(language=LANGUAGE_NAMES.get(lang, lang)))
+                                        instructions=context(trade) + "\n\n" + TRANSLATE_RULES.format(language=_language_name(lang)))
         items = res.output_parsed.items if res.output_parsed else []
     except AiUnavailable:
         raise

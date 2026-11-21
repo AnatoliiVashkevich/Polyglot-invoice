@@ -18,6 +18,7 @@ import database as db
 import invoice_pdf
 import repeat as rep
 import money
+import languages
 import money_export
 from money import totals
 from numbering import next_free, next_number
@@ -894,8 +895,14 @@ def get_expense_photo(expense_id: str, uid: str = Depends(auth.current_user)):
     return Response(db.load_receipt(uid, row["photo_url"]), media_type=mime, headers={"Cache-Control": "private, max-age=86400"})
 
 
+@app.get("/api/languages")
+def list_languages():
+    """Every language a report can be made in (the app shows them A-Z with a search box)."""
+    return languages.listing()
+
+
 @app.get("/api/money/export")
-def money_export_file(start: str, end: str, filter: str = "all", format: str = "pdf", lang: Lang | None = None,
+def money_export_file(start: str, end: str, filter: str = "all", format: str = "pdf", lang: str | None = None,
                       uid: str = Depends(auth.current_user)):
     """📄 The Money report as PDF / CSV / Excel: the screen's filter, any period (owner, 2026-11-20)."""
     try:
@@ -904,11 +911,16 @@ def money_export_file(start: str, end: str, filter: str = "all", format: str = "
         raise HTTPException(422, "Unknown report filter.")
     if format not in money_export.FORMATS:
         raise HTTPException(422, "Unknown report format.")
+    if lang and lang not in languages.LANGUAGES:
+        raise HTTPException(422, "Unknown language.")
     data = money_report(start, end, uid)
     s, e = _date(start), _date(end)
     biz = _business(uid)
-    body = money_export.build(data, keys, format, s, e, biz.get("name") or "", lang or biz.get("doc_language") or "en",
-                              biz.get("trade") or "")
+    try:
+        body = money_export.build(data, keys, format, s, e, biz.get("name") or "",
+                                  lang or biz.get("doc_language") or "en", biz.get("trade") or "")
+    except ValueError as err:   # a PDF in a language the font can't draw yet
+        raise HTTPException(422, str(err))
     name = money_export.file_name(s, e, keys, format)
     return Response(body, media_type=money_export.FORMATS[format], headers={"Content-Disposition": f'attachment; filename="{name}"'})
 

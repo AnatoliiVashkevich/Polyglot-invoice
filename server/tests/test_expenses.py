@@ -173,4 +173,55 @@ def test_money_report_in_the_chosen_language(api, monkeypatch):
     monkeypatch.setattr(ai, "_client", lambda: NS(responses=fake))
     es = api.get("/api/money/export", params={**period, "format": "csv", "lang": "es"}).content.decode("utf-8-sig")
     assert "Informe de dinero" in es and "Azulejos" in es and "Plitka" not in es and "Gastos: total" in es
-    assert api.get("/api/money/export", params={**period, "lang": "de"}).status_code == 422
+    assert api.get("/api/money/export", params={**period, "lang": "xx"}).status_code == 422
+
+
+
+class EchoTranslator:
+    """Answers like the AI for any language: "FR:" + the text, keeping {slots}; counts the calls."""
+    def __init__(self, prefix="FR:"):
+        self.calls, self.prefix = 0, prefix
+
+    def parse(self, **kw):
+        from types import SimpleNamespace as NS
+        import ai
+        self.calls += 1
+        texts = [t.split(". ", 1)[1] for t in kw["input"].split("\n")]
+        return NS(output_parsed=ai.AiTranslations(items=[
+            ai.AiTranslation(source=f"{i + 1}. {t}", text=f"{i + 1}. {self.prefix}{t}", odd=False) for i, t in enumerate(texts)]))
+
+
+def test_money_report_in_any_language_words_translated_once_and_saved(api, monkeypatch, tmp_path):
+    """Owner, 2026-11-21: any language; the fixed words are translated by the AI once, then reused."""
+    from types import SimpleNamespace as NS
+    import ai
+    import report_i18n
+    monkeypatch.setattr(report_i18n, "CACHE_DIR", tmp_path)
+    echo = EchoTranslator()
+    monkeypatch.setattr(ai, "_client", lambda: NS(responses=echo))
+    period = _money_data(api)
+    text = api.get("/api/money/export", params={**period, "format": "csv", "lang": "fr"}).content.decode("utf-8-sig")
+    assert "FR:Money report" in text and "FR:Materials" in text and "FR:Плитка" in text and "Home Depot" in text
+    calls = echo.calls                                    # the words + the user's own words
+    assert (tmp_path / "fr.json").exists()
+    again = api.get("/api/money/export", params={**period, "format": "xlsx", "lang": "fr"})
+    assert again.status_code == 200 and echo.calls == calls + 1   # only the user's own words this time
+
+
+def test_a_lost_slot_stays_english_and_no_ai_means_english(api, monkeypatch, tmp_path):
+    import report_i18n
+    monkeypatch.setattr(report_i18n, "CACHE_DIR", tmp_path)
+    period = _money_data(api)
+    text = api.get("/api/money/export", params={**period, "format": "csv", "lang": "de"}).content.decode("utf-8-sig")
+    assert "Money report" in text and not (tmp_path / "de.json").exists()    # no AI in tests: English, nothing saved
+    assert report_i18n._placeholders("{name}: total") == {"{name}"}
+
+
+def test_pdf_only_where_the_font_has_the_letters(api):
+    period = _money_data(api)
+    r = api.get("/api/money/export", params={**period, "format": "pdf", "lang": "zh"})
+    assert r.status_code == 422 and "Excel or CSV" in r.json()["detail"]
+    assert api.get("/api/money/export", params={**period, "format": "csv", "lang": "zh"}).status_code == 200
+    langs = api.get("/api/languages").json()
+    assert {"code": "fr", "name": "French", "native": "Français", "pdf": True} in langs
+    assert [x["name"] for x in langs] == sorted(x["name"] for x in langs) and len(langs) > 40

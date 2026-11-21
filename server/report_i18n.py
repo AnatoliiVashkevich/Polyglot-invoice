@@ -1,7 +1,14 @@
 """report_i18n.py - the fixed words of the Money report in the 5 app languages (owner, 2026-11-21: "translate the
 report into the language we choose"). The user's own words (what was bought, how they paid) are translated by the
 AI in money_export.build(); store and client names stay as written. English is the key: a missing word stays English.
+Any other language: the AI translates these fixed words once and they are saved in .cache/report_words/<lang>.json.
 """
+import json
+import logging
+import re
+from pathlib import Path
+
+log = logging.getLogger("polyglot")
 
 REPORT_I18N: dict[str, dict[str, str]] = {
     "es": {
@@ -79,7 +86,40 @@ REPORT_I18N: dict[str, dict[str, str]] = {
 }
 
 
-def words(lang: str):
+ENGLISH_WORDS = sorted(REPORT_I18N["es"])   # every fixed word of the report (the English keys)
+CACHE_DIR = Path(__file__).with_name(".cache") / "report_words"
+
+
+def _placeholders(s: str) -> set[str]:
+    return set(re.findall(r"\{\w+\}", s))
+
+
+def _ai_table(lang: str, trade: str = "") -> dict[str, str]:
+    """Any other language (owner, 2026-11-21): the AI translates the fixed words ONCE; they are saved on the server,
+    so every later report is instant and uses the same words. Without the AI: English (nothing saved)."""
+    path = CACHE_DIR / f"{lang}.json"
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        pass
+    import ai
+    try:
+        done = ai.translate_texts(ENGLISH_WORDS, lang, trade)
+    except ai.AiUnavailable as e:
+        log.warning("report words not translated into %s: %s", lang, e)
+        return {}
+    # a word that lost its {name} / {date} slot stays English
+    table = {en: tr.strip() for en, tr in zip(ENGLISH_WORDS, done) if tr.strip() and _placeholders(tr) == _placeholders(en)}
+    try:
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(table, ensure_ascii=False, indent=1), encoding="utf-8")
+    except OSError as e:
+        log.warning("report words not saved: %s", e)
+    return table
+
+
+def words(lang: str, trade: str = ""):
     """A lookup for one language: words("ru")("Profit") -> "Прибыль"; English (or a missing word) stays as is."""
-    table = REPORT_I18N.get(lang, {})
+    table = REPORT_I18N.get(lang) if lang in REPORT_I18N or lang == "en" else _ai_table(lang, trade)
+    table = table or {}
     return lambda s: table.get(s, s)

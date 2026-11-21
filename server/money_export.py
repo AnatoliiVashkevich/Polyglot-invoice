@@ -148,7 +148,10 @@ def _own_words(entries: list[dict], lang: str, trade: str) -> list[dict]:
 
 def build(report: dict, keys: list[str], fmt: str, start: str, end: str, business: str,
           lang: str = "en", trade: str = "") -> bytes:
-    L = words(lang)
+    from languages import LANGUAGES
+    if fmt == "pdf" and not LANGUAGES.get(lang, ("", "", True))[2]:
+        raise ValueError("PDF in this language isn't ready yet. Please choose Excel or CSV.")
+    L = words(lang, trade)
     lines = grouped(_own_words(rows_for(report, keys), lang, trade), L)
     title = f"{business + ' - ' if business else ''}{L('Money report')}: {title_of(keys, L)}"
     period = L("{start} to {end}").format(start=start, end=end)
