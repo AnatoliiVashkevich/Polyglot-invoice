@@ -12,6 +12,7 @@ import { FilterChips } from '@/components/calendar/filter-chips';
 import { MonthPager, type MonthPagerHandle } from '@/components/calendar/month-pager';
 import { CreateButton } from '@/components/create-button';
 import { MarkPaidSheet } from '@/components/mark-paid-sheet';
+import { hideToast, showToast } from '@/components/toast';
 import { byImportance, groupByDay, passesFilters, rangeDays, rangeSummary, type RangeView } from '@/lib/calendar-range';
 import { fetchSettings } from '@/lib/clients';
 import { CALENDAR_RANGE } from '@/lib/features';
@@ -129,23 +130,22 @@ export default function CalendarScreen() {
 
   // swipe actions on invoices: Send (Created / Requested) and Mark Paid (Requested)
   const [paying, setPaying] = useState<Item | null>(null);
-  // the PDF takes a few seconds: the row says "Preparing…" and a second tap does nothing (owner, 2026-11-20)
-  const [sendingId, setSendingId] = useState<string | null>(null);
+  // the PDF takes a few seconds: a note with a spinner says so, and a second tap does nothing (owner, 2026-11-20)
   const sendingRef = useRef(false);
   const send = useCallback(
     async (item: Item) => {
       if (sendingRef.current) return;
       sendingRef.current = true;
-      setSendingId(item.id);
+      showToast({ text: t('Preparing the PDF…'), busy: true });
       try {
         const [full, settings] = await Promise.all([getItem(item.id), fetchSettings()]);
         await sendInvoice(full, settings.doc_language, () => load(month));
         load(month);
       } catch (e) {
+        hideToast();
         Alert.alert(t('Could not send'), t(e instanceof Error ? e.message : 'Something went wrong.'));
       } finally {
         sendingRef.current = false;
-        setSendingId(null);
       }
     },
     [load, month],
@@ -206,8 +206,7 @@ export default function CalendarScreen() {
         sections={sections}
         keyExtractor={(it) => it.id}
         stickySectionHeadersEnabled={false}
-        extraData={sendingId} // redraw the row that shows "Preparing the PDF…"
-        renderItem={({ item }) => <DayRow item={item} onPress={openItem} actions={actionsFor(item)} busy={sendingId === item.id} />}
+        renderItem={({ item }) => <DayRow item={item} onPress={openItem} actions={actionsFor(item)} />}
         renderSectionHeader={({ section }) =>
           view === 'day' ? null : (
             <Text style={[styles.sectionDay, { color: section.day === todayIso() ? colors.accent : colors.muted }]}>

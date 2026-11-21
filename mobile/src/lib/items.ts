@@ -1,5 +1,5 @@
 // Jobs (tasks, estimates, invoices) from the server, and the actions on them (send, mark paid, undo payment).
-import { showToast } from '@/components/toast';
+import { hideToast, showToast } from '@/components/toast';
 import { t } from '@/i18n';
 import { api } from '@/lib/api';
 import type { Line, TaxAppliesTo } from '@/lib/invoice-math';
@@ -101,6 +101,7 @@ export const undoPayment = (id: string) => patchItem(id, { status: 'requested' }
 export async function sendInvoice(item: ServerItem, docLang: string, afterUndo?: () => void): Promise<ServerItem> {
   const file = await downloadPdf(item, docLang);
   const outcome = await sharePdf(file);
+  hideToast(); // "Preparing the PDF…" ends here, whatever happened
   const word = item.kind === 'estimate' ? t('estimate') : t('invoice');
   if (!outcome.sent) {
     if (item.status === 'created') showToast({ text: t('Not sent: the {what} stays “Not sent yet”.', { what: word }) });
