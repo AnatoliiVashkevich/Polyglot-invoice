@@ -101,7 +101,7 @@ Last updated: 2026-11-19.
 
 - **Every wait shows the same loader** (owner): the centered card with the orange spinner first made for "Preparing
   the PDF…" ("Loading…" when loading a page: Calendar month, Clients, Money). It shows only if the wait is longer
-  than about 0.4 s, so quick loads don't flash. Code: `whileBusy()` in `src/components/toast.tsx`.
+  than 0.25 s (owner), so quick loads don't flash. Code: `whileBusy()` in `src/components/toast.tsx`.
 
 ## 5b. The ＋ button
 

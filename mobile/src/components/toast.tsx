@@ -3,7 +3,7 @@
 // busy: a card in the middle of the screen in the app's colors, with a spinner and no timer ("Preparing the PDF…"),
 // until the next toast or hideToast(). The screen behind is dimmed and can't be tapped twice.
 // whileBusy(promise): the same card for any wait (owner, 2026-11-20: "a loader for all waits"), shown only if the
-// wait is longer than ~0.4 s so quick loads don't flash.
+// wait is longer than 0.25 s so quick loads don't flash.
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -23,9 +23,9 @@ export function hideToast() {
   show?.(null);
 }
 
-/** Any wait: the centered "Loading…" card if it takes longer than 0.4 s; it never hides another note. */
+/** Any wait: the centered "Loading…" card if it takes longer than 0.25 s; it never hides another note. */
 export async function whileBusy<T>(work: Promise<T>, text?: string): Promise<T> {
-  const timer = setTimeout(() => show?.({ text: text ?? tr('Loading…'), busy: true }), 400);
+  const timer = setTimeout(() => show?.({ text: text ?? tr('Loading…'), busy: true }), 250);
   try {
     return await work;
   } finally {
