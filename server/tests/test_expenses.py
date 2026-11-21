@@ -131,3 +131,26 @@ def test_money_report_with_several_filters_at_once(api):
     assert "Shell" in both and "Home Depot" in both and ",Payment," not in both
     assert api.get("/api/money/export", params={**period, "filter": "received,nope"}).status_code == 422
     assert api.get("/api/money/export", params={**period, "filter": "all", "format": "csv"}).status_code == 200
+
+
+
+def test_money_report_is_grouped_by_type_then_category_with_subtotals(api):
+    """Owner, 2026-11-20: group by type, then by the second category, by default."""
+    period = _money_data(api)
+    api.post("/api/expenses", json={"store": "Lowe's", "amount": 9.05, "date": "2026-11-03", "category": "Materials"})
+    text = api.get("/api/money/export", params={**period, "format": "csv"}).content.decode("utf-8-sig")
+    rows = text.splitlines()
+    assert rows.index("Received") < rows.index(",Zelle") < rows.index("Expenses")
+    assert rows.index("Expenses") < rows.index(",Materials") < rows.index(",Gas and vehicle")   # categories in their order
+    assert ",,Materials: total,,,,,-80.00" in text and ",,Gas and vehicle: total,,,,,-40.00" in text
+    assert ",,Expenses: total,,,,,-120.00" in text
+    assert ",,Zelle: total,,,,,464.50" in text and ",,Received: total,,,,,464.50" in text
+    waiting = api.get("/api/money/export", params={**period, "filter": "waiting", "format": "csv"}).content.decode("utf-8-sig")
+    assert "Waiting for money" in waiting and ",Late" in waiting
+    x = api.get("/api/money/export", params={**period, "format": "xlsx"})
+    from io import BytesIO
+    from openpyxl import load_workbook
+    values = [c for row in load_workbook(BytesIO(x.content)).active.iter_rows(values_only=True) for c in row if c is not None]
+    assert "Materials: total" in values and "Expenses: total" in values
+    p = api.get("/api/money/export", params={**period, "format": "pdf"})
+    assert p.status_code == 200 and p.content[:5] == b"%PDF-"

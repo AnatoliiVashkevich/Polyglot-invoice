@@ -236,6 +236,9 @@ Only the business name is required; everything else can be added later in Settin
    file: **PDF** (to read or print), **Excel**, or **CSV**. It opens in the share window (Save to Files, Mail…).
    Contents: the summary numbers (with sales tax apart and expenses split), then the rows (date, type, client /
    store, number, category / method, what, sales tax, amount). Labels in English for now.
+   **Grouped by default** (owner, 2026-11-20): by type (Received → Waiting for money → Expenses), then by a second
+   level (expenses by category in the usual order, payments by payment method, waiting by Late / Not late yet),
+   oldest first inside a group, each group with a subtotal and each type with a total.
 
 Built 2026-11-20 (step 8 part 1):
 - Periods: This month · Last month · This quarter · This year (custom later if needed). Their chips sit **under the

@@ -1,5 +1,8 @@
 """money_export.py - the Money report as PDF, CSV or Excel (step 8, owner 2026-11-20).
 
+Grouped by type (Received / Waiting for money / Expenses), then by category (expenses), payment method (payments)
+or late / not late (waiting), each group with a subtotal (owner, 2026-11-20).
+
 The report shows what the Money screen shows for the chosen filter (All / Received / Waiting / General expenses /
 Client expenses) and period: the summary numbers, then the rows. Sales tax has its own column (§7: it's owed to the
 state, not income). Labels are in English for now (the accountant's language; translations come with step 9).
@@ -74,18 +77,61 @@ def file_name(start: str, end: str, keys: list[str], fmt: str) -> str:
     return f"money-{name.lower().replace(' ', '-')}-{start}-to-{end}.{fmt}"
 
 
+TYPES = [("payment", "Received"), ("waiting", "Waiting for money"), ("expense", "Expenses")]
+
+
+def _sub(e: dict) -> str:
+    """The second level (owner, 2026-11-20): expenses by category, payments by how they paid, waiting by late or not."""
+    if e["type"] == "expense":
+        return e.get("category") or "Other"
+    if e["type"] == "waiting":
+        return "Late" if e.get("late") else "Not late yet"
+    return e.get("method") or "Payment method not set"
+
+
+def _sub_order(kind: str, name: str):
+    if kind == "expense":
+        from ai import EXPENSE_CATEGORIES
+        return (EXPENSE_CATEGORIES.index(name) if name in EXPENSE_CATEGORIES else 99, name)
+    if kind == "waiting":
+        return (0 if name == "Late" else 1, name)
+    return (1 if name == "Payment method not set" else 0, name.lower())
+
+
+def _sum(es: list[dict], key: str) -> float:
+    return round(sum(float(e.get(key) or 0) for e in es), 2)
+
+
+def grouped(entries: list[dict]) -> list[tuple[str, list]]:
+    """Rows grouped by type, then by the second level, each with a subtotal; oldest first inside a group.
+    -> [(style, cells)], style = group | sub | row | subtotal | total."""
+    lines: list[tuple[str, list]] = []
+    for kind, title in TYPES:
+        es = [e for e in entries if e["type"] == kind]
+        if not es:
+            continue
+        lines.append(("group", [title]))
+        for name in sorted({_sub(e) for e in es}, key=lambda n: _sub_order(kind, n)):
+            part = sorted((e for e in es if _sub(e) == name), key=lambda e: e["date"])
+            lines.append(("sub", [name]))
+            lines += [("row", _cells(e)) for e in part]
+            lines.append(("subtotal", ["", "", f"{name}: total", "", "", "", _sum(part, "tax") or "", _sum(part, "amount")]))
+        lines.append(("total", ["", "", f"{title}: total", "", "", "", _sum(es, "tax") or "", _sum(es, "amount")]))
+    return lines
+
+
 def build(report: dict, keys: list[str], fmt: str, start: str, end: str, business: str) -> bytes:
-    rows = [_cells(e) for e in rows_for(report, keys)]
+    lines = grouped(rows_for(report, keys))
     title = f"{business + ' - ' if business else ''}Money report: {title_of(keys)}"
     period = f"{start} to {end}"
     if fmt == "csv":
-        return _csv(report, rows, title, period)
+        return _csv(report, lines, title, period)
     if fmt == "xlsx":
-        return _xlsx(report, rows, title, period)
-    return _pdf(report, rows, title, period)
+        return _xlsx(report, lines, title, period)
+    return _pdf(report, lines, title, period)
 
 
-def _csv(report, rows, title, period) -> bytes:
+def _csv(report, lines, title, period) -> bytes:
     out = StringIO()
     w = csv.writer(out)
     w.writerow([title])
@@ -95,14 +141,18 @@ def _csv(report, rows, title, period) -> bytes:
         w.writerow([label.strip(), f"{value:.2f}"])
     w.writerow([])
     w.writerow(COLUMNS)
-    for r in rows:
-        w.writerow([f"{c:.2f}" if isinstance(c, float) else c for c in r])
-    return ("﻿" + out.getvalue()).encode("utf-8")   # the BOM lets Excel open Cyrillic names correctly
+    for style, cells in lines:
+        if style == "sub":
+            cells = ["", cells[0]]
+        w.writerow([f"{c:.2f}" if isinstance(c, float) else c for c in cells])
+        if style == "total":
+            w.writerow([])
+    return ("\ufeff" + out.getvalue()).encode("utf-8")   # the BOM lets Excel open Cyrillic names correctly
 
 
-def _xlsx(report, rows, title, period) -> bytes:
+def _xlsx(report, lines, title, period) -> bytes:
     from openpyxl import Workbook
-    from openpyxl.styles import Font
+    from openpyxl.styles import Font, PatternFill
 
     wb = Workbook()
     ws = wb.active
@@ -118,11 +168,24 @@ def _xlsx(report, rows, title, period) -> bytes:
     ws.append(COLUMNS)
     for cell in ws[ws.max_row]:
         cell.font = Font(bold=True)
-    for r in rows:
-        ws.append([c if c != "" else None for c in r])
+    grey = PatternFill("solid", fgColor="EEEEEE")
+    for style, cells in lines:
+        if style == "sub":
+            cells = ["", cells[0]]
+        ws.append([c if c != "" else None for c in cells])
+        row = ws.max_row
+        if style == "group":
+            ws.cell(row, 1).font = Font(bold=True, size=12)
+            for col in range(1, 9):
+                ws.cell(row, col).fill = grey
+        elif style in ("sub", "subtotal", "total"):
+            for col in range(1, 9):
+                ws.cell(row, col).font = Font(bold=True, italic=style == "sub")
         for col in (7, 8):
-            ws.cell(ws.max_row, col).number_format = "$#,##0.00"
-    for col, width in zip("ABCDEFGH", (12, 10, 28, 12, 20, 30, 11, 12)):
+            ws.cell(row, col).number_format = "$#,##0.00"
+        if style == "total":
+            ws.append([])
+    for col, width in zip("ABCDEFGH", (12, 18, 30, 12, 20, 30, 11, 12)):
         ws.column_dimensions[col].width = width
     buf = BytesIO()
     wb.save(buf)
@@ -135,7 +198,7 @@ def _usd(v) -> str:
     return f"-${abs(v):,.2f}" if v < 0 else f"${v:,.2f}"
 
 
-def _pdf(report, rows, title, period) -> bytes:
+def _pdf(report, lines, title, period) -> bytes:
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import letter
     from reportlab.lib.styles import ParagraphStyle
@@ -156,17 +219,36 @@ def _pdf(report, rows, title, period) -> bytes:
     summary.setStyle(TableStyle([("FONT", (0, 0), (-1, -1), regular, 9), ("ALIGN", (1, 0), (1, -1), "RIGHT"),
                                  ("FONT", (0, 5), (-1, 5), bold, 9), ("LINEABOVE", (0, 5), (-1, 5), 0.5, colors.grey)]))
     story += [summary, Spacer(1, 14)]
-    if rows:
-        data = [COLUMNS] + [[Paragraph(escape(str(c)), small) if i in (2, 4, 5) else (_usd(c) if i >= 6 else c)
-                             for i, c in enumerate(r)] for r in rows]
-        widths = [0.75, 0.65, 1.6, 0.75, 1.15, 1.6, 0.7, 0.8]
-        table = Table(data, colWidths=[w * inch for w in widths], repeatRows=1)
-        table.setStyle(TableStyle([
-            ("FONT", (0, 0), (-1, 0), bold, 8), ("FONT", (0, 1), (-1, -1), regular, 8),
-            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#F2F2F2")), ("ALIGN", (6, 0), (-1, -1), "RIGHT"),
-            ("VALIGN", (0, 0), (-1, -1), "TOP"), ("LINEBELOW", (0, 0), (-1, -1), 0.25, colors.HexColor("#DDDDDD"))]))
-        story.append(table)
-    else:
+    if not lines:
         story.append(Paragraph("Nothing in this period.", small))
+        doc.build(story)
+        return buf.getvalue()
+    data = [COLUMNS]
+    styles = [("FONT", (0, 0), (-1, 0), bold, 8), ("FONT", (0, 1), (-1, -1), regular, 8),
+              ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#F2F2F2")), ("ALIGN", (6, 0), (-1, -1), "RIGHT"),
+              ("VALIGN", (0, 0), (-1, -1), "TOP")]
+    for style, cells in lines:
+        i = len(data)
+        if style == "group":
+            data.append([cells[0]] + [""] * 7)
+            styles += [("SPAN", (0, i), (-1, i)), ("FONT", (0, i), (-1, i), bold, 10),
+                       ("BACKGROUND", (0, i), (-1, i), colors.HexColor("#E8E8E8")), ("TOPPADDING", (0, i), (-1, i), 6)]
+        elif style == "sub":
+            data.append(["", cells[0]] + [""] * 6)
+            styles += [("SPAN", (1, i), (-1, i)), ("FONT", (0, i), (-1, i), bold, 8.5)]
+        elif style == "row":
+            data.append([Paragraph(escape(str(c)), small) if j in (2, 4, 5) else (_usd(c) if j >= 6 else c)
+                         for j, c in enumerate(cells)])
+            styles.append(("LINEBELOW", (0, i), (-1, i), 0.25, colors.HexColor("#DDDDDD")))
+        else:   # subtotal / total
+            data.append(["", "", cells[2], "", "", "", _usd(cells[6]), _usd(cells[7])])
+            styles += [("SPAN", (2, i), (5, i)), ("FONT", (0, i), (-1, i), bold, 8.5 if style == "subtotal" else 9.5),
+                       ("ALIGN", (2, i), (5, i), "RIGHT")]
+            if style == "total":
+                styles.append(("LINEABOVE", (0, i), (-1, i), 0.75, colors.black))
+    widths = [0.75, 0.65, 1.6, 0.75, 1.15, 1.6, 0.7, 0.8]
+    table = Table(data, colWidths=[w * inch for w in widths], repeatRows=1)
+    table.setStyle(TableStyle(styles))
+    story.append(table)
     doc.build(story)
     return buf.getvalue()
