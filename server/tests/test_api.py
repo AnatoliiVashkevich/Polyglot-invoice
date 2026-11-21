@@ -333,3 +333,33 @@ def test_a_client_can_have_several_addresses_and_a_job_at_one_of_them(api):
     inv = api.post("/api/items", json={"kind": "invoice", "client_id": cid, "address": other[0]["address"],
                                        "lines": [{"text": "Fix fence", "price": 300}]}).json()
     assert inv["address"] == "5 Oak Ave, Delray Beach FL"
+
+
+def test_clients_list_carries_the_filter_flags(api):
+    """Clients tab filters (owner, 2026-11-20): Needs action, Late payment, Not sent, Upcoming job."""
+    quiet = new_client(api, "Quiet Q")["id"]
+    late = new_client(api, "Late L")["id"]
+    draft = new_client(api, "Draft D")["id"]
+    soon = new_client(api, "Soon S")["id"]
+    old = new_client(api, "Old O")["id"]
+    paid = new_invoice(api, quiet)
+    api.patch(f"/api/items/{paid['id']}", json={"status": "paid"})
+    inv = new_invoice(api, late)
+    api.patch(f"/api/items/{inv['id']}", json={"status": "requested", "due_date": "2026-11-01"})
+    new_invoice(api, draft)
+    api.post("/api/items", json={"kind": "task", "client_id": soon, "date": "2026-12-01", "title": "Fix fence"})
+    api.post("/api/items", json={"kind": "task", "client_id": old, "date": "2026-11-10", "title": "Paint"})
+    flags = {c["name"]: c["flags"] for c in api.get("/api/clients").json()}
+    assert flags == {
+        "Quiet Q": [],
+        "Late L": ["action", "late"],
+        "Draft D": ["action", "not_sent"],
+        "Soon S": ["upcoming"],
+        "Old O": ["action"],   # a task from an earlier day, not done
+    }
+
+
+def test_a_task_for_today_is_upcoming_and_needs_action():
+    assert main.job_flags({"kind": "task", "status": "created", "date": "2026-11-19"}, "2026-11-19") == {"upcoming", "action"}
+    assert main.job_flags({"kind": "task", "status": "done", "date": "2026-11-19"}, "2026-11-19") == set()
+    assert main.job_flags({"kind": "estimate", "status": "sent", "date": "2026-11-19"}, "2026-11-19") == set()

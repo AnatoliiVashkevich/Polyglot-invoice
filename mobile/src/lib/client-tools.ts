@@ -104,8 +104,23 @@ export function splitByToday<T extends { id: string; date: string; time?: string
   return { upcoming, history };
 }
 
-/** Clients tab: the "Owes you" chip (owner, 2026-11-20) — only clients who owe money, the biggest debt first. */
-export function owingFirst<T extends { name: string; owes?: number }>(clients: T[], owesOnly: boolean): T[] {
-  if (!owesOnly) return clients;
-  return clients.filter((c) => (c.owes ?? 0) > 0).sort((a, b) => (b.owes ?? 0) - (a.owes ?? 0) || a.name.localeCompare(b.name));
+/** Clients tab filters (owner, 2026-11-20). Several can be on at once = clients with ANY of them; none = everyone. */
+export const CLIENT_FILTERS = [
+  { key: 'action', label: '⚠️ Needs action' },
+  { key: 'owes', label: 'Owes you' },
+  { key: 'late', label: 'Late payment' },
+  { key: 'not_sent', label: 'Not sent' },
+  { key: 'upcoming', label: 'Upcoming job' },
+] as const;
+export type ClientFilter = (typeof CLIENT_FILTERS)[number]['key'];
+
+type Filterable = { name: string; owes?: number; flags?: string[] };
+
+export const hasFilter = (c: Filterable, f: ClientFilter) => (f === 'owes' ? (c.owes ?? 0) > 0 : !!c.flags?.includes(f));
+
+/** The list for the chips that are on; with "Owes you" on, the biggest debt comes first. */
+export function filterClients<T extends Filterable>(clients: T[], on: readonly ClientFilter[]): T[] {
+  if (!on.length) return clients;
+  const shown = clients.filter((c) => on.some((f) => hasFilter(c, f)));
+  return on.includes('owes') ? shown.sort((a, b) => (b.owes ?? 0) - (a.owes ?? 0) || a.name.localeCompare(b.name)) : shown;
 }

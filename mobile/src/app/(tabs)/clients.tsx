@@ -1,6 +1,6 @@
 // CLIENTS TAB: everyone the user works for, A–Z, with one search box (name, phone or email).
-// Each row: name, phone, and what they owe (red) — tap → the client's page. The "Owes you" chip shows only who owes,
-// the biggest debt first. The ＋ here offers "New client" first.
+// Each row: name, phone, and what they owe (red) — tap → the client's page. Filter chips (owner, 2026-11-20): Needs action,
+// Owes you (biggest debt first), Late payment, Not sent, Upcoming job; several at once = any of them; all visible. The ＋ here offers "New client" first.
 // Clients are also added on the way, when an invoice / estimate / task picks a new name or a phone contact.
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CreateButton } from '@/components/create-button';
 import { t } from '@/i18n';
-import { matches, owingFirst } from '@/lib/client-tools';
+import { CLIENT_FILTERS, filterClients, hasFilter, matches, type ClientFilter } from '@/lib/client-tools';
 import { fetchClients, type Client } from '@/lib/clients';
 import { money } from '@/lib/money';
 import { kindColors, radius, useColors } from '@/theme';
@@ -20,7 +20,7 @@ export default function ClientsScreen() {
   const [clients, setClients] = useState<Client[] | null>(null);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
-  const [owesOnly, setOwesOnly] = useState(false);
+  const [on, setOn] = useState<ClientFilter[]>([]);
 
   useFocusEffect(
     useCallback(() => {
@@ -35,10 +35,11 @@ export default function ClientsScreen() {
 
   const q = query.trim();
   const shown = useMemo(
-    () => owingFirst((clients ?? []).filter((c) => !q || matches(q, c.name, c.phone, c.email, c.address)), owesOnly),
-    [clients, q, owesOnly],
+    () => filterClients((clients ?? []).filter((c) => !q || matches(q, c.name, c.phone, c.email, c.address)), on),
+    [clients, q, on],
   );
-  const owingCount = (clients ?? []).filter((c) => (c.owes ?? 0) > 0).length;
+  const countOf = (f: ClientFilter) => (clients ?? []).filter((c) => hasFilter(c, f)).length;
+  const toggle = (f: ClientFilter) => setOn((now) => (now.includes(f) ? now.filter((x) => x !== f) : [...now, f]));
   const owesTotal = (clients ?? []).reduce((sum, c) => sum + Math.round((c.owes ?? 0) * 100), 0) / 100;
 
   const open = (c: Client) => router.push({ pathname: '/client/[id]', params: { id: c.id } });
@@ -62,20 +63,29 @@ export default function ClientsScreen() {
       />
 
       <View style={styles.chips}>
-        <Pressable
-          onPress={() => setOwesOnly((on) => !on)}
-          accessibilityRole="button"
-          accessibilityState={{ selected: owesOnly }}
-          style={[
-            styles.chip,
-            { borderColor: owesOnly ? kindColors.unpaid : colors.line, backgroundColor: owesOnly ? kindColors.unpaid : colors.card },
-          ]}>
-          <View style={[styles.dot, { backgroundColor: owesOnly ? '#FFFFFF' : kindColors.unpaid }]} />
-          <Text style={[styles.chipText, { color: owesOnly ? '#FFFFFF' : colors.text }]}>
-            {t('Owes you')}
-            {owingCount ? ` · ${owingCount}` : ''}
-          </Text>
-        </Pressable>
+        {CLIENT_FILTERS.map(({ key, label }) => {
+          const active = on.includes(key);
+          const color = key === 'owes' || key === 'late' ? kindColors.unpaid : key === 'upcoming' ? kindColors.task : kindColors.action;
+          const n = countOf(key);
+          return (
+            <Pressable
+              key={key}
+              onPress={() => toggle(key)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              style={[styles.chip, { borderColor: active ? color : colors.line, backgroundColor: active ? color : colors.card }]}>
+              <Text style={[styles.chipText, { color: active ? '#FFFFFF' : colors.text }]}>
+                {t(label)}
+                {n ? ` · ${n}` : ''}
+              </Text>
+            </Pressable>
+          );
+        })}
+        {on.length > 0 && (
+          <Pressable onPress={() => setOn([])} hitSlop={8} accessibilityRole="button" style={styles.clear}>
+            <Text style={[styles.clearText, { color: colors.accent }]}>{t('Show all')}</Text>
+          </Pressable>
+        )}
       </View>
 
       <FlatList
@@ -111,7 +121,7 @@ export default function ClientsScreen() {
           clients ? (
             <View style={[styles.empty, { backgroundColor: colors.card }]}>
               <Text style={[styles.emptyText, { color: colors.muted }]}>
-                {q ? t('No client matches “{q}”.', { q }) : owesOnly ? t('Nobody owes you. 👍') : t('No clients yet. They are added when you create an invoice, or with ＋ → New client.')}
+                {q ? t('No client matches “{q}”.', { q }) : on.length ? t('No client fits these filters. 👍') : t('No clients yet. They are added when you create an invoice, or with ＋ → New client.')}
               </Text>
             </View>
           ) : (
@@ -131,10 +141,11 @@ const styles = StyleSheet.create({
   title: { fontSize: 32, fontWeight: '800', letterSpacing: -0.5 },
   owesAll: { paddingHorizontal: 16, marginTop: 2, fontSize: 15, fontWeight: '700' },
   search: { marginHorizontal: 16, marginTop: 12, height: 46, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: 14, fontSize: 17 },
-  chips: { flexDirection: 'row', paddingHorizontal: 16, marginTop: 10 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 32, borderRadius: radius.pill, borderWidth: 1 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center', paddingHorizontal: 16, marginTop: 10 },
+  chip: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 11, height: 32, borderRadius: radius.pill, borderWidth: 1 },
   chipText: { fontSize: 13, fontWeight: '600' },
+  clear: { paddingHorizontal: 6, height: 32, justifyContent: 'center' },
+  clearText: { fontSize: 13, fontWeight: '700' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, padding: 12 },
   avatar: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontSize: 17, fontWeight: '800' },

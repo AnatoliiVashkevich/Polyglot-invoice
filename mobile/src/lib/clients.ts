@@ -16,6 +16,7 @@ export type Client = {
   last_used?: string; // when their newest job was created ('' = never)
   paid?: number; // the Clients list: all paid invoices
   owes?: number; // the Clients list: invoices sent and waiting for money
+  flags?: string[]; // the Clients list filters: action, late, not_sent, upcoming (server job_flags)
 };
 
 export type ClientDraft = Omit<Client, 'id' | 'notes' | 'last_used' | 'paid' | 'owes' | 'addresses'> & { id?: string; fromContacts?: boolean };

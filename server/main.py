@@ -144,6 +144,25 @@ def find_same_client(clients: list[dict], phone: str, email: str) -> dict | None
     return None
 
 
+def job_flags(it: dict, today: str) -> set[str]:
+    """The Clients tab filters (owner, 2026-11-20), the same rules as the calendar's Needs action (§5c):
+    not_sent = an invoice / estimate not sent; late = an invoice waiting past its due date; upcoming = a task not done,
+    today or later; action = not sent, waiting for money, or a task for today or earlier that isn't done."""
+    kind, status, day = it.get("kind"), it.get("status"), str(it.get("date") or "")
+    flags = set()
+    if kind in ("invoice", "estimate") and status == "created":
+        flags |= {"not_sent", "action"}
+    if kind == "invoice" and status == "requested":
+        flags.add("action")
+        if it.get("due_date") and str(it["due_date"]) < today:
+            flags.add("late")
+    if kind == "task" and status != "done":
+        flags.add("upcoming" if day >= today else "action")
+        if day == today:
+            flags.add("action")
+    return flags
+
+
 @app.get("/api/clients")
 def list_clients(uid: str = Depends(auth.current_user)):
     """A-Z, each with last_used (when their newest job was created) so the app can show recent clients first,
@@ -151,17 +170,21 @@ def list_clients(uid: str = Depends(auth.current_user)):
     last_used: dict[str, str] = {}
     paid: dict[str, Decimal] = {}
     owes: dict[str, Decimal] = {}
+    flags: dict[str, set[str]] = {}
+    today = db.today_local()
     for it in db.list_rows("items", uid):
         cid = it.get("client_id")
         if not cid:
             continue
+        flags.setdefault(cid, set()).update(job_flags(it, today))
         if str(it.get("created_at", "")) > last_used.get(cid, ""):
             last_used[cid] = str(it["created_at"])
         if it.get("kind") == "invoice" and it.get("status") in ("paid", "requested"):
             box = paid if it["status"] == "paid" else owes
             box[cid] = box.get(cid, Decimal(0)) + Decimal(str(it.get("total") or 0))
     rows = [{**c, "last_used": last_used.get(c["id"], ""), "paid": float(paid.get(c["id"], 0)),
-             "owes": float(owes.get(c["id"], 0))} for c in db.list_rows("clients", uid)]
+             "owes": float(owes.get(c["id"], 0)), "flags": sorted(flags.get(c["id"], set()))}
+            for c in db.list_rows("clients", uid)]
     return sorted(rows, key=lambda c: c["name"].lower())
 
 

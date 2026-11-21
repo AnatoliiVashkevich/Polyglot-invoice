@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { addressOptions, callUrl, splitByToday, clientMoney, filterJobs, mapsUrl, matches, monthGroups, newestFirst, owingFirst, phoneKey, textUrl } from './client-tools.ts';
+import { addressOptions, callUrl, splitByToday, clientMoney, filterJobs, mapsUrl, matches, monthGroups, newestFirst, filterClients, hasFilter, phoneKey, textUrl } from './client-tools.ts';
 
 test('search finds by any part of the name, email, or 3+ digits of the phone', () => {
   assert.equal(matches('ann', 'Ann Lee', '561-555-0101', ''), true);
@@ -102,6 +102,23 @@ test('"Owes you" shows only clients who owe, the biggest debt first', () => {
     { name: 'Dan' },
     { name: 'Abe', owes: 100 },
   ];
-  assert.deepEqual(owingFirst(list, false), list);
-  assert.deepEqual(owingFirst(list, true).map((c) => c.name), ['Cid', 'Abe', 'Ann']);
+  assert.deepEqual(filterClients(list, []), list);
+  assert.deepEqual(filterClients(list, ['owes']).map((c) => c.name), ['Cid', 'Abe', 'Ann']);
+});
+
+test('the other client filters, several at once = any of them', () => {
+  const list = [
+    { name: 'Ann', flags: ['action', 'late'], owes: 50 },
+    { name: 'Bob', flags: ['upcoming'] },
+    { name: 'Cid', flags: ['action', 'not_sent'] },
+    { name: 'Dan', flags: [] },
+    { name: 'Eve' },
+  ];
+  const names = (on: Parameters<typeof filterClients>[1]) => filterClients(list, on).map((c) => c.name);
+  assert.deepEqual(names(['action']), ['Ann', 'Cid']);
+  assert.deepEqual(names(['late']), ['Ann']);
+  assert.deepEqual(names(['not_sent']), ['Cid']);
+  assert.deepEqual(names(['upcoming']), ['Bob']);
+  assert.deepEqual(names(['upcoming', 'late']), ['Ann', 'Bob']);
+  assert.equal(hasFilter({ name: 'X' }, 'action'), false);
 });
