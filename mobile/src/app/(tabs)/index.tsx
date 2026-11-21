@@ -1,9 +1,10 @@
-// HOME: the month calendar (works like the iPhone calendar) with the selected day's list under it,
+// HOME: the month calendar (works like the iPhone calendar) with a list under it: the selected day, its week or the
+// whole month (Day · Week · Month, §5c),
 // and the orange ＋ for creating. The items come from the server: the month on screen and one month either side.
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DayRow, type RowAction } from '@/components/calendar/day-list';
@@ -11,8 +12,11 @@ import { FilterChips } from '@/components/calendar/filter-chips';
 import { MonthPager, type MonthPagerHandle } from '@/components/calendar/month-pager';
 import { CreateButton } from '@/components/create-button';
 import { MarkPaidSheet } from '@/components/mark-paid-sheet';
+import { groupByDay, rangeDays, rangeSummary, type RangeView } from '@/lib/calendar-range';
 import { fetchSettings } from '@/lib/clients';
-import { addMonths, formatDay, formatMonth, monthGrid, monthOf, todayIso, weekdayNames } from '@/lib/dates';
+import { CALENDAR_RANGE } from '@/lib/features';
+import { money } from '@/lib/money';
+import { addMonths, formatDay, formatMonth, monthGrid, monthOf, parseIso, todayIso, weekdayNames } from '@/lib/dates';
 import { fetchItems, getItem, sendInvoice } from '@/lib/items';
 import { syncNotifications } from '@/lib/notifications';
 import { locale, t } from '@/i18n';
@@ -27,6 +31,36 @@ function passes(item: Item, filter: Filter) {
   return item.kind === filter;
 }
 
+const VIEWS: { key: RangeView; label: string }[] = [
+  { key: 'day', label: 'Day' },
+  { key: 'week', label: 'Week' },
+  { key: 'month', label: 'Month' },
+];
+
+/** "Week of November 15 – 21" / "November" / "Today · Friday, November 20" */
+function rangeTitle(view: RangeView, days: string[], month: string): string {
+  if (view === 'month') return formatMonth(month, locale());
+  if (view === 'week') {
+    const short = (d: string) => parseIso(d).toLocaleDateString(locale(), { month: 'short', day: 'numeric' });
+    return t('Week of {from} – {to}', { from: short(days[0]), to: short(days[6]) });
+  }
+  return `${days[0] === todayIso() ? `${t('Today')} · ` : ''}${formatDay(days[0], locale())}`;
+}
+
+/** "3 invoices · $1,900 · 1 not sent · 1 waiting for money · 2 estimates · 4 tasks" (zeros left out) */
+function summaryText(items: Item[]): string {
+  const s = rangeSummary(items);
+  return [
+    s.invoices ? `${t('Invoices')}: ${s.invoices} · ${money(s.total)}` : '',
+    s.notSent ? `${t('Not sent')}: ${s.notSent}` : '',
+    s.waiting ? `${t('Waiting for money')}: ${s.waiting}` : '',
+    s.estimates ? `${t('Estimates')}: ${s.estimates}` : '',
+    s.tasks ? `${t('Tasks')}: ${s.tasks}` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 export default function CalendarScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -36,6 +70,8 @@ export default function CalendarScreen() {
   const [filter, setFilter] = useState<Filter>('all');
   const [selectedDay, setSelectedDay] = useState(todayIso());
   const [month, setMonth] = useState(monthOf(todayIso()));
+  const [pickedView, setView] = useState<RangeView>('day');
+  const view: RangeView = CALENDAR_RANGE ? pickedView : 'day';
 
   // after "Create invoice" the questionnaire comes back here with ?day=…&at=…: show that day
   const params = useLocalSearchParams<{ day?: string; at?: string }>();
@@ -79,7 +115,10 @@ export default function CalendarScreen() {
     return map;
   }, [items, filter]);
 
-  const dayItems = itemsByDay.get(selectedDay) ?? [];
+  const days = rangeDays(view, selectedDay, month);
+  const sections = groupByDay(days, itemsByDay);
+  const listTitle = rangeTitle(view, days, month);
+  const summary = view === 'day' ? '' : summaryText(sections.flatMap((s) => s.data));
   const isCurrentMonth = month === monthOf(todayIso());
 
   const goToday = useCallback(() => {
@@ -154,21 +193,53 @@ export default function CalendarScreen() {
         onMonthChange={setMonth}
       />
 
-      <FlatList
-        data={dayItems}
+      <SectionList
+        sections={sections}
         keyExtractor={(it) => it.id}
+        stickySectionHeadersEnabled={false}
         renderItem={({ item }) => <DayRow item={item} onPress={openItem} actions={actionsFor(item)} />}
+        renderSectionHeader={({ section }) =>
+          view === 'day' ? null : (
+            <Text style={[styles.sectionDay, { color: section.day === todayIso() ? colors.accent : colors.muted }]}>
+              {section.day === todayIso() ? `${t('Today')} · ` : ''}
+              {formatDay(section.day, locale())}
+            </Text>
+          )
+        }
         style={[styles.list, { borderTopColor: colors.line }]}
         contentContainerStyle={{ padding: 12, gap: 8, paddingBottom: insets.bottom + 140 }}
         ListHeaderComponent={
-          <Text style={[styles.dayTitle, { color: colors.text }]}>
-            {selectedDay === todayIso() ? `${t('Today')} · ` : ''}
-            {formatDay(selectedDay, locale())}
-          </Text>
+          <View style={styles.listHead}>
+            {CALENDAR_RANGE && (
+              <View style={[styles.switch, { backgroundColor: colors.card, borderColor: colors.line }]}>
+                {VIEWS.map((v) => (
+                  <Pressable
+                    key={v.key}
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      setView(v.key);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: view === v.key }}
+                    style={[styles.switchItem, view === v.key && { backgroundColor: colors.accent }]}>
+                    <Text style={[styles.switchText, { color: view === v.key ? '#FFFFFF' : colors.text }]}>{t(v.label)}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            )}
+            <Text style={[styles.dayTitle, { color: colors.text }]}>{listTitle}</Text>
+            {!!summary && <Text style={[styles.summary, { color: colors.muted }]}>{summary}</Text>}
+          </View>
         }
         ListEmptyComponent={
           <View style={[styles.empty, { backgroundColor: colors.card }]}>
-            <Text style={[styles.emptyText, { color: colors.muted }]}>{t('Nothing on this day. Tap ＋ to add.')}</Text>
+            <Text style={[styles.emptyText, { color: colors.muted }]}>
+              {view === 'week'
+                ? t('Nothing this week. Tap ＋ to add.')
+                : view === 'month'
+                ? t('Nothing this month. Tap ＋ to add.')
+                : t('Nothing on this day. Tap ＋ to add.')}
+            </Text>
           </View>
         }
       />
@@ -198,6 +269,12 @@ const styles = StyleSheet.create({
   weekday: { width: `${100 / 7}%`, textAlign: 'center', fontSize: 12, fontWeight: '600' },
   list: { flex: 1, borderTopWidth: StyleSheet.hairlineWidth },
   dayTitle: { fontSize: 17, fontWeight: '700', marginBottom: 2, textTransform: 'capitalize' },
+  listHead: { gap: 6 },
+  summary: { fontSize: 14, fontWeight: '600' },
+  sectionDay: { fontSize: 13, fontWeight: '800', marginTop: 8, textTransform: 'uppercase', letterSpacing: 0.3 },
+  switch: { flexDirection: 'row', borderWidth: 1, borderRadius: radius.pill, padding: 3, marginBottom: 4 },
+  switchItem: { flex: 1, height: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  switchText: { fontSize: 15, fontWeight: '700' },
   error: { marginHorizontal: 16, marginTop: 8, borderRadius: radius.md, padding: 10 },
   errorText: { fontSize: 13, fontWeight: '600' },
   empty: { borderRadius: radius.md, padding: 16 },

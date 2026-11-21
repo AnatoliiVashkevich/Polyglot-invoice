@@ -70,6 +70,16 @@ Last updated: 2026-11-19.
   `● Ann Lee · Invoice INV-0012` / `Installed 3 doors · $700 · Requested`.
   Tasks also show the address. Tap to open the full card; swipe left for quick actions (Mark Paid, Send).
 
+## 5c. Day · Week · Month under the calendar (2026-11-20, on trial)
+
+- Owner: "how will the user keep track of notes / tasks / invoices / estimates?" → a **Day · Week · Month** switch at
+  the top of the list under the calendar (the common calendar-app switch). The month grid stays the same.
+- **Day** = as before (the tapped day). **Week** = Sunday to Saturday around the tapped day. **Month** = every day of
+  the month on screen. Week and Month show only the days that have something, grouped by day.
+- Week and Month get a short line on top: "Invoices: 3 · $1,900 · Not sent: 1 · Waiting for money: 1 · Estimates: 2 ·
+  Tasks: 4" (zeros left out; notes not counted). The filter chips (Tasks, Estimates, Invoices, Unpaid…) work in all three.
+- **On trial:** the owner may not like it. To go back: `CALENDAR_RANGE = false` in `mobile/src/lib/features.ts`.
+
 ## 5b. The ＋ button
 
 A small menu, with the accent on invoices:
