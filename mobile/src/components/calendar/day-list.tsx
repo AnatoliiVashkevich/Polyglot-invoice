@@ -2,7 +2,7 @@
 //   ● Ann Lee · Invoice INV-0012
 //     Installed 3 doors · $700 · Requested
 // Tasks show the time first and the address on the second line.
-// Something still to do gets a third, orange line saying why: ⚠️ Not sent yet / Waiting for money / … (§5c).
+// Something still to do gets a third line (normal text, only the ⚠️ mark) saying why: ⚠️ Not sent yet / Waiting for money / … (§5c).
 // Swipe left for quick actions (Send, Mark Paid) when the screen passes them.
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
@@ -69,7 +69,7 @@ export function DayRow({ item, onPress, actions = [] }: { item: Item; onPress: (
           )}
         </View>
         {!!why && (
-          <Text style={[styles.why, { color: kindColors.action }]} numberOfLines={1}>
+          <Text style={[styles.why, { color: colors.text }]} numberOfLines={1}>
             ⚠️ {t(why)}
             {actions.length ? ` · ${t('swipe left')} ←` : ''}
           </Text>
