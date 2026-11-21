@@ -49,3 +49,38 @@ def totals(lines: list[dict], tax_rate=0, tax_applies_to: str = "materials") -> 
         taxable = materials * (subtotal + discount) / subtotal if subtotal > 0 else materials
     tax = cents(taxable * dec(tax_rate) / 100)
     return {"subtotal": cents(subtotal), "discount": cents(discount), "tax": tax, "total": cents(subtotal + discount + tax)}
+
+
+def report(paid: list[dict], waiting: list[dict], expenses: list[dict], setaside_pct=0, today: str = "") -> dict:
+    """The Money screen for a period (product-decisions.md §10, step 8).
+
+    paid     = invoices paid in the period (by paid_date); waiting = every invoice still waiting for money (any date)
+    received = what came in (totals); sales tax collected is owed to the state: NOT income, NOT profit (§7)
+    profit   = received - sales tax - expenses;  set aside = profit x % from Settings (nothing when there's no profit)
+    entries  = payments (+) and expenses (-), newest first
+    """
+    received = sum((cents(i.get("total")) for i in paid), ZERO)
+    sales_tax = sum((cents(i.get("tax")) for i in paid), ZERO)
+    spent = sum((cents(e.get("amount")) for e in expenses), ZERO)
+    profit = received - sales_tax - spent
+    set_aside = cents(max(profit, ZERO) * dec(setaside_pct) / 100)
+    entries = [{"type": "payment", "id": i["id"], "date": str(i.get("paid_date") or i.get("date") or ""),
+                "title": i.get("client_name") or "", "number": i.get("number") or "", "method": i.get("payment_method") or "",
+                "amount": float(cents(i.get("total")))} for i in paid]
+    entries += [{"type": "expense", "id": e["id"], "date": str(e.get("date") or ""),
+                 "title": e.get("store") or e.get("description") or e.get("category") or "",
+                 "number": "", "method": "", "client_name": e.get("client_name") or "", "item_id": e.get("item_id"),
+                 "amount": -float(cents(e.get("amount")))} for e in expenses]
+    entries.sort(key=lambda x: x["date"], reverse=True)
+    return {
+        "received": float(received),
+        "sales_tax": float(sales_tax),
+        "expenses": float(spent),
+        "profit": float(profit),
+        "setaside_pct": float(dec(setaside_pct)),
+        "set_aside": float(set_aside),
+        "waiting": float(sum((cents(i.get("total")) for i in waiting), ZERO)),
+        "waiting_count": len(waiting),
+        "overdue_count": sum(1 for i in waiting if today and i.get("due_date") and str(i["due_date"]) < today),
+        "entries": entries,
+    }

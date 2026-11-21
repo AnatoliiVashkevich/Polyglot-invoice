@@ -17,6 +17,7 @@ import auth
 import database as db
 import invoice_pdf
 import repeat as rep
+import money
 from money import totals
 from numbering import next_free, next_number
 
@@ -747,6 +748,25 @@ def patch_expense(expense_id: str, body: ExpenseFields, uid: str = Depends(auth.
     if data.get("item_id"):
         _item_or_404(data["item_id"], uid)
     return db.update_row("expenses", expense_id, data, uid)
+
+
+@app.get("/api/money")
+def money_report(start: str, end: str, uid: str = Depends(auth.current_user)):
+    """The Money screen (§10): received, waiting, expenses, profit, set aside for taxes, and the list."""
+    try:
+        s, e = _date(start), _date(end)
+    except ValueError:
+        raise HTTPException(422, "Bad date.")
+    if not s or not e or s > e:
+        raise HTTPException(422, "Bad period.")
+    paid = db.list_rows("items", uid, kind="invoice", status="paid", gte={"paid_date": s}, lte={"paid_date": e})
+    waiting = db.list_rows("items", uid, kind="invoice", status="requested")
+    names = {c["id"]: c["name"] for c in db.list_rows("clients", uid)}
+    spent = [{**x, "client_name": names.get(x.get("client_id"), "")}
+             for x in db.list_rows("expenses", uid, gte={"date": s}, lte={"date": e})]
+    paid = [{**x, "client_name": names.get(x.get("client_id"), "")} for x in paid]
+    pct = _business(uid).get("tax_setaside_pct", 0)
+    return money.report(paid, waiting, spent, pct, db.today_local())
 
 
 @app.delete("/api/expenses/{expense_id}", status_code=204)

@@ -23,3 +23,39 @@ def test_expenses_check_their_links_amounts_and_owner(api):
     assert api.patch(f"/api/expenses/{eid}", json={"item_id": "nope"}).status_code == 404
     assert client_as(OTHER).delete(f"/api/expenses/{eid}").status_code == 404
     assert client_as(OTHER).get("/api/expenses").json() == []
+
+
+def test_money_screen_counts_received_tax_expenses_profit_and_waiting(api):
+    """§10: received in the period (by paid date), sales tax not income, profit, set aside, waiting (any date)."""
+    api.patch("/api/settings", json={"tax_rate": 10, "tax_applies_to": "materials", "tax_setaside_pct": 25})
+    cid = new_client(api)["id"]
+    paid = new_invoice(api, cid)   # 400 work + 64.50 materials + 6.45 tax = 470.95
+    api.patch(f"/api/items/{paid['id']}", json={"status": "paid", "paid_date": "2026-11-05", "payment_method": "Zelle"})
+    old = new_invoice(api, cid)    # paid last month: not in November
+    api.patch(f"/api/items/{old['id']}", json={"status": "paid", "paid_date": "2026-10-30"})
+    late = new_invoice(api, cid, date="2026-09-01")
+    api.patch(f"/api/items/{late['id']}", json={"status": "requested", "due_date": "2026-09-10"})
+    soon = new_invoice(api, cid)
+    api.patch(f"/api/items/{soon['id']}", json={"status": "requested", "due_date": "2026-12-30"})
+    new_invoice(api, cid)          # not sent yet: not waiting
+    api.post("/api/expenses", json={"store": "Home Depot", "amount": 70.95, "date": "2026-11-06", "client_id": cid})
+    api.post("/api/expenses", json={"description": "Gas", "amount": 10, "date": "2026-12-01"})
+
+    m = api.get("/api/money", params={"start": "2026-11-01", "end": "2026-11-30"}).json()
+    assert (m["received"], m["sales_tax"], m["expenses"]) == (470.95, 6.45, 70.95)
+    assert m["profit"] == 393.55 and m["set_aside"] == 98.39 and m["setaside_pct"] == 25
+    assert (m["waiting"], m["waiting_count"], m["overdue_count"]) == (941.9, 2, 1)
+    assert [(x["type"], x["date"], x["title"], x["amount"]) for x in m["entries"]] == [
+        ("expense", "2026-11-06", "Home Depot", -70.95),
+        ("payment", "2026-11-05", "Ann Lee", 470.95),
+    ]
+    assert m["entries"][1]["method"] == "Zelle" and m["entries"][0]["client_name"] == "Ann Lee"
+
+
+def test_money_screen_with_a_loss_sets_nothing_aside_and_checks_the_period(api):
+    api.post("/api/expenses", json={"description": "Ladder", "amount": 200, "date": "2026-11-02"})
+    m = api.get("/api/money", params={"start": "2026-11-01", "end": "2026-11-30"}).json()
+    assert (m["profit"], m["set_aside"], m["waiting"]) == (-200, 0, 0)
+    assert api.get("/api/money", params={"start": "2026-11-30", "end": "2026-11-01"}).status_code == 422
+    assert api.get("/api/money", params={"start": "nope", "end": "2026-11-01"}).status_code == 422
+    assert client_as(OTHER).get("/api/money", params={"start": "2026-11-01", "end": "2026-11-30"}).json()["expenses"] == 0

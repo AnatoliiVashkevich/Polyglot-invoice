@@ -208,6 +208,15 @@ Only the business name is required; everything else can be added later in Settin
 4. The list of payments and expenses, newest first
 5. **Export CSV** for the accountant
 
+Built 2026-11-20 (step 8 part 1):
+- Periods: This month · Last month · This quarter · This year (custom later if needed).
+- **Received** = invoices marked Paid with the paid date in the period. **Waiting** = every invoice sent and not paid
+  yet, any date (with "N late"). **Expenses** = expenses dated in the period.
+- **Profit** = received − sales tax collected − expenses. **Set aside for taxes** = profit × % (Settings, default 25%),
+  only when there is a profit. Sales tax collected is shown on its own: owed to the state, not income.
+- The list: payments (+, green) and expenses (−), newest first. Tap a payment (or an expense saved from an invoice)
+  → that invoice.
+
 ## 11. Settings
 
 1. **Business:** name, logo, phone, email, address, how customers pay you
