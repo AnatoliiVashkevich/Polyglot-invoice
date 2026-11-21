@@ -1,11 +1,12 @@
 // A short note at the bottom for a few seconds, with an optional button ("Marked as sent via Messages · Undo").
 // showToast() can be called from anywhere; <ToastHost /> sits once in the root layout.
-// busy: a spinner and no timer ("Preparing the PDF…"), until the next toast or hideToast().
+// busy: a card in the middle of the screen in the app's colors, with a spinner and no timer ("Preparing the PDF…"),
+// until the next toast or hideToast(). The screen behind is dimmed and can't be tapped twice.
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { radius } from '@/theme';
+import { radius, useColors } from '@/theme';
 
 type Toast = { text: string; action?: { label: string; onPress: () => void }; busy?: boolean };
 let show: ((t: Toast | null) => void) | null = null;
@@ -20,6 +21,7 @@ export function hideToast() {
 
 export function ToastHost() {
   const insets = useSafeAreaInsets();
+  const colors = useColors();
   const [toast, setToast] = useState<(Toast & { at: number }) | null>(null);
 
   useEffect(() => {
@@ -36,10 +38,18 @@ export function ToastHost() {
   }, [toast]);
 
   if (!toast) return null;
+  if (toast.busy)
+    return (
+      <View style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: colors.backdrop }]}>
+        <View style={[styles.busy, { backgroundColor: colors.card, borderColor: colors.line }]}>
+          <ActivityIndicator size="large" color={colors.accent} />
+          <Text style={[styles.busyText, { color: colors.text }]}>{toast.text}</Text>
+        </View>
+      </View>
+    );
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { bottom: insets.bottom + 90 }]}>
       <View style={styles.toast}>
-        {toast.busy && <ActivityIndicator color="#FFFFFF" />}
         <Text style={styles.text}>{toast.text}</Text>
         {toast.action && (
           <Pressable
@@ -59,6 +69,21 @@ export function ToastHost() {
 
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: 16, right: 16, alignItems: 'center' },
+  center: { alignItems: 'center', justifyContent: 'center' },
+  busy: {
+    alignItems: 'center',
+    gap: 14,
+    paddingHorizontal: 28,
+    paddingVertical: 24,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    minWidth: 200,
+    shadowColor: '#000',
+    shadowOpacity: 0.15,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+  },
+  busyText: { fontSize: 16, fontWeight: '700', textAlign: 'center' },
   toast: {
     flexDirection: 'row',
     alignItems: 'center',
