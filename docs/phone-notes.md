@@ -68,6 +68,12 @@ and the convenience for the user. Only what the owner explicitly approves become
   First invoice/estimate send asks "Make <language> the default for sending invoices and estimates?";
   first task send asks "Make <language> the default for sending tasks?". Both changeable in Settings.
   Still open: also remember a language per client?
+- Addition (owner, 2026-11-21, while making the Money report in 5 languages): "honestly any language" (French
+  too); think how to choose when the list is long; maybe the language choice belongs in every send (invoice,
+  estimate, report, task). Claude's notes: any language is possible (AI translates the fixed words once per
+  language, saved); Latin / Cyrillic scripts are easy, Chinese / Arabic / Hindi need extra PDF fonts and Arabic /
+  Hebrew right-to-left; long list = "Your languages" on top (Settings + recently used) + all languages A-Z with
+  search (like iPhone Settings > Language); §9 official invoice copy in the Settings language stays.
 
 ### 2026-11-20: AI costs, limits and subscription price (idea to DISCUSS with the owner, not a next step; must be worked out before release)
 - Worry: heavy users could cost more in AI than they pay. Need: count usage, warn about limits (voice and text),
