@@ -129,14 +129,23 @@ export default function CalendarScreen() {
 
   // swipe actions on invoices: Send (Created / Requested) and Mark Paid (Requested)
   const [paying, setPaying] = useState<Item | null>(null);
+  // the PDF takes a few seconds: the row says "Preparing…" and a second tap does nothing (owner, 2026-11-20)
+  const [sendingId, setSendingId] = useState<string | null>(null);
+  const sendingRef = useRef(false);
   const send = useCallback(
     async (item: Item) => {
+      if (sendingRef.current) return;
+      sendingRef.current = true;
+      setSendingId(item.id);
       try {
         const [full, settings] = await Promise.all([getItem(item.id), fetchSettings()]);
         await sendInvoice(full, settings.doc_language, () => load(month));
         load(month);
       } catch (e) {
         Alert.alert(t('Could not send'), t(e instanceof Error ? e.message : 'Something went wrong.'));
+      } finally {
+        sendingRef.current = false;
+        setSendingId(null);
       }
     },
     [load, month],
@@ -197,7 +206,7 @@ export default function CalendarScreen() {
         sections={sections}
         keyExtractor={(it) => it.id}
         stickySectionHeadersEnabled={false}
-        renderItem={({ item }) => <DayRow item={item} onPress={openItem} actions={actionsFor(item)} />}
+        renderItem={({ item }) => <DayRow item={item} onPress={openItem} actions={actionsFor(item)} busy={sendingId === item.id} />}
         renderSectionHeader={({ section }) =>
           view === 'day' ? null : (
             <Text style={[styles.sectionDay, { color: section.day === todayIso() ? colors.accent : colors.muted }]}>

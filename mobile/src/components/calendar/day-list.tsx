@@ -4,7 +4,7 @@
 // Tasks show the time first and the address on the second line.
 // Something still to do gets a third line (normal text, only the ⚠️ mark) saying why: ⚠️ Not sent yet / Waiting for money / … (§5c).
 // Swipe left for quick actions (Send, Mark Paid) when the screen passes them.
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 
 import { actionReason } from '@/lib/calendar-range';
@@ -19,7 +19,8 @@ const STATUS_LABEL = { created: 'Created', done: 'Done', sent: 'Sent', requested
 
 export type RowAction = { label: string; color: string; onPress: () => void };
 
-export function DayRow({ item, onPress, actions = [] }: { item: Item; onPress: (item: Item) => void; actions?: RowAction[] }) {
+export function DayRow(props: { item: Item; onPress: (item: Item) => void; actions?: RowAction[]; busy?: boolean }) {
+  const { item, onPress, actions = [], busy = false } = props;
   const colors = useColors();
   const color = kindColors[itemColorKey(item)];
   const done = item.status === 'paid' || item.status === 'done';
@@ -68,7 +69,12 @@ export function DayRow({ item, onPress, actions = [] }: { item: Item; onPress: (
             </Text>
           )}
         </View>
-        {!!why && (
+        {busy ? (
+          <View style={styles.busy}>
+            <ActivityIndicator size="small" />
+            <Text style={[styles.why, { color: colors.text }]}>{t('Preparing the PDF…')}</Text>
+          </View>
+        ) : !!why && (
           <Text style={[styles.why, { color: colors.text }]} numberOfLines={1}>
             ⚠️ {t(why)}
             {actions.length ? ` · ${t('swipe left')} ←` : ''}
@@ -111,6 +117,7 @@ const styles = StyleSheet.create({
   first: { fontSize: 15, fontWeight: '600' },
   second: { fontSize: 13 },
   why: { fontSize: 13, fontWeight: '700' },
+  busy: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   secondRow: { flexDirection: 'row', alignItems: 'center' },
   shrink: { flexShrink: 1 },
   actions: { flexDirection: 'row', marginLeft: 8, gap: 6 },
