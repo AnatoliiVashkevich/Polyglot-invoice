@@ -1,4 +1,4 @@
-// Tasks · Estimates · Invoices · Notes · Unpaid. Same colors as the calendar bars. Tap again to show everything.
+// Needs action · Tasks · Estimates · Invoices · Notes · Unpaid. Same colors as the calendar bars. Tap again to show everything.
 import * as Haptics from 'expo-haptics';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -7,6 +7,7 @@ import { kindColors, radius, useColors } from '@/theme';
 import type { Filter } from '@/types';
 
 const FILTERS: { key: Exclude<Filter, 'all'>; label: string }[] = [
+  { key: 'action', label: '⚠️ Needs action' },
   { key: 'task', label: 'Tasks' },
   { key: 'estimate', label: 'Estimates' },
   { key: 'invoice', label: 'Invoices' },

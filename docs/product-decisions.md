@@ -78,6 +78,11 @@ Last updated: 2026-11-19.
   the month on screen. Week and Month show only the days that have something, grouped by day.
 - Week and Month get a short line on top: "Invoices: 3 · $1,900 · Not sent: 1 · Waiting for money: 1 · Estimates: 2 ·
   Tasks: 4" (zeros left out; notes not counted). The filter chips (Tasks, Estimates, Invoices, Unpaid…) work in all three.
+- The filter chips moved from above the calendar to the top of the list, right above Day · Week · Month (owner).
+- New first chip **⚠️ Needs action**: a task for today or earlier that isn't done; an invoice not sent or not paid; an
+  estimate not sent. (Future tasks, notes, done tasks, paid invoices and sent estimates are not shown.)
+- **Important first** in each day's list (owner): overdue invoice → waiting for money → not sent (invoice / estimate)
+  → task to do (today or late) → future tasks and notes → finished (done, paid, sent). Same rank → by time.
 - **On trial:** the owner may not like it. To go back: `CALENDAR_RANGE = false` in `mobile/src/lib/features.ts`.
 
 ## 5b. The ＋ button

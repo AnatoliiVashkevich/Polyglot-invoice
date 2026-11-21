@@ -43,6 +43,7 @@ export const kindColors = {
   invoice: '#10B981', // green
   note: '#F59E0B', // amber: notes (no client)
   unpaid: '#EF4444', // red: an invoice waiting for money (Requested)
+  action: '#F97316', // orange: the "Needs action" filter chip (§5c)
 } as const;
 
 export type ColorKey = keyof typeof kindColors;

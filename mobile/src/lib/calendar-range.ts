@@ -32,6 +32,32 @@ export function groupByDay<T extends Dated>(days: string[], byDay: Map<string, T
   return days.filter((d) => (byDay.get(d) ?? []).length).map((d) => ({ day: d, data: byDay.get(d) ?? [] }));
 }
 
+type Ranked = Dated & { time?: string; dueDate?: string };
+
+/** ⚠️ Needs action (§5c): something the user still has to do. A task for today or earlier that isn't done; an invoice
+ *  not sent or not paid; an estimate not sent. Future tasks, notes, done tasks, paid invoices and sent estimates: no. */
+export function needsAction(it: Ranked, today: string): boolean {
+  if (it.kind === 'task') return it.status !== 'done' && it.date <= today;
+  if (it.kind === 'invoice') return it.status === 'created' || it.status === 'requested';
+  if (it.kind === 'estimate') return it.status === 'created';
+  return false;
+}
+
+/** Important first (§5c): 0 an overdue invoice · 1 waiting for money · 2 not sent · 3 a task to do (today or late) ·
+ *  4 nothing to do yet (future tasks, notes) · 5 finished (done, paid, sent). */
+export function importance(it: Ranked, today: string): number {
+  if (it.kind === 'invoice' && it.status === 'requested') return it.dueDate && it.dueDate < today ? 0 : 1;
+  if ((it.kind === 'invoice' || it.kind === 'estimate') && it.status === 'created') return 2;
+  if (it.kind === 'task' && it.status !== 'done') return it.date <= today ? 3 : 4;
+  if (it.kind === 'note') return 4;
+  return 5;
+}
+
+/** A day's list: important first, then by time (no time last). */
+export function byImportance<T extends Ranked>(today: string): (a: T, b: T) => number {
+  return (a, b) => importance(a, today) - importance(b, today) || (a.time ?? '99:99').localeCompare(b.time ?? '99:99');
+}
+
 export type RangeSummary = { invoices: number; total: number; notSent: number; waiting: number; estimates: number; tasks: number };
 
 /** "3 invoices · $1,900 · 1 not sent · 1 waiting · 2 estimates · 4 tasks" — the numbers for the period. */

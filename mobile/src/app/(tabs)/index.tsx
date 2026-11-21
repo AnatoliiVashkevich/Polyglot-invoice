@@ -12,7 +12,7 @@ import { FilterChips } from '@/components/calendar/filter-chips';
 import { MonthPager, type MonthPagerHandle } from '@/components/calendar/month-pager';
 import { CreateButton } from '@/components/create-button';
 import { MarkPaidSheet } from '@/components/mark-paid-sheet';
-import { groupByDay, rangeDays, rangeSummary, type RangeView } from '@/lib/calendar-range';
+import { byImportance, groupByDay, needsAction, rangeDays, rangeSummary, type RangeView } from '@/lib/calendar-range';
 import { fetchSettings } from '@/lib/clients';
 import { CALENDAR_RANGE } from '@/lib/features';
 import { money } from '@/lib/money';
@@ -23,10 +23,9 @@ import { locale, t } from '@/i18n';
 import { kindColors, radius, useColors } from '@/theme';
 import type { Filter, Item } from '@/types';
 
-const byTime = (a: Item, b: Item) => (a.time ?? '99:99').localeCompare(b.time ?? '99:99');
-
-function passes(item: Item, filter: Filter) {
+function passes(item: Item, filter: Filter, today: string) {
   if (filter === 'all') return true;
+  if (filter === 'action') return needsAction(item, today);
   if (filter === 'unpaid') return item.kind === 'invoice' && item.status === 'requested';
   return item.kind === filter;
 }
@@ -105,15 +104,17 @@ export default function CalendarScreen() {
     }, [load, month]),
   );
 
+  // each day's list: important first (§5c), then by time
+  const today = todayIso();
   const itemsByDay = useMemo(() => {
     const map = new Map<string, Item[]>();
     for (const it of items) {
-      if (!passes(it, filter)) continue;
+      if (!passes(it, filter, today)) continue;
       map.set(it.date, [...(map.get(it.date) ?? []), it]);
     }
-    for (const list of map.values()) list.sort(byTime);
+    for (const list of map.values()) list.sort(byImportance(today));
     return map;
-  }, [items, filter]);
+  }, [items, filter, today]);
 
   const days = rangeDays(view, selectedDay, month);
   const sections = groupByDay(days, itemsByDay);
@@ -167,8 +168,6 @@ export default function CalendarScreen() {
         </Pressable>
       </View>
 
-      <FilterChips value={filter} onChange={setFilter} />
-
       {!!loadError && (
         <Pressable onPress={() => load(month)} style={[styles.error, { backgroundColor: colors.card }]}>
           <Text style={[styles.errorText, { color: kindColors.unpaid }]}>
@@ -210,6 +209,9 @@ export default function CalendarScreen() {
         contentContainerStyle={{ padding: 12, gap: 8, paddingBottom: insets.bottom + 140 }}
         ListHeaderComponent={
           <View style={styles.listHead}>
+            <View style={styles.chips}>
+              <FilterChips value={filter} onChange={setFilter} />
+            </View>
             {CALENDAR_RANGE && (
               <View style={[styles.switch, { backgroundColor: colors.card, borderColor: colors.line }]}>
                 {VIEWS.map((v) => (
@@ -270,6 +272,7 @@ const styles = StyleSheet.create({
   list: { flex: 1, borderTopWidth: StyleSheet.hairlineWidth },
   dayTitle: { fontSize: 17, fontWeight: '700', marginBottom: 2, textTransform: 'capitalize' },
   listHead: { gap: 6 },
+  chips: { marginHorizontal: -12, marginBottom: 4 },
   summary: { fontSize: 14, fontWeight: '600' },
   sectionDay: { fontSize: 13, fontWeight: '800', marginTop: 8, textTransform: 'uppercase', letterSpacing: 0.3 },
   switch: { flexDirection: 'row', borderWidth: 1, borderRadius: radius.pill, padding: 3, marginBottom: 4 },

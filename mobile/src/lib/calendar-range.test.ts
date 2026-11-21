@@ -2,7 +2,42 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { groupByDay, rangeDays, rangeSummary } from './calendar-range.ts';
+import { byImportance, groupByDay, importance, needsAction, rangeDays, rangeSummary } from './calendar-range.ts';
+
+const TODAY = '2026-11-20';
+
+test('needs action: tasks today or late not done, invoices not sent or not paid, estimates not sent', () => {
+  const yes = [
+    { date: TODAY, kind: 'task', status: 'created' },
+    { date: '2026-11-18', kind: 'task', status: 'created' },
+    { date: '2026-12-01', kind: 'invoice', status: 'created' },
+    { date: '2026-11-01', kind: 'invoice', status: 'requested' },
+    { date: '2026-11-01', kind: 'estimate', status: 'created' },
+  ];
+  const no = [
+    { date: '2026-11-21', kind: 'task', status: 'created' }, // tomorrow: nothing to do yet
+    { date: TODAY, kind: 'task', status: 'done' },
+    { date: TODAY, kind: 'invoice', status: 'paid' },
+    { date: TODAY, kind: 'estimate', status: 'sent' },
+    { date: TODAY, kind: 'note', status: 'created' },
+  ];
+  for (const it of yes) assert.equal(needsAction(it, TODAY), true, JSON.stringify(it));
+  for (const it of no) assert.equal(needsAction(it, TODAY), false, JSON.stringify(it));
+});
+
+test('important first: overdue, waiting for money, not sent, task to do, later, finished; then by time', () => {
+  const done = { id: 'done', date: TODAY, kind: 'task', status: 'done', time: '07:00' };
+  const paid = { id: 'paid', date: TODAY, kind: 'invoice', status: 'paid' };
+  const task9 = { id: 'task9', date: TODAY, kind: 'task', status: 'created', time: '09:00' };
+  const task8 = { id: 'task8', date: TODAY, kind: 'task', status: 'created', time: '08:00' };
+  const notSent = { id: 'notSent', date: TODAY, kind: 'estimate', status: 'created' };
+  const waiting = { id: 'waiting', date: TODAY, kind: 'invoice', status: 'requested', dueDate: '2026-11-30' };
+  const overdue = { id: 'overdue', date: TODAY, kind: 'invoice', status: 'requested', dueDate: '2026-11-19' };
+  const note = { id: 'note', date: TODAY, kind: 'note', status: 'created' };
+  const sorted = [done, paid, task9, note, task8, notSent, waiting, overdue].sort(byImportance(TODAY));
+  assert.deepEqual(sorted.map((x) => x.id), ['overdue', 'waiting', 'notSent', 'task8', 'task9', 'note', 'done', 'paid']);
+  assert.equal(importance({ date: '2026-11-25', kind: 'task', status: 'created' }, TODAY), 4); // a future task
+});
 
 test('Day shows the picked day only', () => {
   assert.deepEqual(rangeDays('day', '2026-11-20', '2026-11'), ['2026-11-20']);
