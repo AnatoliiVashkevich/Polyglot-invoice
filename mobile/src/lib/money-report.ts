@@ -2,7 +2,7 @@
 import { api } from '@/lib/api';
 
 export type MoneyEntry = {
-  type: 'payment' | 'expense';
+  type: 'payment' | 'expense' | 'waiting';
   id: string;
   date: string;
   title: string; // the client (payment) or the store / description (expense)
@@ -10,7 +10,9 @@ export type MoneyEntry = {
   method: string; // Zelle, cash… (payments)
   client_name?: string; // expenses linked to a client
   item_id?: string | null; // the invoice an expense was added to
-  amount: number; // + payment, − expense
+  amount: number; // + payment, − expense, waiting = what is owed
+  due_date?: string; // waiting
+  late?: boolean; // waiting: past the due date
 };
 
 export type MoneyReport = {
@@ -24,6 +26,7 @@ export type MoneyReport = {
   waiting_count: number;
   overdue_count: number;
   entries: MoneyEntry[];
+  waiting_entries: MoneyEntry[]; // who still owes, late first
 };
 
 export function fetchMoney(start: string, end: string): Promise<MoneyReport> {

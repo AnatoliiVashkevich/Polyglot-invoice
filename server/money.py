@@ -57,7 +57,7 @@ def report(paid: list[dict], waiting: list[dict], expenses: list[dict], setaside
     paid     = invoices paid in the period (by paid_date); waiting = every invoice still waiting for money (any date)
     received = what came in (totals); sales tax collected is owed to the state: NOT income, NOT profit (§7)
     profit   = received - sales tax - expenses;  set aside = profit x % from Settings (nothing when there's no profit)
-    entries  = payments (+) and expenses (-), newest first
+    entries  = payments (+) and expenses (-), newest first; waiting_entries = who still owes, late first
     """
     received = sum((cents(i.get("total")) for i in paid), ZERO)
     sales_tax = sum((cents(i.get("tax")) for i in paid), ZERO)
@@ -83,4 +83,11 @@ def report(paid: list[dict], waiting: list[dict], expenses: list[dict], setaside
         "waiting_count": len(waiting),
         "overdue_count": sum(1 for i in waiting if today and i.get("due_date") and str(i["due_date"]) < today),
         "entries": entries,
+        # tap Waiting -> who still owes: every invoice sent and not paid, the late ones (and the oldest) first
+        "waiting_entries": sorted(
+            ({"type": "waiting", "id": i["id"], "date": str(i.get("date") or ""), "due_date": str(i.get("due_date") or ""),
+              "title": i.get("client_name") or "", "number": i.get("number") or "", "method": "",
+              "late": bool(today and i.get("due_date") and str(i["due_date"]) < today),
+              "amount": float(cents(i.get("total")))} for i in waiting),
+            key=lambda x: (not x["late"], x["date"])),
     }

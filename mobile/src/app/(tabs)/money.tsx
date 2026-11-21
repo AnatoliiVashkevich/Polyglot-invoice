@@ -1,6 +1,8 @@
 // MONEY TAB (product-decisions.md §10, step 8): for a period: Received · Waiting · Expenses, then Profit and how much
-// to set aside for taxes, then the list of payments and expenses, newest first. Sales tax collected is owed to the
+// to set aside for taxes, then the list of payments and expenses, newest first. Tapping one of the three numbers
+// filters the list (Waiting = who still owes); tap again = everything. Sales tax collected is owed to the
 // state: shown on its own, not counted as income or profit (§7).
+import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
@@ -10,6 +12,7 @@ import { CreateButton } from '@/components/create-button';
 import { locale, t } from '@/i18n';
 import { parseIso, todayIso } from '@/lib/dates';
 import { money } from '@/lib/money';
+import { filterMoney, toggleFilter, type MoneyFilter } from '@/lib/money-filter';
 import { fetchMoney, type MoneyEntry, type MoneyReport } from '@/lib/money-report';
 import { PERIODS, periodRange, type PeriodKey } from '@/lib/periods';
 import { kindColors, radius, useColors } from '@/theme';
@@ -23,6 +26,8 @@ export default function MoneyScreen() {
   const [report, setReport] = useState<MoneyReport | null>(null);
   const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
+  const [filter, setFilter] = useState<MoneyFilter>('all');
+  const tap = (f: MoneyFilter) => setFilter((now) => toggleFilter(now, f));
 
   const load = useCallback(async (key: PeriodKey) => {
     const { start, end } = periodRange(key, todayIso());
@@ -46,7 +51,7 @@ export default function MoneyScreen() {
   };
 
   const open = (e: MoneyEntry) => {
-    const id = e.type === 'payment' ? e.id : e.item_id;
+    const id = e.type === 'expense' ? e.item_id : e.id;
     if (id) router.push({ pathname: '/job/[id]', params: { id } });
   };
 
@@ -80,14 +85,16 @@ export default function MoneyScreen() {
       {r && (
         <>
           <View style={styles.row3}>
-            <Big label={t('Received')} value={money(r.received)} color={kindColors.invoice} />
+            <Big label={t('Received')} value={money(r.received)} color={kindColors.invoice} on={filter === 'received'} onPress={() => tap('received')} />
             <Big
               label={t('Waiting')}
               value={money(r.waiting)}
               color={r.waiting > 0 ? kindColors.unpaid : colors.text}
               sub={r.overdue_count ? t('{n} late', { n: r.overdue_count }) : undefined}
+              on={filter === 'waiting'}
+              onPress={() => tap('waiting')}
             />
-            <Big label={t('Expenses')} value={money(r.expenses)} color={colors.text} />
+            <Big label={t('Expenses')} value={money(r.expenses)} color={colors.text} on={filter === 'expenses'} onPress={() => tap('expenses')} />
           </View>
 
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.line }]}>
@@ -109,9 +116,16 @@ export default function MoneyScreen() {
           </View>
 
           <Text style={[styles.note, { color: colors.muted }]}>
-            {t('Waiting = all invoices sent and not paid yet, any date.')}
+            {t('Tap Received, Waiting or Expenses to see only those. Waiting = all invoices sent and not paid yet, any date.')}
           </Text>
-          {r.entries.length > 0 && <Text style={[styles.section, { color: colors.text }]}>{t('Payments and expenses')}</Text>}
+          <View style={styles.sectionRow}>
+            <Text style={[styles.section, { color: colors.text }]}>{t(SECTION[filter])}</Text>
+            {filter !== 'all' && (
+              <Pressable onPress={() => setFilter('all')} hitSlop={10} accessibilityRole="button">
+                <Text style={[styles.showAll, { color: colors.accent }]}>{t('Show all')}</Text>
+              </Pressable>
+            )}
+          </View>
         </>
       )}
     </View>
@@ -121,7 +135,7 @@ export default function MoneyScreen() {
     <View style={[styles.screen, { backgroundColor: colors.bg, paddingTop: insets.top + 6 }]}>
       <Text style={[styles.title, { color: colors.text }]}>{t('Money')}</Text>
       <FlatList
-        data={r?.entries ?? []}
+        data={r ? filterMoney(r.entries, r.waiting_entries ?? [], filter) : []}
         keyExtractor={(e) => `${e.type}-${e.id}`}
         ListHeaderComponent={header}
         contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 10, gap: 8, paddingBottom: insets.bottom + 140 }}
@@ -136,10 +150,12 @@ export default function MoneyScreen() {
           />
         }
         renderItem={({ item: e }) => {
-          const tappable = e.type === 'payment' || !!e.item_id;
+          const tappable = e.type !== 'expense' || !!e.item_id;
           const sub =
             e.type === 'payment'
               ? [e.number, e.method].filter(Boolean).join(' · ')
+              : e.type === 'waiting'
+              ? [e.number, e.late ? t('late') : e.due_date ? t('due {day}', { day: shortDay(e.due_date) }) : ''].filter(Boolean).join(' · ')
               : [t('Expense'), e.client_name].filter(Boolean).join(' · ');
           return (
             <Pressable
@@ -150,7 +166,7 @@ export default function MoneyScreen() {
               <Text style={[styles.date, { color: colors.muted }]}>{shortDay(e.date)}</Text>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.entryTitle, { color: colors.text }]} numberOfLines={1}>
-                  {e.title || (e.type === 'payment' ? t('Payment') : t('Expense'))}
+                  {e.title || (e.type === 'expense' ? t('Expense') : t('Payment'))}
                 </Text>
                 {!!sub && (
                   <Text style={[styles.entrySub, { color: colors.muted }]} numberOfLines={1}>
@@ -158,8 +174,9 @@ export default function MoneyScreen() {
                   </Text>
                 )}
               </View>
-              <Text style={[styles.amount, { color: e.amount >= 0 ? kindColors.invoice : colors.text }]}>
-                {e.amount >= 0 ? `+${money(e.amount)}` : `−${money(-e.amount)}`}
+              <Text
+                style={[styles.amount, { color: e.type === 'waiting' ? kindColors.unpaid : e.amount >= 0 ? kindColors.invoice : colors.text }]}>
+                {e.type === 'waiting' ? money(e.amount) : e.amount >= 0 ? `+${money(e.amount)}` : `−${money(-e.amount)}`}
               </Text>
             </Pressable>
           );
@@ -168,7 +185,7 @@ export default function MoneyScreen() {
           r ? (
             <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.line }]}>
               <Text style={[styles.note, { color: colors.muted }]}>
-                {t('No payments or expenses in this period. When you mark an invoice Paid, it shows here.')}
+                {t(EMPTY[filter])}
               </Text>
             </View>
           ) : error ? undefined : (
@@ -181,10 +198,31 @@ export default function MoneyScreen() {
   );
 }
 
-function Big({ label, value, color, sub }: { label: string; value: string; color: string; sub?: string }) {
+const SECTION: Record<MoneyFilter, string> = {
+  all: 'Payments and expenses',
+  received: 'Received',
+  waiting: 'Waiting for money',
+  expenses: 'Expenses',
+};
+const EMPTY: Record<MoneyFilter, string> = {
+  all: 'No payments or expenses in this period. When you mark an invoice Paid, it shows here.',
+  received: 'No payments in this period.',
+  waiting: 'Nobody owes you. 👍',
+  expenses: 'No expenses in this period.',
+};
+
+function Big(props: { label: string; value: string; color: string; sub?: string; on: boolean; onPress: () => void }) {
+  const { label, value, color, sub, on, onPress } = props;
   const colors = useColors();
   return (
-    <View style={[styles.big, { backgroundColor: colors.card, borderColor: colors.line }]}>
+    <Pressable
+      onPress={() => {
+        Haptics.selectionAsync();
+        onPress();
+      }}
+      accessibilityRole="button"
+      accessibilityState={{ selected: on }}
+      style={[styles.big, { backgroundColor: colors.card, borderColor: on ? colors.accent : colors.line, borderWidth: on ? 2 : 1 }]}>
       <Text style={[styles.label, { color: colors.muted }]} numberOfLines={1}>
         {label}
       </Text>
@@ -192,7 +230,7 @@ function Big({ label, value, color, sub }: { label: string; value: string; color
         {value}
       </Text>
       {!!sub && <Text style={[styles.bigSub, { color: kindColors.unpaid }]}>{sub}</Text>}
-    </View>
+    </Pressable>
   );
 }
 
@@ -212,7 +250,9 @@ const styles = StyleSheet.create({
   profit: { fontSize: 34, fontWeight: '800', letterSpacing: -0.5 },
   note: { fontSize: 13 },
   line: { fontSize: 15, fontWeight: '600', marginTop: 4 },
-  section: { fontSize: 17, fontWeight: '700', marginTop: 6 },
+  section: { fontSize: 17, fontWeight: '700' },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 },
+  showAll: { fontSize: 15, fontWeight: '700' },
   entry: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: radius.md, borderWidth: 1, padding: 12 },
   date: { width: 52, fontSize: 13, fontWeight: '700' },
   entryTitle: { fontSize: 16, fontWeight: '700' },

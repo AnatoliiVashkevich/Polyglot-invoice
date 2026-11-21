@@ -760,8 +760,9 @@ def money_report(start: str, end: str, uid: str = Depends(auth.current_user)):
     if not s or not e or s > e:
         raise HTTPException(422, "Bad period.")
     paid = db.list_rows("items", uid, kind="invoice", status="paid", gte={"paid_date": s}, lte={"paid_date": e})
-    waiting = db.list_rows("items", uid, kind="invoice", status="requested")
     names = {c["id"]: c["name"] for c in db.list_rows("clients", uid)}
+    waiting = [{**x, "client_name": names.get(x.get("client_id"), "")}
+               for x in db.list_rows("items", uid, kind="invoice", status="requested")]
     spent = [{**x, "client_name": names.get(x.get("client_id"), "")}
              for x in db.list_rows("expenses", uid, gte={"date": s}, lte={"date": e})]
     paid = [{**x, "client_name": names.get(x.get("client_id"), "")} for x in paid]

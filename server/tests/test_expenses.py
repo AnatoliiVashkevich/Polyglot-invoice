@@ -50,6 +50,11 @@ def test_money_screen_counts_received_tax_expenses_profit_and_waiting(api):
         ("payment", "2026-11-05", "Ann Lee", 470.95),
     ]
     assert m["entries"][1]["method"] == "Zelle" and m["entries"][0]["client_name"] == "Ann Lee"
+    # tap Waiting: who still owes, the late one first
+    assert [(x["id"], x["late"], x["title"], x["amount"]) for x in m["waiting_entries"]] == [
+        (late["id"], True, "Ann Lee", 470.95),
+        (soon["id"], False, "Ann Lee", 470.95),
+    ]
 
 
 def test_money_screen_with_a_loss_sets_nothing_aside_and_checks_the_period(api):
