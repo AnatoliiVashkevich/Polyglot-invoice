@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { actionReason, byImportance, groupByDay, importance, needsAction, passesFilters, rangeDays, rangeSummary } from './calendar-range.ts';
+import { actionReason, byImportance, toggleKind, groupByDay, importance, needsAction, passesFilters, rangeDays, rangeSummary } from './calendar-range.ts';
 
 const TODAY = '2026-11-20';
 
@@ -42,14 +42,27 @@ test('Needs action works together with Tasks / Estimates / Invoices / Unpaid', (
   const invNotSent = { date: TODAY, kind: 'invoice', status: 'created' };
   const invPaid = { date: TODAY, kind: 'invoice', status: 'paid' };
   const all = [taskToDo, taskDone, invNotSent, invPaid];
-  const shown = (kind: string, action: boolean) => all.filter((it) => passesFilters(it, kind, action, TODAY));
-  assert.deepEqual(shown('all', false), all);
-  assert.deepEqual(shown('all', true), [taskToDo, invNotSent]);
-  assert.deepEqual(shown('task', false), [taskToDo, taskDone]);
-  assert.deepEqual(shown('task', true), [taskToDo]);
-  assert.deepEqual(shown('invoice', true), [invNotSent]);
-  assert.deepEqual(shown('unpaid', false), []);
-  assert.deepEqual(shown('estimate', true), []);
+  const shown = (kinds: string[], action: boolean) => all.filter((it) => passesFilters(it, kinds, action, TODAY));
+  assert.deepEqual(shown([], false), all);
+  assert.deepEqual(shown([], true), [taskToDo, invNotSent]);
+  assert.deepEqual(shown(['task'], false), [taskToDo, taskDone]);
+  assert.deepEqual(shown(['task'], true), [taskToDo]);
+  assert.deepEqual(shown(['invoice'], true), [invNotSent]);
+  assert.deepEqual(shown(['unpaid'], false), []);
+  assert.deepEqual(shown(['estimate'], true), []);
+  // several chips at once = any of them (owner, 2026-11-20)
+  assert.deepEqual(shown(['task', 'invoice'], false), all);
+  assert.deepEqual(shown(['task', 'invoice'], true), [taskToDo, invNotSent]);
+  const spent = { date: TODAY, kind: 'expense', status: 'created', amount: 20 };
+  assert.equal(passesFilters(spent, ['expense'], false, TODAY), true);
+  assert.equal(passesFilters(spent, ['task'], false, TODAY), false);
+  assert.equal(passesFilters(spent, [], true, TODAY), false); // an expense never needs action
+});
+
+test('tapping a chip turns only that one on or off', () => {
+  assert.deepEqual(toggleKind([], 'task'), ['task']);
+  assert.deepEqual(toggleKind(['task'], 'invoice'), ['task', 'invoice']);
+  assert.deepEqual(toggleKind(['task', 'invoice'], 'task'), ['invoice']);
 });
 
 test('important first: overdue, waiting for money, not sent, task to do, later, finished; then by time', () => {
@@ -107,6 +120,8 @@ test('the summary counts invoices, money, not sent, waiting, estimates and tasks
     { date: 'x', kind: 'estimate', status: 'sent', amount: 50 },
     { date: 'x', kind: 'task', status: 'done' },
     { date: 'x', kind: 'note', status: 'created' },
+    { date: 'x', kind: 'expense', status: 'created', amount: 10.1 },
+    { date: 'x', kind: 'expense', status: 'created', amount: 20.2 },
   ]);
-  assert.deepEqual(s, { invoices: 3, total: 1900.3, notSent: 2, waiting: 1, estimates: 2, tasks: 1 });
+  assert.deepEqual(s, { invoices: 3, total: 1900.3, notSent: 2, waiting: 1, estimates: 2, tasks: 1, spent: 30.3 });
 });

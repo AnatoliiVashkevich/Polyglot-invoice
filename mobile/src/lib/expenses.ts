@@ -3,6 +3,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { fetch } from 'expo/fetch';
 
 import { api, API_URL, freshToken } from '@/lib/api';
+import type { Item } from '@/types';
 
 export type Expense = {
   id: string;
@@ -40,6 +41,20 @@ export const getExpense = (id: string) => api<Expense>(`/api/expenses/${id}`);
 export const createExpense = (body: Partial<Expense>) => api<Expense>('/api/expenses', { method: 'POST', body });
 export const patchExpense = (id: string, body: Partial<Expense>) => api<Expense>(`/api/expenses/${id}`, { method: 'PATCH', body });
 export const deleteExpense = (id: string) => api<void>(`/api/expenses/${id}`, { method: 'DELETE' });
+
+/** Expenses for the calendar (owner, 2026-11-20): each shows on its day as 🧾, the amount spent. */
+export async function fetchExpenseItems(start: string, end: string): Promise<Item[]> {
+  const rows = await api<(Expense & { client_name?: string })[]>(`/api/expenses?start=${start}&end=${end}`);
+  return rows.map((e) => ({
+    id: e.id,
+    kind: 'expense',
+    status: 'created',
+    date: e.date,
+    clientName: e.client_name || undefined,
+    title: [e.store, e.description].filter(Boolean).join(' · ') || e.category,
+    amount: Number(e.amount),
+  }));
+}
 
 /** A kept receipt (photo or PDF) → a local copy to open, save to Photos / Files, or share. */
 export async function downloadReceipt(e: Expense): Promise<string> {

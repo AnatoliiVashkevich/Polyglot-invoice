@@ -1,78 +1,77 @@
-// ⚠️ Needs action (its own switch, combines with the others, §5c) · Tasks · Estimates · Invoices · Notes · Unpaid.
-// Same colors as the calendar bars. Tap again to turn a chip off.
+// ⚠️ Needs action (its own switch, combines with the others, §5c) · Tasks · Estimates · Invoices · Notes · Unpaid ·
+// Expenses. Several kind chips can be on at once (none on = everything); all chips fit on screen (they wrap, no
+// sideways scrolling — owner, 2026-11-20). Same colors as the calendar bars.
 import * as Haptics from 'expo-haptics';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { t } from '@/i18n';
+import { toggleKind } from '@/lib/calendar-range';
 import { kindColors, radius, useColors } from '@/theme';
 import type { Filter } from '@/types';
 
-const FILTERS: { key: Exclude<Filter, 'all'>; label: string }[] = [
+const FILTERS: { key: Filter; label: string }[] = [
   { key: 'task', label: 'Tasks' },
   { key: 'estimate', label: 'Estimates' },
   { key: 'invoice', label: 'Invoices' },
   { key: 'note', label: 'Notes' },
   { key: 'unpaid', label: 'Unpaid' },
+  { key: 'expense', label: 'Expenses' },
 ];
 
-export function FilterChips(props: { value: Filter; onChange: (f: Filter) => void; action: boolean; onAction: (on: boolean) => void }) {
+export function FilterChips(props: {
+  value: Filter[];
+  onChange: (next: Filter[]) => void;
+  action: boolean;
+  onAction: (on: boolean) => void;
+}) {
   const { value, onChange, action, onAction } = props;
   const colors = useColors();
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroll} contentContainerStyle={styles.row}>
-      <Pressable
-        onPress={() => {
-          Haptics.selectionAsync();
-          onAction(!action);
-        }}
-        accessibilityRole="button"
-        accessibilityState={{ selected: action }}
-        style={[
-          styles.chip,
-          { borderColor: action ? kindColors.action : colors.line, backgroundColor: action ? kindColors.action : colors.card },
-        ]}>
-        <Text style={[styles.label, { color: action ? '#FFFFFF' : colors.text }]}>{t('⚠️ Needs action')}</Text>
-      </Pressable>
-      <View style={[styles.divider, { backgroundColor: colors.line }]} />
-      {FILTERS.map(({ key, label }) => {
-        const active = value === key;
-        const color = kindColors[key];
-        return (
-          <Pressable
-            key={key}
-            onPress={() => {
-              Haptics.selectionAsync();
-              onChange(active ? 'all' : key);
-            }}
-            accessibilityRole="button"
-            accessibilityState={{ selected: active }}
-            style={[
-              styles.chip,
-              { borderColor: active ? color : colors.line, backgroundColor: active ? color : colors.card },
-            ]}>
-            <View style={[styles.dot, { backgroundColor: active ? '#FFFFFF' : color }]} />
-            <Text style={[styles.label, { color: active ? '#FFFFFF' : colors.text }]}>{t(label)}</Text>
-          </Pressable>
-        );
-      })}
-    </ScrollView>
+    <View style={styles.wrap}>
+      <Chip label={t('⚠️ Needs action')} color={kindColors.action} active={action} onPress={() => onAction(!action)} dot={false} />
+      {FILTERS.map(({ key, label }) => (
+        <Chip key={key} label={t(label)} color={kindColors[key]} active={value.includes(key)} onPress={() => onChange(toggleKind(value, key))} />
+      ))}
+      {(value.length > 0 || action) && (
+        <Pressable
+          onPress={() => {
+            Haptics.selectionAsync();
+            onChange([]);
+            onAction(false);
+          }}
+          hitSlop={8}
+          accessibilityRole="button"
+          style={styles.clear}>
+          <Text style={[styles.clearText, { color: colors.accent }]}>{t('Show all')}</Text>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+function Chip(props: { label: string; color: string; active: boolean; onPress: () => void; dot?: boolean }) {
+  const { label, color, active, onPress, dot = true } = props;
+  const colors = useColors();
+  return (
+    <Pressable
+      onPress={() => {
+        Haptics.selectionAsync();
+        onPress();
+      }}
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      style={[styles.chip, { borderColor: active ? color : colors.line, backgroundColor: active ? color : colors.card }]}>
+      {dot && <View style={[styles.dot, { backgroundColor: active ? '#FFFFFF' : color }]} />}
+      <Text style={[styles.label, { color: active ? '#FFFFFF' : colors.text }]}>{label}</Text>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  // without flexGrow: 0 a horizontal ScrollView stretches down and leaves a big empty gap under the chips
-  scroll: { flexGrow: 0 },
-  row: { gap: 6, paddingHorizontal: 16 },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    height: 32,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-  },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 11, height: 32, borderRadius: radius.pill, borderWidth: 1 },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  divider: { width: 1, marginVertical: 4 },
   label: { fontSize: 13, fontWeight: '600' },
+  clear: { paddingHorizontal: 6, height: 32, justifyContent: 'center' },
+  clearText: { fontSize: 13, fontWeight: '700' },
 });

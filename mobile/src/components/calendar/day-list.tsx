@@ -14,7 +14,7 @@ import { t } from '@/i18n';
 import { isOverdue, itemColorKey, kindColors, radius, useColors } from '@/theme';
 import type { Item } from '@/types';
 
-const KIND_LABEL = { task: 'Task', estimate: 'Estimate', invoice: 'Invoice', note: 'Note' } as const;
+const KIND_LABEL = { task: 'Task', estimate: 'Estimate', invoice: 'Invoice', note: 'Note', expense: 'Expense' } as const;
 const STATUS_LABEL = { created: 'Created', done: 'Done', sent: 'Sent', requested: 'Requested', paid: 'Paid' } as const;
 
 export type RowAction = { label: string; color: string; onPress: () => void };
@@ -26,7 +26,9 @@ export function DayRow({ item, onPress, actions = [] }: { item: Item; onPress: (
   const who = item.clientName || t('No client');
   const loop = item.repeating ? ' 🔁' : '';
   const first =
-    item.kind === 'note'
+    item.kind === 'expense'
+      ? [`🧾 ${t(KIND_LABEL.expense)}`, item.clientName].filter(Boolean).join(' · ')
+      : item.kind === 'note'
       ? [item.time && formatTime(item.time), `📝 ${t(KIND_LABEL.note)}`].filter(Boolean).join(' · ') + loop
       : item.kind === 'task'
         ? [item.time && formatTime(item.time), who, t(KIND_LABEL.task)].filter(Boolean).join(' · ') + loop
@@ -34,7 +36,12 @@ export function DayRow({ item, onPress, actions = [] }: { item: Item; onPress: (
   const title = item.title.replace(/\s+/g, ' ').trim(); // a long scope of work → one short line
   const second = item.kind === 'task' ? [title, item.address && `📍 ${item.address}`].filter(Boolean).join(' · ') : title;
   // never cut off: the amount and the status (the description gives way instead)
-  const amount = item.kind !== 'task' && item.amount !== undefined ? money(item.amount) : '';
+  const amount =
+    item.kind === 'expense' && item.amount !== undefined
+      ? `−${money(item.amount)}`
+      : item.kind !== 'task' && item.amount !== undefined
+        ? money(item.amount)
+        : '';
   const showStatus = item.status !== 'created';
   const overdue = isOverdue(item);
   const why = actionReason(item, todayIso());

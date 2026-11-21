@@ -18,6 +18,7 @@ import { fetchSettings } from '@/lib/clients';
 import { CALENDAR_RANGE } from '@/lib/features';
 import { money } from '@/lib/money';
 import { addMonths, formatDay, formatMonth, monthGrid, monthOf, parseIso, todayIso, weekdayNames } from '@/lib/dates';
+import { fetchExpenseItems } from '@/lib/expenses';
 import { deleteItem, fetchItems, getItem, sendInvoice } from '@/lib/items';
 import { syncNotifications } from '@/lib/notifications';
 import { locale, t } from '@/i18n';
@@ -50,6 +51,7 @@ function summaryText(items: Item[]): string {
     s.waiting ? `${t('Waiting for money')}: ${s.waiting}` : '',
     s.estimates ? `${t('Estimates')}: ${s.estimates}` : '',
     s.tasks ? `${t('Tasks')}: ${s.tasks}` : '',
+    s.spent ? `${t('Expenses')}: ${money(s.spent)}` : '',
   ]
     .filter(Boolean)
     .join(' · ');
@@ -61,7 +63,7 @@ export default function CalendarScreen() {
   const pager = useRef<MonthPagerHandle>(null);
   const [items, setItems] = useState<Item[]>([]);
   const [loadError, setLoadError] = useState('');
-  const [filter, setFilter] = useState<Filter>('all');
+  const [filter, setFilter] = useState<Filter[]>([]); // several kind chips at once; none = everything
   const [action, setAction] = useState(false); // ⚠️ Needs action: combines with the kind chip (§5c)
   const [selectedDay, setSelectedDay] = useState(todayIso());
   const [month, setMonth] = useState(monthOf(todayIso()));
@@ -84,7 +86,9 @@ export default function CalendarScreen() {
     const start = monthGrid(addMonths(monthKey, -1))[0];
     const end = monthGrid(addMonths(monthKey, 1))[41];
     try {
-      const fresh = await fetchItems(start, end);
+      // jobs and notes, plus the expenses (🧾) of the same days
+      const [jobs, spent] = await Promise.all([fetchItems(start, end), fetchExpenseItems(start, end).catch(() => [])]);
+      const fresh = [...jobs, ...spent];
       setItems((old) => [...old.filter((it) => it.date < start || it.date > end), ...fresh]);
       setLoadError('');
       syncNotifications(); // keeps reminders right after any change made elsewhere
@@ -125,7 +129,8 @@ export default function CalendarScreen() {
   }, []);
 
   const openItem = useCallback((item: Item) => {
-    router.push({ pathname: '/job/[id]', params: { id: item.id } });
+    if (item.kind === 'expense') router.push({ pathname: '/expense', params: { id: item.id } });
+    else router.push({ pathname: '/job/[id]', params: { id: item.id } });
   }, []);
 
   // swipe actions on invoices: Send (Created / Requested) and Mark Paid (Requested)
@@ -302,7 +307,7 @@ const styles = StyleSheet.create({
   list: { flex: 1 },
   dayTitle: { fontSize: 17, fontWeight: '700', marginBottom: 2, textTransform: 'capitalize' },
   listHead: { gap: 6 },
-  chips: { marginHorizontal: -12, marginBottom: 4 },
+  chips: { marginBottom: 4 },
   summary: { fontSize: 14, fontWeight: '600' },
   sectionDay: { fontSize: 13, fontWeight: '800', marginTop: 8, textTransform: 'uppercase', letterSpacing: 0.3 },
   switch: { flexDirection: 'row', borderWidth: 1, borderRadius: radius.pill, padding: 3, marginBottom: 4 },

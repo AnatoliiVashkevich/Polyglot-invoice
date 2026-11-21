@@ -9,7 +9,8 @@ def test_add_list_change_and_delete_an_expense(api):
     assert r.status_code == 201 and r.json()["date"] == "2026-11-19"
     eid = r.json()["id"]
     api.post("/api/expenses", json={"description": "Gas", "amount": 40, "date": "2026-10-02"})
-    assert [e["description"] for e in api.get("/api/expenses", params={"start": "2026-11-01", "end": "2026-11-30"}).json()] == ["Tile"]
+    nov = api.get("/api/expenses", params={"start": "2026-11-01", "end": "2026-11-30"}).json()
+    assert [(e["description"], e["client_name"]) for e in nov] == [("Tile", "Ann Lee")]
     assert api.patch(f"/api/expenses/{eid}", json={"amount": 99}).json()["amount"] == 99
     assert api.delete(f"/api/expenses/{eid}").status_code == 204
     assert api.patch(f"/api/expenses/{eid}", json={"amount": 1}).status_code == 404

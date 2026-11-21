@@ -51,14 +51,18 @@ export function actionReason(it: Ranked, today: string): string {
   return it.date < today ? 'Not marked done' : 'To do today';
 }
 
-/** The calendar's filters (§5c): one kind chip (Tasks, Estimates, Invoices, Notes, Unpaid; 'all' = none) AND, on its
- *  own, ⚠️ Needs action, so "Needs action + Invoices" = invoices still to send or to get paid. */
-export function passesFilters(it: Ranked, kind: string, action: boolean, today: string): boolean {
+/** The calendar's filters (§5c): the kind chips (Tasks, Estimates, Invoices, Notes, Unpaid, Expenses; several at once
+ *  = any of them; none = everything) AND, on its own, ⚠️ Needs action ("Needs action + Invoices" = invoices still to
+ *  send or to get paid). */
+export function passesFilters(it: Ranked, kinds: readonly string[], action: boolean, today: string): boolean {
   if (action && !needsAction(it, today)) return false;
-  if (kind === 'all') return true;
-  if (kind === 'unpaid') return it.kind === 'invoice' && it.status === 'requested';
-  return it.kind === kind;
+  if (!kinds.length) return true;
+  return kinds.some((k) => (k === 'unpaid' ? it.kind === 'invoice' && it.status === 'requested' : it.kind === k));
 }
+
+/** Tapping a kind chip turns it on or off; the others stay as they are. */
+export const toggleKind = <T extends string>(kinds: readonly T[], k: T): T[] =>
+  kinds.includes(k) ? kinds.filter((x) => x !== k) : [...kinds, k];
 
 /** Important first (§5c): 0 an overdue invoice · 1 waiting for money · 2 not sent · 3 a task to do (today or late) ·
  *  4 nothing to do yet (future tasks, notes) · 5 finished (done, paid, sent). */
@@ -66,7 +70,7 @@ export function importance(it: Ranked, today: string): number {
   if (it.kind === 'invoice' && it.status === 'requested') return it.dueDate && it.dueDate < today ? 0 : 1;
   if ((it.kind === 'invoice' || it.kind === 'estimate') && it.status === 'created') return 2;
   if (it.kind === 'task' && it.status !== 'done') return it.date <= today ? 3 : 4;
-  if (it.kind === 'note') return 4;
+  if (it.kind === 'note' || it.kind === 'expense') return 4;
   return 5;
 }
 
@@ -75,11 +79,19 @@ export function byImportance<T extends Ranked>(today: string): (a: T, b: T) => n
   return (a, b) => importance(a, today) - importance(b, today) || (a.time ?? '99:99').localeCompare(b.time ?? '99:99');
 }
 
-export type RangeSummary = { invoices: number; total: number; notSent: number; waiting: number; estimates: number; tasks: number };
+export type RangeSummary = {
+  invoices: number;
+  total: number;
+  notSent: number;
+  waiting: number;
+  estimates: number;
+  tasks: number;
+  spent: number; // expenses in the period
+};
 
 /** "3 invoices · $1,900 · 1 not sent · 1 waiting · 2 estimates · 4 tasks" — the numbers for the period. */
 export function rangeSummary(items: Dated[]): RangeSummary {
-  const s: RangeSummary = { invoices: 0, total: 0, notSent: 0, waiting: 0, estimates: 0, tasks: 0 };
+  const s: RangeSummary = { invoices: 0, total: 0, notSent: 0, waiting: 0, estimates: 0, tasks: 0, spent: 0 };
   for (const it of items) {
     if (it.kind === 'invoice') {
       s.invoices++;
@@ -90,7 +102,9 @@ export function rangeSummary(items: Dated[]): RangeSummary {
       s.estimates++;
       if (it.status === 'created') s.notSent++;
     } else if (it.kind === 'task') s.tasks++;
+    else if (it.kind === 'expense') s.spent += it.amount ?? 0;
   }
   s.total = Math.round(s.total * 100) / 100;
+  s.spent = Math.round(s.spent * 100) / 100;
   return s;
 }

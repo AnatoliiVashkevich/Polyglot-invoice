@@ -725,9 +725,11 @@ def _expense_or_404(expense_id, uid) -> dict:
 
 @app.get("/api/expenses")
 def list_expenses(start: str | None = None, end: str | None = None, uid: str = Depends(auth.current_user)):
-    return db.list_rows("expenses", uid, order="date",
+    rows = db.list_rows("expenses", uid, order="date",
                         gte={"date": _date(start)} if start else None,
                         lte={"date": _date(end)} if end else None)
+    names = {c["id"]: c["name"] for c in db.list_rows("clients", uid)} if rows else {}
+    return [{**r, "client_name": names.get(r.get("client_id"), "")} for r in rows]   # the calendar shows the name
 
 
 @app.post("/api/expenses", status_code=201)
