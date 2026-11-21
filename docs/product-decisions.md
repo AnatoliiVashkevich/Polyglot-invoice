@@ -147,7 +147,7 @@ Built 2026-11-20 (step 8 part 2): the photo is **kept** with the expense (owner:
 Supabase Storage bucket `receipts` (one folder per user). The AI reads: **store, date, total paid (tax included),
 category, what was bought** (in the user's language). Categories: Materials · Tools · Gas and vehicle · Phone and
 internet · Advertising · Insurance · Office and supplies · Meals · Other. No receipt? Type it by hand (only the amount
-is required). Tap an expense on the Money tab → open it (see the photo big, change it, Delete at the bottom).
+is required). Tap an expense on the Money tab → open it (see the photo big with **pinch to zoom**, **Save / Share** it to Photos or Files, change it, Delete at the bottom). PDF receipts too (📄 Choose a file).
 
 ## 7. Invoice details
 

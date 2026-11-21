@@ -41,12 +41,13 @@ export const createExpense = (body: Partial<Expense>) => api<Expense>('/api/expe
 export const patchExpense = (id: string, body: Partial<Expense>) => api<Expense>(`/api/expenses/${id}`, { method: 'PATCH', body });
 export const deleteExpense = (id: string) => api<void>(`/api/expenses/${id}`, { method: 'DELETE' });
 
-/** A kept PDF receipt → a local copy to open (preview / share). */
+/** A kept receipt (photo or PDF) → a local copy to open, save to Photos / Files, or share. */
 export async function downloadReceipt(e: Expense): Promise<string> {
+  const ext = e.photo_url.split('.').pop() || 'jpg';
   const token = await freshToken();
   const dir = new Directory(Paths.cache, 'receipts', String(Date.now()));
   dir.create({ intermediates: true });
-  const file = await File.downloadFileAsync(`${API_URL}/api/expenses/${e.id}/photo`, new File(dir, 'receipt.pdf'), {
+  const file = await File.downloadFileAsync(`${API_URL}/api/expenses/${e.id}/photo`, new File(dir, `receipt-${e.date || 'photo'}.${ext}`), {
     headers: { Authorization: `Bearer ${token}` },
   });
   return file.uri;

@@ -23,6 +23,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -110,7 +111,8 @@ export default function ExpenseScreen() {
   const shownPhoto: Source | null = newPhoto ? { uri: newPhoto } : saved;
   // a PDF receipt (e.g. from an email) can't be drawn as a picture: it shows as 📄 and opens in a preview
   const shownPdf = newPhoto ? isPdf(newPhoto) : !!editing?.photo_url && isPdf(editing.photo_url);
-  const openPdf = async () => {
+  // open a PDF / save or share the receipt: the iPhone's share window has "Save Image" (Photos) and "Save to Files"
+  const shareReceipt = async () => {
     try {
       const uri = newPhoto || (editing ? await downloadReceipt(editing) : '');
       if (uri) await Share.share({ url: uri });
@@ -118,6 +120,8 @@ export default function ExpenseScreen() {
       Alert.alert(t(e instanceof Error ? e.message : 'Something went wrong.'));
     }
   };
+  const openPdf = shareReceipt;
+  const screen = useWindowDimensions();
 
   // 📷 a photo (camera or library) or 📄 a file (PDF or picture from Files) → the AI reads it, if the user agreed to AI
   const takePhoto = async (from: 'camera' | 'library' | 'file') => {
@@ -273,6 +277,9 @@ export default function ExpenseScreen() {
                 <Pressable onPress={() => takePhoto('camera')} hitSlop={8} accessibilityRole="button" disabled={reading}>
                   <Text style={[styles.link, { color: colors.accent }]}>📷 {t('Take a new photo')}</Text>
                 </Pressable>
+                <Pressable onPress={shareReceipt} hitSlop={8} accessibilityRole="button" disabled={reading}>
+                  <Text style={[styles.link, { color: colors.accent }]}>⬇︎ {t('Save / Share')}</Text>
+                </Pressable>
               </View>
             </View>
           ) : (
@@ -351,10 +358,27 @@ export default function ExpenseScreen() {
       </View>
 
       <Modal visible={bigPhoto && !!shownPhoto && !shownPdf} animationType="fade" onRequestClose={() => setBigPhoto(false)}>
-        <Pressable style={styles.big} onPress={() => setBigPhoto(false)} accessibilityRole="button" accessibilityLabel={t('Close')}>
-          {shownPhoto && <Image source={shownPhoto} style={StyleSheet.absoluteFill} contentFit="contain" />}
-          <Text style={[styles.bigClose, { top: insets.top + 12 }]}>✕</Text>
-        </Pressable>
+        <View style={styles.big}>
+          {/* pinch to zoom (up to 6×), double-tap-free: the ScrollView zooms on iOS */}
+          <ScrollView
+            maximumZoomScale={6}
+            minimumZoomScale={1}
+            centerContent
+            showsHorizontalScrollIndicator={false}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ width: screen.width, height: screen.height }}>
+            {shownPhoto && <Image source={shownPhoto} style={{ width: screen.width, height: screen.height }} contentFit="contain" />}
+          </ScrollView>
+          <View style={[styles.bigBar, { top: insets.top + 8 }]}>
+            <Pressable onPress={shareReceipt} hitSlop={10} accessibilityRole="button" style={styles.bigBtn}>
+              <Text style={styles.bigBtnText}>⬇︎ {t('Save / Share')}</Text>
+            </Pressable>
+            <Pressable onPress={() => setBigPhoto(false)} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('Close')} style={styles.bigBtn}>
+              <Text style={styles.bigBtnText}>✕</Text>
+            </Pressable>
+          </View>
+          <Text style={[styles.bigHint, { bottom: insets.bottom + 16 }]}>{t('Pinch to zoom')}</Text>
+        </View>
       </Modal>
 
       <ClientPicker
@@ -451,5 +475,8 @@ const styles = StyleSheet.create({
   bottom: { paddingHorizontal: 16, paddingTop: 10, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
   error: { color: '#E5484D', fontSize: 14, fontWeight: '600' },
   big: { flex: 1, backgroundColor: '#000' },
-  bigClose: { position: 'absolute', right: 20, color: '#FFFFFF', fontSize: 28, fontWeight: '700' },
+  bigBar: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between' },
+  bigBtn: { backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: radius.pill, paddingHorizontal: 14, height: 38, justifyContent: 'center' },
+  bigBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+  bigHint: { position: 'absolute', alignSelf: 'center', color: 'rgba(255,255,255,0.7)', fontSize: 13 },
 });
