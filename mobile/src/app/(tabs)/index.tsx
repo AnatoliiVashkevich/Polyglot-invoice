@@ -17,7 +17,7 @@ import { fetchSettings } from '@/lib/clients';
 import { CALENDAR_RANGE } from '@/lib/features';
 import { money } from '@/lib/money';
 import { addMonths, formatDay, formatMonth, monthGrid, monthOf, parseIso, todayIso, weekdayNames } from '@/lib/dates';
-import { fetchItems, getItem, sendInvoice } from '@/lib/items';
+import { deleteItem, fetchItems, getItem, sendInvoice } from '@/lib/items';
 import { syncNotifications } from '@/lib/notifications';
 import { locale, t } from '@/i18n';
 import { kindColors, radius, useColors } from '@/theme';
@@ -141,11 +141,32 @@ export default function CalendarScreen() {
     },
     [load, month],
   );
+  // a not-sent invoice can also be deleted by swipe (owner, 2026-11-20), after a question
+  const remove = useCallback(
+    (item: Item) =>
+      Alert.alert(t('Delete this invoice?'), t('It was not sent yet. This cannot be undone.'), [
+        { text: t('Cancel'), style: 'cancel' },
+        {
+          text: t('Delete'),
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await deleteItem(item.id);
+              setItems((old) => old.filter((it) => it.id !== item.id));
+              syncNotifications();
+            } catch (e) {
+              Alert.alert(t(e instanceof Error ? e.message : 'Something went wrong.'));
+            }
+          },
+        },
+      ]),
+    [],
+  );
   const actionsFor = (item: Item): RowAction[] => {
     if (item.kind !== 'invoice' || item.status === 'paid') return [];
     const sendAction = { label: t('Send'), color: kindColors.task, onPress: () => send(item) };
     if (item.status === 'requested') return [{ label: t('Mark Paid'), color: kindColors.invoice, onPress: () => setPaying(item) }, sendAction];
-    return [sendAction];
+    return [sendAction, { label: t('Delete'), color: kindColors.unpaid, onPress: () => remove(item) }]; // Delete at the edge, like Mail
   };
 
   return (
