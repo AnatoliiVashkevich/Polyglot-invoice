@@ -320,8 +320,11 @@ the website address (polyglotinvoice.com) and a USPTO trademark search.
 
 - **Filter chips on the Clients tab** (owner, 2026-11-20): ⚠️ Needs action · Owes you · Late payment · Not sent ·
   Upcoming job, each with how many clients ("Owes you · 3"). Several at once = clients with any of them; all visible
-  (they wrap); "Show all" clears. With "Owes you" on, the biggest debt comes first. Same rules as the calendar's
-  Needs action (server `job_flags`).
+  (they wrap). An **All · N** chip comes first and is on when no filter is on; tap it to clear the filters (owner).
+  With "Owes you" on, the biggest debt comes first. Same rules as the calendar's Needs action (server `job_flags`).
+- **Navigate on the client's page** (owner, 2026-11-20): several addresses → "Which address?" (Main / each label);
+  one → straight to Maps; none → "No address yet. Add it on the client's page (✏️ Edit)." On a job it goes to the
+  job's address.
 
 - **"Client", not "customer"**, everywhere in the app (owner: "customer sounds wrong").
 - **The client's page with many jobs:** filter buttons **All · Invoices · Estimates · Tasks · Owes** (with counts),

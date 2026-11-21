@@ -63,6 +63,18 @@ export default function ClientsScreen() {
       />
 
       <View style={styles.chips}>
+        <Pressable
+          onPress={() => setOn([])}
+          accessibilityRole="button"
+          accessibilityState={{ selected: on.length === 0 }}
+          style={[
+            styles.chip,
+            { borderColor: on.length ? colors.line : colors.text, backgroundColor: on.length ? colors.card : colors.text },
+          ]}>
+          <Text style={[styles.chipText, { color: on.length ? colors.text : colors.bg }]}>
+            {t('All')} · {(clients ?? []).length}
+          </Text>
+        </Pressable>
         {CLIENT_FILTERS.map(({ key, label }) => {
           const active = on.includes(key);
           const color = key === 'owes' || key === 'late' ? kindColors.unpaid : key === 'upcoming' ? kindColors.task : kindColors.action;
@@ -81,11 +93,6 @@ export default function ClientsScreen() {
             </Pressable>
           );
         })}
-        {on.length > 0 && (
-          <Pressable onPress={() => setOn([])} hitSlop={8} accessibilityRole="button" style={styles.clear}>
-            <Text style={[styles.clearText, { color: colors.accent }]}>{t('Show all')}</Text>
-          </Pressable>
-        )}
       </View>
 
       <FlatList
@@ -144,8 +151,6 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center', paddingHorizontal: 16, marginTop: 10 },
   chip: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 11, height: 32, borderRadius: radius.pill, borderWidth: 1 },
   chipText: { fontSize: 13, fontWeight: '600' },
-  clear: { paddingHorizontal: 6, height: 32, justifyContent: 'center' },
-  clearText: { fontSize: 13, fontWeight: '700' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, padding: 12 },
   avatar: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontSize: 17, fontWeight: '800' },

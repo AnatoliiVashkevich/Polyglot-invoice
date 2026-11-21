@@ -87,7 +87,7 @@ export default function ClientScreen() {
         <ScrollView contentContainerStyle={{ paddingHorizontal: 16, gap: 12, paddingBottom: insets.bottom + 140 }}>
           <Text style={[styles.name, { color: colors.text }]}>{client.name}</Text>
 
-          <ContactBar phone={client.phone} address={client.address} />
+          <ContactBar phone={client.phone} address={client.address} addresses={addressOptions(client.address, client.addresses)} />
 
           <View style={styles.sums}>
             <View style={[styles.sum, { backgroundColor: colors.card }]}>
