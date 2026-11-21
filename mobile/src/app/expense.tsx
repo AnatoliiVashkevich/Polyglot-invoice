@@ -5,6 +5,8 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
+import * as DocumentPicker from 'expo-document-picker';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -17,6 +19,7 @@ import {
   Modal,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -34,7 +37,9 @@ import { EXPENSE_CATEGORIES, expenseProblem, moneyText, parseMoney } from '@/lib
 import {
   createExpense,
   deleteExpense,
+  downloadReceipt,
   getExpense,
+  isPdf,
   patchExpense,
   photoSource,
   readReceipt,
@@ -44,6 +49,15 @@ import {
 import { radius, useColors } from '@/theme';
 
 type Source = { uri: string; headers?: Record<string, string> };
+
+/** The iPhone keeps photos as HEIC, which the AI can't read: always send a JPEG, at most 1800 px (smaller = faster). */
+async function toJpeg(uri: string, width = 0, height = 0): Promise<string> {
+  const ctx = ImageManipulator.manipulate(uri);
+  if (Math.max(width, height) > 1800) ctx.resize(width >= height ? { width: 1800 } : { height: 1800 });
+  const image = await ctx.renderAsync();
+  const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.7 });
+  return saved.uri;
+}
 
 export default function ExpenseScreen() {
   const colors = useColors();
@@ -94,9 +108,19 @@ export default function ExpenseScreen() {
 
   const client = clients.find((c) => c.id === clientId);
   const shownPhoto: Source | null = newPhoto ? { uri: newPhoto } : saved;
+  // a PDF receipt (e.g. from an email) can't be drawn as a picture: it shows as 📄 and opens in a preview
+  const shownPdf = newPhoto ? isPdf(newPhoto) : !!editing?.photo_url && isPdf(editing.photo_url);
+  const openPdf = async () => {
+    try {
+      const uri = newPhoto || (editing ? await downloadReceipt(editing) : '');
+      if (uri) await Share.share({ url: uri });
+    } catch (e) {
+      Alert.alert(t(e instanceof Error ? e.message : 'Something went wrong.'));
+    }
+  };
 
-  // 📷 a photo (camera or library) → the AI reads it, if the user agreed to AI
-  const takePhoto = async (from: 'camera' | 'library') => {
+  // 📷 a photo (camera or library) or 📄 a file (PDF or picture from Files) → the AI reads it, if the user agreed to AI
+  const takePhoto = async (from: 'camera' | 'library' | 'file') => {
     try {
       if (from === 'camera') {
         const perm = await ImagePicker.requestCameraPermissionsAsync();
@@ -107,10 +131,19 @@ export default function ExpenseScreen() {
           ]);
         }
       }
-      const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.6 };
-      const res = from === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
-      if (res.canceled || !res.assets?.[0]) return;
-      const uri = res.assets[0].uri;
+      let uri = '';
+      if (from === 'file') {
+        const doc = await DocumentPicker.getDocumentAsync({ type: ['application/pdf', 'image/*'], copyToCacheDirectory: true });
+        if (doc.canceled || !doc.assets?.[0]) return;
+        const f = doc.assets[0];
+        uri = f.mimeType === 'application/pdf' || isPdf(f.name) ? f.uri : await toJpeg(f.uri);
+      } else {
+        const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.8 };
+        const res = from === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
+        if (res.canceled || !res.assets?.[0]) return;
+        const a = res.assets[0];
+        uri = await toJpeg(a.uri, a.width, a.height);
+      }
       setNewPhoto(uri);
       setReadNote('');
       if (!(await askAiConsent())) return setReadNote(t('Photo added. Please type the amount and the store.'));
@@ -214,9 +247,20 @@ export default function ExpenseScreen() {
           {/* the receipt photo */}
           {shownPhoto ? (
             <View style={[styles.photoCard, { backgroundColor: colors.card, borderColor: colors.line }]}>
-              <Pressable onPress={() => setBigPhoto(true)} accessibilityRole="imagebutton" accessibilityLabel={t('Receipt photo')}>
-                <Image source={shownPhoto} style={styles.thumb} contentFit="cover" />
-              </Pressable>
+              {shownPdf ? (
+                <Pressable
+                  onPress={openPdf}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('PDF receipt')}
+                  style={[styles.thumb, styles.pdf, { backgroundColor: colors.bg, borderColor: colors.line }]}>
+                  <Text style={styles.pdfIcon}>📄</Text>
+                  <Text style={[styles.note, { color: colors.text }]}>PDF</Text>
+                </Pressable>
+              ) : (
+                <Pressable onPress={() => setBigPhoto(true)} accessibilityRole="imagebutton" accessibilityLabel={t('Receipt photo')}>
+                  <Image source={shownPhoto} style={styles.thumb} contentFit="cover" />
+                </Pressable>
+              )}
               <View style={{ flex: 1, gap: 8 }}>
                 {reading ? (
                   <View style={styles.readingRow}>
@@ -235,8 +279,9 @@ export default function ExpenseScreen() {
             <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.line }]}>
               <BigButton title={`📷 ${t('Take a photo of the receipt')}`} onPress={() => takePhoto('camera')} />
               <BigButton kind="quiet" title={`🖼 ${t('Choose from photos')}`} onPress={() => takePhoto('library')} />
+              <BigButton kind="quiet" title={`📄 ${t('Choose a file (PDF)')}`} onPress={() => takePhoto('file')} />
               <Text style={[styles.note, { color: colors.muted }]}>
-                {t('The AI reads the store, the date and the total. You check it. No receipt? Just type it below.')}
+                {t('The AI reads the store, the date and the total (a photo or a PDF from an email). You check it. No receipt? Just type it below.')}
               </Text>
             </View>
           )}
@@ -305,7 +350,7 @@ export default function ExpenseScreen() {
         <BigButton title={editing ? t('Save changes') : t('Save expense')} onPress={save} busy={busy} disabled={loading || reading} />
       </View>
 
-      <Modal visible={bigPhoto && !!shownPhoto} animationType="fade" onRequestClose={() => setBigPhoto(false)}>
+      <Modal visible={bigPhoto && !!shownPhoto && !shownPdf} animationType="fade" onRequestClose={() => setBigPhoto(false)}>
         <Pressable style={styles.big} onPress={() => setBigPhoto(false)} accessibilityRole="button" accessibilityLabel={t('Close')}>
           {shownPhoto && <Image source={shownPhoto} style={StyleSheet.absoluteFill} contentFit="contain" />}
           <Text style={[styles.bigClose, { top: insets.top + 12 }]}>✕</Text>
@@ -383,6 +428,8 @@ const styles = StyleSheet.create({
   card: { borderRadius: radius.md, borderWidth: 1, padding: 14, gap: 10 },
   photoCard: { flexDirection: 'row', gap: 12, borderRadius: radius.md, borderWidth: 1, padding: 12, alignItems: 'center' },
   thumb: { width: 84, height: 112, borderRadius: radius.sm },
+  pdf: { borderWidth: 1, alignItems: 'center', justifyContent: 'center', gap: 4 },
+  pdfIcon: { fontSize: 34 },
   readingRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   note: { fontSize: 14 },
   link: { fontSize: 15, fontWeight: '700' },

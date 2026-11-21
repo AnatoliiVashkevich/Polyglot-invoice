@@ -400,7 +400,7 @@ class AiReceipt(BaseModel):
     description: str
 
 
-RECEIPT_RULES = """You read a photo of a store receipt for a self-employed professional ({trade}). Return:
+RECEIPT_RULES = """You read a store receipt (a photo or a PDF) for a self-employed professional ({trade}). Return:
 - readable: false if the photo is not a receipt or is too blurry to read the total; then leave the rest empty / 0.
 - store: the store or company name as printed ("Home Depot", "Shell"), short.
 - date: the purchase date as YYYY-MM-DD. US receipts write month/day/year. Today is {today}; never a future date.
@@ -418,12 +418,15 @@ def read_receipt(image: bytes, mime: str, today: str, trade: str = "", lang: str
     import base64
     rules = RECEIPT_RULES.format(trade=trade or "any trade", today=today, categories=", ".join(EXPENSE_CATEGORIES),
                                  language=LANGUAGE_NAMES.get(lang, "English"))
-    picture = f"data:{mime or 'image/jpeg'};base64,{base64.b64encode(image).decode()}"
+    encoded = f"data:{mime or 'image/jpeg'};base64,{base64.b64encode(image).decode()}"
+    # a PDF (an emailed receipt) goes as a file, a photo as an image
+    part = ({"type": "input_file", "filename": "receipt.pdf", "file_data": encoded} if mime == "application/pdf"
+            else {"type": "input_image", "image_url": encoded})
     try:
         res = _client().responses.parse(
             model=TEXT_MODEL, instructions=rules, text_format=AiReceipt,
             input=[{"role": "user", "content": [{"type": "input_text", "text": "Read this receipt."},
-                                                {"type": "input_image", "image_url": picture}]}])
+                                                part]}])
         got = res.output_parsed
     except AiUnavailable:
         raise

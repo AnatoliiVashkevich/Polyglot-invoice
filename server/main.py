@@ -750,22 +750,42 @@ def patch_expense(expense_id: str, body: ExpenseFields, uid: str = Depends(auth.
     return db.update_row("expenses", expense_id, data, uid)
 
 
-PHOTO_TYPES = {"image/jpeg": "jpg", "image/png": "png", "image/heic": "heic", "image/webp": "webp"}
+# receipts: a photo, or a PDF (e.g. an emailed receipt); HEIC is turned into JPEG by the app
+PHOTO_TYPES = {"image/jpeg": "jpg", "image/png": "png", "image/heic": "heic", "image/webp": "webp", "application/pdf": "pdf"}
 
 
 async def _photo(photo: UploadFile) -> tuple[bytes, str]:
     mime = (photo.content_type or "").lower()
     if mime not in PHOTO_TYPES:   # some uploads come without a type: go by the file name
         ext = (photo.filename or "").rsplit(".", 1)[-1].lower()
-        mime = {"jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png", "heic": "image/heic", "webp": "image/webp"}.get(ext, mime)
+        mime = {"jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png", "heic": "image/heic", "webp": "image/webp",
+                "pdf": "application/pdf"}.get(ext, mime)
     if mime not in PHOTO_TYPES:
-        raise HTTPException(415, "Please send a photo (JPEG or PNG).")
+        raise HTTPException(415, "Please send a photo or a PDF of the receipt.")
     data = await photo.read(ai.MAX_RECEIPT_BYTES + 1)
     if len(data) > ai.MAX_RECEIPT_BYTES:
         raise HTTPException(413, "The photo is too big.")
     if not data:
         raise HTTPException(400, "The photo is empty.")
-    return data, mime
+    real = _sniff(data)
+    if real == "image/heic":
+        raise HTTPException(415, "This photo format (HEIC) can't be read. Please update the app and try again.")
+    return data, real or mime
+
+
+def _sniff(data: bytes) -> str:
+    """What the file really is, from its first bytes (the label sent with it can be wrong)."""
+    if data[:3] == bytes.fromhex("ffd8ff"):
+        return "image/jpeg"
+    if data[:8] == bytes.fromhex("89504e470d0a1a0a"):
+        return "image/png"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    if data[:5] == b"%PDF-":
+        return "application/pdf"
+    if data[4:8] == b"ftyp" and data[8:12] in (b"heic", b"heix", b"mif1", b"msf1", b"hevc"):
+        return "image/heic"
+    return ""
 
 
 @app.post("/api/ai/receipt")

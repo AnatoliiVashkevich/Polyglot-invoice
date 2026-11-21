@@ -1,5 +1,5 @@
 // 🧾 Expenses on the server (step 8, §6c): read a receipt photo with the AI, save, keep the photo, show it.
-import { File } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import { fetch } from 'expo/fetch';
 
 import { api, API_URL, freshToken } from '@/lib/api';
@@ -40,6 +40,19 @@ export const getExpense = (id: string) => api<Expense>(`/api/expenses/${id}`);
 export const createExpense = (body: Partial<Expense>) => api<Expense>('/api/expenses', { method: 'POST', body });
 export const patchExpense = (id: string, body: Partial<Expense>) => api<Expense>(`/api/expenses/${id}`, { method: 'PATCH', body });
 export const deleteExpense = (id: string) => api<void>(`/api/expenses/${id}`, { method: 'DELETE' });
+
+/** A kept PDF receipt → a local copy to open (preview / share). */
+export async function downloadReceipt(e: Expense): Promise<string> {
+  const token = await freshToken();
+  const dir = new Directory(Paths.cache, 'receipts', String(Date.now()));
+  dir.create({ intermediates: true });
+  const file = await File.downloadFileAsync(`${API_URL}/api/expenses/${e.id}/photo`, new File(dir, 'receipt.pdf'), {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return file.uri;
+}
+
+export const isPdf = (pathOrUri: string) => /\.pdf$/i.test(pathOrUri);
 
 /** The saved photo for expo-image (it needs the sign-in header). */
 export async function photoSource(e: Expense) {

@@ -8,7 +8,8 @@ import database
 from tests.test_api import api, client_as, fake, OTHER  # noqa: F401  (pytest fixtures)
 from tests.test_ai import FakeResponses
 
-JPEG = ("r.jpg", b"\xff\xd8fake-jpeg", "image/jpeg")
+JPEG_BYTES = bytes.fromhex("ffd8ff") + b"fake-jpeg"
+JPEG = ("r.jpg", JPEG_BYTES, "image/jpeg")
 
 
 def fake_reader(monkeypatch, **answer):
@@ -46,7 +47,7 @@ def test_unreadable_photos_and_bad_files_are_said_plainly(api, monkeypatch):
     assert r.status_code == 503 and "clearer photo" in r.json()["detail"]
     monkeypatch.setattr(ai, "_client", lambda: NS(responses=FakeResponses(error=RuntimeError("down"))))
     assert api.post("/api/ai/receipt", files={"photo": JPEG}).status_code == 503
-    assert api.post("/api/ai/receipt", files={"photo": ("a.pdf", b"x", "application/pdf")}).status_code == 415
+    assert api.post("/api/ai/receipt", files={"photo": ("a.doc", b"x", "application/msword")}).status_code == 415
     assert api.post("/api/expense-categories").status_code == 405
     assert api.post("/api/ai/receipt", files={"photo": ("a.jpg", b"", "image/jpeg")}).status_code == 400
     monkeypatch.setattr(ai, "MAX_RECEIPT_BYTES", 3)
@@ -62,7 +63,7 @@ def test_the_photo_is_kept_with_the_expense_replaced_and_removed(api, fake):
     first = row["photo_url"]
     assert first.split("/")[0] == row["owner_id"]                                # always in the owner's folder
     got = api.get(f"/api/expenses/{eid}/photo")
-    assert got.status_code == 200 and got.content == b"\xff\xd8fake-jpeg" and got.headers["content-type"] == "image/jpeg"
+    assert got.status_code == 200 and got.content == JPEG_BYTES and got.headers["content-type"] == "image/jpeg"
     second = api.post(f"/api/expenses/{eid}/photo", files={"photo": ("r.png", b"png", "image/png")}).json()["photo_url"]
     assert second.endswith(".png") and first not in fake.photos                    # the old photo is gone
     assert api.get(f"/api/expenses/{eid}").json()["store"] == "Home Depot"
@@ -94,3 +95,30 @@ def test_a_photo_without_a_type_goes_by_its_file_name(api, monkeypatch):
     fake_reader(monkeypatch)
     assert api.post("/api/ai/receipt", files={"photo": ("IMG_1.JPG", b"x", "application/octet-stream")}).status_code == 200
     assert api.post("/api/ai/receipt", files={"photo": ("notes.txt", b"x", "application/octet-stream")}).status_code == 415
+
+
+def test_the_real_format_is_read_from_the_file_itself(api, monkeypatch):
+    """The iPhone may label a HEIC photo as JPEG; the AI then fails with "unsupported image format" (2026-11-20)."""
+    fake_ai = fake_reader(monkeypatch)
+    png = bytes.fromhex("89504e470d0a1a0a") + b"rest"
+    assert api.post("/api/ai/receipt", files={"photo": ("r.jpg", png, "image/jpeg")}).status_code == 200
+    assert fake_ai.calls[-1]["input"][0]["content"][1]["image_url"].startswith("data:image/png;base64,")
+    heic = bytes.fromhex("00000018") + b"ftypheic" + bytes(4)
+    r = api.post("/api/ai/receipt", files={"photo": ("r.jpg", heic, "image/jpeg")})
+    assert r.status_code == 415 and "HEIC" in r.json()["detail"]
+    webp = b"RIFF" + bytes(4) + b"WEBPrest"
+    assert api.post("/api/ai/receipt", files={"photo": ("r.webp", webp, "image/webp")}).status_code == 200
+
+
+def test_a_pdf_receipt_is_read_as_a_file_and_kept(api, monkeypatch):
+    """Owner: any common format, e.g. a PDF receipt from an email."""
+    fake_ai = fake_reader(monkeypatch)
+    pdf = ("receipt.pdf", b"%PDF-1.7 fake", "application/octet-stream")
+    assert api.post("/api/ai/receipt", files={"photo": pdf}).status_code == 200
+    part = fake_ai.calls[-1]["input"][0]["content"][1]
+    assert part["type"] == "input_file" and part["file_data"].startswith("data:application/pdf;base64,")
+    eid = api.post("/api/expenses", json={"amount": 20}).json()["id"]
+    path = api.post(f"/api/expenses/{eid}/photo", files={"photo": pdf}).json()["photo_url"]
+    assert path.endswith(".pdf")
+    got = api.get(f"/api/expenses/{eid}/photo")
+    assert got.headers["content-type"] == "application/pdf" and got.content == b"%PDF-1.7 fake"
