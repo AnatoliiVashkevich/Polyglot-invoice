@@ -1,10 +1,22 @@
 # Where we stopped (handoff between chats)
 
-Last updated: 2026-11-19. Update this file at the end of every session.
+Last updated: 2026-11-20. Update this file at the end of every session.
 
 ## Status
 - **GitHub:** https://github.com/AnatoliiVashkevich/Polyglot-invoice (private, branch main). Push after each commit
   when the owner asks (`git push`). Secrets stay out: `server/.env` is git-ignored.
+- **Latest (2026-11-20):** Step 7 built and tested except two small things put off by the owner (Terms translation;
+  the client's copy, hidden until release). **Step 8 started:** part 1 Money tab built and tested
+  (`server/money.py` `report()`, `GET /api/money`, `mobile/src/app/(tabs)/money.tsx`, `src/lib/periods.ts`,
+  `src/lib/money-filter.ts`; Received / Waiting / Expenses are filters). Calendar (§5c, on trial, flag
+  `CALENDAR_RANGE` in `src/lib/features.ts`): Day · Week · Month with a summary, filter chips under the grid,
+  ⚠️ Needs action (combines with the kind chips) + a "why" line on rows, important first, the grid scrolls away,
+  swipe Send / Delete on not-sent invoices and estimates, a "Preparing the PDF…" card (`showToast({busy})`).
+  Voice removed from the first invoice screen (§6v). Sent only when really sent + 📤 Share a task (§6x).
+  Tests: server 117, app 73. **Next:** step 8 part 2 (＋ → Expense with a receipt photo, the AI reads it), then part 3
+  (receipt photo in the materials window + counted-once warning), part 4 (CSV export).
+  **Ideas saved for a later talk (in phone-notes.md, NOT decided):** price + paid status on a task without an invoice;
+  several tasks in one invoice (pool cleaner, monthly); a Cancel status for tasks was offered, no answer yet.
 - **Latest (2026-11-19, end of the long session):** after step 6 the owner asked for, and got: clients improved
   (§6h), repeating tasks and notes (§6g), Edit top right / Delete bottom, linked stages + the two stories pay-before /
   pay-after (§6i), status teaching lines and "Is the job finished?" (§6j), client page Upcoming / History.
