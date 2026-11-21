@@ -141,10 +141,10 @@ export default function CalendarScreen() {
     },
     [load, month],
   );
-  // a not-sent invoice can also be deleted by swipe (owner, 2026-11-20), after a question
+  // a not-sent invoice or estimate can also be deleted by swipe (owner, 2026-11-20), after a question
   const remove = useCallback(
     (item: Item) =>
-      Alert.alert(t('Delete this invoice?'), t('It was not sent yet. This cannot be undone.'), [
+      Alert.alert(item.kind === 'estimate' ? t('Delete this estimate?') : t('Delete this invoice?'), t('It was not sent yet. This cannot be undone.'), [
         { text: t('Cancel'), style: 'cancel' },
         {
           text: t('Delete'),
@@ -163,7 +163,8 @@ export default function CalendarScreen() {
     [],
   );
   const actionsFor = (item: Item): RowAction[] => {
-    if (item.kind !== 'invoice' || item.status === 'paid') return [];
+    const notSent = item.kind === 'estimate' && item.status === 'created';
+    if ((item.kind !== 'invoice' && !notSent) || item.status === 'paid') return [];
     const sendAction = { label: t('Send'), color: kindColors.task, onPress: () => send(item) };
     if (item.status === 'requested') return [{ label: t('Mark Paid'), color: kindColors.invoice, onPress: () => setPaying(item) }, sendAction];
     return [sendAction, { label: t('Delete'), color: kindColors.unpaid, onPress: () => remove(item) }]; // Delete at the edge, like Mail

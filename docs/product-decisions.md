@@ -68,7 +68,7 @@ Last updated: 2026-11-19.
 - **Overdue** (Requested and past its due date): a red mark.
 - **A row in the day list:**
   `● Ann Lee · Invoice INV-0012` / `Installed 3 doors · $700 · Requested`.
-  Tasks also show the address. Tap to open the full card; swipe left for quick actions (Mark Paid, Send; a not-sent invoice: Send or **Delete**, with a question first; owner 2026-11-20).
+  Tasks also show the address. Tap to open the full card; swipe left for quick actions (Mark Paid, Send; a not-sent invoice or estimate: Send or **Delete**, with a question first; owner 2026-11-20).
 
 ## 5c. Day · Week · Month under the calendar (2026-11-20, on trial)
 
