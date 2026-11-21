@@ -1,4 +1,5 @@
-// 📄 Money report (step 8, owner 2026-11-20): what the Money screen shows for its filter, for any period, as a PDF,
+// 📄 Money report (step 8, owner 2026-11-20): the Money screen's filters and period to start with — both can be
+// changed here before making the file (owner) — as a PDF,
 // a CSV or an Excel file. The file opens in the iPhone's share window (Save to Files, Mail, Messages…).
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useState } from 'react';
@@ -8,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BigButton, Chip } from '@/components/form';
 import { t } from '@/i18n';
 import { isoDate, parseIso, todayIso } from '@/lib/dates';
+import { filterParam, MONEY_FILTERS, toggleFilter, type MoneyFilter } from '@/lib/money-filter';
 import { downloadMoneyReport, type ReportFormat } from '@/lib/money-report';
 import { PERIODS, periodRange, type PeriodKey } from '@/lib/periods';
 import { radius, useColors } from '@/theme';
@@ -18,7 +20,9 @@ const FORMATS: { key: ReportFormat; label: string; hint: string }[] = [
   { key: 'csv', label: '🧾 CSV', hint: 'for an accountant’s program' },
 ];
 
-export function ReportSheet(props: { visible: boolean; filter: string; filterName: string; period: PeriodKey; onClose: () => void }) {
+type Props = { visible: boolean; filters: MoneyFilter[]; period: PeriodKey; onClose: () => void };
+
+export function ReportSheet(props: Props) {
   const { visible, onClose } = props;
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
@@ -27,9 +31,11 @@ export function ReportSheet(props: { visible: boolean; filter: string; filterNam
   );
 }
 
-function Body({ filter, filterName, period, onClose }: { filter: string; filterName: string; period: PeriodKey; onClose: () => void }) {
+function Body({ filters, period, onClose }: Omit<Props, 'visible'>) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const [on, setOn] = useState<MoneyFilter[]>(filters);
+  const title = on.length ? MONEY_FILTERS.filter((f) => on.includes(f.key)).map((f) => t(f.title)).join(' + ') : t('Payments and expenses');
   const [choice, setChoice] = useState<PeriodKey | 'custom'>(period);
   const start0 = periodRange(period, todayIso());
   const [from, setFrom] = useState(start0.start);
@@ -43,7 +49,7 @@ function Body({ filter, filterName, period, onClose }: { filter: string; filterN
     if (range.start > range.end) return Alert.alert(t('The start date is after the end date.'));
     setMaking(format);
     try {
-      const uri = await downloadMoneyReport(range.start, range.end, filter, format);
+      const uri = await downloadMoneyReport(range.start, range.end, filterParam(on), format);
       setMaking(null);
       await Share.share({ url: uri });
     } catch (e) {
@@ -62,10 +68,18 @@ function Body({ filter, filterName, period, onClose }: { filter: string; filterN
         <View style={{ width: 64 }} />
       </View>
 
-      <Text style={[styles.title, { color: colors.text }]}>{t(filterName)}</Text>
+      <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
       <Text style={[styles.note, { color: colors.muted }]}>
-        {t('The report shows what the Money page shows with this filter. Choose the period and the file type.')}
+        {t('It starts with what the Money page shows. Change what goes in and the period, then choose the file type.')}
       </Text>
+
+      <Text style={[styles.section, { color: colors.muted }]}>{t('WHAT GOES IN')}</Text>
+      <View style={styles.chips}>
+        <Chip label={t('All')} active={!on.length} onPress={() => setOn([])} />
+        {MONEY_FILTERS.map((f) => (
+          <Chip key={f.key} label={t(f.label)} active={on.includes(f.key)} onPress={() => setOn((now) => toggleFilter(now, f.key))} />
+        ))}
+      </View>
 
       <Text style={[styles.section, { color: colors.muted }]}>{t('PERIOD')}</Text>
       <View style={styles.chips}>

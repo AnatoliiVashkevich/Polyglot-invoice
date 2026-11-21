@@ -4,6 +4,14 @@
 
 export type MoneyFilter = 'received' | 'waiting' | 'general' | 'clients';
 
+/** The chips, in order, with their names (the Money page and the report window). */
+export const MONEY_FILTERS: { key: MoneyFilter; label: string; title: string }[] = [
+  { key: 'received', label: 'Received', title: 'Received' },
+  { key: 'waiting', label: 'Waiting', title: 'Waiting for money' },
+  { key: 'general', label: 'General expenses', title: 'General expenses' },
+  { key: 'clients', label: 'Client expenses', title: 'Client expenses' },
+];
+
 type Entry = { type: string; date?: string; client_id?: string | null };
 
 const fits = (e: Entry, f: MoneyFilter) =>

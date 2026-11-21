@@ -14,7 +14,7 @@ import { whileBusy } from '@/components/toast';
 import { locale, t } from '@/i18n';
 import { parseIso, todayIso } from '@/lib/dates';
 import { money } from '@/lib/money';
-import { filterMoney, filterParam, toggleFilter, type MoneyFilter } from '@/lib/money-filter';
+import { filterMoney, toggleFilter, type MoneyFilter } from '@/lib/money-filter';
 import { fetchMoney, type MoneyEntry, type MoneyReport } from '@/lib/money-report';
 import { PERIODS, periodRange, type PeriodKey } from '@/lib/periods';
 import { kindColors, radius, useColors } from '@/theme';
@@ -219,7 +219,7 @@ export default function MoneyScreen() {
         }
       />
       <CreateButton />
-      <ReportSheet visible={reporting} filter={filterParam(on)} filterName={listTitle} period={period} onClose={() => setReporting(false)} />
+      <ReportSheet visible={reporting} filters={on} period={period} onClose={() => setReporting(false)} />
     </View>
   );
 }
