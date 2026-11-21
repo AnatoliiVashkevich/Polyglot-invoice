@@ -12,7 +12,7 @@ import { FilterChips } from '@/components/calendar/filter-chips';
 import { MonthPager, type MonthPagerHandle } from '@/components/calendar/month-pager';
 import { CreateButton } from '@/components/create-button';
 import { MarkPaidSheet } from '@/components/mark-paid-sheet';
-import { hideToast, showToast } from '@/components/toast';
+import { hideToast, showToast, whileBusy } from '@/components/toast';
 import { byImportance, groupByDay, passesFilters, rangeDays, rangeSummary, type RangeView } from '@/lib/calendar-range';
 import { fetchSettings } from '@/lib/clients';
 import { CALENDAR_RANGE } from '@/lib/features';
@@ -87,7 +87,7 @@ export default function CalendarScreen() {
     const end = monthGrid(addMonths(monthKey, 1))[41];
     try {
       // jobs and notes, plus the expenses (🧾) of the same days
-      const [jobs, spent] = await Promise.all([fetchItems(start, end), fetchExpenseItems(start, end).catch(() => [])]);
+      const [jobs, spent] = await whileBusy(Promise.all([fetchItems(start, end), fetchExpenseItems(start, end).catch(() => [])]));
       const fresh = [...jobs, ...spent];
       setItems((old) => [...old.filter((it) => it.date < start || it.date > end), ...fresh]);
       setLoadError('');

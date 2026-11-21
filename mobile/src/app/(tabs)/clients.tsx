@@ -8,6 +8,7 @@ import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CreateButton } from '@/components/create-button';
+import { whileBusy } from '@/components/toast';
 import { t } from '@/i18n';
 import { CLIENT_FILTERS, filterClients, hasFilter, matches, type ClientFilter } from '@/lib/client-tools';
 import { fetchClients, type Client } from '@/lib/clients';
@@ -24,7 +25,7 @@ export default function ClientsScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      fetchClients()
+      whileBusy(fetchClients())
         .then((c) => {
           setClients(c);
           setError('');

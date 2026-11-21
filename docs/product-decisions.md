@@ -97,6 +97,12 @@ Last updated: 2026-11-19.
   gets the whole screen. The month name and Today stay fixed on top.
 - **On trial:** the owner may not like it. To go back: `CALENDAR_RANGE = false` in `mobile/src/lib/features.ts`.
 
+## 5d. Waiting (2026-11-20)
+
+- **Every wait shows the same loader** (owner): the centered card with the orange spinner first made for "Preparing
+  the PDF…" ("Loading…" when loading a page: Calendar month, Clients, Money). It shows only if the wait is longer
+  than about 0.4 s, so quick loads don't flash. Code: `whileBusy()` in `src/components/toast.tsx`.
+
 ## 5b. The ＋ button
 
 A small menu, with the accent on invoices:

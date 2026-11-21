@@ -9,6 +9,7 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'rea
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CreateButton } from '@/components/create-button';
+import { whileBusy } from '@/components/toast';
 import { locale, t } from '@/i18n';
 import { parseIso, todayIso } from '@/lib/dates';
 import { money } from '@/lib/money';
@@ -32,7 +33,7 @@ export default function MoneyScreen() {
   const load = useCallback(async (key: PeriodKey) => {
     const { start, end } = periodRange(key, todayIso());
     try {
-      setReport(await fetchMoney(start, end));
+      setReport(await whileBusy(fetchMoney(start, end)));
       setError('');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not load.');

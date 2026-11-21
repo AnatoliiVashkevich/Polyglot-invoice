@@ -2,14 +2,18 @@
 // showToast() can be called from anywhere; <ToastHost /> sits once in the root layout.
 // busy: a card in the middle of the screen in the app's colors, with a spinner and no timer ("Preparing the PDF…"),
 // until the next toast or hideToast(). The screen behind is dimmed and can't be tapped twice.
+// whileBusy(promise): the same card for any wait (owner, 2026-11-20: "a loader for all waits"), shown only if the
+// wait is longer than ~0.4 s so quick loads don't flash.
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { t as tr } from '@/i18n';
 import { radius, useColors } from '@/theme';
 
 type Toast = { text: string; action?: { label: string; onPress: () => void }; busy?: boolean };
 let show: ((t: Toast | null) => void) | null = null;
+let hideBusyCard: (() => void) | null = null;
 
 export function showToast(toast: Toast) {
   show?.(toast);
@@ -19,6 +23,17 @@ export function hideToast() {
   show?.(null);
 }
 
+/** Any wait: the centered "Loading…" card if it takes longer than 0.4 s; it never hides another note. */
+export async function whileBusy<T>(work: Promise<T>, text?: string): Promise<T> {
+  const timer = setTimeout(() => show?.({ text: text ?? tr('Loading…'), busy: true }), 400);
+  try {
+    return await work;
+  } finally {
+    clearTimeout(timer);
+    hideBusyCard?.();
+  }
+}
+
 export function ToastHost() {
   const insets = useSafeAreaInsets();
   const colors = useColors();
@@ -26,8 +41,10 @@ export function ToastHost() {
 
   useEffect(() => {
     show = (t) => setToast(t ? { ...t, at: Date.now() } : null);
+    hideBusyCard = () => setToast((now) => (now?.busy ? null : now));
     return () => {
       show = null;
+      hideBusyCard = null;
     };
   }, []);
 
