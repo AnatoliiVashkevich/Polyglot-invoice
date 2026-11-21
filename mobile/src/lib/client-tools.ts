@@ -103,3 +103,9 @@ export function splitByToday<T extends { id: string; date: string; time?: string
   const history = newestFirst(items.filter((it) => it.date <= today));
   return { upcoming, history };
 }
+
+/** Clients tab: the "Owes you" chip (owner, 2026-11-20) — only clients who owe money, the biggest debt first. */
+export function owingFirst<T extends { name: string; owes?: number }>(clients: T[], owesOnly: boolean): T[] {
+  if (!owesOnly) return clients;
+  return clients.filter((c) => (c.owes ?? 0) > 0).sort((a, b) => (b.owes ?? 0) - (a.owes ?? 0) || a.name.localeCompare(b.name));
+}

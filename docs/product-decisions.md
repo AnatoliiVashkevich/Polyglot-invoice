@@ -314,6 +314,9 @@ the website address (polyglotinvoice.com) and a USPTO trademark search.
 
 ## 6h. Clients, improved (decided 2026-11-19)
 
+- **"Owes you" chip on the Clients tab** (owner, 2026-11-20): shows only clients who owe money, the biggest debt
+  first, with how many there are ("Owes you · 3"). Tap again = everyone.
+
 - **"Client", not "customer"**, everywhere in the app (owner: "customer sounds wrong").
 - **The client's page with many jobs:** filter buttons **All · Invoices · Estimates · Tasks · Owes** (with counts),
   jobs **grouped by month** ("November 2026 · 4 · $2,300 invoiced"), **20 at a time** with **Show more**.

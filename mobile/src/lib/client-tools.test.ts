@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { addressOptions, callUrl, splitByToday, clientMoney, filterJobs, mapsUrl, matches, monthGroups, newestFirst, phoneKey, textUrl } from './client-tools.ts';
+import { addressOptions, callUrl, splitByToday, clientMoney, filterJobs, mapsUrl, matches, monthGroups, newestFirst, owingFirst, phoneKey, textUrl } from './client-tools.ts';
 
 test('search finds by any part of the name, email, or 3+ digits of the phone', () => {
   assert.equal(matches('ann', 'Ann Lee', '561-555-0101', ''), true);
@@ -92,4 +92,16 @@ test('upcoming: soonest first, a repeating series once; history: today and befor
   const { upcoming, history } = splitByToday(items, '2026-11-19');
   assert.deepEqual(upcoming.map((i) => i.id), ['c', 'w1']);
   assert.deepEqual(history.map((i) => i.id), ['b', 'a']);
+});
+
+test('"Owes you" shows only clients who owe, the biggest debt first', () => {
+  const list = [
+    { name: 'Ann', owes: 100 },
+    { name: 'Bob', owes: 0 },
+    { name: 'Cid', owes: 450 },
+    { name: 'Dan' },
+    { name: 'Abe', owes: 100 },
+  ];
+  assert.deepEqual(owingFirst(list, false), list);
+  assert.deepEqual(owingFirst(list, true).map((c) => c.name), ['Cid', 'Abe', 'Ann']);
 });
