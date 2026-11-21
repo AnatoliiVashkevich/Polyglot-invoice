@@ -139,7 +139,7 @@ def _own_words(entries: list[dict], lang: str, trade: str) -> list[dict]:
     if not texts:
         return entries
     try:
-        done = dict(zip(texts, ai.translate_texts(texts, lang, trade)))
+        done = dict(zip(texts, ai.translate_texts(texts, lang, trade, strict=False)))   # "Zelle" stays Latin: fine
     except ai.AiUnavailable as err:
         log.warning("report not translated: %s", err)
         return entries
@@ -246,7 +246,11 @@ def _pdf(report, lines, title, period, L=EN) -> bytes:
     story = [Paragraph(escape(title), ParagraphStyle("t", fontName=bold, fontSize=15, leading=19)),
              Paragraph(escape(f"{L('Period')}: {period}"), ParagraphStyle("p", fontName=regular, fontSize=10, leading=14)),
              Spacer(1, 10)]
-    summary = Table([[label, _usd(value)] for label, value in summary_lines(report, L)], colWidths=[3.6 * inch, 1.3 * inch])
+    # long words (French, German…) wrap instead of running into each other; the table fits the page exactly
+    summary = Table([[Paragraph(escape(label.strip()), ParagraphStyle("sl", fontName=bold if i == 5 else regular, fontSize=9,
+                                                                       leading=11, leftIndent=12 if label.startswith(" ") else 0)),
+                      _usd(value)] for i, (label, value) in enumerate(summary_lines(report, L))],
+                    colWidths=[4.6 * inch, 1.3 * inch], hAlign="LEFT")
     summary.setStyle(TableStyle([("FONT", (0, 0), (-1, -1), regular, 9), ("ALIGN", (1, 0), (1, -1), "RIGHT"),
                                  ("FONT", (0, 5), (-1, 5), bold, 9), ("LINEABOVE", (0, 5), (-1, 5), 0.5, colors.grey)]))
     story += [summary, Spacer(1, 14)]
@@ -254,7 +258,9 @@ def _pdf(report, lines, title, period, L=EN) -> bytes:
         story.append(Paragraph(escape(L("Nothing in this period.")), small))
         doc.build(story)
         return buf.getvalue()
-    data = [[L(c) for c in COLUMNS]]
+    head = ParagraphStyle("h", fontName=bold, fontSize=8, leading=9.5)
+    head_right = ParagraphStyle("hr", parent=head, alignment=2)
+    data = [[Paragraph(escape(L(c)), head_right if j >= 6 else head) for j, c in enumerate(COLUMNS)]]
     styles = [("FONT", (0, 0), (-1, 0), bold, 8), ("FONT", (0, 1), (-1, -1), regular, 8),
               ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#F2F2F2")), ("ALIGN", (6, 0), (-1, -1), "RIGHT"),
               ("VALIGN", (0, 0), (-1, -1), "TOP")]
@@ -277,7 +283,7 @@ def _pdf(report, lines, title, period, L=EN) -> bytes:
                        ("ALIGN", (2, i), (5, i), "RIGHT")]
             if style == "total":
                 styles.append(("LINEABOVE", (0, i), (-1, i), 0.75, colors.black))
-    widths = [0.75, 0.65, 1.6, 0.75, 1.15, 1.6, 0.7, 0.8]
+    widths = [0.75, 0.7, 1.45, 0.7, 1.2, 1.4, 0.6, 0.7]   # = 7.5 in, the page between the margins
     table = Table(data, colWidths=[w * inch for w in widths], repeatRows=1)
     table.setStyle(TableStyle(styles))
     story.append(table)

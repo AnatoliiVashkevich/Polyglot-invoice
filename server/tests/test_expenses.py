@@ -225,3 +225,22 @@ def test_pdf_only_where_the_font_has_the_letters(api):
     langs = api.get("/api/languages").json()
     assert {"code": "fr", "name": "French", "native": "Français", "pdf": True} in langs
     assert [x["name"] for x in langs] == sorted(x["name"] for x in langs) and len(langs) > 40
+
+
+
+def test_report_own_words_translated_even_when_a_brand_name_stays_latin(api, monkeypatch):
+    """2026-11-21 (owner: "not everything translated"): "Zelle" stays Latin in Russian; that must not stop the rest."""
+    from types import SimpleNamespace as NS
+    import ai
+
+    class RuTranslator:
+        def parse(self, **kw):
+            texts = [x.split(". ", 1)[1] for x in kw["input"].splitlines()]
+            ru = {"Zelle": "Zelle", "Gas": "Бензин"}
+            return NS(output_parsed=ai.AiTranslations(items=[
+                ai.AiTranslation(source=f"{i + 1}. {x}", text=f"{i + 1}. {ru.get(x, x)}", odd=False) for i, x in enumerate(texts)]))
+    monkeypatch.setattr(ai, "_client", lambda: NS(responses=RuTranslator()))
+    period = _money_data(api)
+    api.post("/api/expenses", json={"store": "Chevron", "amount": 12, "date": "2026-11-08", "description": "Gas"})
+    text = api.get("/api/money/export", params={**period, "format": "csv", "lang": "ru"}).content.decode("utf-8-sig")
+    assert "Бензин" in text and "Zelle" in text and ",Gas," not in text

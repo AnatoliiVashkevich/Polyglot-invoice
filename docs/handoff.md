@@ -1,10 +1,22 @@
 # Where we stopped (handoff between chats)
 
-Last updated: 2026-11-20. Update this file at the end of every session.
+Last updated: 2026-11-21. Update this file at the end of every session.
 
 ## Status
 - **GitHub:** https://github.com/AnatoliiVashkevich/Polyglot-invoice (private, branch main). Push after each commit
   when the owner asks (`git push`). Secrets stay out: `server/.env` is git-ignored.
+- **⚠️ FIRST THING NEXT SESSION: remind the owner to test (they asked, 2026-11-21):**
+  1. The **Money report** again: PDF in French and in Russian (the layout broke with long French words: fixed;
+     own words were not translated because "Zelle" stayed Latin: fixed), Excel, CSV, filters + period + language.
+  2. Receipt photo (＋ → Expense) after the HEIC → JPEG fix; PDF receipt (📄 Choose a file); zoom + Save / Share.
+  3. Step 8 part 3: 📷 Photo of the receipt in the materials window + "This looks already saved".
+- **Latest (2026-11-21):** step 8 parts 1–4 built (Money tab, expenses with receipt photos, materials-window receipt +
+  counted-once check, reports in any language: `server/money_export.py`, `report_i18n.py`, `languages.py`).
+  Also: filters everywhere (Calendar: several at once + All + Needs action + General / Client expenses; Clients:
+  Needs action / Owes you / Late / Not sent / Upcoming + All; Money: combinable, under Profit with the periods),
+  Navigate asks which address, one loader for every wait (`whileBusy`, 0.25 s), Send / Delete by swipe.
+  Tests: server 141, app 83. Still to discuss with step 8: deposits. Ideas saved in phone-notes.md (any language
+  when sending, price + paid on a task, several tasks in one invoice).
 - **Latest (2026-11-20):** Step 7 built and tested except two small things put off by the owner (Terms translation;
   the client's copy, hidden until release). **Step 8 started:** part 1 Money tab built and tested
   (`server/money.py` `report()`, `GET /api/money`, `mobile/src/app/(tabs)/money.tsx`, `src/lib/periods.ts`,

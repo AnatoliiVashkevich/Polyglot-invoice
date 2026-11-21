@@ -262,16 +262,17 @@ def clean_lines(lines: list[dict]) -> list[dict]:
     return out[:200]
 
 
-def translate_texts(texts: list[str], lang: str, trade: str = "") -> list[str]:
+def translate_texts(texts: list[str], lang: str, trade: str = "", strict: bool = True) -> list[str]:
     """Invoice line texts -> the same lines in `lang`, in the sense of the user's trade. Same count, same order.
-    Lines already in `lang` stay exactly as the user wrote them; every answer is checked for the right alphabet."""
+    Lines already in `lang` stay exactly as the user wrote them; every answer is checked for the right alphabet.
+    strict=False (the Money report): no alphabet check: names like "Zelle" or "Home Depot" rightly stay Latin."""
     if not texts:
         return []
     out: list[str | None] = [t if already_in(t, lang) else None for t in texts]
     todo = [i for i, t in enumerate(out) if t is None]
     if todo:
         done = _translate([texts[i] for i in todo], lang, trade)
-        if not all(right_script(t, lang) for t in done):
+        if strict and not all(right_script(t, lang) for t in done):
             done = _translate([texts[i] for i in todo], lang, trade)   # one more try
             if not all(right_script(t, lang) for t in done):
                 raise AiUnavailable("The AI answered in the wrong language.")

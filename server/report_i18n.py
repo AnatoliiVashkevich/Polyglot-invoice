@@ -104,7 +104,7 @@ def _ai_table(lang: str, trade: str = "") -> dict[str, str]:
         pass
     import ai
     try:
-        done = ai.translate_texts(ENGLISH_WORDS, lang, trade)
+        done = ai.translate_texts(ENGLISH_WORDS, lang, trade, strict=False)
     except ai.AiUnavailable as e:
         log.warning("report words not translated into %s: %s", lang, e)
         return {}
