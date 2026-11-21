@@ -171,22 +171,6 @@ export default function CalendarScreen() {
         </Pressable>
       )}
 
-      <View style={styles.weekdays}>
-        {weekdayNames(locale()).map((d, i) => (
-          <Text key={i} style={[styles.weekday, { color: colors.muted }]}>
-            {d}
-          </Text>
-        ))}
-      </View>
-
-      <MonthPager
-        ref={pager}
-        itemsByDay={itemsByDay}
-        selectedDay={selectedDay}
-        onSelectDay={setSelectedDay}
-        onMonthChange={setMonth}
-      />
-
       <SectionList
         sections={sections}
         keyExtractor={(it) => it.id}
@@ -200,10 +184,28 @@ export default function CalendarScreen() {
             </Text>
           )
         }
-        style={[styles.list, { borderTopColor: colors.line }]}
+        style={styles.list}
         contentContainerStyle={{ padding: 12, gap: 8, paddingBottom: insets.bottom + 140 }}
         ListHeaderComponent={
           <View style={styles.listHead}>
+            {/* the month grid scrolls away with the list (owner, 2026-11-20); the month name and Today stay on top */}
+            <View style={styles.calendar}>
+              <View style={styles.weekdays}>
+                {weekdayNames(locale()).map((d, i) => (
+                  <Text key={i} style={[styles.weekday, { color: colors.muted }]}>
+                    {d}
+                  </Text>
+                ))}
+              </View>
+              <MonthPager
+                ref={pager}
+                itemsByDay={itemsByDay}
+                selectedDay={selectedDay}
+                onSelectDay={setSelectedDay}
+                onMonthChange={setMonth}
+              />
+              <View style={[styles.rule, { backgroundColor: colors.line }]} />
+            </View>
             <View style={styles.chips}>
               <FilterChips value={filter} onChange={setFilter} action={action} onAction={setAction} />
             </View>
@@ -262,9 +264,11 @@ const styles = StyleSheet.create({
   month: { fontSize: 32, fontWeight: '800', letterSpacing: -0.5, textTransform: 'capitalize' },
   todayBtn: { paddingHorizontal: 14, height: 34, borderRadius: radius.pill, borderWidth: 1, justifyContent: 'center', marginBottom: 4 },
   todayText: { fontSize: 15, fontWeight: '600' },
+  calendar: { marginHorizontal: -12, marginTop: -12, marginBottom: 6 },
+  rule: { height: StyleSheet.hairlineWidth },
   weekdays: { flexDirection: 'row', paddingHorizontal: 4, marginTop: 10, marginBottom: 2 },
   weekday: { width: `${100 / 7}%`, textAlign: 'center', fontSize: 12, fontWeight: '600' },
-  list: { flex: 1, borderTopWidth: StyleSheet.hairlineWidth },
+  list: { flex: 1 },
   dayTitle: { fontSize: 17, fontWeight: '700', marginBottom: 2, textTransform: 'capitalize' },
   listHead: { gap: 6 },
   chips: { marginHorizontal: -12, marginBottom: 4 },

@@ -85,6 +85,8 @@ Last updated: 2026-11-19.
   send or to get paid; Needs action + Tasks = tasks still to do.
 - **Important first** in each day's list (owner): overdue invoice → waiting for money → not sent (invoice / estimate)
   → task to do (today or late) → future tasks and notes → finished (done, paid, sent). Same rank → by time.
+- **The month grid scrolls away with the list** (owner): scrolling the list up moves the calendar up too, so the list
+  gets the whole screen. The month name and Today stay fixed on top.
 - **On trial:** the owner may not like it. To go back: `CALENDAR_RANGE = false` in `mobile/src/lib/features.ts`.
 
 ## 5b. The ＋ button
