@@ -91,7 +91,7 @@ Last updated: 2026-11-19.
 - **Filters, changed** (owner, 2026-11-20): several kind chips can be on at once (= any of them; none = everything),
   all chips fit on screen (they wrap onto 2 lines, no sideways scrolling); an **All** chip comes first (on when no
   filter is on, tap = clear), the same as on the Clients tab. New chip
-  **Expenses**: expenses now show on the calendar on their day (slate color, 🧾, −$ amount, tap → the expense), and
+  **General expenses** / **Client expenses** (split 2026-11-20): expenses now show on the calendar on their day (slate color, 🧾, −$ amount, tap → the expense), and
   Week / Month summaries add "Expenses: $…".
 - **The month grid scrolls away with the list** (owner): scrolling the list up moves the calendar up too, so the list
   gets the whole screen. The month name and Today stay fixed on top.
@@ -243,7 +243,8 @@ Built 2026-11-20 (step 8 part 1):
   → that invoice.
 - **Filters** (owner; moved 2026-11-20 from the three numbers to chips **under the Profit block**, same look as the
   Calendar and Clients): All · Received (only payments) · Waiting (who still owes: every unpaid invoice, late ones
-  first, tap → the invoice) · Expenses. The three numbers are just numbers now.
+  first, tap → the invoice) · General expenses · Client expenses (split 2026-11-20, owner). The three numbers are
+  just numbers now; under Expenses: "General $… · Clients $…".
 
 ## 11. Settings
 

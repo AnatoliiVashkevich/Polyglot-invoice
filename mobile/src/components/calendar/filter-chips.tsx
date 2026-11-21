@@ -16,7 +16,8 @@ const FILTERS: { key: Filter; label: string }[] = [
   { key: 'invoice', label: 'Invoices' },
   { key: 'note', label: 'Notes' },
   { key: 'unpaid', label: 'Unpaid' },
-  { key: 'expense', label: 'Expenses' },
+  { key: 'expense_general', label: 'General expenses' },
+  { key: 'expense_client', label: 'Client expenses' },
 ];
 
 export function FilterChips(props: {
@@ -42,7 +43,7 @@ export function FilterChips(props: {
       />
       <Chip label={t('⚠️ Needs action')} color={kindColors.action} active={action} onPress={() => onAction(!action)} dot={false} />
       {FILTERS.map(({ key, label }) => (
-        <Chip key={key} label={t(label)} color={kindColors[key]} active={value.includes(key)} onPress={() => onChange(toggleKind(value, key))} />
+        <Chip key={key} label={t(label)} color={key.startsWith('expense') ? kindColors.expense : kindColors[key as Exclude<Filter, 'expense_general' | 'expense_client'>]} active={value.includes(key)} onPress={() => onChange(toggleKind(value, key))} />
       ))}
     </View>
   );

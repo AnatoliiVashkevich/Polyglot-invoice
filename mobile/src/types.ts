@@ -29,4 +29,4 @@ export interface Item {
 }
 
 /** The calendar's kind chips; several can be on at once (none on = everything). */
-export type Filter = 'task' | 'estimate' | 'invoice' | 'note' | 'unpaid' | 'expense';
+export type Filter = 'task' | 'estimate' | 'invoice' | 'note' | 'unpaid' | 'expense_general' | 'expense_client';

@@ -3,7 +3,7 @@
 
 export type RangeView = 'day' | 'week' | 'month';
 
-type Dated = { date: string; kind: string; status: string; amount?: number };
+type Dated = { date: string; kind: string; status: string; amount?: number; clientName?: string };
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const parse = (s: string) => {
@@ -57,7 +57,13 @@ export function actionReason(it: Ranked, today: string): string {
 export function passesFilters(it: Ranked, kinds: readonly string[], action: boolean, today: string): boolean {
   if (action && !needsAction(it, today)) return false;
   if (!kinds.length) return true;
-  return kinds.some((k) => (k === 'unpaid' ? it.kind === 'invoice' && it.status === 'requested' : it.kind === k));
+  return kinds.some((k) => {
+    if (k === 'unpaid') return it.kind === 'invoice' && it.status === 'requested';
+    // expenses apart (owner, 2026-11-20): general business = no client; client = bought for a client's job
+    if (k === 'expense_general') return it.kind === 'expense' && !it.clientName;
+    if (k === 'expense_client') return it.kind === 'expense' && !!it.clientName;
+    return it.kind === k;
+  });
 }
 
 /** Tapping a kind chip turns it on or off; the others stay as they are. */

@@ -44,6 +44,8 @@ def test_money_screen_counts_received_tax_expenses_profit_and_waiting(api):
 
     m = api.get("/api/money", params={"start": "2026-11-01", "end": "2026-11-30"}).json()
     assert (m["received"], m["sales_tax"], m["expenses"]) == (470.95, 6.45, 70.95)
+    assert (m["expenses_general"], m["expenses_clients"]) == (0, 70.95)
+    assert m["entries"][0]["client_id"] == cid
     assert m["profit"] == 393.55 and m["set_aside"] == 98.39 and m["setaside_pct"] == 25
     assert (m["waiting"], m["waiting_count"], m["overdue_count"]) == (941.9, 2, 1)
     assert [(x["type"], x["date"], x["title"], x["amount"]) for x in m["entries"]] == [
@@ -62,6 +64,7 @@ def test_money_screen_with_a_loss_sets_nothing_aside_and_checks_the_period(api):
     api.post("/api/expenses", json={"description": "Ladder", "amount": 200, "date": "2026-11-02"})
     m = api.get("/api/money", params={"start": "2026-11-01", "end": "2026-11-30"}).json()
     assert (m["profit"], m["set_aside"], m["waiting"]) == (-200, 0, 0)
+    assert (m["expenses_general"], m["expenses_clients"]) == (200, 0)   # not linked to a client = general business
     assert api.get("/api/money", params={"start": "2026-11-30", "end": "2026-11-01"}).status_code == 422
     assert api.get("/api/money", params={"start": "nope", "end": "2026-11-01"}).status_code == 422
     assert client_as(OTHER).get("/api/money", params={"start": "2026-11-01", "end": "2026-11-30"}).json()["expenses"] == 0

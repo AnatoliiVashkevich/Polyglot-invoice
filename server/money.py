@@ -70,12 +70,16 @@ def report(paid: list[dict], waiting: list[dict], expenses: list[dict], setaside
     entries += [{"type": "expense", "id": e["id"], "date": str(e.get("date") or ""),
                  "title": e.get("store") or e.get("description") or e.get("category") or "",
                  "number": "", "method": "", "client_name": e.get("client_name") or "", "item_id": e.get("item_id"),
+                 "client_id": e.get("client_id"),
                  "amount": -float(cents(e.get("amount")))} for e in expenses]
     entries.sort(key=lambda x: x["date"], reverse=True)
     return {
         "received": float(received),
         "sales_tax": float(sales_tax),
         "expenses": float(spent),
+        # split (owner, 2026-11-20): general business vs bought for a client's job
+        "expenses_general": float(sum((cents(e.get("amount")) for e in expenses if not e.get("client_id")), ZERO)),
+        "expenses_clients": float(sum((cents(e.get("amount")) for e in expenses if e.get("client_id")), ZERO)),
         "profit": float(profit),
         "setaside_pct": float(dec(setaside_pct)),
         "set_aside": float(set_aside),

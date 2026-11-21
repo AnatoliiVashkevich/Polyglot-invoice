@@ -54,7 +54,11 @@ test('Needs action works together with Tasks / Estimates / Invoices / Unpaid', (
   assert.deepEqual(shown(['task', 'invoice'], false), all);
   assert.deepEqual(shown(['task', 'invoice'], true), [taskToDo, invNotSent]);
   const spent = { date: TODAY, kind: 'expense', status: 'created', amount: 20 };
-  assert.equal(passesFilters(spent, ['expense'], false, TODAY), true);
+  const forAnn = { date: TODAY, kind: 'expense', status: 'created', amount: 20, clientName: 'Ann Lee' };
+  assert.equal(passesFilters(spent, ['expense_general'], false, TODAY), true);
+  assert.equal(passesFilters(spent, ['expense_client'], false, TODAY), false);
+  assert.equal(passesFilters(forAnn, ['expense_client'], false, TODAY), true);
+  assert.equal(passesFilters(forAnn, ['expense_general'], false, TODAY), false);
   assert.equal(passesFilters(spent, ['task'], false, TODAY), false);
   assert.equal(passesFilters(spent, [], true, TODAY), false); // an expense never needs action
 });

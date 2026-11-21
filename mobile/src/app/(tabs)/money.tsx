@@ -76,7 +76,13 @@ export default function MoneyScreen() {
               color={r.waiting > 0 ? kindColors.unpaid : colors.text}
               sub={r.overdue_count ? t('{n} late', { n: r.overdue_count }) : undefined}
             />
-            <Big label={t('Expenses')} value={money(r.expenses)} color={colors.text} />
+            <Big
+              label={t('Expenses')}
+              value={money(r.expenses)}
+              color={colors.text}
+              sub={r.expenses ? `${t('General')} ${money(r.expenses_general ?? 0)} · ${t('Clients')} ${money(r.expenses_clients ?? 0)}` : undefined}
+              subColor={colors.muted}
+            />
           </View>
 
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.line }]}>
@@ -115,7 +121,7 @@ export default function MoneyScreen() {
           <View style={styles.chips}>
             {CHIPS.map((c) => {
               const active = filter === c.key;
-              const color = c.key === 'received' ? kindColors.invoice : c.key === 'waiting' ? kindColors.unpaid : c.key === 'expenses' ? kindColors.expense : colors.text;
+              const color = c.key === 'received' ? kindColors.invoice : c.key === 'waiting' ? kindColors.unpaid : c.key === 'general' || c.key === 'clients' ? kindColors.expense : colors.text;
               return (
                 <Pressable
                   key={c.key}
@@ -210,24 +216,27 @@ const CHIPS: { key: MoneyFilter; label: string }[] = [
   { key: 'all', label: 'All' },
   { key: 'received', label: 'Received' },
   { key: 'waiting', label: 'Waiting' },
-  { key: 'expenses', label: 'Expenses' },
+  { key: 'general', label: 'General expenses' },
+  { key: 'clients', label: 'Client expenses' },
 ];
 
 const SECTION: Record<MoneyFilter, string> = {
   all: 'Payments and expenses',
   received: 'Received',
   waiting: 'Waiting for money',
-  expenses: 'Expenses',
+  general: 'General expenses',
+  clients: 'Client expenses',
 };
 const EMPTY: Record<MoneyFilter, string> = {
   all: 'No payments or expenses in this period. When you mark an invoice Paid, it shows here.',
   received: 'No payments in this period.',
   waiting: 'Nobody owes you. 👍',
-  expenses: 'No expenses in this period.',
+  general: 'No general expenses in this period.',
+  clients: 'No client expenses in this period.',
 };
 
-function Big(props: { label: string; value: string; color: string; sub?: string }) {
-  const { label, value, color, sub } = props;
+function Big(props: { label: string; value: string; color: string; sub?: string; subColor?: string }) {
+  const { label, value, color, sub, subColor = kindColors.unpaid } = props;
   const colors = useColors();
   return (
     <View style={[styles.big, { backgroundColor: colors.card, borderColor: colors.line }]}>
@@ -237,7 +246,7 @@ function Big(props: { label: string; value: string; color: string; sub?: string 
       <Text style={[styles.bigValue, { color }]} numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </Text>
-      {!!sub && <Text style={[styles.bigSub, { color: kindColors.unpaid }]}>{sub}</Text>}
+      {!!sub && <Text style={[styles.bigSub, { color: subColor }]}>{sub}</Text>}
     </View>
   );
 }

@@ -10,6 +10,7 @@ export type MoneyEntry = {
   method: string; // Zelle, cash… (payments)
   client_name?: string; // expenses linked to a client
   item_id?: string | null; // the invoice an expense was added to
+  client_id?: string | null; // an expense for a client (none = general business)
   amount: number; // + payment, − expense, waiting = what is owed
   due_date?: string; // waiting
   late?: boolean; // waiting: past the due date
@@ -19,6 +20,8 @@ export type MoneyReport = {
   received: number;
   sales_tax: number;
   expenses: number;
+  expenses_general: number;
+  expenses_clients: number;
   profit: number;
   setaside_pct: number;
   set_aside: number;

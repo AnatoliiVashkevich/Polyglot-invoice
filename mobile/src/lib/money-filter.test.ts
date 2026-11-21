@@ -5,14 +5,16 @@ import { test } from 'node:test';
 import { filterMoney, toggleFilter } from './money-filter.ts';
 
 const pay = { type: 'payment', id: 'p' };
-const exp = { type: 'expense', id: 'e' };
+const exp = { type: 'expense', id: 'e', client_id: null };
+const forAnn = { type: 'expense', id: 'a', client_id: 'ann' };
 const owe = { type: 'waiting', id: 'w' };
 
-test('Received shows payments, Expenses shows expenses, Waiting shows who owes, all shows payments and expenses', () => {
-  assert.deepEqual(filterMoney([pay, exp], [owe], 'all'), [pay, exp]);
-  assert.deepEqual(filterMoney([pay, exp], [owe], 'received'), [pay]);
-  assert.deepEqual(filterMoney([pay, exp], [owe], 'expenses'), [exp]);
-  assert.deepEqual(filterMoney([pay, exp], [owe], 'waiting'), [owe]);
+test('Received = payments, General / Client expenses apart, Waiting = who owes, All = payments and expenses', () => {
+  assert.deepEqual(filterMoney([pay, exp, forAnn], [owe], 'all'), [pay, exp, forAnn]);
+  assert.deepEqual(filterMoney([pay, exp, forAnn], [owe], 'received'), [pay]);
+  assert.deepEqual(filterMoney([pay, exp, forAnn], [owe], 'general'), [exp]);
+  assert.deepEqual(filterMoney([pay, exp, forAnn], [owe], 'clients'), [forAnn]);
+  assert.deepEqual(filterMoney([pay, exp, forAnn], [owe], 'waiting'), [owe]);
 });
 
 test('tapping the same number again shows everything', () => {
