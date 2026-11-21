@@ -93,6 +93,14 @@ async function refresh(): Promise<boolean> {
   return true;
 }
 
+/** Before a download that can't go through api() (the PDF): refreshes the sign-in only when it is about to expire,
+ *  instead of an extra request every time (sending felt slow, 2026-11-20). */
+export async function freshToken(): Promise<string> {
+  const left = session?.expires_at ? session.expires_at * 1000 - Date.now() : 0;
+  if (left < 120_000) await refresh();
+  return accessToken();
+}
+
 /** A request without sign-in (sign up / sign in). */
 export async function publicRequest<T>(path: string, body: unknown): Promise<T> {
   const res = await send(path, { method: 'POST', body: JSON.stringify(body) });

@@ -3,7 +3,7 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import { Share } from 'react-native';
 
-import { accessToken, api, API_URL } from '@/lib/api';
+import { API_URL, freshToken } from '@/lib/api';
 import type { ServerItem } from '@/lib/items';
 import { shareOutcome, type ShareOutcome } from '@/lib/share-result';
 
@@ -15,7 +15,7 @@ export function pdfName(item: Pick<ServerItem, 'number'>, lang: string) {
 
 /** Download a fresh copy of the PDF and return the local file. */
 export async function downloadPdf(item: ServerItem, lang: string): Promise<File> {
-  await api(`/api/items/${item.id}`); // refreshes an expired sign-in before the download
+  const token = await freshToken(); // refreshes the sign-in only if it is about to expire
   const dir = new Directory(Paths.cache, 'pdf');
   if (!dir.exists) dir.create({ intermediates: true });
   // a new folder per download, so the WebView never shows an old cached copy
@@ -23,7 +23,7 @@ export async function downloadPdf(item: ServerItem, lang: string): Promise<File>
   folder.create();
   const file = new File(folder, pdfName(item, lang));
   return File.downloadFileAsync(`${API_URL}/api/items/${item.id}/pdf?lang=${lang}`, file, {
-    headers: { Authorization: `Bearer ${accessToken()}` },
+    headers: { Authorization: `Bearer ${token}` },
     idempotent: true,
   });
 }
