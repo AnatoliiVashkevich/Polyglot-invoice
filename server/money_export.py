@@ -15,18 +15,37 @@ FORMATS = {"pdf": "application/pdf", "csv": "text/csv",
 COLUMNS = ["Date", "Type", "Client / Store", "Number", "Category / Method", "What", "Sales tax", "Amount"]
 
 
-def rows_for(report: dict, flt: str) -> list[dict]:
-    """The rows for a filter (the same rule as the app's money-filter.ts)."""
+def parse_filters(flt: str) -> list[str]:
+    """"received,waiting" -> ["received", "waiting"]; "all" / "" -> []. ValueError for an unknown one."""
+    keys = [k.strip() for k in (flt or "").split(",") if k.strip() and k.strip() != "all"]
+    if any(k not in FILTERS or k == "all" for k in keys):
+        raise ValueError("unknown filter")
+    return keys
+
+
+def _fits(e: dict, f: str) -> bool:
+    if f == "received":
+        return e["type"] == "payment"
+    if f == "general":
+        return e["type"] == "expense" and not e.get("client_id")
+    return f == "clients" and e["type"] == "expense" and bool(e.get("client_id"))
+
+
+def rows_for(report: dict, keys: list[str]) -> list[dict]:
+    """The rows for the filters that are on (several = their rows together; the same rule as money-filter.ts)."""
     entries = report["entries"]
-    if flt == "waiting":
+    if not keys:
+        return entries
+    rows = [e for e in entries if any(_fits(e, f) for f in keys)]
+    if "waiting" not in keys:
+        return rows
+    if not rows:
         return report["waiting_entries"]
-    if flt == "received":
-        return [e for e in entries if e["type"] == "payment"]
-    if flt == "general":
-        return [e for e in entries if e["type"] == "expense" and not e.get("client_id")]
-    if flt == "clients":
-        return [e for e in entries if e["type"] == "expense" and e.get("client_id")]
-    return entries
+    return sorted(rows + report["waiting_entries"], key=lambda e: e["date"], reverse=True)
+
+
+def title_of(keys: list[str]) -> str:
+    return " + ".join(FILTERS[k] for k in keys) if keys else FILTERS["all"]
 
 
 def _cells(e: dict) -> list:
@@ -50,13 +69,14 @@ def summary_lines(report: dict) -> list[tuple[str, float]]:
             ("Waiting for money (all unpaid invoices, any date)", report["waiting"])]
 
 
-def file_name(start: str, end: str, flt: str, fmt: str) -> str:
-    return f"money-{FILTERS.get(flt, 'report').lower().replace(' ', '-')}-{start}-to-{end}.{fmt}"
+def file_name(start: str, end: str, keys: list[str], fmt: str) -> str:
+    name = "-and-".join(FILTERS[k] for k in keys) if keys else FILTERS["all"]
+    return f"money-{name.lower().replace(' ', '-')}-{start}-to-{end}.{fmt}"
 
 
-def build(report: dict, flt: str, fmt: str, start: str, end: str, business: str) -> bytes:
-    rows = [_cells(e) for e in rows_for(report, flt)]
-    title = f"{business + ' - ' if business else ''}Money report: {FILTERS.get(flt, '')}"
+def build(report: dict, keys: list[str], fmt: str, start: str, end: str, business: str) -> bytes:
+    rows = [_cells(e) for e in rows_for(report, keys)]
+    title = f"{business + ' - ' if business else ''}Money report: {title_of(keys)}"
     period = f"{start} to {end}"
     if fmt == "csv":
         return _csv(report, rows, title, period)

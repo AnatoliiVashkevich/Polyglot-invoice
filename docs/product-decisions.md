@@ -249,7 +249,8 @@ Built 2026-11-20 (step 8 part 1):
 - **Filters** (owner; moved 2026-11-20 from the three numbers to chips **under the Profit block**, same look as the
   Calendar and Clients): All · Received (only payments) · Waiting (who still owes: every unpaid invoice, late ones
   first, tap → the invoice) · General expenses · Client expenses (split 2026-11-20, owner). The three numbers are
-  just numbers now; under Expenses: "General $… · Clients $…".
+  just numbers now; under Expenses: "General $… · Clients $…". **Several filters at once** (owner, 2026-11-20): their rows together, newest
+  first; "All" = none on. The report follows the same choice ("Received + Waiting for money").
 
 ## 11. Settings
 

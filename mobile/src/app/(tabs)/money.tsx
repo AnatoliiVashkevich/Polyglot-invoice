@@ -14,7 +14,7 @@ import { whileBusy } from '@/components/toast';
 import { locale, t } from '@/i18n';
 import { parseIso, todayIso } from '@/lib/dates';
 import { money } from '@/lib/money';
-import { filterMoney, toggleFilter, type MoneyFilter } from '@/lib/money-filter';
+import { filterMoney, filterParam, toggleFilter, type MoneyFilter } from '@/lib/money-filter';
 import { fetchMoney, type MoneyEntry, type MoneyReport } from '@/lib/money-report';
 import { PERIODS, periodRange, type PeriodKey } from '@/lib/periods';
 import { kindColors, radius, useColors } from '@/theme';
@@ -28,8 +28,9 @@ export default function MoneyScreen() {
   const [report, setReport] = useState<MoneyReport | null>(null);
   const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
-  const [filter, setFilter] = useState<MoneyFilter>('all');
-  const tap = (f: MoneyFilter) => setFilter((now) => toggleFilter(now, f));
+  const [on, setOn] = useState<MoneyFilter[]>([]); // several at once; none = All
+  const tap = (f: MoneyFilter) => setOn((now) => toggleFilter(now, f));
+  const listTitle = on.length ? on.map((f) => t(SECTION[f])).join(' + ') : t('Payments and expenses');
   const [reporting, setReporting] = useState(false); // 📄 the report window
 
   const load = useCallback(async (key: PeriodKey) => {
@@ -122,14 +123,14 @@ export default function MoneyScreen() {
           </View>
           <View style={styles.chips}>
             {CHIPS.map((c) => {
-              const active = filter === c.key;
+              const active = c.key === 'all' ? !on.length : on.includes(c.key);
               const color = c.key === 'received' ? kindColors.invoice : c.key === 'waiting' ? kindColors.unpaid : c.key === 'general' || c.key === 'clients' ? kindColors.expense : colors.text;
               return (
                 <Pressable
                   key={c.key}
                   onPress={() => {
                     Haptics.selectionAsync();
-                    if (c.key === 'all') setFilter('all');
+                    if (c.key === 'all') setOn([]);
                     else tap(c.key);
                   }}
                   accessibilityRole="button"
@@ -140,10 +141,10 @@ export default function MoneyScreen() {
               );
             })}
           </View>
-          {filter === 'waiting' && (
+          {on.includes('waiting') && (
             <Text style={[styles.note, { color: colors.muted }]}>{t('Waiting = all invoices sent and not paid yet, any date.')}</Text>
           )}
-          <Text style={[styles.section, { color: colors.text }]}>{t(SECTION[filter])}</Text>
+          <Text style={[styles.section, { color: colors.text }]}>{listTitle}</Text>
         </>
       )}
     </View>
@@ -161,7 +162,7 @@ export default function MoneyScreen() {
         </Pressable>
       </View>
       <FlatList
-        data={r ? filterMoney(r.entries, r.waiting_entries ?? [], filter) : []}
+        data={r ? filterMoney(r.entries, r.waiting_entries ?? [], on) : []}
         keyExtractor={(e) => `${e.type}-${e.id}`}
         ListHeaderComponent={header}
         contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 10, gap: 8, paddingBottom: insets.bottom + 140 }}
@@ -209,7 +210,7 @@ export default function MoneyScreen() {
           r ? (
             <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.line }]}>
               <Text style={[styles.note, { color: colors.muted }]}>
-                {t(EMPTY[filter])}
+                {on.length === 1 ? t(EMPTY[on[0]]) : on.length ? t('Nothing for these filters in this period.') : t(EMPTY_ALL)}
               </Text>
             </View>
           ) : error ? undefined : (
@@ -218,12 +219,12 @@ export default function MoneyScreen() {
         }
       />
       <CreateButton />
-      <ReportSheet visible={reporting} filter={filter} filterName={SECTION[filter]} period={period} onClose={() => setReporting(false)} />
+      <ReportSheet visible={reporting} filter={filterParam(on)} filterName={listTitle} period={period} onClose={() => setReporting(false)} />
     </View>
   );
 }
 
-const CHIPS: { key: MoneyFilter; label: string }[] = [
+const CHIPS: { key: MoneyFilter | 'all'; label: string }[] = [
   { key: 'all', label: 'All' },
   { key: 'received', label: 'Received' },
   { key: 'waiting', label: 'Waiting' },
@@ -232,14 +233,13 @@ const CHIPS: { key: MoneyFilter; label: string }[] = [
 ];
 
 const SECTION: Record<MoneyFilter, string> = {
-  all: 'Payments and expenses',
   received: 'Received',
   waiting: 'Waiting for money',
   general: 'General expenses',
   clients: 'Client expenses',
 };
+const EMPTY_ALL = 'No payments or expenses in this period. When you mark an invoice Paid, it shows here.';
 const EMPTY: Record<MoneyFilter, string> = {
-  all: 'No payments or expenses in this period. When you mark an invoice Paid, it shows here.',
   received: 'No payments in this period.',
   waiting: 'Nobody owes you. 👍',
   general: 'No general expenses in this period.',

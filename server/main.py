@@ -862,12 +862,16 @@ def get_expense_photo(expense_id: str, uid: str = Depends(auth.current_user)):
 @app.get("/api/money/export")
 def money_export_file(start: str, end: str, filter: str = "all", format: str = "pdf", uid: str = Depends(auth.current_user)):
     """📄 The Money report as PDF / CSV / Excel: the screen's filter, any period (owner, 2026-11-20)."""
-    if filter not in money_export.FILTERS or format not in money_export.FORMATS:
-        raise HTTPException(422, "Unknown report filter or format.")
+    try:
+        keys = money_export.parse_filters(filter)   # several at once: "received,waiting"
+    except ValueError:
+        raise HTTPException(422, "Unknown report filter.")
+    if format not in money_export.FORMATS:
+        raise HTTPException(422, "Unknown report format.")
     data = money_report(start, end, uid)
     s, e = _date(start), _date(end)
-    body = money_export.build(data, filter, format, s, e, _business(uid).get("name") or "")
-    name = money_export.file_name(s, e, filter, format)
+    body = money_export.build(data, keys, format, s, e, _business(uid).get("name") or "")
+    name = money_export.file_name(s, e, keys, format)
     return Response(body, media_type=money_export.FORMATS[format], headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 

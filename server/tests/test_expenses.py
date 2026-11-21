@@ -117,3 +117,17 @@ def test_money_report_checks_its_choices(api):
     assert api.get("/api/money/export", params={**base, "format": "doc"}).status_code == 422
     assert api.get("/api/money/export", params={**base, "filter": "everything"}).status_code == 422
     assert api.get("/api/money/export", params={"start": "2026-12-01", "end": "2026-11-01"}).status_code == 422
+
+
+
+def test_money_report_with_several_filters_at_once(api):
+    period = _money_data(api)
+    r = api.get("/api/money/export", params={**period, "filter": "received,waiting", "format": "csv"})
+    assert 'filename="money-received-and-waiting-for-money-2026-11-01-to-2026-11-30.csv"' in r.headers["content-disposition"]
+    text = r.content.decode("utf-8-sig")
+    assert "Money report: Received + Waiting for money" in text
+    assert "Payment,Ann Lee,INV-0001" in text and "Waiting,Ann Lee,INV-0002" in text and "Shell" not in text
+    both = api.get("/api/money/export", params={**period, "filter": "general,clients", "format": "csv"}).content.decode("utf-8-sig")
+    assert "Shell" in both and "Home Depot" in both and ",Payment," not in both
+    assert api.get("/api/money/export", params={**period, "filter": "received,nope"}).status_code == 422
+    assert api.get("/api/money/export", params={**period, "filter": "all", "format": "csv"}).status_code == 200
