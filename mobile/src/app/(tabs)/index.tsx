@@ -12,7 +12,7 @@ import { FilterChips } from '@/components/calendar/filter-chips';
 import { MonthPager, type MonthPagerHandle } from '@/components/calendar/month-pager';
 import { CreateButton } from '@/components/create-button';
 import { MarkPaidSheet } from '@/components/mark-paid-sheet';
-import { byImportance, groupByDay, needsAction, rangeDays, rangeSummary, type RangeView } from '@/lib/calendar-range';
+import { byImportance, groupByDay, passesFilters, rangeDays, rangeSummary, type RangeView } from '@/lib/calendar-range';
 import { fetchSettings } from '@/lib/clients';
 import { CALENDAR_RANGE } from '@/lib/features';
 import { money } from '@/lib/money';
@@ -23,12 +23,6 @@ import { locale, t } from '@/i18n';
 import { kindColors, radius, useColors } from '@/theme';
 import type { Filter, Item } from '@/types';
 
-function passes(item: Item, filter: Filter, today: string) {
-  if (filter === 'all') return true;
-  if (filter === 'action') return needsAction(item, today);
-  if (filter === 'unpaid') return item.kind === 'invoice' && item.status === 'requested';
-  return item.kind === filter;
-}
 
 const VIEWS: { key: RangeView; label: string }[] = [
   { key: 'day', label: 'Day' },
@@ -67,6 +61,7 @@ export default function CalendarScreen() {
   const [items, setItems] = useState<Item[]>([]);
   const [loadError, setLoadError] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
+  const [action, setAction] = useState(false); // ⚠️ Needs action: combines with the kind chip (§5c)
   const [selectedDay, setSelectedDay] = useState(todayIso());
   const [month, setMonth] = useState(monthOf(todayIso()));
   const [pickedView, setView] = useState<RangeView>('day');
@@ -109,12 +104,12 @@ export default function CalendarScreen() {
   const itemsByDay = useMemo(() => {
     const map = new Map<string, Item[]>();
     for (const it of items) {
-      if (!passes(it, filter, today)) continue;
+      if (!passesFilters(it, filter, action, today)) continue;
       map.set(it.date, [...(map.get(it.date) ?? []), it]);
     }
     for (const list of map.values()) list.sort(byImportance(today));
     return map;
-  }, [items, filter, today]);
+  }, [items, filter, action, today]);
 
   const days = rangeDays(view, selectedDay, month);
   const sections = groupByDay(days, itemsByDay);
@@ -210,7 +205,7 @@ export default function CalendarScreen() {
         ListHeaderComponent={
           <View style={styles.listHead}>
             <View style={styles.chips}>
-              <FilterChips value={filter} onChange={setFilter} />
+              <FilterChips value={filter} onChange={setFilter} action={action} onAction={setAction} />
             </View>
             {CALENDAR_RANGE && (
               <View style={[styles.switch, { backgroundColor: colors.card, borderColor: colors.line }]}>

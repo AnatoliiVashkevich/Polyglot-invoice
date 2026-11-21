@@ -43,6 +43,15 @@ export function needsAction(it: Ranked, today: string): boolean {
   return false;
 }
 
+/** The calendar's filters (§5c): one kind chip (Tasks, Estimates, Invoices, Notes, Unpaid; 'all' = none) AND, on its
+ *  own, ⚠️ Needs action, so "Needs action + Invoices" = invoices still to send or to get paid. */
+export function passesFilters(it: Ranked, kind: string, action: boolean, today: string): boolean {
+  if (action && !needsAction(it, today)) return false;
+  if (kind === 'all') return true;
+  if (kind === 'unpaid') return it.kind === 'invoice' && it.status === 'requested';
+  return it.kind === kind;
+}
+
 /** Important first (§5c): 0 an overdue invoice · 1 waiting for money · 2 not sent · 3 a task to do (today or late) ·
  *  4 nothing to do yet (future tasks, notes) · 5 finished (done, paid, sent). */
 export function importance(it: Ranked, today: string): number {

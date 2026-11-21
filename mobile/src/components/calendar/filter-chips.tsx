@@ -1,4 +1,5 @@
-// Needs action · Tasks · Estimates · Invoices · Notes · Unpaid. Same colors as the calendar bars. Tap again to show everything.
+// ⚠️ Needs action (its own switch, combines with the others, §5c) · Tasks · Estimates · Invoices · Notes · Unpaid.
+// Same colors as the calendar bars. Tap again to turn a chip off.
 import * as Haptics from 'expo-haptics';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -7,7 +8,6 @@ import { kindColors, radius, useColors } from '@/theme';
 import type { Filter } from '@/types';
 
 const FILTERS: { key: Exclude<Filter, 'all'>; label: string }[] = [
-  { key: 'action', label: '⚠️ Needs action' },
   { key: 'task', label: 'Tasks' },
   { key: 'estimate', label: 'Estimates' },
   { key: 'invoice', label: 'Invoices' },
@@ -15,10 +15,25 @@ const FILTERS: { key: Exclude<Filter, 'all'>; label: string }[] = [
   { key: 'unpaid', label: 'Unpaid' },
 ];
 
-export function FilterChips({ value, onChange }: { value: Filter; onChange: (f: Filter) => void }) {
+export function FilterChips(props: { value: Filter; onChange: (f: Filter) => void; action: boolean; onAction: (on: boolean) => void }) {
+  const { value, onChange, action, onAction } = props;
   const colors = useColors();
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroll} contentContainerStyle={styles.row}>
+      <Pressable
+        onPress={() => {
+          Haptics.selectionAsync();
+          onAction(!action);
+        }}
+        accessibilityRole="button"
+        accessibilityState={{ selected: action }}
+        style={[
+          styles.chip,
+          { borderColor: action ? kindColors.action : colors.line, backgroundColor: action ? kindColors.action : colors.card },
+        ]}>
+        <Text style={[styles.label, { color: action ? '#FFFFFF' : colors.text }]}>{t('⚠️ Needs action')}</Text>
+      </Pressable>
+      <View style={[styles.divider, { backgroundColor: colors.line }]} />
       {FILTERS.map(({ key, label }) => {
         const active = value === key;
         const color = kindColors[key];
@@ -58,5 +73,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   dot: { width: 8, height: 8, borderRadius: 4 },
+  divider: { width: 1, marginVertical: 4 },
   label: { fontSize: 13, fontWeight: '600' },
 });

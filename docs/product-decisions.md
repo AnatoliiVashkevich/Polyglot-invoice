@@ -81,6 +81,8 @@ Last updated: 2026-11-19.
 - The filter chips moved from above the calendar to the top of the list, right above Day · Week · Month (owner).
 - New first chip **⚠️ Needs action**: a task for today or earlier that isn't done; an invoice not sent or not paid; an
   estimate not sent. (Future tasks, notes, done tasks, paid invoices and sent estimates are not shown.)
+  It is its own switch and **combines** with the other chips (owner): Needs action + Invoices = invoices still to
+  send or to get paid; Needs action + Tasks = tasks still to do.
 - **Important first** in each day's list (owner): overdue invoice → waiting for money → not sent (invoice / estimate)
   → task to do (today or late) → future tasks and notes → finished (done, paid, sent). Same rank → by time.
 - **On trial:** the owner may not like it. To go back: `CALENDAR_RANGE = false` in `mobile/src/lib/features.ts`.

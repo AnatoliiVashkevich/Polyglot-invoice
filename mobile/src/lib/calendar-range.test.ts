@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { byImportance, groupByDay, importance, needsAction, rangeDays, rangeSummary } from './calendar-range.ts';
+import { byImportance, groupByDay, importance, needsAction, passesFilters, rangeDays, rangeSummary } from './calendar-range.ts';
 
 const TODAY = '2026-11-20';
 
@@ -23,6 +23,22 @@ test('needs action: tasks today or late not done, invoices not sent or not paid,
   ];
   for (const it of yes) assert.equal(needsAction(it, TODAY), true, JSON.stringify(it));
   for (const it of no) assert.equal(needsAction(it, TODAY), false, JSON.stringify(it));
+});
+
+test('Needs action works together with Tasks / Estimates / Invoices / Unpaid', () => {
+  const taskToDo = { date: TODAY, kind: 'task', status: 'created' };
+  const taskDone = { date: TODAY, kind: 'task', status: 'done' };
+  const invNotSent = { date: TODAY, kind: 'invoice', status: 'created' };
+  const invPaid = { date: TODAY, kind: 'invoice', status: 'paid' };
+  const all = [taskToDo, taskDone, invNotSent, invPaid];
+  const shown = (kind: string, action: boolean) => all.filter((it) => passesFilters(it, kind, action, TODAY));
+  assert.deepEqual(shown('all', false), all);
+  assert.deepEqual(shown('all', true), [taskToDo, invNotSent]);
+  assert.deepEqual(shown('task', false), [taskToDo, taskDone]);
+  assert.deepEqual(shown('task', true), [taskToDo]);
+  assert.deepEqual(shown('invoice', true), [invNotSent]);
+  assert.deepEqual(shown('unpaid', false), []);
+  assert.deepEqual(shown('estimate', true), []);
 });
 
 test('important first: overdue, waiting for money, not sent, task to do, later, finished; then by time', () => {

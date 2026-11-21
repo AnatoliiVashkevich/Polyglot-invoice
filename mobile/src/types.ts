@@ -25,4 +25,4 @@ export interface Item {
   seriesId?: string; // which series (the client's page shows a series once under Upcoming)
 }
 
-export type Filter = 'all' | 'action' | 'task' | 'estimate' | 'invoice' | 'note' | 'unpaid';
+export type Filter = 'all' | 'task' | 'estimate' | 'invoice' | 'note' | 'unpaid';
