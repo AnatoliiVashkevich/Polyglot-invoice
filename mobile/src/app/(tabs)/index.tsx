@@ -206,6 +206,7 @@ export default function CalendarScreen() {
         sections={sections}
         keyExtractor={(it) => it.id}
         stickySectionHeadersEnabled={false}
+        extraData={sendingId} // redraw the row that shows "Preparing the PDF…"
         renderItem={({ item }) => <DayRow item={item} onPress={openItem} actions={actionsFor(item)} busy={sendingId === item.id} />}
         renderSectionHeader={({ section }) =>
           view === 'day' ? null : (
