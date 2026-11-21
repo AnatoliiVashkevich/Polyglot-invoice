@@ -1,6 +1,6 @@
 // MONEY TAB (product-decisions.md §10, step 8): for a period: Received · Waiting · Expenses, then Profit and how much
-// to set aside for taxes, then the list of payments and expenses, newest first. Tapping one of the three numbers
-// filters the list (Waiting = who still owes); tap again = everything. Sales tax collected is owed to the
+// to set aside for taxes, then the list of payments and expenses, newest first. Filter chips under the Profit block
+// (owner, 2026-11-20, same look as the Calendar and Clients): All · Received · Waiting (who still owes) · Expenses. Sales tax collected is owed to the
 // state: shown on its own, not counted as income or profit (§7).
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect } from 'expo-router';
@@ -85,16 +85,14 @@ export default function MoneyScreen() {
       {r && (
         <>
           <View style={styles.row3}>
-            <Big label={t('Received')} value={money(r.received)} color={kindColors.invoice} on={filter === 'received'} onPress={() => tap('received')} />
+            <Big label={t('Received')} value={money(r.received)} color={kindColors.invoice} />
             <Big
               label={t('Waiting')}
               value={money(r.waiting)}
               color={r.waiting > 0 ? kindColors.unpaid : colors.text}
               sub={r.overdue_count ? t('{n} late', { n: r.overdue_count }) : undefined}
-              on={filter === 'waiting'}
-              onPress={() => tap('waiting')}
             />
-            <Big label={t('Expenses')} value={money(r.expenses)} color={colors.text} on={filter === 'expenses'} onPress={() => tap('expenses')} />
+            <Big label={t('Expenses')} value={money(r.expenses)} color={colors.text} />
           </View>
 
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.line }]}>
@@ -115,17 +113,30 @@ export default function MoneyScreen() {
             )}
           </View>
 
-          <Text style={[styles.note, { color: colors.muted }]}>
-            {t('Tap Received, Waiting or Expenses to see only those. Waiting = all invoices sent and not paid yet, any date.')}
-          </Text>
-          <View style={styles.sectionRow}>
-            <Text style={[styles.section, { color: colors.text }]}>{t(SECTION[filter])}</Text>
-            {filter !== 'all' && (
-              <Pressable onPress={() => setFilter('all')} hitSlop={10} accessibilityRole="button">
-                <Text style={[styles.showAll, { color: colors.accent }]}>{t('Show all')}</Text>
-              </Pressable>
-            )}
+          <View style={styles.chips}>
+            {CHIPS.map((c) => {
+              const active = filter === c.key;
+              const color = c.key === 'received' ? kindColors.invoice : c.key === 'waiting' ? kindColors.unpaid : c.key === 'expenses' ? kindColors.expense : colors.text;
+              return (
+                <Pressable
+                  key={c.key}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    if (c.key === 'all') setFilter('all');
+                    else tap(c.key);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  style={[styles.fchip, { borderColor: active ? color : colors.line, backgroundColor: active ? color : colors.card }]}>
+                  <Text style={[styles.fchipText, { color: active ? (c.key === 'all' ? colors.bg : '#FFFFFF') : colors.text }]}>{t(c.label)}</Text>
+                </Pressable>
+              );
+            })}
           </View>
+          {filter === 'waiting' && (
+            <Text style={[styles.note, { color: colors.muted }]}>{t('Waiting = all invoices sent and not paid yet, any date.')}</Text>
+          )}
+          <Text style={[styles.section, { color: colors.text }]}>{t(SECTION[filter])}</Text>
         </>
       )}
     </View>
@@ -196,6 +207,13 @@ export default function MoneyScreen() {
   );
 }
 
+const CHIPS: { key: MoneyFilter; label: string }[] = [
+  { key: 'all', label: 'All' },
+  { key: 'received', label: 'Received' },
+  { key: 'waiting', label: 'Waiting' },
+  { key: 'expenses', label: 'Expenses' },
+];
+
 const SECTION: Record<MoneyFilter, string> = {
   all: 'Payments and expenses',
   received: 'Received',
@@ -209,18 +227,11 @@ const EMPTY: Record<MoneyFilter, string> = {
   expenses: 'No expenses in this period.',
 };
 
-function Big(props: { label: string; value: string; color: string; sub?: string; on: boolean; onPress: () => void }) {
-  const { label, value, color, sub, on, onPress } = props;
+function Big(props: { label: string; value: string; color: string; sub?: string }) {
+  const { label, value, color, sub } = props;
   const colors = useColors();
   return (
-    <Pressable
-      onPress={() => {
-        Haptics.selectionAsync();
-        onPress();
-      }}
-      accessibilityRole="button"
-      accessibilityState={{ selected: on }}
-      style={[styles.big, { backgroundColor: colors.card, borderColor: on ? colors.accent : colors.line, borderWidth: on ? 2 : 1 }]}>
+    <View style={[styles.big, { backgroundColor: colors.card, borderColor: colors.line }]}>
       <Text style={[styles.label, { color: colors.muted }]} numberOfLines={1}>
         {label}
       </Text>
@@ -228,7 +239,7 @@ function Big(props: { label: string; value: string; color: string; sub?: string;
         {value}
       </Text>
       {!!sub && <Text style={[styles.bigSub, { color: kindColors.unpaid }]}>{sub}</Text>}
-    </Pressable>
+    </View>
   );
 }
 
@@ -249,8 +260,9 @@ const styles = StyleSheet.create({
   note: { fontSize: 13 },
   line: { fontSize: 15, fontWeight: '600', marginTop: 4 },
   section: { fontSize: 17, fontWeight: '700' },
-  sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 },
-  showAll: { fontSize: 15, fontWeight: '700' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  fchip: { paddingHorizontal: 12, height: 32, borderRadius: radius.pill, borderWidth: 1, justifyContent: 'center' },
+  fchipText: { fontSize: 13, fontWeight: '600' },
   entry: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: radius.md, borderWidth: 1, padding: 12 },
   date: { width: 52, fontSize: 13, fontWeight: '700' },
   entryTitle: { fontSize: 16, fontWeight: '700' },

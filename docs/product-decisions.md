@@ -234,8 +234,9 @@ Built 2026-11-20 (step 8 part 1):
   only when there is a profit. Sales tax collected is shown on its own: owed to the state, not income.
 - The list: payments (+, green) and expenses (−), newest first. Tap a payment (or an expense saved from an invoice)
   → that invoice.
-- **The three numbers are filters** (owner): tap Received → only payments; Expenses → only expenses; Waiting → who
-  still owes (every unpaid invoice, late ones first, tap → the invoice). Tap again (or "Show all") → everything.
+- **Filters** (owner; moved 2026-11-20 from the three numbers to chips **under the Profit block**, same look as the
+  Calendar and Clients): All · Received (only payments) · Waiting (who still owes: every unpaid invoice, late ones
+  first, tap → the invoice) · Expenses. The three numbers are just numbers now.
 
 ## 11. Settings
 
