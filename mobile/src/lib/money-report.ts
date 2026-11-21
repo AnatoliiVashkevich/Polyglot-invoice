@@ -1,5 +1,7 @@
 // The Money screen's numbers from the server (GET /api/money, product-decisions.md §10).
-import { api } from '@/lib/api';
+import { Directory, File, Paths } from 'expo-file-system';
+
+import { api, API_URL, freshToken } from '@/lib/api';
 
 export type MoneyEntry = {
   type: 'payment' | 'expense' | 'waiting';
@@ -31,6 +33,19 @@ export type MoneyReport = {
   entries: MoneyEntry[];
   waiting_entries: MoneyEntry[]; // who still owes, late first
 };
+
+export type ReportFormat = 'pdf' | 'csv' | 'xlsx';
+
+/** 📄 The Money report file (GET /api/money/export) → a local copy to share or save. */
+export async function downloadMoneyReport(start: string, end: string, filter: string, format: ReportFormat): Promise<string> {
+  const token = await freshToken();
+  const dir = new Directory(Paths.cache, 'reports', String(Date.now()));
+  dir.create({ intermediates: true });
+  const file = new File(dir, `money-report-${start}-to-${end}.${format}`);
+  const url = `${API_URL}/api/money/export?start=${start}&end=${end}&filter=${filter}&format=${format}`;
+  const saved = await File.downloadFileAsync(url, file, { headers: { Authorization: `Bearer ${token}` } });
+  return saved.uri;
+}
 
 export function fetchMoney(start: string, end: string): Promise<MoneyReport> {
   return api<MoneyReport>(`/api/money?start=${start}&end=${end}`);

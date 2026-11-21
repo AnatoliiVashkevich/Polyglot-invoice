@@ -68,3 +68,52 @@ def test_money_screen_with_a_loss_sets_nothing_aside_and_checks_the_period(api):
     assert api.get("/api/money", params={"start": "2026-11-30", "end": "2026-11-01"}).status_code == 422
     assert api.get("/api/money", params={"start": "nope", "end": "2026-11-01"}).status_code == 422
     assert client_as(OTHER).get("/api/money", params={"start": "2026-11-01", "end": "2026-11-30"}).json()["expenses"] == 0
+
+
+
+def _money_data(api):
+    cid = new_client(api)["id"]
+    inv = new_invoice(api, cid)
+    api.patch(f"/api/items/{inv['id']}", json={"status": "paid", "paid_date": "2026-11-05", "payment_method": "Zelle"})
+    late = new_invoice(api, cid)
+    api.patch(f"/api/items/{late['id']}", json={"status": "requested", "due_date": "2026-11-01"})
+    api.post("/api/expenses", json={"store": "Home Depot", "amount": 70.95, "date": "2026-11-06", "client_id": cid,
+                                    "category": "Materials", "description": "Плитка"})
+    api.post("/api/expenses", json={"store": "Shell", "amount": 40, "date": "2026-11-07", "category": "Gas and vehicle"})
+    return {"start": "2026-11-01", "end": "2026-11-30"}
+
+
+def test_money_report_as_csv_follows_the_filter(api):
+    period = _money_data(api)
+    r = api.get("/api/money/export", params={**period, "filter": "all", "format": "csv"})
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/csv")
+    assert 'filename="money-payments-and-expenses-2026-11-01-to-2026-11-30.csv"' in r.headers["content-disposition"]
+    text = r.content.decode("utf-8-sig")
+    assert "Received,464.50" in text and "General business,40.00" in text and "For clients,70.95" in text
+    assert "Payment,Ann Lee,INV-0001,Zelle" in text and "Home Depot (for Ann Lee)" in text and "Плитка" in text
+    general = api.get("/api/money/export", params={**period, "filter": "general", "format": "csv"}).content.decode("utf-8-sig")
+    assert "Shell" in general and "Home Depot (for" not in general and ",Payment," not in general
+    waiting = api.get("/api/money/export", params={**period, "filter": "waiting", "format": "csv"}).content.decode("utf-8-sig")
+    assert "Waiting,Ann Lee,INV-0002,due 2026-11-01 (late)" in waiting
+
+
+def test_money_report_as_excel_and_pdf(api):
+    period = _money_data(api)
+    x = api.get("/api/money/export", params={**period, "filter": "clients", "format": "xlsx"})
+    assert x.status_code == 200 and x.content[:2] == b"PK"   # an .xlsx is a zip
+    from io import BytesIO
+    from openpyxl import load_workbook
+    ws = load_workbook(BytesIO(x.content)).active
+    values = [c for row in ws.iter_rows(values_only=True) for c in row if c is not None]
+    assert "Home Depot (for Ann Lee)" in values and "Shell" not in values and -70.95 in values
+    p = api.get("/api/money/export", params={**period, "filter": "received", "format": "pdf"})
+    assert p.status_code == 200 and p.content[:5] == b"%PDF-"
+    empty = api.get("/api/money/export", params={"start": "2025-01-01", "end": "2025-01-31", "format": "pdf"})
+    assert empty.status_code == 200 and empty.content[:5] == b"%PDF-"
+
+
+def test_money_report_checks_its_choices(api):
+    base = {"start": "2026-11-01", "end": "2026-11-30"}
+    assert api.get("/api/money/export", params={**base, "format": "doc"}).status_code == 422
+    assert api.get("/api/money/export", params={**base, "filter": "everything"}).status_code == 422
+    assert api.get("/api/money/export", params={"start": "2026-12-01", "end": "2026-11-01"}).status_code == 422

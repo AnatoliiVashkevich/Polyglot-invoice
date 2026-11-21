@@ -66,11 +66,11 @@ def report(paid: list[dict], waiting: list[dict], expenses: list[dict], setaside
     set_aside = cents(max(profit, ZERO) * dec(setaside_pct) / 100)
     entries = [{"type": "payment", "id": i["id"], "date": str(i.get("paid_date") or i.get("date") or ""),
                 "title": i.get("client_name") or "", "number": i.get("number") or "", "method": i.get("payment_method") or "",
-                "amount": float(cents(i.get("total")))} for i in paid]
+                "tax": float(cents(i.get("tax"))), "amount": float(cents(i.get("total")))} for i in paid]
     entries += [{"type": "expense", "id": e["id"], "date": str(e.get("date") or ""),
                  "title": e.get("store") or e.get("description") or e.get("category") or "",
                  "number": "", "method": "", "client_name": e.get("client_name") or "", "item_id": e.get("item_id"),
-                 "client_id": e.get("client_id"),
+                 "client_id": e.get("client_id"), "category": e.get("category") or "", "description": e.get("description") or "",
                  "amount": -float(cents(e.get("amount")))} for e in expenses]
     entries.sort(key=lambda x: x["date"], reverse=True)
     return {

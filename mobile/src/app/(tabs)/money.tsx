@@ -9,6 +9,7 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'rea
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CreateButton } from '@/components/create-button';
+import { ReportSheet } from '@/components/report-sheet';
 import { whileBusy } from '@/components/toast';
 import { locale, t } from '@/i18n';
 import { parseIso, todayIso } from '@/lib/dates';
@@ -29,6 +30,7 @@ export default function MoneyScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<MoneyFilter>('all');
   const tap = (f: MoneyFilter) => setFilter((now) => toggleFilter(now, f));
+  const [reporting, setReporting] = useState(false); // 📄 the report window
 
   const load = useCallback(async (key: PeriodKey) => {
     const { start, end } = periodRange(key, todayIso());
@@ -149,7 +151,15 @@ export default function MoneyScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.bg, paddingTop: insets.top + 6 }]}>
-      <Text style={[styles.title, { color: colors.text }]}>{t('Money')}</Text>
+      <View style={styles.titleRow}>
+        <Text style={[styles.title, { color: colors.text }]}>{t('Money')}</Text>
+        <Pressable
+          onPress={() => setReporting(true)}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.reportBtn, { borderColor: colors.line, backgroundColor: pressed ? colors.line : colors.card }]}>
+          <Text style={[styles.reportText, { color: colors.accent }]}>📄 {t('Report')}</Text>
+        </Pressable>
+      </View>
       <FlatList
         data={r ? filterMoney(r.entries, r.waiting_entries ?? [], filter) : []}
         keyExtractor={(e) => `${e.type}-${e.id}`}
@@ -208,6 +218,7 @@ export default function MoneyScreen() {
         }
       />
       <CreateButton />
+      <ReportSheet visible={reporting} filter={filter} filterName={SECTION[filter]} period={period} onClose={() => setReporting(false)} />
     </View>
   );
 }
@@ -253,7 +264,10 @@ function Big(props: { label: string; value: string; color: string; sub?: string;
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  title: { fontSize: 32, fontWeight: '800', letterSpacing: -0.5, paddingHorizontal: 16 },
+  title: { fontSize: 32, fontWeight: '800', letterSpacing: -0.5 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
+  reportBtn: { borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 14, height: 36, justifyContent: 'center' },
+  reportText: { fontSize: 15, fontWeight: '700' },
   gap: { gap: 10, marginBottom: 2 },
   periodName: { fontSize: 15, fontWeight: '700' },
   periods: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },

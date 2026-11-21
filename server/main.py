@@ -18,6 +18,7 @@ import database as db
 import invoice_pdf
 import repeat as rep
 import money
+import money_export
 from money import totals
 from numbering import next_free, next_number
 
@@ -856,6 +857,18 @@ def get_expense_photo(expense_id: str, uid: str = Depends(auth.current_user)):
     ext = row["photo_url"].rsplit(".", 1)[-1]
     mime = next((m for m, e in PHOTO_TYPES.items() if e == ext), "image/jpeg")
     return Response(db.load_receipt(uid, row["photo_url"]), media_type=mime, headers={"Cache-Control": "private, max-age=86400"})
+
+
+@app.get("/api/money/export")
+def money_export_file(start: str, end: str, filter: str = "all", format: str = "pdf", uid: str = Depends(auth.current_user)):
+    """📄 The Money report as PDF / CSV / Excel: the screen's filter, any period (owner, 2026-11-20)."""
+    if filter not in money_export.FILTERS or format not in money_export.FORMATS:
+        raise HTTPException(422, "Unknown report filter or format.")
+    data = money_report(start, end, uid)
+    s, e = _date(start), _date(end)
+    body = money_export.build(data, filter, format, s, e, _business(uid).get("name") or "")
+    name = money_export.file_name(s, e, filter, format)
+    return Response(body, media_type=money_export.FORMATS[format], headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
 @app.get("/api/money")

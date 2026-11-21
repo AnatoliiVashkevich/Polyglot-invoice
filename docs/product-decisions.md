@@ -230,7 +230,12 @@ Only the business name is required; everything else can be added later in Settin
 2. Three big numbers: **Received** (paid) · **Waiting** (requested) · **Expenses**
 3. **Profit** = received − expenses, and **Set aside for taxes** (% from Settings)
 4. The list of payments and expenses, newest first
-5. **Export CSV** for the accountant
+5. **Export CSV** for the accountant → built 2026-11-20 as **📄 Report** (owner): a button next to the "Money"
+   title opens a window: the report follows the screen's filter (All / Received / Waiting / General / Client
+   expenses); the period can be changed there (This month, Last month, This quarter, This year, or Choose dates);
+   file: **PDF** (to read or print), **Excel**, or **CSV**. It opens in the share window (Save to Files, Mail…).
+   Contents: the summary numbers (with sales tax apart and expenses split), then the rows (date, type, client /
+   store, number, category / method, what, sales tax, amount). Labels in English for now.
 
 Built 2026-11-20 (step 8 part 1):
 - Periods: This month · Last month · This quarter · This year (custom later if needed). Their chips sit **under the
