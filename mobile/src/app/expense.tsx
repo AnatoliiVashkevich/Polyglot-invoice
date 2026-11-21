@@ -6,7 +6,6 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import * as DocumentPicker from 'expo-document-picker';
-import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -41,24 +40,17 @@ import {
   downloadReceipt,
   getExpense,
   isPdf,
+  okToSaveReceipt,
   patchExpense,
   photoSource,
   readReceipt,
   savePhoto,
+  toJpeg,
   type Expense,
 } from '@/lib/expenses';
 import { radius, useColors } from '@/theme';
 
 type Source = { uri: string; headers?: Record<string, string> };
-
-/** The iPhone keeps photos as HEIC, which the AI can't read: always send a JPEG, at most 1800 px (smaller = faster). */
-async function toJpeg(uri: string, width = 0, height = 0): Promise<string> {
-  const ctx = ImageManipulator.manipulate(uri);
-  if (Math.max(width, height) > 1800) ctx.resize(width >= height ? { width: 1800 } : { height: 1800 });
-  const image = await ctx.renderAsync();
-  const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.7 });
-  return saved.uri;
-}
 
 export default function ExpenseScreen() {
   const colors = useColors();
@@ -195,9 +187,11 @@ export default function ExpenseScreen() {
       setTried(true);
       return setError(t('Please type the amount, like 86.43.'));
     }
+    const value = parseMoney(amount) ?? 0;
+    if (!editing && !(await okToSaveReceipt(value, date))) return; // counted once (§6f)
     setBusy(true);
     setError('');
-    const body = { amount: parseMoney(amount) ?? 0, store: store.trim(), date, category, description: description.trim(), client_id: clientId };
+    const body = { amount: value, store: store.trim(), date, category, description: description.trim(), client_id: clientId };
     try {
       const row = editing ? await patchExpense(editing.id, body) : await createExpense(body);
       if (newPhoto) {

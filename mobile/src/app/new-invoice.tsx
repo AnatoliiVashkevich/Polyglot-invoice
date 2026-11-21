@@ -31,6 +31,7 @@ import { AddressPicker } from '@/components/address-picker';
 import { CustomerStep } from '@/components/invoice/customer-step';
 import { VoiceButton } from '@/components/voice-button';
 import { MaterialsExpenseSheet, type PaidExpense } from '@/components/materials-expense-sheet';
+import { savePhoto } from '@/lib/expenses';
 import { LANGUAGES, t, type Lang } from '@/i18n';
 import { checkLines, describeToLines, type AiLine } from '@/lib/ai';
 import { CLIENT_COPY } from '@/lib/features';
@@ -374,11 +375,19 @@ export default function NewInvoiceScreen() {
           title: workLines.map((l) => l.text).join(', ').slice(0, 200),
           address: jobAddress || client.address,
           lines: invoiceLines,
-          expenses: paid.map((e) => ({ description: e.description, amount: e.amount, add_to_invoice: false })),
+          expenses: paid.map((e) => ({ description: e.description, amount: e.amount, add_to_invoice: false, store: e.store ?? '', date: e.date })),
           tax_rate: taxOn ? taxRate : 0,
         },
       });
       setAskMaterials(null);
+      // 📷 the receipt photo from the materials window goes with its expense (step 8 part 3)
+      const withPhoto = paid.findIndex((e) => e.photo);
+      const expenseId = (created as ServerItem & { expense_ids?: string[] }).expense_ids?.[withPhoto];
+      if (withPhoto >= 0 && expenseId) {
+        savePhoto(expenseId, paid[withPhoto].photo as string).catch(() =>
+          Alert.alert(t('Saved, but the photo did not upload'), t('Open the expense later and add the photo again.')),
+        );
+      }
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       // "After Create: the PDF opens with a big Send button"
       router.replace({ pathname: '/job/[id]', params: { id: created.id } });

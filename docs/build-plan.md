@@ -76,8 +76,8 @@ A step is done only when its **"Test on iPhone"** works for the owner. Then mark
   that looks already saved for that invoice gets a warning (counted once); Money screen (periods, received,
   waiting, expenses, profit, tax set-aside, sales tax shown separately); CSV export.
 - **Test on iPhone:** add a receipt, see this month's profit.
-- Parts: **1. Money screen** (built and tested 2026-11-20) · **2. ＋ → Expense with a receipt photo** (built 2026-11-20, to test) · 3. the receipt photo in
-  the materials window + the counted-once warning · **4. Report: PDF / Excel / CSV** (built 2026-11-20, to test). Deposits: discuss with this step.
+- Parts: **1. Money screen** (built and tested 2026-11-20) · **2. ＋ → Expense with a receipt photo** (built 2026-11-20, to test) · **3. the receipt photo in
+  the materials window + the counted-once warning** (built 2026-11-21, to test) · **4. Report: PDF / Excel / CSV** (built 2026-11-20, to test). Deposits: discuss with this step.
 
 ### [ ] 9. First launch, settings, translations
 - Onboarding (6 screens with "why" lines and the live preview); Settings (Business, Invoices, App, Account, About with

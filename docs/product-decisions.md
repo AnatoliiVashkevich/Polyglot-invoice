@@ -311,6 +311,11 @@ the website address (polyglotinvoice.com) and a USPTO trademark search.
   then **Add to my expenses** or **Later**. It explains: expenses show how much you really earn; **each cost is
   counted once**: here, or later from the receipt with ＋ → Expense, not both. Saved expenses are linked to the invoice.
   (Step 8 should warn when a receipt looks like one already saved for that invoice.)
+  **Built 2026-11-21 (step 8 part 3):** the window has **📷 Photo of the receipt**: the AI reads it, and the
+  receipt's total becomes ONE expense for this invoice (store, receipt date, the photo kept; the total can be
+  changed; "Remove the photo" goes back to the amounts per line). **Counted once:** before saving a receipt expense
+  (here or with ＋ → Expense), an expense with the same amount within 3 days → "This looks already saved … Save
+  anyway / Don't save it again".
 - **Prices travel along the job:** a task scheduled from an estimate keeps the estimate's lines and total (shown on the
   task card as "Price (from the estimate)"). "Job done → Create invoice" then fills everything in and opens Review
   right away; the user can still change anything.

@@ -1,0 +1,141 @@
+# Notes from the phone
+
+The owner adds notes here from the Claude app on the iPhone. Newest at the bottom.
+Claude in VS Code: read these at the start of a session, ask the owner about them, and move handled ones to "Done".
+
+**IMPORTANT (owner, 2026-11-20): everything here is an IDEA to think through, NOT a task and NOT a final decision.**
+Do not start building any of it and do not add it to build-plan.md or product-decisions.md as decided.
+Each idea has many details: first discuss it with the owner, assess the risks (don't break what works well now)
+and the convenience for the user. Only what the owner explicitly approves becomes a decision.
+
+## New
+
+## ⚠️ Read first: the owner's main principle (2026-11-20)
+- The owner now thinks most of today's ideas below (main-screen chat, operation picker, voice templates, etc.) are
+  probably extra complexity and may NOT be needed. Treat them as raw ideas, not plans.
+- Goal: the app must be as SIMPLE as possible. Too many buttons and possible actions make it harder to use and
+  longer to learn. Win users through simplicity: obvious, simple paths, maximum help so nobody gets confused or lost,
+  no learning needed.
+- In short (owner): minimum functions, maximum efficiency, minimum complexity. Minimum screens, minimum tabs,
+  minimum of everything. The project is ~80% done, so this is about trimming, not adding.
+- The owner is not sure some complexity added in earlier steps was right; wants to look for ways to simplify.
+- The main advantage: fill in using ANY language and get the document in any language.
+
+### 2026-11-20: AI chat on the main screen + new voice input (idea, to discuss, not decided)
+- Add a chat button at the bottom of the main screen, like in any AI app.
+- The owner wants to be able to control the app through this chat (do things by talking to it).
+- Redo the voice input (the owner doesn't like how the current one looks). Make it like the Claude app:
+  one input line with a text field (type by hand) and a microphone button inside it.
+- Recording: hold the mic button to record, release to stop (keeps messages short; no long recordings).
+- The owner will add more details later. Discuss before building.
+
+### 2026-11-20: Chat and voice, owner's decisions
+- Every action from the chat needs a confirmation before it is done (nothing is created or sent silently).
+  Then a review screen with the filled-in info, where everything can be edited.
+- Choosing an existing client works by voice too. Match the spoken name against the client list in ANY language:
+  the language the user spoke in, the languages/scripts the client's card is written in (e.g. Cyrillic and Latin),
+  and names that sound close (only from the client list).
+  Same problem likely with addresses.
+- After recording, the message is NOT sent right away: the spoken text shows in the input line, the user reads it,
+  can fix it by hand (names are often recognised badly, e.g. an American name said in Russian), can record more
+  by voice (adds to the text), and then taps "Send".
+- Voice hint: show it WHILE the mic button is held (not before). It works like a template to read from while
+  speaking, line by line: "Client name: ...", "Phone: ...", "Address: ...", etc., so the user looks at the next
+  line and says it. Start with a tip: "Existing client? Just say the name and skip the next lines."
+  Address only if it needs to be added. Must be simple and help, not get in the way.
+- Flow (decided): tap the mic -> a picker "What is it?": Invoice / Estimate / Task / Note / New client card / ...
+  -> the user picks one -> recording starts -> the hint for THAT operation shows (its own template lines).
+- Recording (decided): NO holding the button. Tap to start, tap to stop, with a time limit per message
+  (now 3 minutes, product-decisions §6s). The user can record more to add to the same message, so the limit is fine.
+- The hint should say: "Speak in any language you like." Open question (owner: "needs thinking, it can go wrong"):
+  what to say about the result's language. Invoice / Estimate PDF = the Invoice language from Settings (§6l);
+  tasks, notes and client cards are not documents for the client and stay in the user's words. Idea: show the
+  language line only for Invoice / Estimate ("The invoice will be in English, as set in Settings").
+
+### 2026-11-20: Idea: choose the document language when sending (to discuss, changes §6l / §9)
+- Everything is made in the language the user spoke (no translation while making it).
+- On Send, the app asks: "In which language should the client get it?" -> the user picks from the list ->
+  the app translates automatically -> preview in the chosen language -> Send.
+- This would remove the language question from the voice hint completely.
+- The setting name came up too: now "Invoice language" (field doc_language); the owner thinks "Document language"
+  fits better (invoices AND estimates). Not decided.
+- To discuss: pre-select the language (remembered per client / Settings default) so it is one tap;
+  what copy is kept for records (§9 says the official invoice is always in the Settings language, for taxes);
+  the user may not read the chosen language -> "Check in my language" still needed.
+- Owner's answer: on the FIRST send (invoice, estimate AND task) ask "In which language to send?" -> the user picks
+  -> ask "Make it the default?" -> from then on it is pre-selected; it can be changed later in the app's Settings.
+- Two separate defaults (owner): one for documents (invoice + estimate share it) and one for tasks.
+  First invoice/estimate send asks "Make <language> the default for sending invoices and estimates?";
+  first task send asks "Make <language> the default for sending tasks?". Both changeable in Settings.
+  Still open: also remember a language per client?
+
+### 2026-11-20: AI costs, limits and subscription price (idea to DISCUSS with the owner, not a next step; must be worked out before release)
+- Worry: heavy users could cost more in AI than they pay. Need: count usage, warn about limits (voice and text),
+  know our real costs, and set a subscription price that keeps the app profitable.
+- Rough prices (checked 2026-11-20, re-check before pricing): gpt-4o-transcribe ~$0.006 per audio minute
+  (gpt-4o-mini-transcribe ~$0.003); gpt-5.4-mini $0.75 per 1M input tokens, $4.50 per 1M output tokens.
+  Rough guess: one voice invoice ~1-3 cents. To be confirmed by real measurement.
+- Proposed plan (to discuss):
+  1. Measure first: the server logs every AI call (user, kind: transcribe / lines / translate / chat, tokens in/out
+     from the API's `usage`, audio seconds, cost in $) into a Supabase table; a simple report per user per month.
+  2. Protect: a monthly allowance per user checked on the server (does NOT exist yet, to build). The existing
+     caps are per message only (3 min per recording, so a forgotten recording can't run for an hour; 4,000 letters
+     per text) and do not limit monthly use;
+     a spend limit + budget alert in the OpenAI dashboard.
+  3. Show users simple units, not tokens (e.g. "voice minutes left" or a fair-use limit), warn at ~80%.
+  4. Set the price after 2-4 weeks of real numbers; remember Apple's cut (15-30%).
+
+### 2026-11-20 (later): Rethinking where voice goes (owner is unsure, to DISCUSS)
+- New thought: keep the existing ＋ button and the "what to create" choice. No mic needed on the main screen.
+  Picking a type could open a chat window where "the magic happens".
+- Problem the owner found: if the client already exists, only the body of the document is left to fill, so an extra
+  chat step adds little. Choosing or creating a client is often easier BY HAND (name, address are hard by voice).
+- The description / work part is the easy part to do by voice.
+- Owner's leaning (not decided): on the first step keep the option to fill everything by voice as a chat (partly
+  built already, §6v "Say the whole job"); otherwise client by hand in the existing screens, then voice for the work.
+- This may replace the earlier "chat on the main screen" + "pick operation after the mic" ideas above.
+
+### 2026-11-20: Later, when the prototype fully suits the owner: test plan + requirements (owner)
+- NOT now. When the prototype is ready and the owner is happy with it:
+  1. Write a test plan: user scenarios grouped by area (e.g. invoice: create / edit / send; status tracking;
+     payments; clients; tasks...), with navigation steps and the functions on each path. The owner (a former
+     tester) will walk through each group, check it is complete and look for anything extra to remove.
+  2. A map of what invoice and estimate share: every kind of change in one place, so a change is applied to both
+     where it should be, or explicitly only to one (and it is written down that the other stays as is).
+  3. Write the requirements from the finished app (after the fact). The owner knows this is unusual, but the app
+     is being invented on the fly, so this is the sensible order here.
+
+### 2026-11-20: Positioning and audience (business discussion, nothing to build)
+- Owner works as a handyman himself; the app solves his own pain: knowing who still owes him for work done,
+  especially when clients pay later. The invoice is the tool to track a payment for one job; SENDING it is
+  optional (sometimes needed, sometimes not): it can just be marked sent / requested / paid.
+- No new buttons wanted. Only some titles might change so "invoice" doesn't confuse people who don't send one.
+- Audience: solo workers (handymen, cleaners, builders and other trades). Not companies with managers / CRM.
+  Also fits a regular piece-rate worker who wants to check he got paid for each day/job (no bookkeeping).
+- Simplicity first; languages are a big bonus for a large audience. Discussed: languages/voice as the App Store
+  hook, simplicity as the reason to stay; show simplicity with numbers (seconds, taps), not the word "simple".
+
+### 2026-11-20: Idea: paid / not paid + amount right on the task, no invoice needed (owner, to DISCUSS the logic)
+- When a task is done, the user can mark it Paid / Not paid and enter the amount. Not paid = shown as a debt
+  (like an unpaid invoice). Paid = fine. Making an invoice stays optional.
+- A repeating task can carry a usual amount; it can be edited for each visit when the status is changed.
+- If an invoice exists, the paid status on the task should come from the invoice (logic to be worked out).
+- Income and expenses can be added to tasks the same way as to invoices/estimates.
+- The paths must be thought through: task only; task + invoice; estimate -> task -> invoice; pay before/after (§6i).
+- Changes existing rules: §4 "income only when the invoice is Paid", §6b "a task has no prices",
+  §10 Money screen (Received / Waiting), calendar red = unpaid.
+- Claude's proposal from the chat (not decided): one source of truth per job: no invoice -> amount + paid status
+  live on the task; once an invoice exists, the invoice holds them and the task just shows them (Mark Paid on the
+  task marks the invoice). Each job counted once in money. Put it in the existing "Is the job finished?" step:
+  "Got paid?" -> Paid $__ / Not yet (owes $__) / Make invoice, amount prefilled (repeat / estimate). No new buttons.
+- Addition (owner): everything hangs on the TASK. Creating an invoice or an estimate directly also creates a task
+  for it; opening the task shows the invoice / estimate inside, and navigation happens there. The calendar then
+  shows only tasks and notes (far fewer entries per day), and status tracking stays. Goal: remove a lot of extra
+  information by tying everything to one existing entity. Needs working out.
+
+### 2026-11-20 (VS Code): Idea: several tasks in one invoice (owner, to DISCUSS)
+- Example: a pool cleaner charges once a month for several visits. One invoice should be able to cover several tasks
+  (e.g. all visits of a repeating task in a month). Needs the scenarios worked out together with "paid / not paid +
+  amount on the task" above (one source of truth per job, each job counted once in money).
+
+## Done

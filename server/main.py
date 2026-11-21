@@ -9,7 +9,7 @@ from decimal import Decimal
 from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 
-from fastapi import Depends, FastAPI, File, HTTPException, Response, UploadFile
+from fastapi import Depends, FastAPI, File, HTTPException, Query, Response, UploadFile
 from pydantic import BaseModel, Field, field_validator
 
 import ai
@@ -288,6 +288,14 @@ class NewExpense(BaseModel):
     description: str = Field("", max_length=500)
     amount: float = Field(0, ge=0, le=10000000)
     add_to_invoice: bool = True
+    # from a receipt photo taken in that window (step 8 part 3): the store and the receipt's date
+    store: str = Field("", max_length=200)
+    date: str | None = None
+
+    @field_validator("date")
+    @classmethod
+    def _dates(cls, v):
+        return _date(v)
 
 
 class ItemIn(ItemFields):
@@ -401,15 +409,19 @@ def create_item(body: ItemIn, uid: str = Depends(auth.current_user)):
     row = db.insert_row("items", _apply_totals(data), uid)
     if row.get("series_id"):
         row = _make_visits(row, uid)
+    expense_ids = []
     for e in body.expenses:
         if e.amount > 0:
-            db.insert_row("expenses", {"date": data["date"], "description": e.description.strip(), "amount": e.amount,
-                                       "category": "Materials", "client_id": data.get("client_id"),
-                                       "item_id": row["id"] if kind not in REPEATABLE else None}, uid)
+            saved = db.insert_row("expenses", {"date": e.date or data["date"], "description": e.description.strip(),
+                                               "amount": e.amount, "store": e.store.strip(), "category": "Materials",
+                                               "client_id": data.get("client_id"),
+                                               "item_id": row["id"] if kind not in REPEATABLE else None}, uid)
+            expense_ids.append(saved["id"])
     # "Job done -> Create invoice": the task it was made from is done now
     if source and source["kind"] == "task" and kind != "task" and source["status"] != "done":
         db.update_row("items", source["id"], {"status": "done"}, uid)
-    return _with_client_names([row], uid)[0]
+    # the app adds the receipt photo to these expenses next
+    return {**_with_client_names([row], uid)[0], "expense_ids": expense_ids}
 
 
 @app.get("/api/next-number")
@@ -828,6 +840,29 @@ async def ai_receipt(photo: UploadFile = File(...), uid: str = Depends(auth.curr
 @app.get("/api/expense-categories")
 def expense_categories():
     return ai.EXPENSE_CATEGORIES
+
+
+def looks_same(a: dict, amount: float, day: str) -> bool:
+    """Counted once (§6f, step 8 part 3): the same amount (to the cent) within 3 days looks like the same receipt."""
+    try:
+        gap = abs((date.fromisoformat(str(a.get("date"))[:10]) - date.fromisoformat(day)).days)
+    except ValueError:
+        return False
+    return abs(float(a.get("amount") or 0) - amount) < 0.005 and gap <= 3
+
+
+@app.get("/api/expenses/similar")
+def similar_expenses(amount: float, date_: str = Query(..., alias="date"), uid: str = Depends(auth.current_user)):
+    """Before saving a receipt: expenses that look like the same one (the app asks "Save anyway?")."""
+    try:
+        day = _date(date_)
+    except ValueError:
+        raise HTTPException(422, "Bad date.")
+    near = [x for x in db.list_rows("expenses", uid) if looks_same(x, amount, day)]
+    names = {c["id"]: c["name"] for c in db.list_rows("clients", uid)} if near else {}
+    numbers = {i["id"]: i.get("number") or "" for i in db.list_rows("items", uid)} if near else {}
+    return [{**x, "client_name": names.get(x.get("client_id"), ""), "invoice_number": numbers.get(x.get("item_id"), "")}
+            for x in near]
 
 
 @app.get("/api/expenses/{expense_id}")

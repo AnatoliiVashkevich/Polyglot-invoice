@@ -1,8 +1,13 @@
 // 🧾 Expenses on the server (step 8, §6c): read a receipt photo with the AI, save, keep the photo, show it.
 import { Directory, File, Paths } from 'expo-file-system';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import * as ImagePicker from 'expo-image-picker';
 import { fetch } from 'expo/fetch';
+import { Alert, Linking } from 'react-native';
 
+import { t } from '@/i18n';
 import { api, API_URL, freshToken } from '@/lib/api';
+import { money } from '@/lib/money';
 import type { Item } from '@/types';
 
 export type Expense = {
@@ -16,6 +21,62 @@ export type Expense = {
   amount: number;
   photo_url: string;
 };
+
+/** The iPhone keeps photos as HEIC, which the AI can't read: always send a JPEG, at most 1800 px (smaller = faster). */
+export async function toJpeg(uri: string, width = 0, height = 0): Promise<string> {
+  const ctx = ImageManipulator.manipulate(uri);
+  if (Math.max(width, height) > 1800) ctx.resize(width >= height ? { width: 1800 } : { height: 1800 });
+  const image = await ctx.renderAsync();
+  const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.7 });
+  return saved.uri;
+}
+
+/** 📷 A receipt photo from the camera or the photo library, as a JPEG; null = cancelled or no camera permission. */
+export async function pickReceiptPhoto(from: 'camera' | 'library'): Promise<string | null> {
+  if (from === 'camera') {
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert(t('Camera is off for this app'), t('To take a photo of a receipt, allow the camera in Settings.'), [
+        { text: t('Not now'), style: 'cancel' },
+        { text: t('Open Settings'), onPress: () => Linking.openSettings() },
+      ]);
+      return null;
+    }
+  }
+  const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.8 };
+  const res = from === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
+  if (res.canceled || !res.assets?.[0]) return null;
+  const a = res.assets[0];
+  return toJpeg(a.uri, a.width, a.height);
+}
+
+type Similar = Expense & { client_name?: string; invoice_number?: string };
+
+/** Counted once (§6f): if an expense with the same amount within 3 days exists, ask before saving another one.
+ *  true = go on and save. */
+export async function okToSaveReceipt(amount: number, date: string): Promise<boolean> {
+  let same: Similar[] = [];
+  try {
+    same = await api<Similar[]>(`/api/expenses/similar?amount=${amount}&date=${date}`);
+  } catch {
+    return true; // no check without the server: never block saving
+  }
+  if (!same.length) return true;
+  const e = same[0];
+  const where = [e.store || e.description, e.date, e.invoice_number && t('invoice {n}', { n: e.invoice_number }), e.client_name]
+    .filter(Boolean)
+    .join(' · ');
+  return new Promise((resolve) =>
+    Alert.alert(
+      t('This looks already saved'),
+      t('{amount} is already in your expenses: {where}. Each cost should be counted once.', { amount: money(amount), where }),
+      [
+        { text: t('Don’t save it again'), style: 'cancel', onPress: () => resolve(false) },
+        { text: t('Save anyway'), onPress: () => resolve(true) },
+      ],
+    ),
+  );
+}
 
 export type ReadReceipt = { store: string; date: string; amount: number; category: string; description: string };
 
