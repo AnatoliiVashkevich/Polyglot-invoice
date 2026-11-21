@@ -83,6 +83,9 @@ Last updated: 2026-11-19.
   estimate not sent. (Future tasks, notes, done tasks, paid invoices and sent estimates are not shown.)
   It is its own switch and **combines** with the other chips (owner): Needs action + Invoices = invoices still to
   send or to get paid; Needs action + Tasks = tasks still to do.
+- **Each row that needs action says why** (owner), in an orange line: ⚠️ Not sent yet / Waiting for money /
+  Payment is late / To do today / Not marked done, plus "swipe left ←" when the row has swipe actions. Also on the
+  client's page.
 - **Important first** in each day's list (owner): overdue invoice → waiting for money → not sent (invoice / estimate)
   → task to do (today or late) → future tasks and notes → finished (done, paid, sent). Same rank → by time.
 - **The month grid scrolls away with the list** (owner): scrolling the list up moves the calendar up too, so the list

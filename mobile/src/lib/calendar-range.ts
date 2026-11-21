@@ -43,6 +43,14 @@ export function needsAction(it: Ranked, today: string): boolean {
   return false;
 }
 
+/** Why it needs action, shown on its row in orange (§5c); '' when nothing is needed. English: the screen translates. */
+export function actionReason(it: Ranked, today: string): string {
+  if (!needsAction(it, today)) return '';
+  if (it.status === 'created' && (it.kind === 'invoice' || it.kind === 'estimate')) return 'Not sent yet';
+  if (it.kind === 'invoice') return it.dueDate && it.dueDate < today ? 'Payment is late' : 'Waiting for money';
+  return it.date < today ? 'Not marked done' : 'To do today';
+}
+
 /** The calendar's filters (§5c): one kind chip (Tasks, Estimates, Invoices, Notes, Unpaid; 'all' = none) AND, on its
  *  own, ⚠️ Needs action, so "Needs action + Invoices" = invoices still to send or to get paid. */
 export function passesFilters(it: Ranked, kind: string, action: boolean, today: string): boolean {

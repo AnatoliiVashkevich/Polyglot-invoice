@@ -2,11 +2,13 @@
 //   ● Ann Lee · Invoice INV-0012
 //     Installed 3 doors · $700 · Requested
 // Tasks show the time first and the address on the second line.
+// Something still to do gets a third, orange line saying why: ⚠️ Not sent yet / Waiting for money / … (§5c).
 // Swipe left for quick actions (Send, Mark Paid) when the screen passes them.
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 
-import { formatTime } from '@/lib/dates';
+import { actionReason } from '@/lib/calendar-range';
+import { formatTime, todayIso } from '@/lib/dates';
 import { money } from '@/lib/money';
 import { t } from '@/i18n';
 import { isOverdue, itemColorKey, kindColors, radius, useColors } from '@/theme';
@@ -35,6 +37,7 @@ export function DayRow({ item, onPress, actions = [] }: { item: Item; onPress: (
   const amount = item.kind !== 'task' && item.amount !== undefined ? money(item.amount) : '';
   const showStatus = item.status !== 'created';
   const overdue = isOverdue(item);
+  const why = actionReason(item, todayIso());
   const row = (
     <Pressable
       onPress={() => onPress(item)}
@@ -65,6 +68,12 @@ export function DayRow({ item, onPress, actions = [] }: { item: Item; onPress: (
             </Text>
           )}
         </View>
+        {!!why && (
+          <Text style={[styles.why, { color: kindColors.action }]} numberOfLines={1}>
+            ⚠️ {t(why)}
+            {actions.length ? ` · ${t('swipe left')} ←` : ''}
+          </Text>
+        )}
       </View>
     </Pressable>
   );
@@ -101,6 +110,7 @@ const styles = StyleSheet.create({
   body: { flex: 1, paddingHorizontal: 12, paddingVertical: 9, gap: 2, justifyContent: 'center' },
   first: { fontSize: 15, fontWeight: '600' },
   second: { fontSize: 13 },
+  why: { fontSize: 13, fontWeight: '700' },
   secondRow: { flexDirection: 'row', alignItems: 'center' },
   shrink: { flexShrink: 1 },
   actions: { flexDirection: 'row', marginLeft: 8, gap: 6 },

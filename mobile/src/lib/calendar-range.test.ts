@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { byImportance, groupByDay, importance, needsAction, passesFilters, rangeDays, rangeSummary } from './calendar-range.ts';
+import { actionReason, byImportance, groupByDay, importance, needsAction, passesFilters, rangeDays, rangeSummary } from './calendar-range.ts';
 
 const TODAY = '2026-11-20';
 
@@ -23,6 +23,17 @@ test('needs action: tasks today or late not done, invoices not sent or not paid,
   ];
   for (const it of yes) assert.equal(needsAction(it, TODAY), true, JSON.stringify(it));
   for (const it of no) assert.equal(needsAction(it, TODAY), false, JSON.stringify(it));
+});
+
+test('each row that needs action says why', () => {
+  assert.equal(actionReason({ date: TODAY, kind: 'invoice', status: 'created' }, TODAY), 'Not sent yet');
+  assert.equal(actionReason({ date: TODAY, kind: 'estimate', status: 'created' }, TODAY), 'Not sent yet');
+  assert.equal(actionReason({ date: TODAY, kind: 'invoice', status: 'requested', dueDate: '2026-11-30' }, TODAY), 'Waiting for money');
+  assert.equal(actionReason({ date: TODAY, kind: 'invoice', status: 'requested', dueDate: '2026-11-19' }, TODAY), 'Payment is late');
+  assert.equal(actionReason({ date: TODAY, kind: 'task', status: 'created' }, TODAY), 'To do today');
+  assert.equal(actionReason({ date: '2026-11-18', kind: 'task', status: 'created' }, TODAY), 'Not marked done');
+  assert.equal(actionReason({ date: TODAY, kind: 'invoice', status: 'paid' }, TODAY), '');
+  assert.equal(actionReason({ date: '2026-11-25', kind: 'task', status: 'created' }, TODAY), '');
 });
 
 test('Needs action works together with Tasks / Estimates / Invoices / Unpaid', () => {
