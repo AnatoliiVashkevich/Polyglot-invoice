@@ -37,12 +37,12 @@ export type MoneyReport = {
 export type ReportFormat = 'pdf' | 'csv' | 'xlsx';
 
 /** 📄 The Money report file (GET /api/money/export) → a local copy to share or save. */
-export async function downloadMoneyReport(start: string, end: string, filter: string, format: ReportFormat): Promise<string> {
+export async function downloadMoneyReport(start: string, end: string, filter: string, format: ReportFormat, lang: string): Promise<string> {
   const token = await freshToken();
   const dir = new Directory(Paths.cache, 'reports', String(Date.now()));
   dir.create({ intermediates: true });
   const file = new File(dir, `money-report-${start}-to-${end}.${format}`);
-  const url = `${API_URL}/api/money/export?start=${start}&end=${end}&filter=${filter}&format=${format}`;
+  const url = `${API_URL}/api/money/export?start=${start}&end=${end}&filter=${filter}&format=${format}&lang=${lang}`;
   const saved = await File.downloadFileAsync(url, file, { headers: { Authorization: `Bearer ${token}` } });
   return saved.uri;
 }

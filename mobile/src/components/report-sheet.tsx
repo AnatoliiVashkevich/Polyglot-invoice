@@ -1,13 +1,15 @@
 // 📄 Money report (step 8, owner 2026-11-20): the Money screen's filters and period to start with — both can be
-// changed here before making the file (owner) — as a PDF,
+// changed here before making the file (owner) — in the language chosen here (the invoice language to start with;
+// the AI translates the user's own words, owner 2026-11-21) — as a PDF,
 // a CSV or an Excel file. The file opens in the iPhone's share window (Save to Files, Mail, Messages…).
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { useState } from 'react';
-import { Alert, Modal, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Alert, Modal, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BigButton, Chip } from '@/components/form';
-import { t } from '@/i18n';
+import { LANGUAGES, t, type Lang } from '@/i18n';
+import { fetchSettings } from '@/lib/clients';
 import { isoDate, parseIso, todayIso } from '@/lib/dates';
 import { filterParam, MONEY_FILTERS, toggleFilter, type MoneyFilter } from '@/lib/money-filter';
 import { downloadMoneyReport, type ReportFormat } from '@/lib/money-report';
@@ -35,6 +37,12 @@ function Body({ filters, period, onClose }: Omit<Props, 'visible'>) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const [on, setOn] = useState<MoneyFilter[]>(filters);
+  const [lang, setLang] = useState<Lang>('en');
+  useEffect(() => {
+    fetchSettings()
+      .then((s) => setLang(s.doc_language as Lang))
+      .catch(() => {});
+  }, []);
   const title = on.length ? MONEY_FILTERS.filter((f) => on.includes(f.key)).map((f) => t(f.title)).join(' + ') : t('Payments and expenses');
   const [choice, setChoice] = useState<PeriodKey | 'custom'>(period);
   const start0 = periodRange(period, todayIso());
@@ -49,7 +57,7 @@ function Body({ filters, period, onClose }: Omit<Props, 'visible'>) {
     if (range.start > range.end) return Alert.alert(t('The start date is after the end date.'));
     setMaking(format);
     try {
-      const uri = await downloadMoneyReport(range.start, range.end, filterParam(on), format);
+      const uri = await downloadMoneyReport(range.start, range.end, filterParam(on), format, lang);
       setMaking(null);
       await Share.share({ url: uri });
     } catch (e) {
@@ -59,7 +67,7 @@ function Body({ filters, period, onClose }: Omit<Props, 'visible'>) {
   };
 
   return (
-    <View style={[styles.wrap, { backgroundColor: colors.bg, paddingBottom: insets.bottom + 16 }]}>
+    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={[styles.wrap, { paddingBottom: insets.bottom + 24 }]}>
       <View style={styles.top}>
         <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button">
           <Text style={[styles.topBtn, { color: colors.accent }]}>{t('Cancel')}</Text>
@@ -104,6 +112,13 @@ function Body({ filters, period, onClose }: Omit<Props, 'visible'>) {
         {range.start} — {range.end}
       </Text>
 
+      <Text style={[styles.section, { color: colors.muted }]}>{t('LANGUAGE')}</Text>
+      <View style={styles.chips}>
+        {(Object.keys(LANGUAGES) as Lang[]).map((l) => (
+          <Chip key={l} label={LANGUAGES[l]} active={lang === l} onPress={() => setLang(l)} />
+        ))}
+      </View>
+
       <Text style={[styles.section, { color: colors.muted }]}>{t('FILE')}</Text>
       {FORMATS.map((f) => (
         <View key={f.key} style={{ gap: 2 }}>
@@ -117,12 +132,12 @@ function Body({ filters, period, onClose }: Omit<Props, 'visible'>) {
           <Text style={[styles.hint, { color: colors.muted }]}>{t(f.hint)}</Text>
         </View>
       ))}
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, paddingHorizontal: 16, paddingTop: 12, gap: 10 },
+  wrap: { paddingHorizontal: 16, paddingTop: 12, gap: 10 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 4 },
   topBtn: { fontSize: 17, fontWeight: '600', width: 64 },
   topTitle: { fontSize: 15, fontWeight: '600' },

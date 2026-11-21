@@ -235,7 +235,10 @@ Only the business name is required; everything else can be added later in Settin
    expenses) and period to start with; **both can be changed in the window** (owner), the period (This month, Last month, This quarter, This year, or Choose dates);
    file: **PDF** (to read or print), **Excel**, or **CSV**. It opens in the share window (Save to Files, Mail…).
    Contents: the summary numbers (with sales tax apart and expenses split), then the rows (date, type, client /
-   store, number, category / method, what, sales tax, amount). Labels in English for now.
+   store, number, category / method, what, sales tax, amount). **Language** (owner, 2026-11-21): chosen in the
+   window (starts with the invoice language from Settings); the fixed words come from a ready table in the 5 app
+   languages (`server/report_i18n.py`), the user's own words (what was bought, payment method) are translated by
+   the AI; store and client names stay as written; without the AI the report is still made (own words as written).
    **Grouped by default** (owner, 2026-11-20): by type (Received → Waiting for money → Expenses), then by a second
    level (expenses by category in the usual order, payments by payment method, waiting by Late / Not late yet),
    oldest first inside a group, each group with a subtotal and each type with a total.

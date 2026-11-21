@@ -154,3 +154,23 @@ def test_money_report_is_grouped_by_type_then_category_with_subtotals(api):
     assert "Materials: total" in values and "Expenses: total" in values
     p = api.get("/api/money/export", params={**period, "format": "pdf"})
     assert p.status_code == 200 and p.content[:5] == b"%PDF-"
+
+
+
+def test_money_report_in_the_chosen_language(api, monkeypatch):
+    """Owner, 2026-11-21: the report in the language chosen before making it; the AI translates the user's own words."""
+    from types import SimpleNamespace as NS
+    import ai
+    from tests.test_ai import FakeResponses
+    period = _money_data(api)
+    text = api.get("/api/money/export", params={**period, "format": "csv", "lang": "ru"}).content.decode("utf-8-sig")
+    assert "Финансовый отчёт: Оплаты и расходы" in text and "Период,с 2026-11-01 по 2026-11-30" in text
+    assert "Материалы" in text and "Прибыль" in text and "Home Depot (для Ann Lee)" in text   # names stay as written
+    assert "Материалы: итого" in text and "Дата,Тип,Клиент / Магазин" in text
+    # the user's own words go through the AI (here: a fake one answering in Spanish)
+    fake = FakeResponses(answer=ai.AiTranslations(items=[ai.AiTranslation(source="Zelle", text="Zelle", odd=False),
+                                                          ai.AiTranslation(source="Плитка", text="Azulejos", odd=False)]))
+    monkeypatch.setattr(ai, "_client", lambda: NS(responses=fake))
+    es = api.get("/api/money/export", params={**period, "format": "csv", "lang": "es"}).content.decode("utf-8-sig")
+    assert "Informe de dinero" in es and "Azulejos" in es and "Plitka" not in es and "Gastos: total" in es
+    assert api.get("/api/money/export", params={**period, "lang": "de"}).status_code == 422
