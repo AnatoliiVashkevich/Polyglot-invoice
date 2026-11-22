@@ -9,7 +9,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Chip } from '@/components/form';
-import { LANGUAGES, setLanguage, t, type Lang } from '@/i18n';
+import { language, LANGUAGES, setLanguage, t, type Lang } from '@/i18n';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { fetchSettings, type Settings } from '@/lib/clients';
@@ -98,7 +98,8 @@ export default function SettingsScreen() {
           {langCard(
             t('Your language'),
             t('The app’s screens are in this language, and you write and check your invoices in it ("Check in my language").'),
-            settings.app_language ?? 'en',
+            // the screens' language right now: the screens are drawn again at once, before the server has saved it
+            language(),
             (l) => {
               setLanguage(l); // every screen switches at once; saved in Settings for your other iPhones
               save({ app_language: l });
