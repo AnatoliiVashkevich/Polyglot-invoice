@@ -528,10 +528,10 @@ export default function JobScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 8 },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
   topBtn: { fontSize: 17, fontWeight: '600', width: 96 },
   topTitle: { fontSize: 17, fontWeight: '700', flexShrink: 1, textAlign: 'center' },
-  topRight: { width: 96, alignItems: 'flex-end' },
+  topRight: { minWidth: 96, alignItems: 'flex-end' },
   help: { fontSize: 14, marginTop: 2 },
   invoiceCard: { flexDirection: 'row', alignItems: 'center', borderWidth: 1 },
   sendNow: { height: 38, paddingHorizontal: 14, borderRadius: radius.pill, justifyContent: 'center', marginRight: 6 },

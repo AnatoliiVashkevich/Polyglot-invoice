@@ -14,12 +14,13 @@ export function EditButton({ onPress }: { onPress: () => void }) {
       accessibilityRole="button"
       accessibilityLabel={t('Edit')}
       style={({ pressed }) => [styles.btn, { borderColor: colors.line, backgroundColor: pressed ? colors.line : colors.card }]}>
-      <Text style={[styles.text, { color: colors.text }]}>✏️ {t('Edit')}</Text>
+      <Text numberOfLines={1} style={[styles.text, { color: colors.text }]}>✏️ {t('Edit')}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  btn: { height: 42, minWidth: 90, paddingHorizontal: 16, borderRadius: radius.pill, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  text: { fontSize: 17, fontWeight: '700' },
+  // sized by its word ("Изменить" is longer than "Edit"), never squeezed into a fixed width (§2b)
+  btn: { height: 40, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  text: { fontSize: 16, fontWeight: '700' },
 });
