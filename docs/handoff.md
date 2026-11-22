@@ -1,6 +1,6 @@
 # Where we stopped (handoff between chats)
 
-Last updated: 2026-11-21. Update this file at the end of every session.
+Last updated: 2026-11-22. Update this file at the end of every session.
 
 ## Status
 - **GitHub:** https://github.com/AnatoliiVashkevich/Polyglot-invoice (private, branch main). Push after each commit
@@ -10,6 +10,13 @@ Last updated: 2026-11-21. Update this file at the end of every session.
      own words were not translated because "Zelle" stayed Latin: fixed), Excel, CSV, filters + period + language.
   2. Receipt photo (＋ → Expense) after the HEIC → JPEG fix; PDF receipt (📄 Choose a file); zoom + Save / Share.
   3. Step 8 part 3: 📷 Photo of the receipt in the materials window + "This looks already saved".
+  5. **Screen language (2026-11-22):** Settings → Your language → Русский: every screen switches at once and stays on
+     Settings; close and reopen the app: still Russian. Check the words on every screen; tell what sounds wrong.
+- **Still discussing (2026-11-22):** sales tax on the invoice + catalog of products and services + the new Money page
+  (product-decisions §10b). Open questions: where the catalog list lives; purchase price on a card. Also asked:
+  add a "Ready for release" step (server in the cloud, Supabase Pro, fix full-history reads, AI limits per user,
+  load test + alerts)? No answer yet.
+- `server/demo_data.sql` (not committed): wipes all data and adds demo data for the last signed-in login.
   4. Client's page (2026-11-22): one 📍 Navigate (no buttons next to addresses), "Which address?" in the app's own
      window, new 📤 Share (name, phone, email, addresses).
 - **New rule (2026-11-22): the app standard** — product-decisions §2b, also in CLAUDE.md. Every new window in the

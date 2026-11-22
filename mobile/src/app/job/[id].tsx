@@ -19,7 +19,7 @@ import { EditButton } from '@/components/edit-button';
 import { BigButton } from '@/components/form';
 import { MarkPaidSheet } from '@/components/mark-paid-sheet';
 import { ShareTaskSheet } from '@/components/share-task-sheet';
-import { LANGUAGES, t, type Lang } from '@/i18n';
+import { type Lang, LANGUAGES, locale, t } from '@/i18n';
 import { fetchClients, fetchSettings, type Client, type Settings } from '@/lib/clients';
 import { formatDay, formatTime } from '@/lib/dates';
 import { deleteItem, fetchRelated, getItem, patchItem, sendInvoice, undoPayment, type ServerItem } from '@/lib/items';
@@ -150,7 +150,7 @@ export default function JobScreen() {
   const markDone = () => {
     if (!item) return;
     const isTask = item.kind === 'task';
-    const when = `${formatDay(item.date, 'en-US')}${item.time ? ` ${t('at')} ${formatTime(item.time)}` : ''}`;
+    const when = `${formatDay(item.date, locale())}${item.time ? ` ${t('at')} ${formatTime(item.time)}` : ''}`;
     const message = isAhead({ date: item.date, time: item.time })
       ? t('It is planned for {when}. After this, its reminder is turned off.', { when })
       : t('After this, its reminder is turned off.');
@@ -240,7 +240,7 @@ export default function JobScreen() {
           ? t('Sent · waiting for the client’s answer')
           : t('Created · not sent yet')
         : item.status === 'paid'
-          ? t('✓ Paid {date} · {method}', { date: formatDay(item.paid_date ?? item.date, 'en-US'), method: t(item.payment_method || 'Other') })
+          ? t('✓ Paid {date} · {method}', { date: formatDay(item.paid_date ?? item.date, locale()), method: t(item.payment_method || 'Other') })
           : item.status === 'requested'
             ? overdue
               ? t('Requested · overdue')
@@ -281,7 +281,7 @@ export default function JobScreen() {
           setShareText(
             taskMessage({
               title: item.title,
-              when: `${formatDay(item.date, 'en-US')}${item.time ? ` ${t('at')} ${formatTime(item.time)}` : ''}`,
+              when: `${formatDay(item.date, locale())}${item.time ? ` ${t('at')} ${formatTime(item.time)}` : ''}`,
               clientName: client?.name,
               phone: client?.phone,
               address: item.address || client?.address,
@@ -349,7 +349,7 @@ export default function JobScreen() {
                     <View style={[styles.linkedDot, { backgroundColor: kindColors[r.kind === 'invoice' && r.status === 'requested' ? 'unpaid' : r.kind] }]} />
                     <Text style={[styles.small, { color: colors.text, flex: 1 }]} numberOfLines={1}>
                       {t(KIND_LABEL[r.kind])}
-                      {r.number ? ` ${r.number}` : ''} · {formatDay(r.date, 'en-US')}
+                      {r.number ? ` ${r.number}` : ''} · {formatDay(r.date, locale())}
                       {r.kind === 'estimate' || r.kind === 'invoice' ? ` · ${money(Number(r.total))}` : ''}
                     </Text>
                     <Text style={[styles.small, { color: colors.faint }]}>›</Text>
@@ -428,12 +428,12 @@ export default function JobScreen() {
           <View style={[styles.card, { backgroundColor: colors.card }]}>
             <Text style={[styles.cardLabel, { color: colors.muted }]}>{t('WHEN')}</Text>
             <Text style={[styles.body, { color: colors.text }]}>
-              {formatDay(item.date, 'en-US')}
+              {formatDay(item.date, locale())}
               {item.time ? ` · ${formatTime(item.time)}` : ''}
             </Text>
             {!!item.repeat && (
               <Text style={[styles.small, { color: colors.muted }]}>
-                🔁 {t(repeatLabel({ every: item.repeat.every, unit: item.repeat.unit, until: item.repeat.until ?? null }, (d) => formatDay(d, 'en-US')))}
+                🔁 {t(repeatLabel({ every: item.repeat.every, unit: item.repeat.unit, until: item.repeat.until ?? null }, (d) => formatDay(d, locale())))}
               </Text>
             )}
             <Text style={[styles.small, { color: colors.muted }]}>

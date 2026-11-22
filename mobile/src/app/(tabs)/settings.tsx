@@ -1,14 +1,14 @@
 // Settings is built in step 9. For now: your work (the AI's context), the two languages (the translated invoice,
 // step 7) and Sign out.
-//   Your language: the language you write in and check the invoice in ("Check in my language"); the screens follow
-//   in step 9.   Invoice language: the main invoice is always in this language (the one sent, for your records).
+//   Your language: the app's screens (owner, 2026-11-22) and the language you write in and check the invoice in
+//   ("Check in my language").   Invoice language: the main invoice is always in this language (the one sent, for your records).
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Chip } from '@/components/form';
-import { LANGUAGES, t, type Lang } from '@/i18n';
+import { LANGUAGES, setLanguage, t, type Lang } from '@/i18n';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { fetchSettings, type Settings } from '@/lib/clients';
@@ -94,9 +94,12 @@ export default function SettingsScreen() {
           })()}
           {langCard(
             t('Your language'),
-            t('You write and check your invoices in it ("Check in my language"). The app’s screens follow in a later step.'),
+            t('The app’s screens are in this language, and you write and check your invoices in it ("Check in my language").'),
             settings.app_language ?? 'en',
-            (l) => save({ app_language: l }),
+            (l) => {
+              setLanguage(l); // every screen switches at once; saved in Settings for your other iPhones
+              save({ app_language: l });
+            },
           )}
           {langCard(
             t('Invoice language'),

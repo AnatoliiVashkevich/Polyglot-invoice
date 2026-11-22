@@ -1,6 +1,8 @@
 // Repeating tasks and notes (product-decisions.md §6g): the choices and how a rule reads.
 // The server makes the visits (server/repeat.py). No "@/" imports: tested with plain Node.
 
+import { t } from '../i18n/index.ts';
+
 export type RepeatUnit = 'day' | 'week' | 'month' | 'year';
 export type RepeatRule = { every: number; unit: RepeatUnit; until: string | null };
 
@@ -20,19 +22,20 @@ export function choiceOf(rule: RepeatRule | null): string {
   return hit ? hit.key : 'custom';
 }
 
-const UNIT_WORD: Record<RepeatUnit, [string, string]> = {
-  day: ['day', 'days'],
-  week: ['week', 'weeks'],
-  month: ['month', 'months'],
-  year: ['year', 'years'],
+// whole sentences, so every language can say them its own way
+const EVERY: Record<RepeatUnit, [string, string]> = {
+  day: ['Every day', 'Every {n} days'],
+  week: ['Every week', 'Every {n} weeks'],
+  month: ['Every month', 'Every {n} months'],
+  year: ['Every year', 'Every {n} years'],
 };
 
-/** "Every week", "Every 3 days", "Every month until 03/01/2027" (English; the screens translate the parts). */
+/** "Every week", "Every 3 days", "Every month until 03/01/2027" (in the screen language). */
 export function repeatLabel(rule: RepeatRule | null, formatDate: (iso: string) => string = (d) => d): string {
-  if (!rule) return 'Does not repeat';
-  const [one, many] = UNIT_WORD[rule.unit];
-  const base = rule.every === 1 ? `Every ${one}` : `Every ${rule.every} ${many}`;
-  return rule.until ? `${base} until ${formatDate(rule.until)}` : base;
+  if (!rule) return t('Does not repeat');
+  const [one, many] = EVERY[rule.unit];
+  const base = rule.every === 1 ? t(one) : t(many, { n: rule.every });
+  return rule.until ? t('{rule} until {date}', { rule: base, date: formatDate(rule.until) }) : base;
 }
 
 /** A custom "every N": a whole number 1–365, or null when the typed text isn't one. */

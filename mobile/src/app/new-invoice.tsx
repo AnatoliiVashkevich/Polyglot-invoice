@@ -32,7 +32,7 @@ import { CustomerStep } from '@/components/invoice/customer-step';
 import { VoiceButton } from '@/components/voice-button';
 import { MaterialsExpenseSheet, type PaidExpense } from '@/components/materials-expense-sheet';
 import { savePhoto } from '@/lib/expenses';
-import { LANGUAGES, t, type Lang } from '@/i18n';
+import { type Lang, LANGUAGES, locale, t } from '@/i18n';
 import { checkLines, describeToLines, type AiLine } from '@/lib/ai';
 import { CLIENT_COPY } from '@/lib/features';
 import { api, ApiError } from '@/lib/api';
@@ -580,7 +580,7 @@ export default function NewInvoiceScreen() {
               />
               <Text style={[styles.small, { color: describe.length > DESCRIBE_MAX - 500 ? '#F59E0B' : colors.muted }]}>
                 {describe.length > DESCRIBE_MAX - 500
-                  ? `${describe.length.toLocaleString('en-US')} / ${DESCRIBE_MAX.toLocaleString('en-US')}`
+                  ? `${describe.length.toLocaleString(locale())} / ${DESCRIBE_MAX.toLocaleString(locale())}`
                   : t('Type it, or say it (up to 3 minutes). Talk naturally, like to a person.')}
               </Text>
               <BigButton kind="second" title={t('Make lines')} onPress={() => makeLines()} busy={describing} disabled={!describe.trim()} />
@@ -855,8 +855,8 @@ export default function NewInvoiceScreen() {
 
             <ReviewCard onPress={() => go(DATE)}>
               <Text style={[styles.reviewText, { color: colors.text }]}>
-                {formatDay(date, 'en-US')}
-                {isEstimate ? '' : ` · ${dueDays === 0 ? t('Due: Now') : t('Due: {date}', { date: formatDay(dueDate(date, dueDays), 'en-US') })}`}
+                {formatDay(date, locale())}
+                {isEstimate ? '' : ` · ${dueDays === 0 ? t('Due: Now') : t('Due: {date}', { date: formatDay(dueDate(date, dueDays), locale()) })}`}
               </Text>
             </ReviewCard>
 

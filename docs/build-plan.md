@@ -82,6 +82,8 @@ A step is done only when its **"Test on iPhone"** works for the owner. Then mark
 ### [ ] 9. First launch, settings, translations
 - Onboarding (6 screens with "why" lines and the live preview); Settings (Business, Invoices, App, Account, About with
   feedback); export all data; delete account; all 5 languages complete.
+- **Done early (2026-11-22, owner asked):** the screen language: es / pt / ru / uk translations, switching in
+  Settings, the iPhone's language for a new account (product-decisions §9).
 - **Test on iPhone:** a fresh account set up in 2 minutes; switch the app to Russian; delete a test account.
 
 ### [ ] 10. Plans and Apple-only features (needs the Apple Developer account, $99/year)

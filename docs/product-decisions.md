@@ -433,7 +433,16 @@ the website address (polyglotinvoice.com) and a USPTO trademark search.
   Lines already written in the checked language stay exactly as the user wrote them (owner, 2026-11-20: the Russian
   check showed English lines). Every translation is checked for the right alphabet (Cyrillic for ru / uk, Latin for
   en / es / pt); a wrong one is redone once, then refused (the PDF then keeps the user's words).
-- **Settings (for now):** **Your language** (you write and check in it; the screens follow in step 9) and **Invoice
+- **Screen language (built 2026-11-22, owner: "do it how others usually do"):** the translations live inside the
+  app, one file per language (`mobile/src/i18n/es.ts, pt.ts, ru.ts, uk.ts`), so screens open at once and work
+  offline; the chosen language is saved in the database (Settings → **Your language** = `app_language`) so it follows
+  the user to a new iPhone, and on the iPhone too so the app opens in it at once. A new account starts in the
+  iPhone's language when it is one of the 5, else English. Choosing a language in Settings switches every screen at
+  once (you stay on Settings). Dates and month names follow the language; money stays $1,234.56 and times stay
+  12-hour (US). Messages to clients (the payment reminder text) stay in English for now. 5 languages, made and
+  checked by hand; more can be added later. A missing translation shows the English text; `i18n.test.ts` fails if
+  any screen text lacks a translation or loses a {slot}.
+- **Settings (for now):** **Your language** (the screens, and you write and check in it) and **Invoice
   language**.
 - Still to do in step 7: translating the terms (the client's extra copy is hidden until the end, §6n).
 
@@ -558,6 +567,29 @@ the website address (polyglotinvoice.com) and a USPTO trademark search.
   it stays **Not sent yet** ("Not sent: the invoice stays “Not sent yet”."). Sending again says "Sent again via …".
 - **📤 Share a task** (for a helper): a ready message — the work, when, the client with phone, the address and a map
   link, **no prices** — that the user edits before sending; the task itself doesn't change.
+
+## 10b. Sales tax and the catalog of products and services (DISCUSSING, 2026-11-22; not built yet)
+
+Decided so far:
+- **Sales tax is set on the invoice itself** (owner): a Sales tax switch on the review screen, the % typed there
+  (remembered for next time), and a **"Tax" check mark on each line** (materials checked to start). The planned
+  Settings choice "Tax applies to: Materials only / Everything" is dropped.
+- **Sales tax is the state's money**, not income and not an expense; materials sold are **a different kind of income**
+  than work (owner).
+- **Catalog "Products and services"** (owner): cards for **materials and for work** (owner: yes to both). A card: name,
+  work / material, price for the client, taxed or not, (maybe) purchase price. On an invoice: typing a line suggests
+  cards (pick one → price and tax mark filled in); a new line can be saved as a card. Cards can also be added on their
+  own list. No stock counting (suggested; to confirm).
+
+- **Money page layout** (owner: yes): SALES without sales tax: Work + Materials sold = Total sales → − Cost of materials
+  (materials bought for clients' jobs) = Gross profit → − Business expenses (gas, phone, ads, tools…) = Profit → Set
+  aside for taxes. A separate **SALES TAX block** (the state's money): Collected · Paid to the state · Still owe, with an
+  **"I paid sales tax"** button; paying the state never changes profit.
+
+- **New expense types** (owner: yes): **Helpers (contract labor)** (for the 1099 forms) and **Licenses and fees**.
+
+Still to decide: where the catalog list
+lives; the purchase price on a card. Ideas for later: miles driven, meals 50%.
 
 ## 13. Database (decided 2026-11-19)
 

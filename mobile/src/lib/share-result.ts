@@ -2,6 +2,7 @@
 // dismissed, or shared through an "activity" (Mail, Messages, WhatsApp… or Save to Files, Print, Copy…).
 // Only sending to someone counts; saving, printing, copying or closing leaves it "Not sent yet".
 // No "@/" imports: tested with plain Node (share-result.test.ts).
+import { t as tr } from '../i18n/index.ts';
 
 const NOT_SENT = [
   'com.apple.UIKit.activity.Print',
@@ -48,11 +49,11 @@ export function taskMessage(t: {
   phone?: string;
   address?: string;
 }): string {
-  const lines = [`Job: ${t.title.trim() || '—'}`, `When: ${t.when}`];
-  if (t.clientName) lines.push(`Client: ${[t.clientName, t.phone].filter(Boolean).join(' · ')}`);
+  const lines = [tr('Job: {title}', { title: t.title.trim() || '—' }), tr('When: {when}', { when: t.when })];
+  if (t.clientName) lines.push(tr('Client: {client}', { client: [t.clientName, t.phone].filter(Boolean).join(' · ') }));
   if (t.address) {
-    lines.push(`Address: ${t.address}`);
-    lines.push(`Map: https://maps.apple.com/?daddr=${encodeURIComponent(t.address)}`);
+    lines.push(tr('Address: {address}', { address: t.address }));
+    lines.push(tr('Map: {url}', { url: `https://maps.apple.com/?daddr=${encodeURIComponent(t.address)}` }));
   }
   return lines.join('\n');
 }

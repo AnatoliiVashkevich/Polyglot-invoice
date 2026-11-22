@@ -12,7 +12,7 @@ import { DayRow } from '@/components/calendar/day-list';
 import { ContactBar } from '@/components/contact-bar';
 import { CreateButton } from '@/components/create-button';
 import { EditButton } from '@/components/edit-button';
-import { LANGUAGES, t } from '@/i18n';
+import { LANGUAGES, locale, t } from '@/i18n';
 import { Chip } from '@/components/form';
 import { addressOptions, clientCard, clientMoney, filterJobs, JOB_FILTERS, monthGroups, splitByToday, type JobFilter } from '@/lib/client-tools';
 import { formatDay, todayIso } from '@/lib/dates';
@@ -26,7 +26,7 @@ import type { Item } from '@/types';
 const PAGE = 20;
 const FILTER_LABEL: Record<JobFilter, string> = { all: 'All', invoice: 'Invoices', estimate: 'Estimates', task: 'Tasks', owes: 'Owes' };
 const monthName = (month: string) =>
-  new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' });
+  new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1, 1).toLocaleString(locale(), { month: 'long', year: 'numeric' });
 
 export default function ClientScreen() {
   const colors = useColors();
@@ -152,7 +152,7 @@ export default function ClientScreen() {
                   {split.upcoming.map((it) => (
                     <View key={it.id} style={{ gap: 2 }}>
                       <Text style={[styles.when, { color: colors.muted }]}>
-                        {formatDay(it.date, 'en-US')}
+                        {formatDay(it.date, locale())}
                         {it.repeating ? ` · 🔁 ${t('next visit')}` : ''}
                       </Text>
                       <DayRow item={it} onPress={() => router.push({ pathname: '/job/[id]', params: { id: it.id } })} />
