@@ -232,10 +232,10 @@ export default function ExpenseScreen() {
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.bg }}>
       <View style={[styles.top, { paddingTop: insets.top + 4 }]}>
         <Pressable onPress={close} hitSlop={12} accessibilityRole="button">
-          <Text style={[styles.topBtn, { color: colors.accent }]}>{t('Cancel')}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.topBtn, { color: colors.accent }]}>{t('Cancel')}</Text>
         </Pressable>
-        <Text style={[styles.topTitle, { color: colors.muted }]}>{editing ? t('Expense') : t('New expense')}</Text>
-        <View style={{ width: 64 }} />
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.topTitle, { color: colors.muted }]}>{editing ? t('Expense') : t('New expense')}</Text>
+        <View style={{ width: 84 }} />
       </View>
 
       {loading ? (
@@ -400,10 +400,10 @@ function ClientPicker(props: { visible: boolean; clients: Client[]; onClose: () 
       <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: 12 }}>
         <View style={styles.top}>
           <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button">
-            <Text style={[styles.topBtn, { color: colors.accent }]}>{t('Cancel')}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.topBtn, { color: colors.accent }]}>{t('Cancel')}</Text>
           </Pressable>
-          <Text style={[styles.topTitle, { color: colors.muted }]}>{t('For')}</Text>
-          <View style={{ width: 64 }} />
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.topTitle, { color: colors.muted }]}>{t('For')}</Text>
+          <View style={{ width: 84 }} />
         </View>
         <TextInput
           value={q}
@@ -440,7 +440,7 @@ function ClientPicker(props: { visible: boolean; clients: Client[]; onClose: () 
 
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 8 },
-  topBtn: { fontSize: 17, fontWeight: '600', width: 64 },
+  topBtn: { fontSize: 17, fontWeight: '600', width: 84 },
   topTitle: { fontSize: 15, fontWeight: '600' },
   content: { padding: 16, gap: 12, paddingBottom: 40 },
   card: { borderRadius: radius.md, borderWidth: 1, padding: 14, gap: 10 },

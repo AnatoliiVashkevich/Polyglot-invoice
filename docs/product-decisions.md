@@ -32,6 +32,8 @@ Last updated: 2026-11-19.
 - **Filters** → chips that wrap (no side scrolling), "All" first, several can be on together.
 - **One button for one action** on a page (no repeated buttons on every row).
 - **The keyboard never covers the field** (§6u).
+- **Long words never break the layout** (owner, 2026-11-22: Russian words are longer): buttons and labels in a row
+  shrink a little (`adjustsFontSizeToFit`) or go to a second line; no fixed widths that only fit English.
 
 ## 3. Free trial and subscription
 

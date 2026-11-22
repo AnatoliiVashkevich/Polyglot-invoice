@@ -255,7 +255,7 @@ function Big(props: { label: string; value: string; color: string; sub?: string;
   const colors = useColors();
   return (
     <View style={[styles.big, { backgroundColor: colors.card, borderColor: colors.line }]}>
-      <Text style={[styles.label, { color: colors.muted }]} numberOfLines={1}>
+      <Text style={[styles.label, { color: colors.muted }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
         {label}
       </Text>
       <Text style={[styles.bigValue, { color }]} numberOfLines={1} adjustsFontSizeToFit>

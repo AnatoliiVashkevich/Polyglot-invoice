@@ -33,10 +33,10 @@ export function LanguagePicker(props: {
       <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: 12 }}>
         <View style={styles.top}>
           <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button">
-            <Text style={[styles.topBtn, { color: colors.accent }]}>{t('Cancel')}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.topBtn, { color: colors.accent }]}>{t('Cancel')}</Text>
           </Pressable>
-          <Text style={[styles.topTitle, { color: colors.muted }]}>{t('Language')}</Text>
-          <View style={{ width: 64 }} />
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.topTitle, { color: colors.muted }]}>{t('Language')}</Text>
+          <View style={{ width: 84 }} />
         </View>
         <TextInput
           value={q}
@@ -83,7 +83,7 @@ export function LanguagePicker(props: {
 
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 8 },
-  topBtn: { fontSize: 17, fontWeight: '600', width: 64 },
+  topBtn: { fontSize: 17, fontWeight: '600', width: 84 },
   topTitle: { fontSize: 15, fontWeight: '600' },
   search: { marginHorizontal: 16, height: 46, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: 14, fontSize: 17 },
   section: { fontSize: 12, fontWeight: '700', letterSpacing: 0.6, marginTop: 8, marginBottom: 2 },

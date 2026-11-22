@@ -275,12 +275,12 @@ export default function NewTaskScreen() {
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.bg }}>
       <View style={[styles.top, { paddingTop: insets.top + 4 }]}>
         <Pressable onPress={step === 0 ? close : () => go(step - 1)} hitSlop={12} accessibilityRole="button">
-          <Text style={[styles.topBtn, { color: colors.accent }]}>{step === 0 ? t('Cancel') : `‹ ${t('Back')}`}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.topBtn, { color: colors.accent }]}>{step === 0 ? t('Cancel') : `‹ ${t('Back')}`}</Text>
         </Pressable>
-        <Text style={[styles.topTitle, { color: colors.muted }]}>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.topTitle, { color: colors.muted }]}>
           {editing ? t('Edit task') : `${t('New task')} · ${step + 1}/${STEPS}`}
         </Text>
-        <View style={{ width: 64 }} />
+        <View style={{ width: 84 }} />
       </View>
       <View style={[styles.progress, { backgroundColor: colors.line }]}>
         <View style={[styles.progressFill, { backgroundColor: colors.accent, width: `${((step + 1) / STEPS) * 100}%` }]} />
@@ -302,8 +302,8 @@ export default function NewTaskScreen() {
 
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 10 },
-  topBtn: { fontSize: 17, fontWeight: '600', width: 64 },
-  topTitle: { fontSize: 14, fontWeight: '600' },
+  topBtn: { fontSize: 17, fontWeight: '600', width: 84 },
+  topTitle: { fontSize: 14, fontWeight: '600', flexShrink: 1, textAlign: 'center' },
   progress: { height: 3, marginHorizontal: 16, borderRadius: 2, overflow: 'hidden' },
   progressFill: { height: 3 },
   content: { padding: 16, paddingBottom: 40 },

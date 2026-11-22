@@ -48,7 +48,7 @@ export function ContactBar(props: { phone: string; address: string; addresses?: 
             { borderColor: colors.line, backgroundColor: pressed ? colors.line : colors.card },
           ]}>
           <Text style={compact ? styles.iconSmall : styles.icon}>{b.icon}</Text>
-          <Text style={[styles.label, { color: colors.accent }]}>{b.label}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.label, { color: colors.accent }]}>{b.label}</Text>
         </Pressable>
       ))}
       <ChoiceSheet
@@ -76,5 +76,5 @@ const styles = StyleSheet.create({
   compact: { flex: 1, height: 40, borderRadius: radius.md, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   icon: { fontSize: 20 },
   iconSmall: { fontSize: 15 },
-  label: { fontSize: 14, fontWeight: '700' },
+  label: { fontSize: 14, fontWeight: '700', paddingHorizontal: 4 },
 });

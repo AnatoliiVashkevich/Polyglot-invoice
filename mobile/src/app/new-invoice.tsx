@@ -985,16 +985,16 @@ export default function NewInvoiceScreen() {
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.bg }}>
       <View style={[styles.top, { paddingTop: insets.top + 4 }]}>
         <Pressable onPress={back} hitSlop={12} accessibilityRole="button" accessibilityLabel={step === 0 ? t('Close') : t('Back')}>
-          <Text style={[styles.topBtn, { color: colors.accent }]}>{step === 0 || (editing && step === REVIEW) ? t('Cancel') : `‹ ${t('Back')}`}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.topBtn, { color: colors.accent }]}>{step === 0 || (editing && step === REVIEW) ? t('Cancel') : `‹ ${t('Back')}`}</Text>
         </Pressable>
-        <Text style={[styles.topTitle, { color: colors.muted }]}>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.topTitle, { color: colors.muted }]}>
           {editing
             ? isEstimate
               ? t('Edit estimate')
               : t('Edit invoice')
             : `${isEstimate ? t('New estimate') : t('New invoice')} · ${step + 1}/${STEPS.length}`}
         </Text>
-        <View style={{ width: 64 }} />
+        <View style={{ width: 84 }} />
       </View>
       <View style={[styles.progress, { backgroundColor: colors.line }]}>
         <View style={[styles.progressFill, { backgroundColor: colors.accent, width: `${((step + 1) / STEPS.length) * 100}%` }]} />
@@ -1043,8 +1043,8 @@ export default function NewInvoiceScreen() {
 
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 10 },
-  topBtn: { fontSize: 17, fontWeight: '600', width: 64 },
-  topTitle: { fontSize: 14, fontWeight: '600' },
+  topBtn: { fontSize: 17, fontWeight: '600', width: 84 },
+  topTitle: { fontSize: 14, fontWeight: '600', flexShrink: 1, textAlign: 'center' },
   progress: { height: 3, marginHorizontal: 16, borderRadius: 2, overflow: 'hidden' },
   progressFill: { height: 3 },
   content: { padding: 16, paddingBottom: 40 },

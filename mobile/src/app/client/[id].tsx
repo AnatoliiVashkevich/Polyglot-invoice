@@ -70,7 +70,7 @@ export default function ClientScreen() {
     <View style={[styles.screen, { backgroundColor: colors.bg, paddingTop: insets.top + 4 }]}>
       <View style={styles.top}>
         <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button">
-          <Text style={[styles.topBtn, { color: colors.accent }]}>‹ {t('Clients')}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.topBtn, { color: colors.accent }]}>‹ {t('Clients')}</Text>
         </Pressable>
         {client && (
           <EditButton onPress={() => router.push({ pathname: '/edit-client', params: { id: client.id } })} />

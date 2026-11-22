@@ -100,10 +100,10 @@ function Body({ filters, period, onClose }: Omit<Props, 'visible'>) {
     <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={[styles.wrap, { paddingBottom: insets.bottom + 24 }]}>
       <View style={styles.top}>
         <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button">
-          <Text style={[styles.topBtn, { color: colors.accent }]}>{t('Cancel')}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.topBtn, { color: colors.accent }]}>{t('Cancel')}</Text>
         </Pressable>
-        <Text style={[styles.topTitle, { color: colors.muted }]}>{t('Report')}</Text>
-        <View style={{ width: 64 }} />
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.topTitle, { color: colors.muted }]}>{t('Report')}</Text>
+        <View style={{ width: 84 }} />
       </View>
 
       <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
@@ -188,7 +188,7 @@ function Body({ filters, period, onClose }: Omit<Props, 'visible'>) {
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: 16, paddingTop: 12, gap: 10 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 4 },
-  topBtn: { fontSize: 17, fontWeight: '600', width: 64 },
+  topBtn: { fontSize: 17, fontWeight: '600', width: 84 },
   topTitle: { fontSize: 15, fontWeight: '600' },
   title: { fontSize: 24, fontWeight: '800' },
   note: { fontSize: 14 },

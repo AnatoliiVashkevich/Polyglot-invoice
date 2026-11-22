@@ -303,9 +303,9 @@ export default function JobScreen() {
     <View style={[styles.screen, { backgroundColor: colors.bg, paddingTop: insets.top + 4 }]}>
       <View style={styles.top}>
         <Pressable onPress={close} hitSlop={12} accessibilityRole="button">
-          <Text style={[styles.topBtn, { color: colors.accent }]}>‹ {t('Calendar')}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.topBtn, { color: colors.accent }]}>‹ {t('Calendar')}</Text>
         </Pressable>
-        <Text style={[styles.topTitle, { color: colors.text }]}>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.topTitle, { color: colors.text }]}>
           {item ? (item.number ? `${t(KIND_LABEL[item.kind])} ${item.number}` : t(KIND_LABEL[item.kind])) : ''}
         </Text>
         <View style={styles.topRight}>{item && item.status !== 'paid' && <EditButton onPress={edit} />}</View>
@@ -502,7 +502,7 @@ export default function JobScreen() {
                 onPress={b.onPress}
                 accessibilityRole="button"
                 style={({ pressed }) => [styles.smallBtn, { borderColor: colors.line, backgroundColor: pressed ? colors.line : colors.card }]}>
-                <Text style={[styles.smallText, { color: b.label === t('Delete') ? kindColors.unpaid : colors.text }]} numberOfLines={1}>
+                <Text style={[styles.smallText, { color: b.label === t('Delete') ? kindColors.unpaid : colors.text }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85}>
                   {b.label}
                 </Text>
               </Pressable>
@@ -529,9 +529,9 @@ export default function JobScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 8 },
-  topBtn: { fontSize: 17, fontWeight: '600', width: 90 },
-  topTitle: { fontSize: 17, fontWeight: '700' },
-  topRight: { width: 90, alignItems: 'flex-end' },
+  topBtn: { fontSize: 17, fontWeight: '600', width: 96 },
+  topTitle: { fontSize: 17, fontWeight: '700', flexShrink: 1, textAlign: 'center' },
+  topRight: { width: 96, alignItems: 'flex-end' },
   help: { fontSize: 14, marginTop: 2 },
   invoiceCard: { flexDirection: 'row', alignItems: 'center', borderWidth: 1 },
   sendNow: { height: 38, paddingHorizontal: 14, borderRadius: radius.pill, justifyContent: 'center', marginRight: 6 },
@@ -555,6 +555,6 @@ const styles = StyleSheet.create({
   error: { fontSize: 15, fontWeight: '600', textAlign: 'center' },
   actions: { paddingHorizontal: 16, paddingTop: 12, gap: 10 },
   smallRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  smallBtn: { flexGrow: 1, flexBasis: '30%', height: 44, borderRadius: radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
-  smallText: { fontSize: 15, fontWeight: '600' },
+  smallBtn: { flexGrow: 1, flexBasis: '30%', minHeight: 44, paddingVertical: 4, borderRadius: radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  smallText: { fontSize: 15, fontWeight: '600', textAlign: 'center' },
 });

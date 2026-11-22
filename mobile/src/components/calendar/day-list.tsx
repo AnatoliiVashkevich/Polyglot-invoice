@@ -101,7 +101,7 @@ export function DayRow({ item, onPress, actions = [] }: { item: Item; onPress: (
               }}
               accessibilityRole="button"
               style={[styles.action, { backgroundColor: a.color }]}>
-              <Text style={styles.actionText}>{a.label}</Text>
+              <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.actionText}>{a.label}</Text>
             </Pressable>
           ))}
         </View>
@@ -121,6 +121,6 @@ const styles = StyleSheet.create({
   secondRow: { flexDirection: 'row', alignItems: 'center' },
   shrink: { flexShrink: 1 },
   actions: { flexDirection: 'row', marginLeft: 8, gap: 6 },
-  action: { width: 84, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  action: { width: 92, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   actionText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700', textAlign: 'center' },
 });
