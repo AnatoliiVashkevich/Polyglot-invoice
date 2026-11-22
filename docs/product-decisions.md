@@ -621,6 +621,16 @@ Decided so far:
     invoices too?" → Yes, make it the default (every invoice from now on; invoices already made stay as they are) /
     Only this invoice (owner, 2026-11-22: "don't overload the screen": one short row on the line). The owner may rename titles later
     ("we'll work on the titles separately").
+- **Products are income, not an expense** (owner, 2026-11-22; replaces the "Cost of materials" idea for products):
+  - The Money page shows products under INCOME with their own profit: "Products: sold $1,200 · profit $500
+    (bought for $700)". Business expenses list only real expenses (gas, phone, ads, tools…).
+  - **Buying products to sell is not an expense**: when adding a receipt, two chips at the top: **🧾 Expense** ·
+    **📦 Products to sell** (owner: "a couple of tabs"). "Products to sell" never shows in Expenses and does not lower
+    profit at once; the cost counts when the product is sold.
+  - **The card** (suggested, not confirmed yet): name, description (model, size, color), sale price, **purchase
+    price** (products only), unit (piece / hour / sq ft); the purchase price is copied into the invoice line when it
+    is sold, so later card changes never rewrite old reports.
+
 - **Money page layout** (owner: yes): SALES without sales tax: Work + Materials sold = Total sales → − Cost of materials
   (materials bought for clients' jobs) = Gross profit → − Business expenses (gas, phone, ads, tools…) = Profit → Set
   aside for taxes. A separate **SALES TAX block** (the state's money): Collected · Paid to the state · Still owe, with an
