@@ -1,5 +1,6 @@
 // The orange ＋ floating above the tab bar, and its menu: "New invoice" big and first, then Estimate · Task · Expense.
 // On the Clients tab (main="client") the big first option is "New client", and Invoice joins the smaller ones.
+// Last, one wide line: 📦 Product or service → My products and services (owner, 2026-11-22).
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -89,6 +90,15 @@ export function CreateButton({
               </Pressable>
             ))}
           </View>
+          <Pressable
+            onPress={() => {
+              setOpen(false);
+              router.push('/catalog');
+            }}
+            style={({ pressed }) => [styles.wide, { borderColor: colors.line, backgroundColor: pressed ? colors.line : colors.bg }]}>
+            <Text style={styles.otherIcon}>📦</Text>
+            <Text style={[styles.otherText, { color: colors.text }]}>{t('Product or service')}</Text>
+          </Pressable>
         </View>
       </Modal>
     </>
@@ -136,6 +146,7 @@ const styles = StyleSheet.create({
   mainText: { fontSize: 19, fontWeight: '800' },
   others: { flexDirection: 'row', gap: 10 },
   other: { flex: 1, height: 74, borderRadius: radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center', gap: 4 },
+  wide: { height: 52, borderRadius: radius.md, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   otherIcon: { fontSize: 22 },
   otherText: { fontSize: 14, fontWeight: '600' },
 });

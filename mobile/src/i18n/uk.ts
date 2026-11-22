@@ -600,5 +600,6 @@ const uk: Record<string, string> = {
   "Use {rate}% for new invoices too?": "Використовувати {rate}% і для нових інвойсів?",
   "Yes, make it the default": "Так, зробити за замовчуванням",
   "Names and prices that fill in when you type a line, and the sales tax.": "Назви й ціни, які підставляються, коли ви пишете рядок, і податок з продажу.",
+  "Product or service": "Товар або послуга",
 };
 export default uk;
