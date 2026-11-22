@@ -97,6 +97,13 @@ A step is done only when its **"Test on iPhone"** works for the owner. Then mark
   then subscription; Free plan = 300 invoices total; Pro features locked but visible; limits stored on the server.
 - **Test on iPhone:** trial countdown, subscribe in Apple's test mode (sandbox), Free plan limits.
 
+### [ ] 10b. Online payments with Stripe (owner, 2026-11-22: "we plan Stripe, it's a cool thing")
+- First: the server online (HTTPS), needed for Stripe's "paid" messages (webhooks); also needed for the release.
+- The contractor connects their own Stripe account in the app (Stripe asks their details); each invoice gets
+  **"Pay online"** (card, Apple Pay, bank / ACH); Stripe tells the server → the invoice becomes **Paid** by itself +
+  a notification. Zelle / cash / check stay manual (no API). Details, costs, security: product-decisions §10c.
+- **Test:** pay a test invoice in Stripe's test mode; it turns Paid without touching the app.
+
 ### [ ] 11. Release
 - **First remind the owner:** the client's extra copy in their language is hidden (§6n); decide how to send two files.
 - Host the server online; privacy policy and terms (website); App Store listing that leads with languages;

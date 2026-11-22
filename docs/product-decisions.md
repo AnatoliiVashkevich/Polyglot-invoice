@@ -625,6 +625,17 @@ Decided so far:
 Still to decide: where the catalog list
 lives; the purchase price on a card. Ideas for later: miles driven, meals 50%.
 
+## 10c. Online payments with Stripe (PLANNED, owner 2026-11-22; build plan step 10b)
+
+People asked the owner for it ("it would be the ideal app"): ask for payment from the app and see it paid
+automatically. Planned with Stripe (Connect). Suggested setup (to confirm when we build it): the contractor's own
+Stripe account, Stripe handles its pricing and losses (no monthly cost for us; the money goes straight to the
+contractor); the client pays on Stripe's own page, so card numbers never touch our app or server; the server checks
+the signature of every Stripe message (no fake "paid"). Costs for the contractor (Stripe's prices as known in 2026-11;
+check before building): card ~2.9% + 30¢, bank / ACH 0.8% (max $5), a dispute $15. To decide later: our own small
+fee per payment; who pays the card fee (the contractor or the client); the owner's business details for the
+platform account.
+
 ## 13. Database (decided 2026-11-19)
 
 - The new app **reuses the crm-solo Supabase project and its keys**. Its old tables hold only test data and are
