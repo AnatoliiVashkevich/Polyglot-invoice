@@ -121,7 +121,13 @@ export default function JobScreen() {
 
   // not sent yet: ask before leaving (the back button, the swipe, or ‹ Calendar)
   const unsent = !!item && (item.kind === 'invoice' || item.kind === 'estimate') && item.status === 'created' && !leaving;
-  const allowLeaving = usePreventRemove(unsent, ({ repeat }) => {
+  const allowLeaving = usePreventRemove(unsent, async ({ repeat }) => {
+    // it may have been sent from another page meanwhile (the task card's "Send now"): ask only if it really isn't
+    const now = await getItem(id).catch(() => null);
+    if (now && now.status !== 'created') {
+      setLeaving(true);
+      return repeat();
+    }
     const what = item?.kind === 'estimate' ? t('estimate') : t('invoice');
     Alert.alert(t('This {what} is not sent yet', { what }), t('Send it to the client now?'), [
       {
