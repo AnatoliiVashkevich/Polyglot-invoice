@@ -4,9 +4,15 @@ An invoice-first iPhone app for solo contractors: voice → AI → invoice PDF i
 clients, expenses and a simple schedule.
 
 **Before any work, read:**
+- `docs/phone-notes.md`: notes the owner sent from the phone (via Claude on the iPhone). They are IDEAS to discuss,
+  not tasks: never build them or put them in the plan without the owner's explicit approval. Read them first,
+  discuss with the owner, and move each handled note to the "Done" section with the date.
 0. `docs/handoff.md`: where the last session stopped and what the owner was asked to do
 1. `docs/product-decisions.md`: what the owner decided (the source of truth for every product rule)
 2. `docs/build-plan.md`: the step-by-step plan. Work on the current step only, then ask the owner to test on the iPhone.
+
+**App standard (the owner's rule for everything new):** follow `docs/product-decisions.md` §2b: every window in
+the app's own look (choose-one → `ChoiceSheet`, never `ActionSheetIOS`), the loader card for waits, chips for filters.
 
 **Working with the owner:** they are not a developer and English is not their first language. Keep messages short and
 plain, ask one question at a time, and record every new decision in `docs/product-decisions.md`.

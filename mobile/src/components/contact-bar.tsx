@@ -1,8 +1,11 @@
-// Call · Text · Navigate — on the client's page and on every job (task, estimate, invoice).
+// Call · Text · Navigate (· Share) — on the client's page and on every job (task, estimate, invoice).
 // Navigate goes to the job's address when there is one. On the client's page, a client with several addresses gets
-// "Which address?" first (owner, 2026-11-20); one address → straight there; none → how to add one.
-import { ActionSheetIOS, Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+// "Which address?" first (owner, 2026-11-20) in the app's own choice window (owner, 2026-11-22); one address →
+// straight there; none → how to add one. Share (client's page only, owner 2026-11-22) sends the client's info as text.
+import { useState } from 'react';
+import { Alert, Linking, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
+import { ChoiceSheet } from '@/components/choice-sheet';
 import { t } from '@/i18n';
 import { callUrl, mapsUrl, textUrl } from '@/lib/client-tools';
 import { radius, useColors } from '@/theme';
@@ -18,25 +21,20 @@ async function openLink(url: string, missing: string) {
 
 type Place = { label: string; address: string; main?: boolean };
 
-function navigate(places: Place[]) {
-  if (places.length <= 1) return openLink(mapsUrl(places[0]?.address ?? ''), t('No address yet.'));
-  const names = places.map((p) => (p.label ? `${p.label}: ${p.address}` : p.main ? `${t('Main')}: ${p.address}` : p.address));
-  ActionSheetIOS.showActionSheetWithOptions(
-    { title: t('Which address?'), options: [...names, t('Cancel')], cancelButtonIndex: names.length },
-    (i) => {
-      if (i < places.length) openLink(mapsUrl(places[i].address), t('No address yet.'));
-    },
-  );
-}
-
-export function ContactBar(props: { phone: string; address: string; addresses?: Place[]; compact?: boolean }) {
-  const { phone, address, addresses, compact } = props;
+export function ContactBar(props: { phone: string; address: string; addresses?: Place[]; share?: string; compact?: boolean }) {
+  const { phone, address, addresses, share, compact } = props;
   const colors = useColors();
+  const [choosing, setChoosing] = useState(false);
   const places = addresses ?? (address.trim() ? [{ label: '', address }] : []);
+  const navigate = () => {
+    if (places.length <= 1) return openLink(mapsUrl(places[0]?.address ?? ''), t('No address yet.'));
+    setChoosing(true);
+  };
   const buttons = [
     { icon: '📞', label: t('Call'), onPress: () => openLink(callUrl(phone), t('No phone number yet.')) },
     { icon: '💬', label: t('Text'), onPress: () => openLink(textUrl(phone), t('No phone number yet.')) },
-    { icon: '📍', label: t('Navigate'), onPress: () => navigate(places) },
+    { icon: '📍', label: t('Navigate'), onPress: navigate },
+    ...(share ? [{ icon: '📤', label: t('Share'), onPress: () => Share.share({ message: share }).catch(() => {}) }] : []),
   ];
   return (
     <View style={styles.row}>
@@ -53,6 +51,21 @@ export function ContactBar(props: { phone: string; address: string; addresses?: 
           <Text style={[styles.label, { color: colors.accent }]}>{b.label}</Text>
         </Pressable>
       ))}
+      <ChoiceSheet
+        visible={choosing}
+        title={t('Which address?')}
+        choices={places.map((p, i) => ({
+          key: String(i),
+          icon: '📍',
+          title: p.label || (p.main ? t('Main') : t('Other')),
+          sub: p.address,
+        }))}
+        onPick={(key) => {
+          setChoosing(false);
+          openLink(mapsUrl(places[Number(key)].address), t('No address yet.'));
+        }}
+        onClose={() => setChoosing(false)}
+      />
     </View>
   );
 }

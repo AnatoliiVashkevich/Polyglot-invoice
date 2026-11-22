@@ -20,6 +20,18 @@ Last updated: 2026-11-19.
 6. The calendar works like Apple's, but its look is our own (no copied design or icons).
 7. No unfinished screens; a demo account for Apple's reviewer.
 
+## 2b. One app standard for every screen (owner, 2026-11-22: "use these rules every time you build something new")
+
+- **Every window looks like our app**, never the iPhone's plain grey menus:
+  - "Choose one" (which address, which option…) → `ChoiceSheet` (`src/components/choice-sheet.tsx`): a sheet from
+    the bottom, big title, big rows with an icon and a grey line under the name, Cancel at the bottom.
+  - Bigger windows (forms, report, share) → the same bottom sheet / page sheet look with our colors, `BigButton`, `Chip`.
+  - The only iPhone windows we keep: the share window, the photo/file pickers, and short Yes/No warnings (Delete?).
+- **Every wait** → the same loader card (§5d), shown only after 0.25 s.
+- **Filters** → chips that wrap (no side scrolling), "All" first, several can be on together.
+- **One button for one action** on a page (no repeated buttons on every row).
+- **The keyboard never covers the field** (§6u).
+
 ## 3. Free trial and subscription
 
 - **14-day free trial of Pro**, everything included, **no card needed**. The trial is tied to the account, so reinstalling doesn't
@@ -218,7 +230,9 @@ Only the business name is required; everything else can be added later in Settin
 ## 9b. The client's page
 
 1. Name, phone, email, address, notes, and **Preferred language ▾** (empty = the official document language).
-2. Buttons: **Call · Text · Navigate** (Pro).
+2. Buttons: **Call · Text · Navigate · Share** (Pro). One Navigate button only (owner, 2026-11-22: no Navigate next to
+   each address); several addresses → "Which address?" in the app's choice window (§2b). **📤 Share** sends the
+   client's info as text: name, phone, email, every address with its name. Notes and money are not shared.
 3. Two numbers: **Paid total** · **Owes now**.
 4. Their jobs (invoices, estimates, tasks), newest first, in the same rows as the day list.
 5. No separate "new invoice" button: the normal **＋** on this page **pre-fills this client**

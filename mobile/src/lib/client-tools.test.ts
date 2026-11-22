@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { addressOptions, callUrl, splitByToday, clientMoney, filterJobs, mapsUrl, matches, monthGroups, newestFirst, filterClients, hasFilter, phoneKey, textUrl } from './client-tools.ts';
+import { addressOptions, callUrl, clientCard, splitByToday, clientMoney, filterJobs, mapsUrl, matches, monthGroups, newestFirst, filterClients, hasFilter, phoneKey, textUrl } from './client-tools.ts';
 
 test('search finds by any part of the name, email, or 3+ digits of the phone', () => {
   assert.equal(matches('ann', 'Ann Lee', '561-555-0101', ''), true);
@@ -121,4 +121,11 @@ test('the other client filters, several at once = any of them', () => {
   assert.deepEqual(names(['upcoming']), ['Bob']);
   assert.deepEqual(names(['upcoming', 'late']), ['Ann', 'Bob']);
   assert.equal(hasFilter({ name: 'X' }, 'action'), false);
+});
+
+test('share a client: name, phone, email, every address; empty ones skipped; no notes', () => {
+  const c = { name: 'Ann Lee', phone: '561-555-0101', email: '', address: '12 Palm St', notes: 'gate code 1234',
+    addresses: [{ label: 'Rental', address: '5 Oak Ave' }, { label: '', address: '9 Elm Rd' }] };
+  assert.equal(clientCard(c), ['Ann Lee', '📞 561-555-0101', '📍 12 Palm St', '📍 Rental: 5 Oak Ave', '📍 Other: 9 Elm Rd'].join('\n'));
+  assert.equal(clientCard({ name: 'Bob', phone: '', email: 'b@x.com', address: '' }), ['Bob', '✉️ b@x.com'].join('\n'));
 });

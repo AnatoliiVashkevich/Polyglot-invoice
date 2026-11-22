@@ -10,6 +10,10 @@ Last updated: 2026-11-21. Update this file at the end of every session.
      own words were not translated because "Zelle" stayed Latin: fixed), Excel, CSV, filters + period + language.
   2. Receipt photo (＋ → Expense) after the HEIC → JPEG fix; PDF receipt (📄 Choose a file); zoom + Save / Share.
   3. Step 8 part 3: 📷 Photo of the receipt in the materials window + "This looks already saved".
+  4. Client's page (2026-11-22): one 📍 Navigate (no buttons next to addresses), "Which address?" in the app's own
+     window, new 📤 Share (name, phone, email, addresses).
+- **New rule (2026-11-22): the app standard** — product-decisions §2b, also in CLAUDE.md. Every new window in the
+  app's look (`ChoiceSheet` for choose-one, never `ActionSheetIOS`).
 - **Latest (2026-11-21):** step 8 parts 1–4 built (Money tab, expenses with receipt photos, materials-window receipt +
   counted-once check, reports in any language: `server/money_export.py`, `report_i18n.py`, `languages.py`).
   Also: filters everywhere (Calendar: several at once + All + Needs action + General / Client expenses; Clients:

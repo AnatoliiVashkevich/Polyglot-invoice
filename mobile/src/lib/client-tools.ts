@@ -124,3 +124,13 @@ export function filterClients<T extends Filterable>(clients: T[], on: readonly C
   const shown = clients.filter((c) => on.some((f) => hasFilter(c, f)));
   return on.includes('owes') ? shown.sort((a, b) => (b.owes ?? 0) - (a.owes ?? 0) || a.name.localeCompare(b.name)) : shown;
 }
+
+/**
+ * 📤 Share on the client's page (owner, 2026-11-22): the client's info as plain text — name, phone, email, every
+ * address (with its name). Notes and money stay private.
+ */
+export function clientCard(c: { name: string; phone: string; email: string; address: string; addresses?: ClientAddress[] }, other = 'Other') {
+  const lines = [c.name.trim(), c.phone.trim() && `📞 ${c.phone.trim()}`, c.email.trim() && `✉️ ${c.email.trim()}`];
+  for (const a of addressOptions(c.address, c.addresses)) lines.push(`📍 ${a.main ? '' : `${a.label || other}: `}${a.address}`);
+  return lines.filter(Boolean).join('\n');
+}

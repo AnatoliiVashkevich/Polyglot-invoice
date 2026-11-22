@@ -1,11 +1,11 @@
 // THE CLIENT'S PAGE (product-decisions.md §9b):
-//   name · Call / Text / Navigate · Paid total / Owes now · contacts, language, notes · their jobs, newest first.
+//   name · Call / Text / Navigate / Share · Paid total / Owes now · contacts, language, notes · their jobs, newest first.
 // HISTORY (their jobs): filter buttons (All · Invoices · Estimates · Tasks · Owes), grouped by month, 20 at a time ("Show more"),
 // so a client with hundreds of jobs stays easy to read and fast.
 // The ＋ here pre-fills this client (the questionnaire starts at "check the client's info"). ✏️ Edit → edit-client.
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DayRow } from '@/components/calendar/day-list';
@@ -14,7 +14,7 @@ import { CreateButton } from '@/components/create-button';
 import { EditButton } from '@/components/edit-button';
 import { LANGUAGES, t } from '@/i18n';
 import { Chip } from '@/components/form';
-import { addressOptions, clientMoney, filterJobs, mapsUrl, JOB_FILTERS, monthGroups, splitByToday, type JobFilter } from '@/lib/client-tools';
+import { addressOptions, clientCard, clientMoney, filterJobs, JOB_FILTERS, monthGroups, splitByToday, type JobFilter } from '@/lib/client-tools';
 import { formatDay, todayIso } from '@/lib/dates';
 import { getClient, type Client } from '@/lib/clients';
 import { CLIENT_COPY } from '@/lib/features';
@@ -87,7 +87,12 @@ export default function ClientScreen() {
         <ScrollView contentContainerStyle={{ paddingHorizontal: 16, gap: 12, paddingBottom: insets.bottom + 140 }}>
           <Text style={[styles.name, { color: colors.text }]}>{client.name}</Text>
 
-          <ContactBar phone={client.phone} address={client.address} addresses={addressOptions(client.address, client.addresses)} />
+          <ContactBar
+            phone={client.phone}
+            address={client.address}
+            addresses={addressOptions(client.address, client.addresses)}
+            share={clientCard(client, t('Other'))}
+          />
 
           <View style={styles.sums}>
             <View style={[styles.sum, { backgroundColor: colors.card }]}>
@@ -112,18 +117,10 @@ export default function ClientScreen() {
                 </Text>
               ))}
             {addressOptions(client.address, client.addresses).map((a) => (
-              <View key={a.address} style={styles.addrRow}>
-                <Text style={[styles.info, { color: colors.text, flex: 1 }]} selectable>
-                  📍 {a.main ? '' : `${a.label || t('Other')}: `}
-                  {a.address}
-                </Text>
-                <Pressable
-                  onPress={() => Linking.openURL(mapsUrl(a.address))}
-                  accessibilityRole="button"
-                  style={({ pressed }) => [styles.goBtn, { borderColor: colors.line, backgroundColor: pressed ? colors.line : colors.bg }]}>
-                  <Text style={[styles.goText, { color: colors.accent }]}>{t('Navigate')}</Text>
-                </Pressable>
-              </View>
+              <Text key={a.address} style={[styles.info, { color: colors.text }]} selectable>
+                📍 {a.main ? '' : `${a.label || t('Other')}: `}
+                {a.address}
+              </Text>
             ))}
             {CLIENT_COPY && (
             <Text style={[styles.info, { color: colors.muted }]}>
@@ -210,9 +207,6 @@ const styles = StyleSheet.create({
   info: { fontSize: 16 },
   section: { fontSize: 12, fontWeight: '700', letterSpacing: 0.6, marginTop: 4 },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  addrRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  goBtn: { height: 32, paddingHorizontal: 10, borderRadius: radius.pill, borderWidth: 1, justifyContent: 'center' },
-  goText: { fontSize: 13, fontWeight: '700' },
   when: { fontSize: 12, fontWeight: '600', marginLeft: 4 },
   month: { fontSize: 13, fontWeight: '700', marginLeft: 4, marginTop: 6 },
   more: { height: 46, borderRadius: radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
