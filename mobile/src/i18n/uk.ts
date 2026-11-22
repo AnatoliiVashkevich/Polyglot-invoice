@@ -602,6 +602,8 @@ const uk: Record<string, string> = {
   "Names and prices that fill in when you type a line, and the sales tax.": "Назви й ціни, які підставляються, коли ви пишете рядок, і податок з продажу.",
   "Product or service": "Товар або послуга",
   "Description (optional)": "Опис (необов'язково)",
-  "e.g. includes removing the old one": "наприклад, із зняттям старого",
+  "Item name": "Назва",
+  "e.g. model, size, color, other details": "наприклад, модель, розмір, колір, характеристики",
+  "Delete this card": "Видалити картку",
 };
 export default uk;

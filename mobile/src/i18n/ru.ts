@@ -602,6 +602,8 @@ const ru: Record<string, string> = {
   "Names and prices that fill in when you type a line, and the sales tax.": "Названия и цены, которые подставляются, когда вы пишете строку, и налог с продаж.",
   "Product or service": "Товар или услуга",
   "Description (optional)": "Описание (необязательно)",
-  "e.g. includes removing the old one": "например, со снятием старого",
+  "Item name": "Название",
+  "e.g. model, size, color, other details": "например, модель, размер, цвет, характеристики",
+  "Delete this card": "Удалить карточку",
 };
 export default ru;

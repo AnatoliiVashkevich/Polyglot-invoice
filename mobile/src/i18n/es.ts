@@ -603,6 +603,8 @@ const es: Record<string, string> = {
   "Names and prices that fill in when you type a line, and the sales tax.": "Nombres y precios que se completan al escribir una línea, y el impuesto sobre las ventas.",
   "Product or service": "Producto o servicio",
   "Description (optional)": "Descripción (opcional)",
-  "e.g. includes removing the old one": "p. ej., incluye retirar el viejo",
+  "Item name": "Nombre",
+  "e.g. model, size, color, other details": "p. ej., modelo, tamaño, color, otros detalles",
+  "Delete this card": "Borrar esta tarjeta",
 };
 export default es;

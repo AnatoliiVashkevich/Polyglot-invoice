@@ -192,21 +192,23 @@ export default function CatalogScreen() {
                 <Chip label={`🔧 ${t('Work')}`} active={draft.kind === 'work'} onPress={() => setDraft({ ...draft, kind: 'work' })} />
                 <Chip label={`📦 ${t('Product')}`} active={draft.kind === 'product'} onPress={() => setDraft({ ...draft, kind: 'product' })} />
               </View>
-              <Field label={t('Name')} value={draft.name} onChangeText={(v) => setDraft({ ...draft, name: v })} autoFocus={!draft.id} />
+              <Field label={t('Item name')} value={draft.name} onChangeText={(v) => setDraft({ ...draft, name: v })} autoFocus={!draft.id} />
               <Field
                 label={t('Description (optional)')}
                 value={draft.description}
                 onChangeText={(v) => setDraft({ ...draft, description: v })}
-                placeholder={t('e.g. includes removing the old one')}
+                placeholder={t('e.g. model, size, color, other details')}
                 multiline
               />
               <Field label={t('Price')} value={draft.price} onChangeText={(v) => setDraft({ ...draft, price: v })} keyboardType="decimal-pad" placeholder="0" />
               {!!sheetError && <Text style={styles.error}>{sheetError}</Text>}
               <BigButton title={t('Save')} onPress={save} busy={busy} />
-              {draft.id ? (
-                <BigButton kind="quiet" title={t('Delete')} onPress={remove} />
-              ) : (
-                <BigButton kind="quiet" title={t('Cancel')} onPress={() => setDraft(null)} />
+              {/* changed my mind: Cancel closes without saving; Delete is apart and red (§6h) */}
+              <BigButton kind="quiet" title={t('Cancel')} onPress={() => setDraft(null)} />
+              {!!draft.id && (
+                <Pressable onPress={remove} hitSlop={8} accessibilityRole="button" style={styles.deleteBtn}>
+                  <Text style={styles.deleteText}>{t('Delete this card')}</Text>
+                </Pressable>
               )}
             </View>
           )}
@@ -237,4 +239,6 @@ const styles = StyleSheet.create({
   handle: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, marginBottom: 4 },
   sheetTitle: { fontSize: 22, fontWeight: '800' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  deleteBtn: { alignSelf: 'center', paddingVertical: 6 },
+  deleteText: { color: '#E5484D', fontSize: 15, fontWeight: '700' },
 });
