@@ -627,9 +627,14 @@ Decided so far:
   - **Buying products to sell is not an expense**: when adding a receipt, two chips at the top: **🧾 Expense** ·
     **📦 Products to sell** (owner: "a couple of tabs"). "Products to sell" never shows in Expenses and does not lower
     profit at once; the cost counts when the product is sold.
-  - **The card** (suggested, not confirmed yet): name, description (model, size, color), sale price, **purchase
-    price** (products only), unit (piece / hour / sq ft); the purchase price is copied into the invoice line when it
-    is sold, so later card changes never rewrite old reports.
+  - **The card**: name, description (model, size, color), sale price, **purchase price** (products only), unit
+    (piece / hour / sq ft, suggested). The purchase price is **only for counting the profit** (owner): product
+    profit = sale price − purchase price from the card; it is copied into the invoice line when sold, so later card
+    changes never rewrite old reports. Expenses come only from the expenses; products are never an expense.
+  - **A separate PRODUCTS block** in the Money page and the reports (owner: "if we don't mix them, it's easier"):
+    sold · purchase cost · profit from products. Work and business expenses stay apart.
+  - **Picking the right card must be clear** (owner): suggestions show the name, the description and the price.
+  - A receipt marked "Products to sell" is kept for the records only, never counted (no double count).
 
 - **Money page layout** (owner: yes): SALES without sales tax: Work + Materials sold = Total sales → − Cost of materials
   (materials bought for clients' jobs) = Gross profit → − Business expenses (gas, phone, ads, tools…) = Profit → Set
