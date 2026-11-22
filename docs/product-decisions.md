@@ -573,7 +573,7 @@ the website address (polyglotinvoice.com) and a USPTO trademark search.
 - **📤 Share a task** (for a helper): a ready message — the work, when, the client with phone, the address and a map
   link, **no prices** — that the user edits before sending; the task itself doesn't change.
 
-## 10b. Sales tax and the catalog of products and services (DISCUSSING, 2026-11-22; not built yet)
+## 10b. Sales tax and the catalog of products and services (2026-11-22; line kinds, tax and cards BUILT, to test)
 
 Decided so far:
 - **Sales tax is set on the invoice itself** (owner): a Sales tax switch on the review screen, the % typed there
@@ -599,7 +599,19 @@ Decided so far:
     **Bought for the client** (I paid at the store for this job, the client pays me back; the store already charged
     the tax; screws, paint, a door, a toilet) · **Product** (my own item at my price; sales tax is added). Each kind
     gets a short grey hint under it in the app.
-
+  - **Product cards without annoying windows** (owner: a window every time the AI guesses wrong would drive people
+    mad). Decided (owner: "I like this idea, build it now"): no question window. When the invoice is **created**, each Product line that is not
+    in the list yet quietly becomes a card, with one short note at the bottom: "Saved to your products: Door · Undo".
+    Until Create nothing is saved, so a wrong AI guess fixed on the review screen leaves no card. A line typed with a
+    name already in the list fills in its price.
+  - **Work cards too, the same way** (owner): work that **repeats** becomes a card: a Work line whose name was already
+    on an invoice or estimate of **another** job (the estimate → task → invoice of one job is not a repeat).
+    "Bought for the client" lines never make cards.
+  - **Built (2026-11-22):** the list is **Settings → My products and services** (add, change name / price / kind,
+    delete). Typing 2+ letters of a line shows matching cards; tap one → name, price and kind filled in. Settings →
+    **Sales tax** % = the default; the review screen shows "Sales tax on products" with the % (only when there is a
+    Product line); a % typed there when Settings has none becomes the default. The owner may rename titles later
+    ("we'll work on the titles separately").
 - **Money page layout** (owner: yes): SALES without sales tax: Work + Materials sold = Total sales → − Cost of materials
   (materials bought for clients' jobs) = Gross profit → − Business expenses (gas, phone, ads, tools…) = Profit → Set
   aside for taxes. A separate **SALES TAX block** (the state's money): Collected · Paid to the state · Still owe, with an

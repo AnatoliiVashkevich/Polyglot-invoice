@@ -1,10 +1,12 @@
 """money.py - invoice math with exact cents (Decimal, never float).
 
-Lines: [{text, qty, price, kind: "work" | "material" | "discount", pct?}]
-    subtotal = sum(qty x price) of work and materials (before the discount)
+Lines: [{text, qty, price, kind: "work" | "material" | "product" | "discount", pct?}]
+    kinds (§10b): work = my labor · material = "Bought for the client" (the store already charged the tax) ·
+                  product = my own item at my price (sales tax is added)
+    subtotal = sum(qty x price) of all lines but the discount
     discount = a "discount" line (§6o): pct% of the subtotal, or a fixed amount; never more than the subtotal (<= 0)
-    tax      = taxable x rate%   taxable = materials only, or everything (Settings), after the discount (shared
-               proportionally), 0 when the rate is 0
+    tax      = taxable x rate%   taxable = the Product lines only, after the discount (shared proportionally),
+               0 when the rate is 0 (one rate for the whole invoice)
     total    = subtotal + discount + tax
 """
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
@@ -35,18 +37,15 @@ def discount_amount(line: dict, subtotal: Decimal) -> Decimal:
     return -abs(line_amount(line))
 
 
-def totals(lines: list[dict], tax_rate=0, tax_applies_to: str = "materials") -> dict:
+def totals(lines: list[dict], tax_rate=0) -> dict:
     """{"subtotal", "discount", "tax", "total"} as Decimals rounded to cents."""
     items = [x for x in lines if x.get("kind") != "discount"]
     subtotal = sum((line_amount(x) for x in items), ZERO)
     first = next((x for x in lines if x.get("kind") == "discount"), None)   # one discount per invoice
     discount = discount_amount(first, subtotal) if first else ZERO
     discount = max(discount, -max(subtotal, ZERO))   # never below zero in total
-    if tax_applies_to == "everything":
-        taxable = subtotal + discount
-    else:
-        materials = sum((line_amount(x) for x in items if x.get("kind") == "material"), ZERO)
-        taxable = materials * (subtotal + discount) / subtotal if subtotal > 0 else materials
+    products = sum((line_amount(x) for x in items if x.get("kind") == "product"), ZERO)
+    taxable = products * (subtotal + discount) / subtotal if subtotal > 0 else products
     tax = cents(taxable * dec(tax_rate) / 100)
     return {"subtotal": cents(subtotal), "discount": cents(discount), "tax": tax, "total": cents(subtotal + discount + tax)}
 

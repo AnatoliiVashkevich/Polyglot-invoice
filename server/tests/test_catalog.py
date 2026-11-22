@@ -1,0 +1,86 @@
+"""Products and services cards (§10b, owner 2026-11-22): made quietly at Create, no question window.
+Every new Product line becomes a card; Work only when it repeats (already on another job's invoice or estimate);
+"Bought for the client" lines never. Undo = delete the card."""
+import ai
+from tests.test_api import api, client_as, fake, new_client, OTHER  # noqa: F401  (pytest fixtures)
+
+
+def make(api, cid, lines, kind="invoice", **extra):
+    r = api.post("/api/items", json={"kind": kind, "client_id": cid, "date": "2026-11-22", "lines": lines, **extra})
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+DOOR = {"text": "Custom oak door", "qty": 1, "price": 150, "kind": "product"}
+INSTALL = {"text": "Door installation", "qty": 1, "price": 300, "kind": "work"}
+SCREWS = {"text": "Screws, Home Depot", "qty": 1, "price": 46, "kind": "material"}
+
+
+def test_a_new_product_becomes_a_card_once(api):
+    cid = new_client(api)["id"]
+    first = make(api, cid, [DOOR, INSTALL, SCREWS])
+    assert [(c["name"], c["kind"]) for c in first["catalog_added"]] == [("Custom oak door", "product")]
+    cards = api.get("/api/catalog").json()
+    assert [(c["name"], c["price"]) for c in cards] == [("Custom oak door", 150)]
+    # the same name again (any spacing / case): no second card
+    again = make(api, cid, [{**DOOR, "text": "custom  OAK door", "price": 170}])
+    assert again["catalog_added"] == [] and len(api.get("/api/catalog").json()) == 1
+
+
+def test_work_becomes_a_card_when_it_repeats_on_another_job(api):
+    cid = new_client(api)["id"]
+    assert make(api, cid, [INSTALL])["catalog_added"] == []                 # the first time: just a line
+    added = make(api, cid, [{**INSTALL, "text": "door installation"}])["catalog_added"]
+    assert [(c["name"], c["kind"]) for c in added] == [("door installation", "work")]
+
+
+def test_the_same_job_is_not_a_repeat(api):
+    """An invoice made from its own estimate has the same lines: that is one job, not repeating work."""
+    cid = new_client(api)["id"]
+    est = make(api, cid, [INSTALL], kind="estimate")
+    task = api.post("/api/items", json={"kind": "task", "client_id": cid, "date": "2026-11-23", "from_item_id": est["id"]}).json()
+    inv = make(api, cid, [INSTALL], from_item_id=task["id"])
+    assert inv["catalog_added"] == [] and api.get("/api/catalog").json() == []
+
+
+def test_bought_for_the_client_never_makes_a_card(api):
+    cid = new_client(api)["id"]
+    make(api, cid, [SCREWS])
+    assert make(api, cid, [SCREWS])["catalog_added"] == []
+
+
+def test_undo_edit_and_add_by_hand(api):
+    cid = new_client(api)["id"]
+    card = make(api, cid, [DOOR])["catalog_added"][0]
+    assert api.delete(f"/api/catalog/{card['id']}").status_code == 204       # "Undo"
+    assert api.get("/api/catalog").json() == []
+    r = api.post("/api/catalog", json={"name": "Faucet install", "price": 120})
+    assert r.status_code == 201 and r.json()["kind"] == "work"
+    assert api.post("/api/catalog", json={"name": " faucet INSTALL ", "price": 1}).status_code == 409
+    other = api.post("/api/catalog", json={"name": "Shampoo", "kind": "product", "price": 20}).json()
+    assert api.patch(f"/api/catalog/{other['id']}", json={"name": "Faucet install"}).status_code == 409
+    assert api.patch(f"/api/catalog/{other['id']}", json={"price": 25}).json()["price"] == 25
+    assert [c["name"] for c in api.get("/api/catalog").json()] == ["Faucet install", "Shampoo"]   # by name
+
+
+def test_cards_are_private(api):
+    card = api.post("/api/catalog", json={"name": "Faucet install", "price": 120}).json()
+    them = client_as(OTHER)
+    assert them.get("/api/catalog").json() == []
+    assert them.patch(f"/api/catalog/{card['id']}", json={"price": 1}).status_code == 404
+    assert them.delete(f"/api/catalog/{card['id']}").status_code == 404
+
+
+def test_tasks_and_notes_make_no_cards(api):
+    cid = new_client(api)["id"]
+    r = api.post("/api/items", json={"kind": "task", "client_id": cid, "date": "2026-11-22", "lines": [DOOR]}).json()
+    assert r["catalog_added"] == [] and api.get("/api/catalog").json() == []
+
+
+def test_the_ai_keeps_its_three_kinds():
+    lines = ai.clean_lines([{"text": "Door installation", "price": 300, "kind": "work"},
+                            {"text": "Home Depot", "price": 46, "kind": "material"},
+                            {"text": "Custom cabinet", "price": 400, "kind": "product"},
+                            {"text": "Odd", "price": 1, "kind": "something"}])
+    assert [x["kind"] for x in lines] == ["work", "material", "product", "work"]
+    assert '"product" = the person\'s OWN item' in ai.LINES_RULES and '"Home Depot 46"' in ai.LINES_RULES

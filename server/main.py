@@ -234,7 +234,7 @@ class Line(BaseModel):
     text: str = Field("", max_length=500)
     qty: float = Field(1, ge=0, le=100000)
     price: float = Field(0, ge=-1000000, le=1000000)
-    kind: Literal["work", "material", "discount"] = "work"
+    kind: Literal["work", "material", "product", "discount"] = "work"   # material = "Bought for the client" (§10b)
     pct: float | None = Field(None, ge=0, le=100)   # a discount line: % of the subtotal (else price is the amount)
     # translations made for the PDFs: {"en": {"src": the text it was made from, "text": the translation}}
     tr: dict[str, dict[str, str | bool | int]] | None = None   # hand: True = fixed by the user, never replaced
@@ -338,7 +338,7 @@ def _check_links(data: dict, uid: str) -> None:
 
 def _apply_totals(row: dict) -> dict:
     lines = row.get("lines") or []
-    t = totals(lines, row.get("tax_rate") or 0, row.get("tax_applies_to") or "materials")
+    t = totals(lines, row.get("tax_rate") or 0)   # tax on Product lines only (§10b)
     if any(x.get("kind") == "discount" for x in lines):   # the discount line keeps its current amount (for the PDF)
         lines = [{**x, "qty": 1, "price": float(t["discount"])} if x.get("kind") == "discount" else x for x in lines]
         lines = [x for i, x in enumerate(lines) if x.get("kind") != "discount" or
@@ -384,7 +384,6 @@ def create_item(body: ItemIn, uid: str = Depends(auth.current_user)):
     if kind == "task" and source and source["kind"] in ("estimate", "invoice") and not data.get("lines"):
         data["lines"] = source.get("lines") or []
         data.setdefault("tax_rate", float(source.get("tax_rate") or 0))
-        data.setdefault("tax_applies_to", source.get("tax_applies_to") or "materials")
     if kind not in REPEATABLE:   # estimates and invoices: lines, number, tax, terms
         data["lines"] = data.get("lines", []) + [
             {"text": e.description.strip() or "Materials", "qty": 1, "price": e.amount, "kind": "material"}
@@ -400,7 +399,6 @@ def create_item(body: ItemIn, uid: str = Depends(auth.current_user)):
         data["number"] = number   # invoices and estimates take their defaults from Settings
         biz = _business(uid)
         data.setdefault("tax_rate", float(biz.get("tax_rate") or 0))
-        data.setdefault("tax_applies_to", biz.get("tax_applies_to") or "materials")
         data.setdefault("terms", biz.get("invoice_terms") or "")
         if kind == "invoice":
             data.setdefault("due_date", (date.fromisoformat(data["date"])
@@ -421,8 +419,100 @@ def create_item(body: ItemIn, uid: str = Depends(auth.current_user)):
     # "Job done -> Create invoice": the task it was made from is done now
     if source and source["kind"] == "task" and kind != "task" and source["status"] != "done":
         db.update_row("items", source["id"], {"status": "done"}, uid)
-    # the app adds the receipt photo to these expenses next
-    return {**_with_client_names([row], uid)[0], "expense_ids": expense_ids}
+    added = _new_cards(row, uid) if kind not in REPEATABLE else []
+    # the app adds the receipt photo to these expenses next, and shows "Saved to your products: … · Undo"
+    return {**_with_client_names([row], uid)[0], "expense_ids": expense_ids, "catalog_added": added}
+
+
+# =====================================================================================================
+# Products and services cards (§10b): made quietly at Create, no question window (owner, 2026-11-22)
+# =====================================================================================================
+def card_key(name: str) -> str:
+    """ "  Door  installation " and "door installation" are the same card."""
+    return " ".join((name or "").lower().split())
+
+
+def _job_chain(item: dict, uid: str) -> set[str]:
+    """The item and the stages it was made from (estimate -> task -> invoice): one job, not a repeat."""
+    ids, cur = {item["id"]}, item.get("from_item_id")
+    while cur and cur not in ids:
+        ids.add(cur)
+        cur = (db.get_row("items", cur, uid) or {}).get("from_item_id")
+    return ids
+
+
+def _new_cards(item: dict, uid: str) -> list[dict]:
+    """Cards for this invoice / estimate's lines that aren't in the list yet: every Product line, and Work that was
+    already on an earlier invoice or estimate of another job (repeating work). Bought-for-the-client lines: none."""
+    lines = [x for x in item.get("lines") or [] if (x.get("text") or "").strip() and x.get("kind") in ("work", "product")]
+    if not lines:
+        return []
+    known = {card_key(c["name"]) for c in db.list_rows("catalog", uid)}
+    worked: set[str] = set()
+    if any(x.get("kind") == "work" for x in lines):
+        chain = _job_chain(item, uid)
+        worked = {card_key(x.get("text")) for r in db.list_rows("items", uid)
+                  if r["kind"] in ("invoice", "estimate") and r["id"] not in chain
+                  for x in r.get("lines") or [] if x.get("kind", "work") == "work"}
+    added = []
+    for x in lines:
+        key = card_key(x["text"])
+        if key in known or (x["kind"] == "work" and key not in worked):
+            continue
+        known.add(key)
+        card = db.insert_row("catalog", {"kind": x["kind"], "name": x["text"].strip()[:500],
+                                         "price": float(money.cents(x.get("price")))}, uid)
+        added.append({"id": card["id"], "name": card["name"], "kind": card["kind"]})
+    return added
+
+
+class CardIn(BaseModel):
+    kind: Literal["work", "product"] = "work"
+    name: str = Field(..., min_length=1, max_length=500)
+    price: float = Field(0, ge=0, le=1000000)
+
+
+class CardPatch(BaseModel):
+    kind: Literal["work", "product"] | None = None
+    name: str | None = Field(None, min_length=1, max_length=500)
+    price: float | None = Field(None, ge=0, le=1000000)
+
+
+def _card_or_404(card_id, uid) -> dict:
+    row = db.get_row("catalog", card_id, uid)
+    if not row:
+        raise HTTPException(404, "Not found.")
+    return row
+
+
+@app.get("/api/catalog")
+def list_cards(uid: str = Depends(auth.current_user)):
+    """My products and services, by name (typing a line suggests them)."""
+    return sorted(db.list_rows("catalog", uid), key=lambda c: card_key(c["name"]))
+
+
+@app.post("/api/catalog", status_code=201)
+def create_card(body: CardIn, uid: str = Depends(auth.current_user)):
+    if card_key(body.name) in {card_key(c["name"]) for c in db.list_rows("catalog", uid)}:
+        raise HTTPException(409, "This name is already in your list.")
+    return db.insert_row("catalog", {**body.model_dump(), "name": body.name.strip()}, uid)
+
+
+@app.patch("/api/catalog/{card_id}")
+def patch_card(card_id: str, body: CardPatch, uid: str = Depends(auth.current_user)):
+    _card_or_404(card_id, uid)
+    data = body.model_dump(exclude_none=True)
+    if "name" in data:
+        data["name"] = data["name"].strip()
+        if card_key(data["name"]) in {card_key(c["name"]) for c in db.list_rows("catalog", uid) if c["id"] != card_id}:
+            raise HTTPException(409, "This name is already in your list.")
+    return db.update_row("catalog", card_id, data, uid)
+
+
+@app.delete("/api/catalog/{card_id}", status_code=204)
+def delete_card(card_id: str, uid: str = Depends(auth.current_user)):
+    _card_or_404(card_id, uid)
+    db.delete_row("catalog", card_id, uid)
 
 
 @app.get("/api/next-number")
@@ -546,7 +636,7 @@ def patch_item(item_id: str, body: ItemFields, scope: Literal["one", "following"
         data["paid_date"] = db.today_local()
     if old["status"] == "paid" and status != "paid":   # Undo payment
         data.update(paid_date=None, payment_method="")
-    if {"lines", "tax_rate", "tax_applies_to"} & set(data):
+    if {"lines", "tax_rate"} & set(data):
         data = {k: v for k, v in _apply_totals({**old, **data}).items() if k in data or k in ("subtotal", "tax", "total")}
     data["updated_at"] = datetime.now(timezone.utc).isoformat()
     row = db.update_row("items", item_id, data, uid)

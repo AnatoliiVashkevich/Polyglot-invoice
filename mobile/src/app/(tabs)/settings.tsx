@@ -2,7 +2,8 @@
 // step 7) and Sign out.
 //   Your language: the app's screens (owner, 2026-11-22) and the language you write in and check the invoice in
 //   ("Check in my language").   Invoice language: the main invoice is always in this language (the one sent, for your records).
-import { useFocusEffect } from 'expo-router';
+//   Sales tax: the default % for Product lines (§10b; each invoice can change it).   My products and services: the cards.
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,6 +23,8 @@ export default function SettingsScreen() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [error, setError] = useState('');
   const [other, setOther] = useState<string | null>(null); // "Other" while typing (saved when leaving the field)
+  const [tax, setTax] = useState<string | null>(null); // the sales tax % while typing (saved when leaving the field)
+  const [taxError, setTaxError] = useState('');
 
   useFocusEffect(
     useCallback(() => {
@@ -107,6 +110,42 @@ export default function SettingsScreen() {
             settings.doc_language,
             (l) => save({ doc_language: l }),
           )}
+          <View style={[styles.card, { backgroundColor: colors.card }]}>
+            <Text style={[styles.cardTitle, { color: colors.text }]}>{t('Sales tax')}</Text>
+            <Text style={[styles.sub, { color: colors.muted }]}>
+              {t('Added only to 📦 Product lines (your own items you sell). Each invoice starts with this %, and you can change it there. Empty = no tax.')}
+            </Text>
+            <View style={styles.taxRow}>
+              <TextInput
+                value={tax ?? (Number(settings.tax_rate) > 0 ? String(Number(settings.tax_rate)) : '')}
+                onChangeText={setTax}
+                onEndEditing={() => {
+                  if (tax === null) return;
+                  const n = tax.trim() ? Number(tax.replace(',', '.')) : 0;
+                  if (!Number.isFinite(n) || n < 0 || n > 30) return setTaxError(t('Please check the sales tax: a percent from 0 to 30.'));
+                  setTaxError('');
+                  setTax(null);
+                  if (n !== Number(settings.tax_rate)) save({ tax_rate: n });
+                }}
+                placeholder="0"
+                placeholderTextColor={colors.faint}
+                keyboardType="decimal-pad"
+                style={[styles.input, styles.taxInput, { color: colors.text, borderColor: colors.line, backgroundColor: colors.bg }]}
+              />
+              <Text style={[styles.cardTitle, { color: colors.text }]}>%</Text>
+            </View>
+            {!!taxError && <Text style={styles.error}>{taxError}</Text>}
+          </View>
+          <Pressable
+            onPress={() => router.push('/catalog')}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.card, styles.linkRow, { backgroundColor: pressed ? colors.line : colors.card }]}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={[styles.cardTitle, { color: colors.text }]}>{t('My products and services')}</Text>
+              <Text style={[styles.sub, { color: colors.muted }]}>{t('Names and prices that fill in when you type a line.')}</Text>
+            </View>
+            <Text style={[styles.cardTitle, { color: colors.faint }]}>›</Text>
+          </Pressable>
           {!!error && <Text style={styles.error}>{error}</Text>}
         </View>
       )}
@@ -130,4 +169,7 @@ const styles = StyleSheet.create({
   text: { fontSize: 17, fontWeight: '600' },
   error: { color: '#E5484D', fontSize: 14, fontWeight: '600' },
   input: { minHeight: 46, borderRadius: radius.sm, borderWidth: 1, paddingHorizontal: 12, fontSize: 16, marginTop: 6 },
+  taxRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  taxInput: { width: 90, textAlign: 'center', marginTop: 0 },
+  linkRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
 });

@@ -62,20 +62,20 @@ def test_edit_cannot_take_a_used_number(api):
 
 
 def test_turning_tax_off_for_one_invoice(api):
-    setup_business(api, tax_rate=7, tax_applies_to="materials")
-    with_tax, without = make_invoice(api), make_invoice(api, tax_rate=0)
+    setup_business(api, tax_rate=7)
+    with_tax, without = make_invoice(api, expenses=[], lines=[{"text": "Installed 2 single swing doors", "qty": 2, "price": 200}, {"text": "Vanity cabinet", "price": 64.5, "kind": "product"}]), make_invoice(api, tax_rate=0, expenses=[], lines=[{"text": "Installed 2 single swing doors", "qty": 2, "price": 200}, {"text": "Vanity cabinet", "price": 64.5, "kind": "product"}])
     assert (with_tax["tax"], with_tax["total"]) == (4.52, 469.02)
     assert (without["tax"], without["total"]) == (0, 464.5)
 
 
 def test_pdf_shows_everything_from_the_review_screen(api):
     setup_business(api, tax_rate=7, invoice_terms="1-year warranty on labor")
-    inv = make_invoice(api)
+    inv = make_invoice(api, expenses=[], lines=[{"text": "Installed 2 single swing doors", "qty": 2, "price": 200}, {"text": "Vanity cabinet", "price": 64.5, "kind": "product"}])
     text = pdf_text(api, inv["id"])
     for expected in ["Fix-It Pro", "1 Main St, Boca Raton", "(561) 555-0100",          # FROM
                      "BILL TO", "Ann Lee", "5 Oak St, Boca Raton, FL 33432", "ann@example.com",   # client together
                      "INVOICE", "INV-0001", "11/19/2026", "Due: 12/04/2026",
-                     "Installed 2 single swing doors", "$400.00", "Materials", "$64.50",
+                     "Installed 2 single swing doors", "$400.00", "Vanity cabinet", "$64.50",
                      "Subtotal", "$464.50", "Sales tax 7%", "$4.52", "TOTAL DUE", "$469.02",
                      "PAYMENT DETAILS", "Zelle (561) 555-0100", "TERMS", "1-year warranty on labor"]:
         assert expected in text, f"missing on the PDF: {expected!r}"

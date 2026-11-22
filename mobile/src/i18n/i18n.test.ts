@@ -46,6 +46,10 @@ export const EXTRA = [
   'Handyman / repair', 'Construction / remodeling', 'Cleaning', 'Landscaping / lawn care', 'Painting', 'Plumbing',
   'Electrical', 'HVAC', 'Flooring / tile', 'Moving', 'Auto repair', 'Hair / beauty', 'Pet care', 'Tutoring / lessons',
   'IT / computer help', 'Photography',
+  // the three kinds of lines (lib/cards.ts LINE_KINDS, §10b)
+  'Bought for the client', 'Your labor: installing, repairing, painting. No sales tax.',
+  'You bought it at a store for this job and the client pays you back. No sales tax: the store already charged it.',
+  'Your own item that you sell at your price. Sales tax is added.',
   // the app's own messages
   'No connection to the server. Check the internet and try again.', 'Please check the fields and try again.',
   'The AI could not hear it right now.', 'The photo could not be saved.',
@@ -59,7 +63,7 @@ export const EXTRA = [
   'The photo is too big.', 'The recording is too long. Please keep it under a few minutes.',
   'Please send a photo or a PDF of the receipt.',
   "This photo format (HEIC) can't be read. Please update the app and try again.",
-  'Bad date.', 'Bad period.', 'Unknown language.', 'Unknown report filter.', 'Unknown report format.',
+  'This name is already in your list.', 'Bad date.', 'Bad period.', 'Unknown language.', 'Unknown report filter.', 'Unknown report format.',
   "I couldn't read this receipt. Please take a clearer photo, or type it in.", 'No AI key on the server.',
   'The AI answered in the wrong language.', 'The AI check got the lines mixed up.', 'The AI could not read it.',
   'The AI could not read the receipt right now.', 'The AI is not available right now.',

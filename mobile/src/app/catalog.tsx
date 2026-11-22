@@ -1,0 +1,170 @@
+// MY PRODUCTS AND SERVICES (product-decisions.md §10b, owner 2026-11-22): the cards made quietly at Create (every new
+// Product line, and work that repeats), plus ones added here by hand. Typing a line on an invoice suggests them.
+// Tap a card to change its name, price or kind, or to delete it. Opened from Settings.
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
+import { Alert, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { BigButton, Chip, Field } from '@/components/form';
+import { whileBusy } from '@/components/toast';
+import { t } from '@/i18n';
+import { deleteCard, fetchCards, saveCard } from '@/lib/catalog';
+import { type Card } from '@/lib/cards';
+import { parseAmount } from '@/lib/invoice-math';
+import { money } from '@/lib/money';
+import { radius, useColors } from '@/theme';
+
+type Draft = { id?: string; kind: Card['kind']; name: string; price: string };
+
+export default function CatalogScreen() {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const [cards, setCards] = useState<Card[] | null>(null);
+  const [error, setError] = useState('');
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [sheetError, setSheetError] = useState('');
+
+  // the loader card only the first time (§5d)
+  const loaded = useRef(false);
+  const load = useCallback(() => {
+    (loaded.current ? fetchCards() : whileBusy(fetchCards()))
+      .then((c) => {
+        loaded.current = true;
+        setCards(c);
+        setError('');
+      })
+      .catch((e) => setError(t(e instanceof Error ? e.message : 'Could not load.')));
+  }, []);
+  useFocusEffect(load);
+
+  const open = (d: Draft) => {
+    setSheetError('');
+    setDraft(d);
+  };
+
+  const save = async () => {
+    if (!draft || busy) return;
+    const price = draft.price.trim() ? parseAmount(draft.price) : 0;
+    if (!draft.name.trim()) return setSheetError(t('Please enter the name.'));
+    if (Number.isNaN(price) || price < 0) return setSheetError(t('Please check the prices: numbers only, like 200 or 64.50.'));
+    setBusy(true);
+    try {
+      await saveCard({ kind: draft.kind, name: draft.name.trim(), price }, draft.id);
+      setDraft(null);
+      load();
+    } catch (e) {
+      setSheetError(t(e instanceof Error ? e.message : 'Something went wrong.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = () => {
+    const id = draft?.id;
+    if (!id) return;
+    Alert.alert(t('Delete this card?'), t('Invoices already made keep their lines.'), [
+      { text: t('Cancel'), style: 'cancel' },
+      {
+        text: t('Delete'),
+        style: 'destructive',
+        onPress: async () => {
+          await deleteCard(id).catch(() => {});
+          setDraft(null);
+          load();
+        },
+      },
+    ]);
+  };
+
+  const group = (kind: Card['kind'], title: string) => {
+    const list = (cards ?? []).filter((c) => c.kind === kind);
+    if (!list.length) return null;
+    return (
+      <View style={{ gap: 8 }}>
+        <Text style={[styles.section, { color: colors.muted }]}>{title}</Text>
+        <View style={[styles.card, { backgroundColor: colors.card }]}>
+          {list.map((c, i) => (
+            <Pressable
+              key={c.id}
+              onPress={() => open({ id: c.id, kind: c.kind, name: c.name, price: Number(c.price) ? String(Number(c.price)) : '' })}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line }, pressed && { opacity: 0.6 }]}>
+              <Text style={[styles.name, { color: colors.text }]} numberOfLines={2}>
+                {c.name}
+              </Text>
+              <Text style={[styles.price, { color: colors.text }]}>{money(Number(c.price))}</Text>
+              <Text style={[styles.chevron, { color: colors.faint }]}>›</Text>
+            </Pressable>
+          ))}
+        </View>
+      </View>
+    );
+  };
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <View style={[styles.top, { paddingTop: insets.top + 4 }]}>
+        <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button">
+          <Text style={[styles.topBtn, { color: colors.accent }]}>‹ {t('Back')}</Text>
+        </Pressable>
+      </View>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 40, gap: 16 }}>
+        <Text style={[styles.title, { color: colors.text }]}>{t('My products and services')}</Text>
+        <Text style={[styles.sub, { color: colors.muted }]}>
+          {t('When you type a line on an invoice, these come up: tap one to fill in the name and price. New products and work you repeat are saved here by themselves when you create an invoice.')}
+        </Text>
+        <BigButton kind="second" title={t('＋ Add')} onPress={() => open({ kind: 'work', name: '', price: '' })} />
+        {!!error && <Text style={styles.error}>{error}</Text>}
+        {cards && !cards.length && <Text style={[styles.sub, { color: colors.muted }]}>{t('Nothing here yet.')}</Text>}
+        {group('work', t('🔧 Work'))}
+        {group('product', t('📦 Products'))}
+      </ScrollView>
+
+      {/* change or add a card: a sheet from the bottom in the app's look (§2b) */}
+      <Modal visible={!!draft} transparent animationType="slide" onRequestClose={() => setDraft(null)}>
+        <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'flex-end' }}>
+          <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: colors.backdrop }]} onPress={() => setDraft(null)} />
+          {draft && (
+            <View style={[styles.sheet, { backgroundColor: colors.bg, paddingBottom: Math.max(insets.bottom, 16) }]}>
+              <View style={[styles.handle, { backgroundColor: colors.line }]} />
+              <Text style={[styles.sheetTitle, { color: colors.text }]}>{draft.id ? t('Change the card') : t('New card')}</Text>
+              <View style={styles.chips}>
+                <Chip label={`🔧 ${t('Work')}`} active={draft.kind === 'work'} onPress={() => setDraft({ ...draft, kind: 'work' })} />
+                <Chip label={`📦 ${t('Product')}`} active={draft.kind === 'product'} onPress={() => setDraft({ ...draft, kind: 'product' })} />
+              </View>
+              <Field label={t('Name')} value={draft.name} onChangeText={(v) => setDraft({ ...draft, name: v })} autoFocus={!draft.id} />
+              <Field label={t('Price')} value={draft.price} onChangeText={(v) => setDraft({ ...draft, price: v })} keyboardType="decimal-pad" placeholder="0" />
+              {!!sheetError && <Text style={styles.error}>{sheetError}</Text>}
+              <BigButton title={t('Save')} onPress={save} busy={busy} />
+              {draft.id ? (
+                <BigButton kind="quiet" title={t('Delete')} onPress={remove} />
+              ) : (
+                <BigButton kind="quiet" title={t('Cancel')} onPress={() => setDraft(null)} />
+              )}
+            </View>
+          )}
+        </KeyboardAvoidingView>
+      </Modal>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  top: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 6 },
+  topBtn: { fontSize: 17, fontWeight: '600' },
+  title: { fontSize: 28, fontWeight: '800', letterSpacing: -0.4 },
+  sub: { fontSize: 15 },
+  section: { fontSize: 13, fontWeight: '700', letterSpacing: 0.4 },
+  card: { borderRadius: radius.md, paddingHorizontal: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingVertical: 10 },
+  name: { flex: 1, fontSize: 16, fontWeight: '600' },
+  price: { fontSize: 16 },
+  chevron: { fontSize: 22 },
+  error: { color: '#E5484D', fontSize: 14, fontWeight: '600' },
+  sheet: { borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, padding: 16, gap: 12 },
+  handle: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, marginBottom: 4 },
+  sheetTitle: { fontSize: 22, fontWeight: '800' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+});

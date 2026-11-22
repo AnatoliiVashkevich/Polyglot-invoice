@@ -1,4 +1,4 @@
-"""Invoice math: exact cents, sales tax on materials only or on everything."""
+"""Invoice math: exact cents, sales tax on the Product lines only (§10b)."""
 from decimal import Decimal as D
 
 from money import totals
@@ -14,21 +14,17 @@ def test_no_tax_by_default():
     assert totals(LINES) == {"subtotal": D("764.50"), "discount": D("0.00"), "tax": D("0.00"), "total": D("764.50")}
 
 
-def test_tax_on_materials_only():
-    # the decisions' example: "Sales tax 7% (materials) $4.52"
-    t = totals(LINES, 7, "materials")
-    assert t["tax"] == D("4.52") and t["total"] == D("769.02")
-
-
-def test_tax_on_everything():
-    t = totals(LINES, 7, "everything")
-    assert t["tax"] == D("53.52") and t["total"] == D("818.02")
+def test_tax_on_product_lines_only():
+    # §10b: only "Product" lines are taxed; work and "Bought for the client" (the store already charged it) are not
+    assert totals(LINES, 7)["tax"] == D("0.00")
+    t = totals(LINES + [{"text": "Vanity cabinet", "qty": 1, "price": 64.50, "kind": "product"}], 7)
+    assert t["tax"] == D("4.52") and t["total"] == D("833.52")
 
 
 def test_cents_are_exact():
     # 3 x 0.10 must be 0.30, not 0.30000000000000004
     assert totals([{"qty": 3, "price": 0.1}])["total"] == D("0.30")
-    assert totals([{"qty": 1, "price": 10}], 6.5, "everything")["tax"] == D("0.65")
+    assert totals([{"qty": 1, "price": 10, "kind": "product"}], 6.5)["tax"] == D("0.65")
 
 
 def test_empty_and_odd_values():
@@ -53,9 +49,7 @@ def test_a_fixed_discount_and_never_below_zero():
 
 
 def test_sales_tax_is_counted_after_the_discount():
-    # everything taxed: (500 - 50) x 7% = 31.50
-    t = totals(WORK + [{"kind": "discount", "pct": 10}], 7, "everything")
-    assert (t["tax"], t["total"]) == (D("31.50"), D("481.50"))
-    # materials only: the discount is shared, materials 100 -> 90 taxable, x 7% = 6.30
-    t = totals(WORK + [{"kind": "discount", "pct": 10}], 7, "materials")
+    # the discount is shared: the product 100 -> 90 taxable, x 7% = 6.30
+    lines = [WORK[0], {**WORK[1], "kind": "product"}, {"kind": "discount", "pct": 10}]
+    t = totals(lines, 7)
     assert (t["tax"], t["total"]) == (D("6.30"), D("456.30"))

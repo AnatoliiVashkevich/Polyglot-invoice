@@ -7,6 +7,7 @@
 --   items        ONE job, three stages: kind task | estimate | invoice (product-decisions.md §4)
 --   expenses     what the user spent; linked to a client (or none = "General business"),
 --                and to an invoice when it was added to one
+--   catalog      the user's products and services cards (§10b): a name and a price, filled in when typed again
 --
 -- Every row belongs to one login (owner_id). The server uses the SECRET key and always filters by owner_id;
 -- Row Level Security is ON with no policies, so the public (anon) key can read nothing.
@@ -115,7 +116,20 @@ create table if not exists expenses (
 );
 create index if not exists expenses_owner_date_idx on expenses (owner_id, date);
 
+-- ---------- Products and services cards (added 2026-11-22, product-decisions.md §10b) ----------
+-- made quietly at Create: every new Product line, and work that was already on an earlier invoice / estimate
+create table if not exists catalog (
+  id          uuid primary key default gen_random_uuid(),
+  owner_id    uuid not null references auth.users(id) on delete cascade,
+  kind        text not null default 'work' check (kind in ('work','product')),
+  name        text not null default '',
+  price       numeric(12,2) not null default 0,
+  created_at  timestamptz not null default now()
+);
+create index if not exists catalog_owner_idx on catalog (owner_id);
+
 alter table businesses enable row level security;
 alter table clients    enable row level security;
 alter table items      enable row level security;
 alter table expenses   enable row level security;
+alter table catalog    enable row level security;

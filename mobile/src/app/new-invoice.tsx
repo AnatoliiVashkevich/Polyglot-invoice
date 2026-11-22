@@ -1,6 +1,8 @@
 // NEW INVOICE: a questionnaire, one question per screen (product-decisions.md §6):
-//   1 Customer · 2 Check info · 3 Work + prices (each line Work or Materials) · 4 Date · 5 Review → Create
-// With Materials lines, Create asks "Add these materials to your expenses?" (what the user paid, counted once).
+//   1 Customer · 2 Check info · 3 Work + prices (each line Work · Bought for the client · Product, §10b) · 4 Date ·
+//   5 Review → Create. With "Bought for the client" lines, Create asks "Add these materials to your expenses?" (what the
+//   user paid, counted once). Sales tax: one % for the invoice, on Product lines only, starting from Settings.
+// Cards (§10b): typing a line suggests saved products and services; Create saves new ones quietly ("… · Undo").
 // Free plan: plain fields. (Voice fills these same steps in build step 7.)
 // ESTIMATE: /new-invoice?kind=estimate — the same screens without Due (EST-0001…).
 // FROM: /new-invoice?from=<task or estimate id> — "Job done → Create invoice" / "Make invoice", filled in: a task
@@ -17,7 +19,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   View,
@@ -31,6 +32,9 @@ import { AddressPicker } from '@/components/address-picker';
 import { CustomerStep } from '@/components/invoice/customer-step';
 import { VoiceButton } from '@/components/voice-button';
 import { MaterialsExpenseSheet, type PaidExpense } from '@/components/materials-expense-sheet';
+import { showToast } from '@/components/toast';
+import { deleteCard, fetchCards } from '@/lib/catalog';
+import { LINE_KINDS, savedNote, suggestCards, type Card } from '@/lib/cards';
 import { savePhoto } from '@/lib/expenses';
 import { type Lang, LANGUAGES, locale, t } from '@/i18n';
 import { checkLines, describeToLines, type AiLine } from '@/lib/ai';
@@ -82,6 +86,8 @@ const discountFrom = (lines: Line[]) => {
     ? { mode: 'pct' as const, value: String(d.pct), reason: d.text ?? '' }
     : { mode: 'amount' as const, value: String(Math.abs(Number(d.price) || 0)), reason: d.text ?? '' };
 };
+/** The chip that is on for a line (an old or odd kind shows as Work). */
+const kindOf = (w: WorkRow) => (LINE_KINDS.some((k) => k.kind === w.kind) ? w.kind : 'work');
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
 // language names in the user's screen language (the chips show each language in its own name)
 const LANGUAGE_NAMES: Record<Lang, string> = { en: 'English', es: 'Spanish', pt: 'Portuguese', ru: 'Russian', uk: 'Ukrainian' };
@@ -113,7 +119,9 @@ export default function NewInvoiceScreen() {
   const [date, setDate] = useState(todayIso());
   const [dueDays, setDueDays] = useState<DueDays>(0);
   const [number, setNumber] = useState('');
-  const [taxOn, setTaxOn] = useState(true);
+  const [taxText, setTaxText] = useState(''); // the sales tax % for this invoice (Product lines only); '' = none
+  const [cards, setCards] = useState<Card[]>([]); // my products and services (suggested while typing a line)
+  const [typingKey, setTypingKey] = useState<string | null>(null); // the line whose text is being typed
   // step 7 part 1: "Describe it in one go" → lines (the AI, or the app's quick reader)
   const [describe, setDescribe] = useState('');
   // a discount (§6o): % of the subtotal or a fixed $ amount, with an optional reason; one per invoice
@@ -140,7 +148,12 @@ export default function NewInvoiceScreen() {
   const [editBusiness, setEditBusiness] = useState(false);
 
   useEffect(() => {
+    fetchCards().then(setCards).catch(() => {}); // no cards: the lines are simply typed
+  }, []);
+
+  useEffect(() => {
     const startKind = params.kind === 'estimate' ? 'estimate' : 'invoice';
+    const pct = (n: number | string | undefined) => (Number(n) > 0 ? String(Number(n)) : '');
     Promise.all([
       fetchClients(),
       fetchSettings(),
@@ -152,6 +165,7 @@ export default function NewInvoiceScreen() {
         setSettings(s);
         if (typeof third === 'string') {
           setDueDays(s.due_days);
+          setTaxText(pct(s.tax_rate));
           setNumber(third);
           // ＋ on a client's page: that client, starting at "check the customer's info"
           const pre = params.client ? c.find((x) => x.id === params.client) : undefined;
@@ -172,7 +186,7 @@ export default function NewInvoiceScreen() {
             // an estimate, or a task scheduled from one: everything is known, straight to Review
             setWork(rowsFrom(source.lines));
             setDiscount(discountFrom(source.lines));
-            setTaxOn(Number(source.tax_rate) > 0 || Number(s.tax_rate) === 0);
+            setTaxText(pct(Number(source.tax_rate) > 0 ? source.tax_rate : s.tax_rate));
             setStep(cl ? REVIEW : 0);
           } else {
             setWork([{ ...emptyWork(), text: source.title }]); // a task: the work is known, the price is not
@@ -193,7 +207,7 @@ export default function NewInvoiceScreen() {
         setDate(it.date);
         setDueDays(it.due_date ? Math.max(0, daysBetween(it.date, it.due_date)) : 0);
         setNumber(it.number);
-        setTaxOn(Number(it.tax_rate) > 0);
+        setTaxText(pct(Number(it.tax_rate) > 0 ? it.tax_rate : s.tax_rate));
         if (it.kind === 'estimate') setKind('estimate');
         setEditing(it);
         setStep(REVIEW);
@@ -221,11 +235,18 @@ export default function NewInvoiceScreen() {
         : { text: reason, qty: 1, price: discountValue, kind: 'discount' };
     return [...workLines, line];
   }, [workLines, discount, discountValue, discountOk]);
-  // an invoice keeps the tax rate it was made with; a new one takes it from Settings
-  const taxRate = editing && Number(editing.tax_rate) > 0 ? Number(editing.tax_rate) : Number(settings?.tax_rate ?? 0);
-  const taxAppliesTo = (editing ? editing.tax_applies_to : settings?.tax_applies_to) ?? 'materials';
+  // one sales tax % for the invoice (§10b), on Product lines only: starts from Settings, can be changed here
+  const hasProduct = workLines.some((l) => l.kind === 'product');
+  const typedTax = taxText.trim() ? parseAmount(taxText) : 0;
+  const taxOk = !hasProduct || (typedTax >= 0 && typedTax <= 30);
+  const taxRate = taxOk && typedTax > 0 ? typedTax : 0;
   const docLang: Lang = settings?.doc_language ?? 'en';
-  const sum = totals(invoiceLines, taxOn ? taxRate : 0, taxAppliesTo);
+  const sum = totals(invoiceLines, taxRate);
+  // a % typed here when Settings has none becomes the default for next time
+  const rememberTax = () => {
+    if (hasProduct && taxRate > 0 && !(Number(settings?.tax_rate) > 0))
+      api('/api/settings', { method: 'PATCH', body: { tax_rate: taxRate } }).catch(() => {});
+  };
 
   const rowsFromAi = (lines: AiLine[]): WorkRow[] =>
     lines.map((l) => ({
@@ -353,6 +374,7 @@ export default function NewInvoiceScreen() {
   const [askMaterials, setAskMaterials] = useState<Line[] | null>(null);
   const create = () => {
     if (!discountOk) return setError(t('Please check the discount: a percent from 0 to 100, or an amount in dollars.'));
+    if (!taxOk) return setError(t('Please check the sales tax: a percent from 0 to 30.'));
     const materials = workLines.filter((l) => l.kind === 'material');
     if (!isEstimate && materials.length) return setAskMaterials(materials);
     createNow([]);
@@ -376,10 +398,11 @@ export default function NewInvoiceScreen() {
           address: jobAddress || client.address,
           lines: invoiceLines,
           expenses: paid.map((e) => ({ description: e.description, amount: e.amount, add_to_invoice: false, store: e.store ?? '', date: e.date })),
-          tax_rate: taxOn ? taxRate : 0,
+          tax_rate: taxRate,
         },
       });
       setAskMaterials(null);
+      rememberTax();
       // 📷 the receipt photo from the materials window goes with its expense (step 8 part 3)
       const withPhoto = paid.findIndex((e) => e.photo);
       const expenseId = (created as ServerItem & { expense_ids?: string[] }).expense_ids?.[withPhoto];
@@ -391,6 +414,13 @@ export default function NewInvoiceScreen() {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       // "After Create: the PDF opens with a big Send button"
       router.replace({ pathname: '/job/[id]', params: { id: created.id } });
+      // new products and repeating work were saved as cards: say so once, with Undo (no question window, §10b)
+      const added = (created as ServerItem & { catalog_added?: { id: string; name: string }[] }).catalog_added ?? [];
+      if (added.length)
+        showToast({
+          text: savedNote(added),
+          action: { label: t('Undo'), onPress: () => void Promise.all(added.map((a) => deleteCard(a.id))).catch(() => {}) },
+        });
     } catch (e) {
       setAskMaterials(null);
       if (e instanceof ApiError && e.status === 409 && typeof e.detail?.next === 'string') {
@@ -408,6 +438,7 @@ export default function NewInvoiceScreen() {
     if (!editing || !client?.id || busy) return;
     if (!discountOk) return setError(t('Please check the discount: a percent from 0 to 100, or an amount in dollars.'));
     if (workLines.length === 0) return setError(t('Please add the work and its price.'));
+    if (!taxOk) return setError(t('Please check the sales tax: a percent from 0 to 30.'));
     // lines whose wording the user fixed by hand, and whose own text changed since: keep the fix, or translate again?
     const lang = settings?.doc_language ?? 'en';
     const before = editing.lines.filter((l) => l.kind !== 'discount');
@@ -443,9 +474,9 @@ export default function NewInvoiceScreen() {
         title: workLines.filter((l) => l.kind === 'work').map((l) => l.text).join(', ').slice(0, 200),
         address: jobAddress || client.address,
         lines: linesToSave,
-        tax_rate: taxOn ? taxRate : 0,
-        tax_applies_to: taxAppliesTo,
+        tax_rate: taxRate,
       });
+      rememberTax();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       if (updated.status !== 'requested' && updated.status !== 'sent') return router.back();
       // already sent once: offer to send the corrected one (product-decisions.md §6)
@@ -593,8 +624,12 @@ export default function NewInvoiceScreen() {
                 style={[styles.lineCard, { backgroundColor: colors.card }]}>
                 <TextInput
                   value={w.text}
-                  onChangeText={(v) => setW(w.key, { text: v, question: undefined, suggestion: undefined })}
+                  onChangeText={(v) => {
+                    setW(w.key, { text: v, question: undefined, suggestion: undefined });
+                    setTypingKey(w.key);
+                  }}
                   onFocus={() => showLine(w.key)}
+                  onBlur={() => setTimeout(() => setTypingKey((k) => (k === w.key ? null : k)), 200)}
                   placeholder={i === 0 ? t('e.g. Installed 2 doors, or the full scope of work') : t('Work')}
                   placeholderTextColor={colors.faint}
                   autoFocus={false}
@@ -606,6 +641,30 @@ export default function NewInvoiceScreen() {
                     tried === 2 && !w.text.trim() && (!!w.price.trim() || workLines.length === 0) && INVALID,
                   ]}
                 />
+                {/* my saved products and services that match: tap one to fill the line (§10b) */}
+                {typingKey === w.key && suggestCards(cards, w.text).length > 0 && (
+                  <View style={styles.chips}>
+                    {suggestCards(cards, w.text).map((c) => (
+                      <Chip
+                        key={c.id}
+                        label={`${c.kind === 'product' ? '📦' : '🔧'} ${c.name} · ${money(Number(c.price))}`}
+                        active={false}
+                        onPress={() => {
+                          checked.current.add(c.name.trim());
+                          setW(w.key, {
+                            text: c.name,
+                            price: Number(c.price) ? String(Number(c.price)) : w.price,
+                            kind: c.kind,
+                            question: undefined,
+                            suggestion: undefined,
+                            noPrice: undefined,
+                          });
+                          setTypingKey(null);
+                        }}
+                      />
+                    ))}
+                  </View>
+                )}
                 {!!w.question && (
                   <View style={[styles.askBox, { borderColor: '#F59E0B', backgroundColor: colors.bg }]}>
                     <Text style={[styles.askText, { color: colors.text }]}>❓ {w.question}</Text>
@@ -661,9 +720,11 @@ export default function NewInvoiceScreen() {
                   </View>
                 )}
                 <View style={styles.chips}>
-                  <Chip label={t('Work')} active={w.kind !== 'material'} onPress={() => setW(w.key, { kind: 'work' })} />
-                  <Chip label={t('Materials')} active={w.kind === 'material'} onPress={() => setW(w.key, { kind: 'material' })} />
+                  {LINE_KINDS.map((k) => (
+                    <Chip key={k.kind} label={`${k.icon} ${t(k.label)}`} active={kindOf(w) === k.kind} onPress={() => setW(w.key, { kind: k.kind })} />
+                  ))}
                 </View>
+                <Text style={[styles.small, { color: colors.muted }]}>{t((LINE_KINDS.find((k) => k.kind === kindOf(w)) ?? LINE_KINDS[0]).hint)}</Text>
                 <View style={styles.lineRow}>
                   <Text style={[styles.small, { color: colors.muted }]}>{t('Qty / hours')}</Text>
                   <TextInput
@@ -775,6 +836,7 @@ export default function NewInvoiceScreen() {
                   <Text style={[styles.reviewText, { color: colors.text }]}>
                     {l.qty !== 1 ? `${l.qty} × ` : ''}
                     {l.text}
+                    {l.kind === 'product' && <Text style={{ color: colors.muted }}>{`  📦 ${t('+ tax')}`}</Text>}
                   </Text>
                   <Text style={[styles.reviewText, { color: colors.text }]}>{money(lineCents(l) / 100)}</Text>
                 </View>
@@ -824,16 +886,24 @@ export default function NewInvoiceScreen() {
               <BigButton kind="second" title={t('＋ Add a discount')} onPress={() => setDiscount({ mode: 'pct', value: '', reason: '' })} />
             )}
 
-            {taxRate > 0 && (
+            {/* sales tax: only when there is a Product line; one % for the whole invoice (§10b) */}
+            {hasProduct && (
               <View style={[styles.taxRow, { backgroundColor: colors.card }]}>
-                <Text style={[styles.reviewText, { color: colors.text, flex: 1 }]}>
-                  {t('Sales tax {rate}% ({what})', {
-                    rate: taxRate,
-                    what: taxAppliesTo === 'everything' ? t('everything') : t('materials'),
-                  })}{' '}
-                  {money(totals(invoiceLines, taxRate, taxAppliesTo).tax)}
-                </Text>
-                <Switch value={taxOn} onValueChange={setTaxOn} trackColor={{ true: colors.accent }} />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={[styles.reviewText, { color: colors.text, fontWeight: '700' }]}>{t('Sales tax on products')}</Text>
+                  <Text style={[styles.small, { color: colors.muted }]}>{t('Only the 📦 Product lines. Empty = no tax.')}</Text>
+                </View>
+                <TextInput
+                  value={taxText}
+                  onChangeText={setTaxText}
+                  placeholder="0"
+                  placeholderTextColor={colors.faint}
+                  keyboardType="decimal-pad"
+                  selectTextOnFocus
+                  style={[styles.qty, { color: colors.text, borderColor: colors.line }, !taxOk && INVALID]}
+                />
+                <Text style={[styles.reviewText, { color: colors.text }]}>%</Text>
+                <Text style={[styles.reviewText, { color: colors.text, minWidth: 64, textAlign: 'right' }]}>{money(sum.tax)}</Text>
               </View>
             )}
 
@@ -957,8 +1027,6 @@ const styles = StyleSheet.create({
   price: { flex: 1, minWidth: 90, height: 40, borderWidth: 1, borderRadius: radius.sm, paddingHorizontal: 10, fontSize: 17 },
   remove: { fontSize: 18, paddingHorizontal: 4 },
   total: { fontSize: 17, fontWeight: '700', textAlign: 'right' },
-  switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 10 },
-  switchText: { fontSize: 16 },
   langCard: { borderRadius: radius.md, padding: 14, gap: 6, marginTop: 4 },
   langTitle: { fontSize: 16, fontWeight: '700' },
   calendarCard: { borderRadius: radius.md, padding: 8, alignItems: 'center' },

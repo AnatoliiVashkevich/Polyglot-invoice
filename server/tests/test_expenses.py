@@ -28,15 +28,15 @@ def test_expenses_check_their_links_amounts_and_owner(api):
 
 def test_money_screen_counts_received_tax_expenses_profit_and_waiting(api):
     """§10: received in the period (by paid date), sales tax not income, profit, set aside, waiting (any date)."""
-    api.patch("/api/settings", json={"tax_rate": 10, "tax_applies_to": "materials", "tax_setaside_pct": 25})
+    api.patch("/api/settings", json={"tax_rate": 10, "tax_setaside_pct": 25})
     cid = new_client(api)["id"]
-    paid = new_invoice(api, cid)   # 400 work + 64.50 materials + 6.45 tax = 470.95
+    paid = new_invoice(api, cid, lines=[{"text": "Door", "qty": 2, "price": 200}, {"text": "Vanity cabinet", "price": 64.5, "kind": "product"}])   # 400 work + 64.50 product + 6.45 tax = 470.95
     api.patch(f"/api/items/{paid['id']}", json={"status": "paid", "paid_date": "2026-11-05", "payment_method": "Zelle"})
-    old = new_invoice(api, cid)    # paid last month: not in November
+    old = new_invoice(api, cid, lines=[{"text": "Door", "qty": 2, "price": 200}, {"text": "Vanity cabinet", "price": 64.5, "kind": "product"}])    # paid last month: not in November
     api.patch(f"/api/items/{old['id']}", json={"status": "paid", "paid_date": "2026-10-30"})
-    late = new_invoice(api, cid, date="2026-09-01")
+    late = new_invoice(api, cid, date="2026-09-01", lines=[{"text": "Door", "qty": 2, "price": 200}, {"text": "Vanity cabinet", "price": 64.5, "kind": "product"}])
     api.patch(f"/api/items/{late['id']}", json={"status": "requested", "due_date": "2026-09-10"})
-    soon = new_invoice(api, cid)
+    soon = new_invoice(api, cid, lines=[{"text": "Door", "qty": 2, "price": 200}, {"text": "Vanity cabinet", "price": 64.5, "kind": "product"}])
     api.patch(f"/api/items/{soon['id']}", json={"status": "requested", "due_date": "2026-12-30"})
     new_invoice(api, cid)          # not sent yet: not waiting
     api.post("/api/expenses", json={"store": "Home Depot", "amount": 70.95, "date": "2026-11-06", "client_id": cid})

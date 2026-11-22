@@ -2,7 +2,9 @@
 // are the ones saved. Money is counted in whole cents, so 3 × $0.10 is exactly $0.30.
 // No imports on purpose: the tests run with plain Node (`node --test src/lib/invoice-math.test.ts`).
 
-export type LineKind = 'work' | 'material' | 'discount';
+// kinds (§10b): work = my labor · material = "Bought for the client" (the store already charged the tax) ·
+// product = my own item at my price (sales tax is added) · discount
+export type LineKind = 'work' | 'material' | 'product' | 'discount';
 /** A "discount" line (§6o): pct% of the subtotal, or price = a fixed amount. One per invoice. */
 export type Line = {
   text: string;
@@ -13,6 +15,7 @@ export type Line = {
   /** translations for the PDFs; hand = the user's own wording (§6w) */
   tr?: Record<string, { src: string; text: string; v?: number; hand?: boolean }>;
 };
+/** Old setting, no longer used: the tax is on Product lines only (§10b). */
 export type TaxAppliesTo = 'materials' | 'everything';
 export type Totals = { subtotal: number; discount: number; tax: number; total: number };
 
@@ -33,14 +36,15 @@ export function discountCents(line: Pick<Line, 'qty' | 'price' | 'pct'>, subtota
   return -Math.abs(lineCents(line));
 }
 
-/** Totals in dollars (rounded to cents), like server/money.py: subtotal → discount → tax (after the discount) → total. */
-export function totals(lines: Line[], taxRate = 0, appliesTo: TaxAppliesTo = 'materials'): Totals {
+/** Totals in dollars (rounded to cents), like server/money.py: subtotal → discount → tax (Product lines only, after
+ * the discount, one rate for the invoice) → total. */
+export function totals(lines: Line[], taxRate = 0): Totals {
   const items = lines.filter((l) => l.kind !== 'discount');
   const subtotal = items.reduce((sum, l) => sum + lineCents(l), 0);
   const first = lines.find((l) => l.kind === 'discount');
   const discount = first ? Math.max(discountCents(first, subtotal), -Math.max(subtotal, 0)) : 0;
-  const materials = items.filter((l) => l.kind === 'material').reduce((s, l) => s + lineCents(l), 0);
-  const taxable = appliesTo === 'everything' ? subtotal + discount : subtotal > 0 ? (materials * (subtotal + discount)) / subtotal : materials;
+  const products = items.filter((l) => l.kind === 'product').reduce((s, l) => s + lineCents(l), 0);
+  const taxable = subtotal > 0 ? (products * (subtotal + discount)) / subtotal : products;
   const tax = half((taxable * (taxRate || 0)) / 100);
   return { subtotal: subtotal / 100, discount: discount / 100, tax: tax / 100, total: (subtotal + discount + tax) / 100 };
 }

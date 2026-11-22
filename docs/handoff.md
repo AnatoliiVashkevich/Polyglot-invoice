@@ -10,10 +10,18 @@ Last updated: 2026-11-22. Update this file at the end of every session.
      own words were not translated because "Zelle" stayed Latin: fixed), Excel, CSV, filters + period + language.
   2. Receipt photo (＋ → Expense) after the HEIC → JPEG fix; PDF receipt (📄 Choose a file); zoom + Save / Share.
   3. Step 8 part 3: 📷 Photo of the receipt in the materials window + "This looks already saved".
+  6. **Sales tax, line kinds and cards (2026-11-22, §10b).** FIRST the owner runs `server/schema.sql` again in
+     Supabase (SQL Editor → paste all → Run; safe to run again): it adds the `catalog` table (without it, Create
+     and the cards list fail). Then: each line has 🔧 Work · 🛒 Bought for the client · 📦 Product with a grey hint;
+     a Product line shows "Sales tax on products" with the % on Review (Settings → Sales tax = the default);
+     after Create: "Saved to your products and services: … · Undo"; the same work on a second job also becomes a
+     card; typing 2 letters suggests cards; Settings → My products and services (change / delete / ＋ Add).
+     Also check what the AI picks: "Home Depot 46" → Bought for the client, "my custom cabinet 400" → Product.
+  7. **Loader (2026-11-22):** only on a page's first open; swiping the calendar must not blink.
   5. **Screen language (2026-11-22):** Settings → Your language → Русский: every screen switches at once and stays on
      Settings; close and reopen the app: still Russian. Check the words on every screen; tell what sounds wrong.
-- **Still discussing (2026-11-22):** sales tax on the invoice + catalog of products and services + the new Money page
-  (product-decisions §10b). Open questions: where the catalog list lives; purchase price on a card. Also asked:
+- **Still to build from §10b:** the new Money page layout (sales / cost / profit, the SALES TAX block with
+  "I paid sales tax") and the new expense types. Open: purchase price on a card. Also asked:
   add a "Ready for release" step (server in the cloud, Supabase Pro, fix full-history reads, AI limits per user,
   load test + alerts)? No answer yet.
 - `server/demo_data.sql` (not committed): wipes all data and adds demo data for the last signed-in login.

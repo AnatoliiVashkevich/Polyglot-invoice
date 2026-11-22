@@ -76,7 +76,14 @@ Rules:
 - If a count and one amount are given without "each"/"per"/"по"/"cada", the amount is the line total: price = total / qty.
   "2 doors 700" -> qty 2, price 350. "2 doors 200 each" -> qty 2, price 200. "3 hours at 60" -> qty 3, price 60.
 - A fixed price for a whole scope of work -> one line, qty 1.
-- kind = "material" for things bought for the client (tile, hinges, paint, hair dye, parts), otherwise "work".
+- kind (one of three, §10b):
+  "work" = the person's own labor or service ("Door installation", "Haircut", "Trip to the store for materials").
+  "material" = BOUGHT FOR THE CLIENT: something the person bought at a store for this job and the client pays it back
+  (screws, tile, paint, hair dye, parts; also a door, a toilet or a faucet the client asked them to buy). Any store
+  run or receipt ("Home Depot 46", "Lowe's", "купил в магазине") is "material". This is the usual case for things.
+  "product" = the person's OWN item that they SELL at their own price (something they make or keep in stock to sell:
+  "my custom cabinet", "a bottle of our shampoo"). Only when the words say it is theirs / made by them / sold by
+  them; when unsure, choose "material". Installing a thing is "work"; the thing itself is "material" or "product".
 - Never invent prices. A line without an amount gets price 0.
 - Amounts are US dollars; "1.5k" = 1500.
 - Write each line in the LINE STYLE below, in the SAME language, with fixed spelling, without changing the meaning:
@@ -158,7 +165,7 @@ class AiLine(BaseModel):
     text: str = Field(max_length=500)
     qty: float
     price: float
-    kind: Literal["work", "material"]
+    kind: Literal["work", "material", "product"]
     question: str   # "" when clear; else a question to the user in their language (§6n)
     suggestion: str  # the AI's best guess for the text when it asks, or ""
     ask_included: bool  # "is this purchase already in the whole-job price?" -> Extra, keep it / Included, remove (§6s)
@@ -251,7 +258,8 @@ def clean_lines(lines: list[dict]) -> list[dict]:
         cents = Decimal(str(line.get("price") or 0)).quantize(Decimal("0.01"), ROUND_HALF_UP)   # like money.py
         price = min(max(float(cents), -1000000), 1000000)
         if text or price:
-            row = {"text": text, "qty": qty, "price": price, "kind": "material" if line.get("kind") == "material" else "work"}
+            kind = line.get("kind") if line.get("kind") in ("material", "product") else "work"
+            row = {"text": text, "qty": qty, "price": price, "kind": kind}
             question = (line.get("question") or "").strip()[:300]
             if question:   # the AI isn't sure: the app asks the user under this line
                 row["question"] = question

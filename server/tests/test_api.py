@@ -12,11 +12,11 @@ ME, OTHER = "u1", "u2"
 
 class FakeDB:
     """Just enough of database.py; refuses owner-table queries without an owner, like the real one."""
-    OWNER_TABLES = {"clients", "items", "expenses"}
+    OWNER_TABLES = {"clients", "items", "expenses", "catalog"}
 
     def __init__(self):
         self.ids = itertools.count(1)
-        self.tables = {"clients": {}, "items": {}, "expenses": {}}
+        self.tables = {"clients": {}, "items": {}, "expenses": {}, "catalog": {}}
         self.businesses = {}
         self.photos = {}   # receipt photos: path -> bytes
 
@@ -157,10 +157,11 @@ def test_invoice_totals_are_computed_by_the_server(api):
 
 
 def test_invoice_uses_settings_for_tax_due_date_and_terms(api):
-    api.patch("/api/settings", json={"tax_rate": 7, "tax_applies_to": "materials", "due_days": 15,
-                                     "invoice_terms": "1-year warranty on labor"})
-    inv = new_invoice(api, new_client(api)["id"])
-    assert inv["tax"] == 4.52 and inv["total"] == 469.02
+    api.patch("/api/settings", json={"tax_rate": 7, "due_days": 15, "invoice_terms": "1-year warranty on labor"})
+    inv = new_invoice(api, new_client(api)["id"], lines=[{"text": "Door", "qty": 2, "price": 200}, {"text": "Vanity cabinet", "price": 64.5, "kind": "product"}])
+    assert inv["tax"] == 4.52 and inv["total"] == 469.02   # 7% of the Product line only (§10b)
+    # Bought-for-the-client lines are not taxed: the store already charged it
+    assert new_invoice(api, new_client(api, "Bob")["id"])["tax"] == 0
     assert inv["due_date"] == "2026-12-04" and inv["terms"] == "1-year warranty on labor"
 
 

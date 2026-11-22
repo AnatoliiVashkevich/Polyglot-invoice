@@ -1,6 +1,6 @@
 """database.py - the only file that talks to the Supabase tables (see schema.sql).
 
-ONE LOGIN, ONE SET OF DATA: clients, items and expenses carry owner_id. Every helper REQUIRES `owner=` and always
+ONE LOGIN, ONE SET OF DATA: clients, items, expenses and catalog carry owner_id. Every helper REQUIRES `owner=` and always
 filters by it, so one user can never read or change another user's rows. Forgetting it raises instead of leaking.
 The businesses row has id = the login's user id.
 """
@@ -17,7 +17,7 @@ load_dotenv(Path(__file__).with_name(".env"))   # SUPABASE_URL / SUPABASE_KEY (t
 supabase: Client = create_client(os.getenv("SUPABASE_URL", ""), os.getenv("SUPABASE_KEY", ""))
 APP_TZ = ZoneInfo(os.getenv("APP_TIMEZONE", "America/New_York"))
 
-OWNER_TABLES = {"clients", "items", "expenses"}
+OWNER_TABLES = {"clients", "items", "expenses", "catalog"}
 PAGE = 1000   # Supabase returns at most ~1000 rows per request
 
 
