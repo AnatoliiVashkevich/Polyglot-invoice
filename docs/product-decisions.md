@@ -586,6 +586,20 @@ Decided so far:
   cards (pick one → price and tax mark filled in); a new line can be saved as a card. Cards can also be added on their
   own list. No stock counting (suggested; to confirm).
 
+- **Update 2026-11-22 (owner): a third kind of line, "Product"**, so people see where the tax % belongs:
+  - Line kinds on an invoice and an estimate: **Work · Supplies · Product** (+ the discount line). "Materials" is
+    renamed **"Supplies"** (consumables: screws, paint, a $46 Home Depot run).
+  - The **tax % appears only on Product lines**. It starts with the default % from Settings, and the user can change it.
+  - The AI guesses the kind from the words: "$46 Home Depot" → Supplies; "a door, $150" (the door itself, not
+    installing it) → Product; "install the door" → Work. The user can change any line's kind.
+  - This replaces the "Tax" check mark on each line (above).
+  - **One tax % for the whole invoice** (owner: yes): shown once, in the totals; Product lines get a "taxed" mark.
+  - **The names must explain themselves** (owner): "Supplies" doesn't fit a door or a toilet the client asked to buy
+    at the store; that is not resold, so not a Product either. Decided (owner, "let's go this way for now"): **Work** (my labor) ·
+    **Bought for the client** (I paid at the store for this job, the client pays me back; the store already charged
+    the tax; screws, paint, a door, a toilet) · **Product** (my own item at my price; sales tax is added). Each kind
+    gets a short grey hint under it in the app.
+
 - **Money page layout** (owner: yes): SALES without sales tax: Work + Materials sold = Total sales → − Cost of materials
   (materials bought for clients' jobs) = Gross profit → − Business expenses (gas, phone, ads, tools…) = Profit → Set
   aside for taxes. A separate **SALES TAX block** (the state's money): Collected · Paid to the state · Still owe, with an
