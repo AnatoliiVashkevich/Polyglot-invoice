@@ -127,6 +127,7 @@ create table if not exists catalog (
   created_at  timestamptz not null default now()
 );
 create index if not exists catalog_owner_idx on catalog (owner_id);
+alter table catalog add column if not exists description text not null default '';   -- added 2026-11-22
 
 alter table businesses enable row level security;
 alter table clients    enable row level security;

@@ -18,7 +18,7 @@ import { parseAmount } from '@/lib/invoice-math';
 import { money } from '@/lib/money';
 import { radius, useColors } from '@/theme';
 
-type Draft = { id?: string; kind: Card['kind']; name: string; price: string };
+type Draft = { id?: string; kind: Card['kind']; name: string; description: string; price: string };
 
 export default function CatalogScreen() {
   const colors = useColors();
@@ -80,7 +80,7 @@ export default function CatalogScreen() {
     if (Number.isNaN(price) || price < 0) return setSheetError(t('Please check the prices: numbers only, like 200 or 64.50.'));
     setBusy(true);
     try {
-      await saveCard({ kind: draft.kind, name: draft.name.trim(), price }, draft.id);
+      await saveCard({ kind: draft.kind, name: draft.name.trim(), description: draft.description.trim(), price }, draft.id);
       setDraft(null);
       load();
     } catch (e) {
@@ -117,12 +117,19 @@ export default function CatalogScreen() {
           {list.map((c, i) => (
             <Pressable
               key={c.id}
-              onPress={() => open({ id: c.id, kind: c.kind, name: c.name, price: Number(c.price) ? String(Number(c.price)) : '' })}
+              onPress={() => open({ id: c.id, kind: c.kind, name: c.name, description: c.description ?? '', price: Number(c.price) ? String(Number(c.price)) : '' })}
               accessibilityRole="button"
               style={({ pressed }) => [styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line }, pressed && { opacity: 0.6 }]}>
-              <Text style={[styles.name, { color: colors.text }]} numberOfLines={2}>
-                {c.name}
-              </Text>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={[styles.name, { color: colors.text }]} numberOfLines={2}>
+                  {c.name}
+                </Text>
+                {!!c.description && (
+                  <Text style={[styles.desc, { color: colors.muted }]} numberOfLines={2}>
+                    {c.description}
+                  </Text>
+                )}
+              </View>
               <Text style={[styles.price, { color: colors.text }]}>{money(Number(c.price))}</Text>
               <Text style={[styles.chevron, { color: colors.faint }]}>›</Text>
             </Pressable>
@@ -166,7 +173,7 @@ export default function CatalogScreen() {
             {!!taxError && <Text style={styles.error}>{taxError}</Text>}
           </View>
         )}
-        <BigButton kind="second" title={t('＋ Add')} onPress={() => open({ kind: 'work', name: '', price: '' })} />
+        <BigButton kind="second" title={t('＋ Add')} onPress={() => open({ kind: 'work', name: '', description: '', price: '' })} />
         {!!error && <Text style={styles.error}>{error}</Text>}
         {cards && !cards.length && <Text style={[styles.sub, { color: colors.muted }]}>{t('Nothing here yet.')}</Text>}
         {group('work', t('🔧 Work'))}
@@ -186,6 +193,13 @@ export default function CatalogScreen() {
                 <Chip label={`📦 ${t('Product')}`} active={draft.kind === 'product'} onPress={() => setDraft({ ...draft, kind: 'product' })} />
               </View>
               <Field label={t('Name')} value={draft.name} onChangeText={(v) => setDraft({ ...draft, name: v })} autoFocus={!draft.id} />
+              <Field
+                label={t('Description (optional)')}
+                value={draft.description}
+                onChangeText={(v) => setDraft({ ...draft, description: v })}
+                placeholder={t('e.g. includes removing the old one')}
+                multiline
+              />
               <Field label={t('Price')} value={draft.price} onChangeText={(v) => setDraft({ ...draft, price: v })} keyboardType="decimal-pad" placeholder="0" />
               {!!sheetError && <Text style={styles.error}>{sheetError}</Text>}
               <BigButton title={t('Save')} onPress={save} busy={busy} />
@@ -210,7 +224,8 @@ const styles = StyleSheet.create({
   section: { fontSize: 13, fontWeight: '700', letterSpacing: 0.4 },
   card: { borderRadius: radius.md, paddingHorizontal: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingVertical: 10 },
-  name: { flex: 1, fontSize: 16, fontWeight: '600' },
+  name: { fontSize: 16, fontWeight: '600' },
+  desc: { fontSize: 14 },
   price: { fontSize: 16 },
   chevron: { fontSize: 22 },
   error: { color: '#E5484D', fontSize: 14, fontWeight: '600' },

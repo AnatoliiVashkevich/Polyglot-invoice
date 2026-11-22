@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { askTaxDefault, cardKey, LINE_KINDS, savedNote, suggestCards, type Card } from './cards.ts';
+import { askTaxDefault, cardKey, cardLine, LINE_KINDS, savedNote, suggestCards, type Card } from './cards.ts';
 
 const CARDS: Card[] = [
   { id: '1', kind: 'work', name: 'Door installation', price: 300 },
@@ -21,6 +21,14 @@ test('typing suggests cards: starts-with first, then contains, at least 2 letter
   assert.deepEqual(suggestCards(CARDS, 'do').map((c) => c.id), ['1', '2']);
   assert.deepEqual(suggestCards(CARDS, '  INSTALL').map((c) => c.id), ['1', '3']);
   assert.deepEqual(suggestCards(CARDS, 'door', 1).map((c) => c.id), ['1']);
+});
+
+test('a card with a description fills "Name, description"; then it is not suggested again', () => {
+  const faucet: Card = { id: '9', kind: 'work', name: 'Faucet install', description: ' old one removed ', price: 120 };
+  assert.equal(cardLine(faucet), 'Faucet install, old one removed');
+  assert.equal(cardLine({ name: ' Door ' }), 'Door');
+  assert.deepEqual(suggestCards([faucet], 'faucet install, old one removed'), []);
+  assert.deepEqual(suggestCards([faucet], 'fauc').map((c) => c.id), ['9']);
 });
 
 test('a line that already is the card gets no suggestion', () => {

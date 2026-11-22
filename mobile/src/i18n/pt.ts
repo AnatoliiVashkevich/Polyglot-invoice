@@ -601,5 +601,7 @@ const pt: Record<string, string> = {
   "Yes, make it the default": "Sim, tornar padrão",
   "Names and prices that fill in when you type a line, and the sales tax.": "Nomes e preços que se preenchem ao escrever uma linha, e o imposto sobre vendas.",
   "Product or service": "Produto ou serviço",
+  "Description (optional)": "Descrição (opcional)",
+  "e.g. includes removing the old one": "ex.: inclui remover o antigo",
 };
 export default pt;

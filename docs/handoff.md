@@ -17,6 +17,8 @@ Last updated: 2026-11-22. Update this file at the end of every session.
      after Create: "Saved to your products and services: … · Undo"; the same work on a second job also becomes a
      card; typing 2 letters suggests cards; Settings → My products and services (change / delete / ＋ Add).
      The tax % is also right under the price of each Product line; change it → "Use 8% for new invoices too?".
+     **Owner must run in Supabase SQL** (cards with a description):
+     `alter table catalog add column if not exists description text not null default '';`
      Also check what the AI picks: "Home Depot 46" → Bought for the client, "my custom cabinet 400" → Product.
   7. **Loader (2026-11-22):** only on a page's first open; swiping the calendar must not blink.
   5. **Screen language (2026-11-22):** Settings → Your language → Русский: every screen switches at once and stays on

@@ -36,7 +36,7 @@ import { MaterialsExpenseSheet, type PaidExpense } from '@/components/materials-
 import { showToast } from '@/components/toast';
 import { ChoiceSheet } from '@/components/choice-sheet';
 import { deleteCard, fetchCards } from '@/lib/catalog';
-import { askTaxDefault, LINE_KINDS, savedNote, suggestCards, type Card } from '@/lib/cards';
+import { askTaxDefault, cardLine, LINE_KINDS, savedNote, suggestCards, type Card } from '@/lib/cards';
 import { savePhoto } from '@/lib/expenses';
 import { type Lang, LANGUAGES, locale, t } from '@/i18n';
 import { checkLines, describeToLines, type AiLine } from '@/lib/ai';
@@ -674,9 +674,9 @@ export default function NewInvoiceScreen() {
                         label={`${c.kind === 'product' ? '📦' : '🔧'} ${c.name} · ${money(Number(c.price))}`}
                         active={false}
                         onPress={() => {
-                          checked.current.add(c.name.trim());
+                          checked.current.add(cardLine(c));
                           setW(w.key, {
-                            text: c.name,
+                            text: cardLine(c), // name and description (owner, 2026-11-22)
                             price: Number(c.price) ? String(Number(c.price)) : w.price,
                             kind: c.kind,
                             question: undefined,

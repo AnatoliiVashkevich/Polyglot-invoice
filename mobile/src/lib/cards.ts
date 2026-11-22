@@ -16,8 +16,15 @@ export const LINE_KINDS: { kind: LineKindKey; icon: string; label: string; hint:
   { kind: 'product', icon: '📦', label: 'Product', hint: 'Your own item that you sell at your price. Sales tax is added.' },
 ];
 
-/** A card: a name and a price, filled in when the same work or product is typed again. */
-export type Card = { id: string; kind: 'work' | 'product'; name: string; price: number | string };
+/** A card: a name, a description and a price, filled in when the same work or product is typed again. */
+export type Card = { id: string; kind: 'work' | 'product'; name: string; description?: string; price: number | string };
+
+/** The invoice line a card fills in: "Name, description" (the line style: details after a comma), like the server. */
+export function cardLine(card: Pick<Card, 'name' | 'description'>): string {
+  const name = card.name.trim();
+  const desc = (card.description ?? '').trim();
+  return desc ? `${name}, ${desc}` : name;
+}
 
 /** "  Door  installation " and "door installation" are the same card (like the server). */
 export const cardKey = (name: string) => name.toLowerCase().split(/\s+/).filter(Boolean).join(' ');
@@ -31,7 +38,7 @@ export function suggestCards(cards: Card[], text: string, limit = 3): Card[] {
   if (q.length < 2) return [];
   const starts = cards.filter((c) => cardKey(c.name).startsWith(q));
   const inside = cards.filter((c) => !cardKey(c.name).startsWith(q) && cardKey(c.name).includes(q));
-  return [...starts, ...inside].filter((c) => cardKey(c.name) !== q).slice(0, limit);
+  return [...starts, ...inside].filter((c) => cardKey(c.name) !== q && cardKey(cardLine(c)) !== q).slice(0, limit);
 }
 
 /**

@@ -601,5 +601,7 @@ const uk: Record<string, string> = {
   "Yes, make it the default": "Так, зробити за замовчуванням",
   "Names and prices that fill in when you type a line, and the sales tax.": "Назви й ціни, які підставляються, коли ви пишете рядок, і податок з продажу.",
   "Product or service": "Товар або послуга",
+  "Description (optional)": "Опис (необов'язково)",
+  "e.g. includes removing the old one": "наприклад, із зняттям старого",
 };
 export default uk;

@@ -94,3 +94,14 @@ def test_a_problem_with_the_cards_never_fails_the_invoice(api, fake, monkeypatch
     monkeypatch.setattr(main, "_new_cards", broken)
     r = api.post("/api/items", json={"kind": "invoice", "client_id": new_client(api)["id"], "date": "2026-11-22", "lines": [DOOR]})
     assert r.status_code == 201 and r.json()["catalog_added"] == [] and r.json()["number"] == "INV-0001"
+
+
+def test_a_card_with_a_description_fills_both_and_is_not_saved_again(api):
+    """Name, description, price (owner, 2026-11-22): picked on an invoice the line reads "Name, description"."""
+    card = api.post("/api/catalog", json={"name": "Faucet install", "description": "  old one removed ", "price": 120}).json()
+    assert card["description"] == "old one removed"
+    assert main.card_line(card) == "Faucet install, old one removed" and main.card_line({"name": "Door"}) == "Door"
+    cid = new_client(api)["id"]
+    line = {"text": "Faucet install, old one removed", "qty": 1, "price": 120, "kind": "product"}
+    assert make(api, cid, [line])["catalog_added"] == []
+    assert api.patch(f"/api/catalog/{card['id']}", json={"description": " new "}).json()["description"] == "new"

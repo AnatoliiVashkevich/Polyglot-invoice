@@ -601,5 +601,7 @@ const ru: Record<string, string> = {
   "Yes, make it the default": "Да, сделать по умолчанию",
   "Names and prices that fill in when you type a line, and the sales tax.": "Названия и цены, которые подставляются, когда вы пишете строку, и налог с продаж.",
   "Product or service": "Товар или услуга",
+  "Description (optional)": "Описание (необязательно)",
+  "e.g. includes removing the old one": "например, со снятием старого",
 };
 export default ru;

@@ -437,6 +437,12 @@ def card_key(name: str) -> str:
     return " ".join((name or "").lower().split())
 
 
+def card_line(card: dict) -> str:
+    """The invoice line a card fills in: "Name, description" (the line style: details after a comma)."""
+    name, desc = (card.get("name") or "").strip(), (card.get("description") or "").strip()
+    return f"{name}, {desc}" if desc else name
+
+
 def _job_chain(item: dict, uid: str) -> set[str]:
     """The item and the stages it was made from (estimate -> task -> invoice): one job, not a repeat."""
     ids, cur = {item["id"]}, item.get("from_item_id")
@@ -452,7 +458,9 @@ def _new_cards(item: dict, uid: str) -> list[dict]:
     lines = [x for x in item.get("lines") or [] if (x.get("text") or "").strip() and x.get("kind") in ("work", "product")]
     if not lines:
         return []
-    known = {card_key(c["name"]) for c in db.list_rows("catalog", uid)}
+    cards = db.list_rows("catalog", uid)
+    # a line picked from a card reads "Name, description": that is the same card, not a new one
+    known = {card_key(c["name"]) for c in cards} | {card_key(card_line(c)) for c in cards}
     worked: set[str] = set()
     if any(x.get("kind") == "work" for x in lines):
         chain = _job_chain(item, uid)
@@ -474,12 +482,14 @@ def _new_cards(item: dict, uid: str) -> list[dict]:
 class CardIn(BaseModel):
     kind: Literal["work", "product"] = "work"
     name: str = Field(..., min_length=1, max_length=500)
+    description: str = Field("", max_length=1000)   # picked on an invoice: the line becomes "Name, description"
     price: float = Field(0, ge=0, le=1000000)
 
 
 class CardPatch(BaseModel):
     kind: Literal["work", "product"] | None = None
     name: str | None = Field(None, min_length=1, max_length=500)
+    description: str | None = Field(None, max_length=1000)
     price: float | None = Field(None, ge=0, le=1000000)
 
 
@@ -500,7 +510,10 @@ def list_cards(uid: str = Depends(auth.current_user)):
 def create_card(body: CardIn, uid: str = Depends(auth.current_user)):
     if card_key(body.name) in {card_key(c["name"]) for c in db.list_rows("catalog", uid)}:
         raise HTTPException(409, "This name is already in your list.")
-    return db.insert_row("catalog", {**body.model_dump(), "name": body.name.strip()}, uid)
+    data = {**body.model_dump(), "name": body.name.strip(), "description": body.description.strip()}
+    if not data["description"]:
+        data.pop("description")   # works before the description column was added
+    return db.insert_row("catalog", data, uid)
 
 
 @app.patch("/api/catalog/{card_id}")
@@ -511,6 +524,8 @@ def patch_card(card_id: str, body: CardPatch, uid: str = Depends(auth.current_us
         data["name"] = data["name"].strip()
         if card_key(data["name"]) in {card_key(c["name"]) for c in db.list_rows("catalog", uid) if c["id"] != card_id}:
             raise HTTPException(409, "This name is already in your list.")
+    if "description" in data:
+        data["description"] = data["description"].strip()
     return db.update_row("catalog", card_id, data, uid)
 
 
