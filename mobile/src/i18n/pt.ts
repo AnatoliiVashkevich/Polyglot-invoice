@@ -599,5 +599,6 @@ const pt: Record<string, string> = {
   "The default stays {rate}%.": "O padrão continua {rate}%.",
   "Use {rate}% for new invoices too?": "Usar {rate}% também nas faturas novas?",
   "Yes, make it the default": "Sim, tornar padrão",
+  "Names and prices that fill in when you type a line, and the sales tax.": "Nomes e preços que se preenchem ao escrever uma linha, e o imposto sobre vendas.",
 };
 export default pt;

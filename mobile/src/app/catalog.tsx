@@ -1,15 +1,18 @@
 // MY PRODUCTS AND SERVICES (product-decisions.md §10b, owner 2026-11-22): the cards made quietly at Create (every new
 // Product line, and work that repeats), plus ones added here by hand. Typing a line on an invoice suggests them.
 // Tap a card to change its name, price or kind, or to delete it. Opened from Settings.
+// At the top: the sales tax % for Product lines (moved here from Settings, owner 2026-11-22).
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BigButton, Chip, Field } from '@/components/form';
 import { whileBusy } from '@/components/toast';
 import { t } from '@/i18n';
+import { api } from '@/lib/api';
 import { deleteCard, fetchCards, saveCard } from '@/lib/catalog';
+import { fetchSettings, type Settings } from '@/lib/clients';
 import { type Card } from '@/lib/cards';
 import { parseAmount } from '@/lib/invoice-math';
 import { money } from '@/lib/money';
@@ -25,6 +28,9 @@ export default function CatalogScreen() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [busy, setBusy] = useState(false);
   const [sheetError, setSheetError] = useState('');
+  const [rate, setRate] = useState<number | null>(null); // the default sales tax % (Settings)
+  const [tax, setTax] = useState<string | null>(null); // the % while typing (saved when leaving the field)
+  const [taxError, setTaxError] = useState('');
 
   // the loader card only the first time (§5d)
   const loaded = useRef(false);
@@ -38,6 +44,29 @@ export default function CatalogScreen() {
       .catch((e) => setError(t(e instanceof Error ? e.message : 'Could not load.')));
   }, []);
   useFocusEffect(load);
+  useFocusEffect(
+    useCallback(() => {
+      fetchSettings()
+        .then((s) => setRate(Number(s.tax_rate) || 0))
+        .catch(() => {});
+    }, []),
+  );
+
+  const saveTax = async () => {
+    if (tax === null || rate === null) return;
+    const n = tax.trim() ? Number(tax.replace(',', '.')) : 0;
+    if (!Number.isFinite(n) || n < 0 || n > 30) return setTaxError(t('Please check the sales tax: a percent from 0 to 30.'));
+    setTaxError('');
+    setTax(null);
+    if (n === rate) return;
+    setRate(n);
+    try {
+      const s = await api<Settings>('/api/settings', { method: 'PATCH', body: { tax_rate: n } });
+      setRate(Number(s.tax_rate) || 0);
+    } catch (e) {
+      setTaxError(t(e instanceof Error ? e.message : 'Something went wrong.'));
+    }
+  };
 
   const open = (d: Draft) => {
     setSheetError('');
@@ -115,6 +144,28 @@ export default function CatalogScreen() {
         <Text style={[styles.sub, { color: colors.muted }]}>
           {t('When you type a line on an invoice, these come up: tap one to fill in the name and price. New products and work you repeat are saved here by themselves when you create an invoice.')}
         </Text>
+        {/* the sales tax % for Product lines: each invoice starts with it */}
+        {rate !== null && (
+          <View style={[styles.taxCard, { backgroundColor: colors.card }]}>
+            <Text style={[styles.taxTitle, { color: colors.text }]}>{t('Sales tax')}</Text>
+            <Text style={[styles.sub, { color: colors.muted }]}>
+              {t('Added only to 📦 Product lines (your own items you sell). Each invoice starts with this %, and you can change it there. Empty = no tax.')}
+            </Text>
+            <View style={styles.taxRow}>
+              <TextInput
+                value={tax ?? (rate > 0 ? String(rate) : '')}
+                onChangeText={setTax}
+                onEndEditing={saveTax}
+                placeholder="0"
+                placeholderTextColor={colors.faint}
+                keyboardType="decimal-pad"
+                style={[styles.taxInput, { color: colors.text, borderColor: colors.line, backgroundColor: colors.bg }]}
+              />
+              <Text style={[styles.taxTitle, { color: colors.text }]}>%</Text>
+            </View>
+            {!!taxError && <Text style={styles.error}>{taxError}</Text>}
+          </View>
+        )}
         <BigButton kind="second" title={t('＋ Add')} onPress={() => open({ kind: 'work', name: '', price: '' })} />
         {!!error && <Text style={styles.error}>{error}</Text>}
         {cards && !cards.length && <Text style={[styles.sub, { color: colors.muted }]}>{t('Nothing here yet.')}</Text>}
@@ -163,6 +214,10 @@ const styles = StyleSheet.create({
   price: { fontSize: 16 },
   chevron: { fontSize: 22 },
   error: { color: '#E5484D', fontSize: 14, fontWeight: '600' },
+  taxCard: { borderRadius: radius.md, padding: 14, gap: 6 },
+  taxTitle: { fontSize: 17, fontWeight: '700' },
+  taxRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  taxInput: { width: 90, height: 46, borderRadius: radius.sm, borderWidth: 1, fontSize: 16, textAlign: 'center' },
   sheet: { borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, padding: 16, gap: 12 },
   handle: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, marginBottom: 4 },
   sheetTitle: { fontSize: 22, fontWeight: '800' },

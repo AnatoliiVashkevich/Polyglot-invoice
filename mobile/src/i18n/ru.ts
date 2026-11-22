@@ -599,5 +599,6 @@ const ru: Record<string, string> = {
   "The default stays {rate}%.": "По умолчанию остаётся {rate}%.",
   "Use {rate}% for new invoices too?": "Использовать {rate}% и для новых инвойсов?",
   "Yes, make it the default": "Да, сделать по умолчанию",
+  "Names and prices that fill in when you type a line, and the sales tax.": "Названия и цены, которые подставляются, когда вы пишете строку, и налог с продаж.",
 };
 export default ru;

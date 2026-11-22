@@ -600,5 +600,6 @@ const es: Record<string, string> = {
   "The default stays {rate}%.": "El valor predeterminado sigue en {rate}%.",
   "Use {rate}% for new invoices too?": "¿Usar {rate}% también en las facturas nuevas?",
   "Yes, make it the default": "Sí, que sea el predeterminado",
+  "Names and prices that fill in when you type a line, and the sales tax.": "Nombres y precios que se completan al escribir una línea, y el impuesto sobre las ventas.",
 };
 export default es;
