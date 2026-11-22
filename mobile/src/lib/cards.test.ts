@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { cardKey, LINE_KINDS, savedNote, suggestCards, type Card } from './cards.ts';
+import { askTaxDefault, cardKey, LINE_KINDS, savedNote, suggestCards, type Card } from './cards.ts';
 
 const CARDS: Card[] = [
   { id: '1', kind: 'work', name: 'Door installation', price: 300 },
@@ -26,6 +26,16 @@ test('typing suggests cards: starts-with first, then contains, at least 2 letter
 test('a line that already is the card gets no suggestion', () => {
   assert.deepEqual(suggestCards(CARDS, 'door  Installation'), []);
   assert.equal(cardKey('  Door  installation '), 'door installation');
+});
+
+test('a changed sales tax % asks "make it the default?" once, only when it really differs', () => {
+  assert.equal(askTaxDefault(8, 7, null), true);
+  assert.equal(askTaxDefault(7, 7, null), false); // the same as Settings
+  assert.equal(askTaxDefault(8, 7, 8), false); // already asked for 8
+  assert.equal(askTaxDefault(0, 7, null), true); // no tax from now on is a choice too
+  assert.equal(askTaxDefault(5, 0, null), true); // Settings had none
+  assert.equal(askTaxDefault(45, 7, null), false); // not a valid %
+  assert.equal(askTaxDefault(Number.NaN, 7, null), false);
 });
 
 test('the note after Create names the new cards', () => {

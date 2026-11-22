@@ -594,5 +594,10 @@ const uk: Record<string, string> = {
   "You bought it at a store for this job and the client pays you back. No sales tax: the store already charged it.": "Ви купили це в магазині для цієї роботи, клієнт повертає гроші. Без податку: магазин уже взяв його.",
   "Your own item that you sell at your price. Sales tax is added.": "Ваша власна річ, яку ви продаєте за своєю ціною. Додається податок з продажу.",
   "This name is already in your list.": "Така назва вже є у вашому списку.",
+  "From now on every invoice starts with {rate}%. Invoices already made stay as they are.": "Тепер кожен інвойс починається з {rate}%. Уже створені інвойси не змінюються.",
+  "Only this invoice": "Лише цей інвойс",
+  "The default stays {rate}%.": "За замовчуванням лишається {rate}%.",
+  "Use {rate}% for new invoices too?": "Використовувати {rate}% і для нових інвойсів?",
+  "Yes, make it the default": "Так, зробити за замовчуванням",
 };
 export default uk;

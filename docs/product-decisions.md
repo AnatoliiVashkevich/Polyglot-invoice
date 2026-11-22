@@ -610,7 +610,10 @@ Decided so far:
   - **Built (2026-11-22):** the list is **Settings → My products and services** (add, change name / price / kind,
     delete). Typing 2+ letters of a line shows matching cards; tap one → name, price and kind filled in. Settings →
     **Sales tax** % = the default; the review screen shows "Sales tax on products" with the % (only when there is a
-    Product line); a % typed there when Settings has none becomes the default. The owner may rename titles later
+    Product line). **Each Product line shows the tax % right under its price** (editable; one % for the whole
+    invoice, so it is the same on every Product line). **Changing it asks** (the app's own window): "Use 8% for new
+    invoices too?" → Yes, make it the default (every invoice from now on; invoices already made stay as they are) /
+    Only this invoice (owner, 2026-11-22: "don't overload the screen": one short row on the line). The owner may rename titles later
     ("we'll work on the titles separately").
 - **Money page layout** (owner: yes): SALES without sales tax: Work + Materials sold = Total sales → − Cost of materials
   (materials bought for clients' jobs) = Gross profit → − Business expenses (gas, phone, ads, tools…) = Profit → Set

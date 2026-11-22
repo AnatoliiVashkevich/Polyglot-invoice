@@ -594,5 +594,10 @@ const ru: Record<string, string> = {
   "You bought it at a store for this job and the client pays you back. No sales tax: the store already charged it.": "Вы купили это в магазине для этой работы, клиент возвращает деньги. Без налога: магазин уже взял его.",
   "Your own item that you sell at your price. Sales tax is added.": "Ваша собственная вещь, которую вы продаёте по своей цене. Добавляется налог с продаж.",
   "This name is already in your list.": "Такое название уже есть в вашем списке.",
+  "From now on every invoice starts with {rate}%. Invoices already made stay as they are.": "Теперь каждый инвойс начинается с {rate}%. Уже созданные инвойсы не меняются.",
+  "Only this invoice": "Только этот инвойс",
+  "The default stays {rate}%.": "По умолчанию остаётся {rate}%.",
+  "Use {rate}% for new invoices too?": "Использовать {rate}% и для новых инвойсов?",
+  "Yes, make it the default": "Да, сделать по умолчанию",
 };
 export default ru;

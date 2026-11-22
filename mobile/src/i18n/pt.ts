@@ -594,5 +594,10 @@ const pt: Record<string, string> = {
   "You bought it at a store for this job and the client pays you back. No sales tax: the store already charged it.": "Você comprou numa loja para este serviço e o cliente devolve o valor. Sem imposto: a loja já cobrou.",
   "Your own item that you sell at your price. Sales tax is added.": "Seu próprio item que você vende pelo seu preço. O imposto sobre vendas é somado.",
   "This name is already in your list.": "Este nome já está na sua lista.",
+  "From now on every invoice starts with {rate}%. Invoices already made stay as they are.": "A partir de agora cada fatura começa com {rate}%. As faturas já feitas não mudam.",
+  "Only this invoice": "Só esta fatura",
+  "The default stays {rate}%.": "O padrão continua {rate}%.",
+  "Use {rate}% for new invoices too?": "Usar {rate}% também nas faturas novas?",
+  "Yes, make it the default": "Sim, tornar padrão",
 };
 export default pt;

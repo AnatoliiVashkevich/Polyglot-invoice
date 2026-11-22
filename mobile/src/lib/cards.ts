@@ -34,6 +34,15 @@ export function suggestCards(cards: Card[], text: string, limit = 3): Card[] {
   return [...starts, ...inside].filter((c) => cardKey(c.name) !== q).slice(0, limit);
 }
 
+/**
+ * After the sales tax % was changed on an invoice: ask "Make it the default?" (owner, 2026-11-22) only when it is a
+ * valid % (0–30), differs from the default in Settings, and wasn't just asked for this same number.
+ */
+export function askTaxDefault(typed: number, current: number, lastAsked: number | null): boolean {
+  if (!Number.isFinite(typed) || typed < 0 || typed > 30) return false;
+  return typed !== (Number(current) || 0) && typed !== lastAsked;
+}
+
 /** The short note after Create: "Saved to your products and services: Door, Faucet install". */
 export function savedNote(added: { name: string }[]): string {
   if (!added.length) return '';

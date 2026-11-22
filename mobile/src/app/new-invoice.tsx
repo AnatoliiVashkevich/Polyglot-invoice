@@ -3,6 +3,7 @@
 //   5 Review → Create. With "Bought for the client" lines, Create asks "Add these materials to your expenses?" (what the
 //   user paid, counted once). Sales tax: one % for the invoice, on Product lines only, starting from Settings.
 // Cards (§10b): typing a line suggests saved products and services; Create saves new ones quietly ("… · Undo").
+// A Product line shows the tax % under its price; changing it asks "Use it for new invoices too?".
 // Free plan: plain fields. (Voice fills these same steps in build step 7.)
 // ESTIMATE: /new-invoice?kind=estimate — the same screens without Due (EST-0001…).
 // FROM: /new-invoice?from=<task or estimate id> — "Job done → Create invoice" / "Make invoice", filled in: a task
@@ -33,8 +34,9 @@ import { CustomerStep } from '@/components/invoice/customer-step';
 import { VoiceButton } from '@/components/voice-button';
 import { MaterialsExpenseSheet, type PaidExpense } from '@/components/materials-expense-sheet';
 import { showToast } from '@/components/toast';
+import { ChoiceSheet } from '@/components/choice-sheet';
 import { deleteCard, fetchCards } from '@/lib/catalog';
-import { LINE_KINDS, savedNote, suggestCards, type Card } from '@/lib/cards';
+import { askTaxDefault, LINE_KINDS, savedNote, suggestCards, type Card } from '@/lib/cards';
 import { savePhoto } from '@/lib/expenses';
 import { type Lang, LANGUAGES, locale, t } from '@/i18n';
 import { checkLines, describeToLines, type AiLine } from '@/lib/ai';
@@ -122,6 +124,8 @@ export default function NewInvoiceScreen() {
   const [taxText, setTaxText] = useState(''); // the sales tax % for this invoice (Product lines only); '' = none
   const [cards, setCards] = useState<Card[]>([]); // my products and services (suggested while typing a line)
   const [typingKey, setTypingKey] = useState<string | null>(null); // the line whose text is being typed
+  const [askDefault, setAskDefault] = useState<number | null>(null); // "Make {rate}% the default?" window
+  const askedTax = useRef<number | null>(null);
   // step 7 part 1: "Describe it in one go" → lines (the AI, or the app's quick reader)
   const [describe, setDescribe] = useState('');
   // a discount (§6o): % of the subtotal or a fixed $ amount, with an optional reason; one per invoice
@@ -242,11 +246,33 @@ export default function NewInvoiceScreen() {
   const taxRate = taxOk && typedTax > 0 ? typedTax : 0;
   const docLang: Lang = settings?.doc_language ?? 'en';
   const sum = totals(invoiceLines, taxRate);
-  // a % typed here when Settings has none becomes the default for next time
-  const rememberTax = () => {
-    if (hasProduct && taxRate > 0 && !(Number(settings?.tax_rate) > 0))
-      api('/api/settings', { method: 'PATCH', body: { tax_rate: taxRate } }).catch(() => {});
+  // the % was changed on this invoice: ask whether new invoices should start with it too (owner, 2026-11-22)
+  const taxEdited = () => {
+    if (!settings || !hasProduct) return;
+    if (!askTaxDefault(typedTax, Number(settings.tax_rate), askedTax.current)) return;
+    askedTax.current = typedTax;
+    setAskDefault(typedTax);
   };
+  const makeTaxDefault = async (rate: number) => {
+    setAskDefault(null);
+    try {
+      setSettings(await api<Settings>('/api/settings', { method: 'PATCH', body: { tax_rate: rate } }));
+    } catch (e) {
+      setError(t(e instanceof Error ? e.message : 'Something went wrong.'));
+    }
+  };
+  const taxField = (
+    <TextInput
+      value={taxText}
+      onChangeText={setTaxText}
+      onEndEditing={taxEdited}
+      placeholder="0"
+      placeholderTextColor={colors.faint}
+      keyboardType="decimal-pad"
+      selectTextOnFocus
+      style={[styles.qty, { color: colors.text, borderColor: colors.line }, !taxOk && INVALID]}
+    />
+  );
 
   const rowsFromAi = (lines: AiLine[]): WorkRow[] =>
     lines.map((l) => ({
@@ -402,7 +428,6 @@ export default function NewInvoiceScreen() {
         },
       });
       setAskMaterials(null);
-      rememberTax();
       // 📷 the receipt photo from the materials window goes with its expense (step 8 part 3)
       const withPhoto = paid.findIndex((e) => e.photo);
       const expenseId = (created as ServerItem & { expense_ids?: string[] }).expense_ids?.[withPhoto];
@@ -476,7 +501,6 @@ export default function NewInvoiceScreen() {
         lines: linesToSave,
         tax_rate: taxRate,
       });
-      rememberTax();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       if (updated.status !== 'requested' && updated.status !== 'sent') return router.back();
       // already sent once: offer to send the corrected one (product-decisions.md §6)
@@ -751,6 +775,19 @@ export default function NewInvoiceScreen() {
                     </Pressable>
                   )}
                 </View>
+                {/* a Product line: the sales tax % right here (one % for the whole invoice, §10b) */}
+                {w.kind === 'product' && (
+                  <View style={styles.lineRow}>
+                    <Text style={[styles.small, { color: colors.muted }]}>{t('Sales tax')}</Text>
+                    {taxField}
+                    <Text style={[styles.small, { color: colors.muted }]}>%</Text>
+                    {taxRate > 0 && !Number.isNaN(parseAmount(w.price)) && (
+                      <Text style={[styles.small, { color: colors.muted }]}>
+                        = {money(totals([{ text: '', qty: w.qty.trim() ? parseAmount(w.qty) : 1, price: parseAmount(w.price), kind: 'product' }], taxRate).tax)}
+                      </Text>
+                    )}
+                  </View>
+                )}
               </View>
             ))}
             <BigButton kind="second" title={t('＋ Add line')} onPress={() => setWork((rows) => [...rows, emptyWork()])} />
@@ -893,15 +930,7 @@ export default function NewInvoiceScreen() {
                   <Text style={[styles.reviewText, { color: colors.text, fontWeight: '700' }]}>{t('Sales tax on products')}</Text>
                   <Text style={[styles.small, { color: colors.muted }]}>{t('Only the 📦 Product lines. Empty = no tax.')}</Text>
                 </View>
-                <TextInput
-                  value={taxText}
-                  onChangeText={setTaxText}
-                  placeholder="0"
-                  placeholderTextColor={colors.faint}
-                  keyboardType="decimal-pad"
-                  selectTextOnFocus
-                  style={[styles.qty, { color: colors.text, borderColor: colors.line }, !taxOk && INVALID]}
-                />
+                {taxField}
                 <Text style={[styles.reviewText, { color: colors.text }]}>%</Text>
                 <Text style={[styles.reviewText, { color: colors.text, minWidth: 64, textAlign: 'right' }]}>{money(sum.tax)}</Text>
               </View>
@@ -980,6 +1009,17 @@ export default function NewInvoiceScreen() {
         </View>
       </ScrollView>
 
+      {/* the sales tax % was changed: new invoices start with it too? (the app's own window, §2b) */}
+      <ChoiceSheet
+        visible={askDefault !== null}
+        title={t('Use {rate}% for new invoices too?', { rate: askDefault ?? 0 })}
+        choices={[
+          { key: 'yes', icon: '✅', title: t('Yes, make it the default'), sub: t('From now on every invoice starts with {rate}%. Invoices already made stay as they are.', { rate: askDefault ?? 0 }) },
+          { key: 'no', icon: '📄', title: t('Only this invoice'), sub: t('The default stays {rate}%.', { rate: Number(settings?.tax_rate) || 0 }) },
+        ]}
+        onPick={(key) => (key === 'yes' && askDefault !== null ? makeTaxDefault(askDefault) : setAskDefault(null))}
+        onClose={() => setAskDefault(null)}
+      />
       <MaterialsExpenseSheet materials={askMaterials} busy={busy} onAnswer={createNow} onClose={() => setAskMaterials(null)} />
       <BusinessSheet
         settings={settings}
