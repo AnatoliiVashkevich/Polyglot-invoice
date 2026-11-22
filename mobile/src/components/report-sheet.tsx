@@ -98,15 +98,17 @@ function Body({ filters, period, onClose }: Omit<Props, 'visible'>) {
 
   return (
     <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={[styles.wrap, { paddingBottom: insets.bottom + 24 }]}>
+      {/* the title and one Cancel pill in the app's style (owner, 2026-11-22: no grey "Report" word) */}
       <View style={styles.top}>
-        <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button">
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.topBtn, { color: colors.accent }]}>{t('Cancel')}</Text>
+        <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
+        <Pressable
+          onPress={onClose}
+          hitSlop={8}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.cancel, { borderColor: colors.line, backgroundColor: pressed ? colors.line : colors.card }]}>
+          <Text numberOfLines={1} style={[styles.cancelText, { color: colors.text }]}>{t('Cancel')}</Text>
         </Pressable>
-        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.topTitle, { color: colors.muted }]}>{t('Report')}</Text>
-        <View style={{ width: 84 }} />
       </View>
-
-      <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
       <Text style={[styles.note, { color: colors.muted }]}>
         {t('It starts with what the Money page shows. Change what goes in and the period, then choose the file type.')}
       </Text>
@@ -187,10 +189,10 @@ function Body({ filters, period, onClose }: Omit<Props, 'visible'>) {
 
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: 16, paddingTop: 12, gap: 10 },
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 4 },
-  topBtn: { fontSize: 17, fontWeight: '600', width: 84 },
-  topTitle: { fontSize: 15, fontWeight: '600' },
-  title: { fontSize: 24, fontWeight: '800' },
+  top: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingTop: 8 },
+  title: { flex: 1, fontSize: 24, fontWeight: '800' },
+  cancel: { borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 16, height: 36, justifyContent: 'center', marginTop: 2 },
+  cancelText: { fontSize: 15, fontWeight: '700' },
   note: { fontSize: 14 },
   section: { fontSize: 12, fontWeight: '700', letterSpacing: 0.6, marginTop: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
