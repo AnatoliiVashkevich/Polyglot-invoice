@@ -27,7 +27,8 @@ Last updated: 2026-11-19.
     the bottom, big title, big rows with an icon and a grey line under the name, Cancel at the bottom.
   - Bigger windows (forms, report, share) → the same bottom sheet / page sheet look with our colors, `BigButton`, `Chip`.
   - The only iPhone windows we keep: the share window, the photo/file pickers, and short Yes/No warnings (Delete?).
-- **Every wait** → the same loader card (§5d), shown only after 0.25 s.
+- **Every wait** → the same loader card (§5d), shown only after 0.25 s, and only when the screen has nothing to show
+  yet or you started an action (PDF, AI, sending). Swiping and coming back update quietly (§5d).
 - **Filters** → chips that wrap (no side scrolling), "All" first, several can be on together.
 - **One button for one action** on a page (no repeated buttons on every row).
 - **The keyboard never covers the field** (§6u).
@@ -114,6 +115,10 @@ Last updated: 2026-11-19.
 - **Every wait shows the same loader** (owner): the centered card with the orange spinner first made for "Preparing
   the PDF…" ("Loading…" when loading a page: Calendar month, Clients, Money). It shows only if the wait is longer
   than 0.25 s (owner), so quick loads don't flash. Code: `whileBusy()` in `src/components/toast.tsx`.
+- **Changed 2026-11-22 (owner: "when I swipe the calendar it looks like a blink"):** a page shows the loader card
+  only the first time it opens (nothing on the screen yet). After that (swiping the calendar, coming back to a tab,
+  choosing another period on Money) it keeps showing what it has and updates quietly, like most apps. Actions you
+  start yourself (PDF, AI, sending) still show the card.
 
 ## 5b. The ＋ button
 

@@ -4,7 +4,7 @@
 // state: shown on its own, not counted as income or profit (§7).
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -33,10 +33,14 @@ export default function MoneyScreen() {
   const listTitle = on.length ? on.map((f) => t(SECTION[f])).join(' + ') : t('Payments and expenses');
   const [reporting, setReporting] = useState(false); // 📄 the report window
 
+  // the loader card only the first time; a new period or coming back updates the numbers quietly
+  const loaded = useRef(false);
   const load = useCallback(async (key: PeriodKey) => {
     const { start, end } = periodRange(key, todayIso());
     try {
-      setReport(await whileBusy(fetchMoney(start, end)));
+      const work = fetchMoney(start, end);
+      setReport(await (loaded.current ? work : whileBusy(work)));
+      loaded.current = true;
       setError('');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not load.');

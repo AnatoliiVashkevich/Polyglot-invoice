@@ -3,7 +3,7 @@
 // Owes you (biggest debt first), Late payment, Not sent, Upcoming job; several at once = any of them; all visible. The ＋ here offers "New client" first.
 // Clients are also added on the way, when an invoice / estimate / task picks a new name or a phone contact.
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -23,10 +23,13 @@ export default function ClientsScreen() {
   const [query, setQuery] = useState('');
   const [on, setOn] = useState<ClientFilter[]>([]);
 
+  // the loader card only the first time; coming back to the tab updates the list quietly
+  const loaded = useRef(false);
   useFocusEffect(
     useCallback(() => {
-      whileBusy(fetchClients())
+      (loaded.current ? fetchClients() : whileBusy(fetchClients()))
         .then((c) => {
+          loaded.current = true;
           setClients(c);
           setError('');
         })

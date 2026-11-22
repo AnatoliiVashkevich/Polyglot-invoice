@@ -81,13 +81,17 @@ export default function CalendarScreen() {
     if (params.day) pager.current?.showMonth(monthOf(params.day));
   }, [params.day, params.at]);
 
-  // load the visible month plus one month either side (so swiping shows bars right away)
+  // load the visible month plus one month either side (so swiping shows bars right away).
+  // The loader card only on the first load; after that the calendar updates quietly (owner: swiping looked like a blink).
+  const loaded = useRef(false);
   const load = useCallback(async (monthKey: string) => {
     const start = monthGrid(addMonths(monthKey, -1))[0];
     const end = monthGrid(addMonths(monthKey, 1))[41];
     try {
       // jobs and notes, plus the expenses (🧾) of the same days
-      const [jobs, spent] = await whileBusy(Promise.all([fetchItems(start, end), fetchExpenseItems(start, end).catch(() => [])]));
+      const work = Promise.all([fetchItems(start, end), fetchExpenseItems(start, end).catch(() => [])]);
+      const [jobs, spent] = await (loaded.current ? work : whileBusy(work));
+      loaded.current = true;
       const fresh = [...jobs, ...spent];
       setItems((old) => [...old.filter((it) => it.date < start || it.date > end), ...fresh]);
       setLoadError('');
