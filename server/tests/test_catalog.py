@@ -2,6 +2,7 @@
 Every new Product line becomes a card; Work only when it repeats (already on another job's invoice or estimate);
 "Bought for the client" lines never. Undo = delete the card."""
 import ai
+import main
 from tests.test_api import api, client_as, fake, new_client, OTHER  # noqa: F401  (pytest fixtures)
 
 
@@ -84,3 +85,12 @@ def test_the_ai_keeps_its_three_kinds():
                             {"text": "Odd", "price": 1, "kind": "something"}])
     assert [x["kind"] for x in lines] == ["work", "material", "product", "work"]
     assert '"product" = the person\'s OWN item' in ai.LINES_RULES and '"Home Depot 46"' in ai.LINES_RULES
+
+
+def test_a_problem_with_the_cards_never_fails_the_invoice(api, fake, monkeypatch):
+    """The owner got a 500 and then "number already used": the invoice was saved, the cards table was missing."""
+    def broken(*a, **k):
+        raise RuntimeError("Could not find the table 'public.catalog'")
+    monkeypatch.setattr(main, "_new_cards", broken)
+    r = api.post("/api/items", json={"kind": "invoice", "client_id": new_client(api)["id"], "date": "2026-11-22", "lines": [DOOR]})
+    assert r.status_code == 201 and r.json()["catalog_added"] == [] and r.json()["number"] == "INV-0001"

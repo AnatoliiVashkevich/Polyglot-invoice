@@ -419,7 +419,12 @@ def create_item(body: ItemIn, uid: str = Depends(auth.current_user)):
     # "Job done -> Create invoice": the task it was made from is done now
     if source and source["kind"] == "task" and kind != "task" and source["status"] != "done":
         db.update_row("items", source["id"], {"status": "done"}, uid)
-    added = _new_cards(row, uid) if kind not in REPEATABLE else []
+    added = []
+    if kind not in REPEATABLE:
+        try:   # the cards are extra: a problem there must never fail the invoice that is already saved
+            added = _new_cards(row, uid)
+        except Exception as e:
+            log.warning("Saving cards failed: %s", e)
     # the app adds the receipt photo to these expenses next, and shows "Saved to your products: … · Undo"
     return {**_with_client_names([row], uid)[0], "expense_ids": expense_ids, "catalog_added": added}
 
