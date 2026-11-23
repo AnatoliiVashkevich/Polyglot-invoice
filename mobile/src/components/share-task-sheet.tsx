@@ -1,8 +1,10 @@
 // 📤 Share a task (§6x): a ready message for a helper — the work, when, the client and where, no prices — that the
 // user can change before sending (Messages, WhatsApp…). The task itself doesn't change.
 import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, KeyboardAvoidingView, Modal, Pressable, Share, StyleSheet, Text, TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { SheetHandle, useSheetDrag } from '@/components/sheet-drag';
 
 import { BigButton } from '@/components/form';
 import { t } from '@/i18n';
@@ -19,6 +21,7 @@ export function ShareTaskSheet({ message, onClose }: { message: string | null; o
 function Body({ start, onClose }: { start: string; onClose: () => void }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const drag = useSheetDrag(onClose);
   const [text, setText] = useState(start);
 
   const share = async () => {
@@ -33,8 +36,8 @@ function Body({ start, onClose }: { start: string; onClose: () => void }) {
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.wrap}>
       <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: colors.backdrop }]} onPress={onClose} />
-      <View style={[styles.sheet, { backgroundColor: colors.card, paddingBottom: insets.bottom + 16 }]}>
-        <View style={[styles.handle, { backgroundColor: colors.line }]} />
+      <Animated.View style={[styles.sheet, { backgroundColor: colors.card, paddingBottom: insets.bottom + 16 }, drag.style]}>
+        <SheetHandle drag={drag} />
         <Text style={[styles.title, { color: colors.text }]}>{t('Share this task')}</Text>
         <Text style={[styles.sub, { color: colors.muted }]}>
           {t('For a helper, for example. Change anything before sending; prices are not included. The task itself stays as it is.')}
@@ -47,7 +50,7 @@ function Body({ start, onClose }: { start: string; onClose: () => void }) {
         />
         <BigButton title={`📤 ${t('Share')}`} onPress={share} disabled={!text.trim()} />
         <BigButton kind="quiet" title={t('Cancel')} onPress={onClose} />
-      </View>
+      </Animated.View>
     </KeyboardAvoidingView>
   );
 }
@@ -55,7 +58,6 @@ function Body({ start, onClose }: { start: string; onClose: () => void }) {
 const styles = StyleSheet.create({
   wrap: { flex: 1, justifyContent: 'flex-end' },
   sheet: { borderTopLeftRadius: radius.lg + 6, borderTopRightRadius: radius.lg + 6, paddingHorizontal: 16, paddingTop: 10, gap: 10 },
-  handle: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, marginBottom: 4 },
   title: { fontSize: 21, fontWeight: '800' },
   sub: { fontSize: 14 },
   input: { minHeight: 160, maxHeight: 300, borderWidth: 1, borderRadius: radius.sm, padding: 12, fontSize: 16, textAlignVertical: 'top' },

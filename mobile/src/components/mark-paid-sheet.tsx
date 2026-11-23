@@ -3,8 +3,10 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
 import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { SheetHandle, useSheetDrag } from '@/components/sheet-drag';
 
 import { BigButton, Chip, INVALID } from '@/components/form';
 import { t } from '@/i18n';
@@ -31,6 +33,7 @@ export function MarkPaidSheet({ item, onClose, onPaid }: Props) {
 function SheetBody({ item, onClose, onPaid }: Props & { item: NonNullable<Props['item']> }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const drag = useSheetDrag(onClose);
   const [method, setMethod] = useState<string>('');
   const [date, setDate] = useState(todayIso());
   const [busy, setBusy] = useState(false);
@@ -58,8 +61,8 @@ function SheetBody({ item, onClose, onPaid }: Props & { item: NonNullable<Props[
   return (
     <View style={{ flex: 1 }}>
       <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: colors.backdrop }]} onPress={onClose} />
-      <View style={[styles.sheet, { backgroundColor: colors.card, paddingBottom: insets.bottom + 16 }]}>
-        <View style={[styles.handle, { backgroundColor: colors.line }]} />
+      <Animated.View style={[styles.sheet, { backgroundColor: colors.card, paddingBottom: insets.bottom + 16 }, drag.style]}>
+        <SheetHandle drag={drag} />
         <Text style={[styles.title, { color: colors.text }]}>
           {t('Mark Paid')} · {money(Number(item.total))}
         </Text>
@@ -89,7 +92,7 @@ function SheetBody({ item, onClose, onPaid }: Props & { item: NonNullable<Props[
         {!!error && <Text style={styles.error}>{error}</Text>}
         <BigButton title={t('Mark Paid')} onPress={save} busy={busy} />
         <BigButton kind="quiet" title={t('Cancel')} onPress={onClose} />
-      </View>
+      </Animated.View>
     </View>
   );
 }
@@ -106,7 +109,6 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     gap: 10,
   },
-  handle: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, marginBottom: 4 },
   title: { fontSize: 22, fontWeight: '800' },
   sub: { fontSize: 15, marginTop: -6 },
   label: { fontSize: 13, fontWeight: '600', marginTop: 6 },

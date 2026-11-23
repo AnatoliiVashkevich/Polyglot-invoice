@@ -1,7 +1,9 @@
 // THE APP'S STANDARD "CHOOSE ONE" WINDOW (owner, 2026-11-22): a sheet from the bottom in the app's own look — title,
 // big rows to tap, Cancel. Use it for every new "which one?" question instead of the iPhone's grey action sheet.
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { SheetHandle, useSheetDrag } from '@/components/sheet-drag';
 
 import { BigButton } from '@/components/form';
 import { t } from '@/i18n';
@@ -13,12 +15,13 @@ export function ChoiceSheet(props: { visible: boolean; title: string; choices: C
   const { visible, title, choices, onPick, onClose } = props;
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const drag = useSheetDrag(onClose, visible);
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.wrap}>
         <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: colors.backdrop }]} onPress={onClose} />
-        <View style={[styles.sheet, { backgroundColor: colors.card, paddingBottom: insets.bottom + 16 }]}>
-          <View style={[styles.handle, { backgroundColor: colors.line }]} />
+        <Animated.View style={[styles.sheet, { backgroundColor: colors.card, paddingBottom: insets.bottom + 16 }, drag.style]}>
+          <SheetHandle drag={drag} />
           <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
           <ScrollView style={{ maxHeight: 420 }} contentContainerStyle={{ gap: 8 }}>
             {choices.map((c) => (
@@ -37,7 +40,7 @@ export function ChoiceSheet(props: { visible: boolean; title: string; choices: C
             ))}
           </ScrollView>
           <BigButton kind="quiet" title={t('Cancel')} onPress={onClose} />
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );
@@ -46,7 +49,6 @@ export function ChoiceSheet(props: { visible: boolean; title: string; choices: C
 const styles = StyleSheet.create({
   wrap: { flex: 1, justifyContent: 'flex-end' },
   sheet: { borderTopLeftRadius: radius.lg + 6, borderTopRightRadius: radius.lg + 6, paddingHorizontal: 16, paddingTop: 10, gap: 10 },
-  handle: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, marginBottom: 4 },
   title: { fontSize: 21, fontWeight: '800' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12, minHeight: 56 },
   icon: { fontSize: 20 },

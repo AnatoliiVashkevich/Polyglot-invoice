@@ -41,7 +41,8 @@ Contents
   - On the Clients tab the big first choice is **👤 New client**.
 - **✏️ Edit** is always at the top right of a page. **Delete** is always at the bottom, so nothing gets deleted by
   accident.
-- Choice windows slide up from the bottom in the app's own look. Tap outside the window or tap **Cancel** to close it.
+- Windows slide up from the bottom in the app's own look. To close one: **pull its handle down**, tap outside it, or
+  tap **Cancel**.
 
 ## 3. Get paid for a job: the invoice
 

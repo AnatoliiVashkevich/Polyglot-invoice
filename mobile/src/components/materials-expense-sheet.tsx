@@ -6,8 +6,10 @@
 // invoice, with its store, date and the photo kept; before saving, the app checks it isn't saved already.
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { SheetHandle, useSheetDrag } from '@/components/sheet-drag';
 
 import { BigButton } from '@/components/form';
 import { t } from '@/i18n';
@@ -38,6 +40,7 @@ export function MaterialsExpenseSheet({ materials, busy, onAnswer, onClose }: Pr
 function SheetBody({ materials, busy, onAnswer, onClose }: Props & { materials: Line[] }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const drag = useSheetDrag(onClose);
   const [paid, setPaid] = useState(() => materials.map((l) => (lineCents(l) / 100).toFixed(2)));
   const [error, setError] = useState('');
   // 📷 a receipt instead of the amounts per line
@@ -95,8 +98,8 @@ function SheetBody({ materials, busy, onAnswer, onClose }: Props & { materials: 
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.wrap}>
       <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: colors.backdrop }]} onPress={onClose} />
-      <View style={[styles.sheet, { backgroundColor: colors.card, paddingBottom: insets.bottom + 16 }]}>
-        <View style={[styles.handle, { backgroundColor: colors.line }]} />
+      <Animated.View style={[styles.sheet, { backgroundColor: colors.card, paddingBottom: insets.bottom + 16 }, drag.style]}>
+        <SheetHandle drag={drag} />
         <Text style={[styles.title, { color: colors.text }]}>{t('Add these materials to your expenses?')}</Text>
         <Text style={[styles.sub, { color: colors.muted }]}>
           {t('Your expenses show how much you really earn. We count each cost once: add it here, or later from the receipt with ＋ → Expense — not both.')}
@@ -155,7 +158,7 @@ function SheetBody({ materials, busy, onAnswer, onClose }: Props & { materials: 
         {!!error && <Text style={styles.error}>{error}</Text>}
         <BigButton title={t('Add to my expenses')} onPress={add} busy={busy || checking} disabled={reading} />
         <BigButton kind="second" title={t('Later')} onPress={() => onAnswer([])} disabled={busy} />
-      </View>
+      </Animated.View>
     </KeyboardAvoidingView>
   );
 }
@@ -169,7 +172,6 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     gap: 10,
   },
-  handle: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, marginBottom: 4 },
   title: { fontSize: 21, fontWeight: '800' },
   sub: { fontSize: 15, lineHeight: 20 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: radius.md, padding: 10 },

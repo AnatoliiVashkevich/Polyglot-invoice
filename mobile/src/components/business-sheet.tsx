@@ -1,8 +1,10 @@
 // "Your business": the details printed at the top of every invoice. Opened from the Review step so the user can
 // check / fill in everything the PDF shows. (The full Settings screen and first-launch questions come in step 9.)
 import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { SheetHandle, useSheetDrag } from '@/components/sheet-drag';
 
 import { BigButton, Field } from '@/components/form';
 import { t } from '@/i18n';
@@ -23,6 +25,7 @@ export function BusinessSheet({ settings, visible, onClose, onSaved }: Props) {
 function Body({ settings, onClose, onSaved }: { settings: Settings; onClose: () => void; onSaved: (s: Settings) => void }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const drag = useSheetDrag(onClose);
   const [form, setForm] = useState({
     name: settings.name,
     phone: settings.phone,
@@ -55,8 +58,8 @@ function Body({ settings, onClose, onSaved }: { settings: Settings; onClose: () 
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'flex-end' }}>
       <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: colors.backdrop }]} onPress={onClose} />
-      <View style={[styles.sheet, { backgroundColor: colors.bg, paddingBottom: insets.bottom + 12, maxHeight: '88%' }]}>
-        <View style={[styles.handle, { backgroundColor: colors.line }]} />
+      <Animated.View style={[styles.sheet, { backgroundColor: colors.bg, paddingBottom: insets.bottom + 12, maxHeight: '88%' }, drag.style]}>
+        <SheetHandle drag={drag} />
         <Text style={[styles.title, { color: colors.text }]}>{t('Your business')}</Text>
         <Text style={[styles.sub, { color: colors.muted }]}>{t('Printed at the top of every invoice.')}</Text>
         <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingVertical: 12 }}>
@@ -74,7 +77,7 @@ function Body({ settings, onClose, onSaved }: { settings: Settings; onClose: () 
         </ScrollView>
         {!!error && <Text style={styles.error}>{error}</Text>}
         <BigButton title={t('Save')} onPress={save} busy={busy} />
-      </View>
+      </Animated.View>
     </KeyboardAvoidingView>
   );
 }
@@ -86,7 +89,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 10,
   },
-  handle: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, marginBottom: 8 },
   title: { fontSize: 22, fontWeight: '800' },
   sub: { fontSize: 15, marginTop: 2 },
   error: { color: '#E5484D', fontSize: 14, fontWeight: '600', marginBottom: 8 },

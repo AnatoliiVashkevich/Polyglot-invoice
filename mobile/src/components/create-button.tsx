@@ -4,8 +4,10 @@
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { SheetHandle, useSheetDrag } from '@/components/sheet-drag';
 
 import { t } from '@/i18n';
 import { radius, useColors } from '@/theme';
@@ -35,6 +37,7 @@ export function CreateButton({
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
+  const drag = useSheetDrag(() => setOpen(false), open);
 
   const choose = (kind: CreateKind) => {
     setOpen(false);
@@ -65,8 +68,8 @@ export function CreateButton({
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={[styles.backdrop, { backgroundColor: colors.backdrop }]} onPress={() => setOpen(false)} />
-        <View style={[styles.sheet, { backgroundColor: colors.card, paddingBottom: insets.bottom + 16 }]}>
-          <View style={[styles.handle, { backgroundColor: colors.line }]} />
+        <Animated.View style={[styles.sheet, { backgroundColor: colors.card, paddingBottom: insets.bottom + 16 }, drag.style]}>
+          <SheetHandle drag={drag} />
           <Pressable
             onPress={() => choose(main)}
             style={({ pressed }) => [styles.main, { backgroundColor: colors.accent, opacity: pressed ? 0.85 : 1 }]}>
@@ -99,7 +102,7 @@ export function CreateButton({
             <Text style={styles.otherIcon}>📦</Text>
             <Text style={[styles.otherText, { color: colors.text }]}>{t('Product or service')}</Text>
           </Pressable>
-        </View>
+        </Animated.View>
       </Modal>
     </>
   );
@@ -133,7 +136,6 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     gap: 12,
   },
-  handle: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, marginBottom: 4 },
   main: {
     height: 64,
     borderRadius: radius.lg,
