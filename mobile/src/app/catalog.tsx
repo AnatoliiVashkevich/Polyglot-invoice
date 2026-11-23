@@ -270,11 +270,14 @@ export default function CatalogScreen() {
           {draft && (
             // never taller than the space above the keyboard: the fields scroll inside (owner, 2026-11-22)
             <Animated.View style={[styles.sheet, { backgroundColor: colors.bg }, drag.style]}>
+              {/* the handle and the title stay above the scrolling fields: pulling them down closes the window
+                  (inside the scroll the iPhone took the pull as a scroll, owner 2026-11-22) */}
+              <SheetHandle drag={drag}>
+                <Text style={[styles.sheetTitle, { color: colors.text }]}>{draft.id ? t('Change the card') : t('New card')}</Text>
+              </SheetHandle>
               <ScrollView
                 keyboardShouldPersistTaps="handled"
                 contentContainerStyle={[styles.sheetBody, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-                <SheetHandle drag={drag} />
-                <Text style={[styles.sheetTitle, { color: colors.text }]}>{draft.id ? t('Change the card') : t('New card')}</Text>
                 <View style={styles.chips}>
                   <Chip label={`🔧 ${t('Work')}`} active={draft.kind === 'work'} onPress={() => setDraft({ ...draft, kind: 'work' })} />
                   <Chip
@@ -386,7 +389,7 @@ const styles = StyleSheet.create({
     maxHeight: '100%',
     overflow: 'hidden',
   },
-  sheetBody: { padding: 16, gap: 12 },
+  sheetBody: { paddingHorizontal: 16, paddingBottom: 16, paddingTop: 4, gap: 12 },
   sheetTitle: { fontSize: 22, fontWeight: '800' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   deleteBtn: { alignSelf: 'center', paddingVertical: 6 },

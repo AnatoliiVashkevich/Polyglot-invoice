@@ -1,6 +1,6 @@
 // Every bottom window with a handle closes by pulling it down (owner, 2026-11-22; the app standard §2b).
 // const drag = useSheetDrag(onClose, visible) → put drag.style on the window and <SheetHandle drag={drag} /> on top.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Animated, PanResponder, StyleSheet, View, type GestureResponderHandlers } from 'react-native';
 
 import { isPullDown, shouldClose } from '@/lib/swipe-close';
@@ -30,17 +30,20 @@ export function useSheetDrag(onClose: () => void, visible = true): SheetDrag {
   return { style: { transform: [{ translateY: y }] }, handlers };
 }
 
-/** The grab handle with a wide area to pull. */
-export function SheetHandle({ drag }: { drag: SheetDrag }) {
+/** The grab handle with a wide area to pull; a title passed inside can be pulled too. Keep it OUTSIDE any
+ *  ScrollView: inside one, the iPhone takes the pull as a scroll. */
+export function SheetHandle({ drag, children }: { drag: SheetDrag; children?: ReactNode }) {
   const colors = useColors();
   return (
-    <View {...drag.handlers} style={styles.area} accessibilityLabel="Pull down to close">
+    <View {...drag.handlers} style={[styles.area, !!children && styles.withTitle]} accessibilityLabel="Pull down to close">
       <View style={[styles.bar, { backgroundColor: colors.line }]} />
+      {children}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   area: { alignSelf: 'stretch', alignItems: 'center', paddingTop: 2, paddingBottom: 10, marginTop: -4 },
-  bar: { width: 40, height: 5, borderRadius: 3 },
+  withTitle: { alignItems: 'stretch', paddingHorizontal: 16, paddingTop: 10, gap: 10 },
+  bar: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3 },
 });
