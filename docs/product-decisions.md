@@ -34,7 +34,9 @@ Last updated: 2026-11-19.
 - **The keyboard never covers the field** (§6u).
 - **Every bottom window with a handle closes by pulling it down** (owner, 2026-11-22: "I see the handle, I expect to
   pull it down"), besides Cancel and tapping outside. Code: `useSheetDrag` + `<SheetHandle>` in
-  `src/components/sheet-drag.tsx`; new bottom windows use them.
+  `src/components/sheet-drag.tsx`; new bottom windows use them. **Form windows** (fields to fill, like a product card) use the iPhone's own card
+  window instead (`presentationStyle="pageSheet"` + `allowSwipeDismissal`): it follows the finger from its top and
+  closes when pulled down, natively (owner, 2026-11-22: the handle must react to the finger).
 - **Long words never break the layout** (owner, 2026-11-22: Russian words are longer): buttons and labels in a row
   shrink a little (`adjustsFontSizeToFit`) or go to a second line; no fixed widths that only fit English.
 

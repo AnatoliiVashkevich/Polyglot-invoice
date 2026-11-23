@@ -4,10 +4,8 @@
 // At the top: the sales tax % for Product lines (moved here from Settings, owner 2026-11-22).
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { Alert, Animated, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
-import { SheetHandle, useSheetDrag } from '@/components/sheet-drag';
 
 import { BigButton, Chip, Field } from '@/components/form';
 import { whileBusy } from '@/components/toast';
@@ -37,7 +35,6 @@ export default function CatalogScreen() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [busy, setBusy] = useState(false);
   const [sheetError, setSheetError] = useState('');
-  const drag = useSheetDrag(() => setDraft(null), !!draft);
   const [rate, setRate] = useState<number | null>(null); // the default sales tax % (Settings)
   const [tax, setTax] = useState<string | null>(null); // the % while typing (saved when leaving the field)
   const [taxError, setTaxError] = useState('');
@@ -258,90 +255,87 @@ export default function CatalogScreen() {
       </ScrollView>
 
       {/* change or add a card: a sheet from the bottom in the app's look (§2b) */}
-      <Modal visible={!!draft} transparent animationType="slide" onRequestClose={() => setDraft(null)}>
-        <KeyboardAvoidingView
-          behavior="padding"
-          style={{
-            flex: 1,
-            justifyContent: 'flex-end',
-            paddingTop: insets.top + 12,
-          }}>
-          <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: colors.backdrop }]} onPress={() => setDraft(null)} />
-          {draft && (
-            // never taller than the space above the keyboard: the fields scroll inside (owner, 2026-11-22)
-            <Animated.View style={[styles.sheet, { backgroundColor: colors.bg }, drag.style]}>
-              {/* the handle and the title stay above the scrolling fields: pulling them down closes the window
-                  (inside the scroll the iPhone took the pull as a scroll, owner 2026-11-22) */}
-              <SheetHandle drag={drag}>
-                <Text style={[styles.sheetTitle, { color: colors.text }]}>{draft.id ? t('Change the card') : t('New card')}</Text>
-              </SheetHandle>
-              <ScrollView
-                keyboardShouldPersistTaps="handled"
-                contentContainerStyle={[styles.sheetBody, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-                <View style={styles.chips}>
-                  <Chip label={`🔧 ${t('Work')}`} active={draft.kind === 'work'} onPress={() => setDraft({ ...draft, kind: 'work' })} />
-                  <Chip
-                    label={`📦 ${t('Product')}`}
-                    active={draft.kind === 'product'}
-                    onPress={() => setDraft({ ...draft, kind: 'product' })}
+      {/* the iPhone's own card window (like "New contact"): it follows the finger from its top and closes when pulled
+          down, natively (owner, 2026-11-22: the handle must react to the finger); the fields scroll above the keyboard */}
+      <Modal
+        visible={!!draft}
+        presentationStyle="pageSheet"
+        allowSwipeDismissal
+        animationType="slide"
+        onRequestClose={() => setDraft(null)}>
+        {draft && (
+          <View style={{ flex: 1, backgroundColor: colors.bg }}>
+            <View style={[styles.grabber, { backgroundColor: colors.line }]} />
+            <Text style={[styles.sheetTitle, styles.sheetHead, { color: colors.text }]}>
+              {draft.id ? t('Change the card') : t('New card')}
+            </Text>
+            <ScrollView
+              automaticallyAdjustKeyboardInsets
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={[styles.sheetBody, { paddingBottom: Math.max(insets.bottom, 16) + 24 }]}>
+              <View style={styles.chips}>
+                <Chip label={`🔧 ${t('Work')}`} active={draft.kind === 'work'} onPress={() => setDraft({ ...draft, kind: 'work' })} />
+                <Chip
+                  label={`📦 ${t('Product')}`}
+                  active={draft.kind === 'product'}
+                  onPress={() => setDraft({ ...draft, kind: 'product' })}
+                />
+              </View>
+              <Field
+                label={t('Item name')}
+                value={draft.name}
+                onChangeText={(v) => setDraft({ ...draft, name: v })}
+                autoFocus={!draft.id}
+              />
+              <Field
+                label={t('Description (optional)')}
+                value={draft.description}
+                onChangeText={(v) => setDraft({ ...draft, description: v })}
+                placeholder={t('e.g. model, size, color, other details')}
+                multiline
+              />
+              <Field
+                label={draft.kind === 'product' ? t('Sale price') : t('Price')}
+                value={draft.price}
+                onChangeText={(v) => setDraft({ ...draft, price: v })}
+                keyboardType="decimal-pad"
+                placeholder="0"
+              />
+              {/* products: the purchase price, only for counting the profit (never an expense, §10b) */}
+              {draft.kind === 'product' && (
+                <>
+                  <Field
+                    label={t('Purchase price (only for your profit)')}
+                    value={draft.cost}
+                    onChangeText={(v) => setDraft({ ...draft, cost: v })}
+                    keyboardType="decimal-pad"
+                    placeholder="0"
                   />
-                </View>
-                <Field
-                  label={t('Item name')}
-                  value={draft.name}
-                  onChangeText={(v) => setDraft({ ...draft, name: v })}
-                  autoFocus={!draft.id}
-                />
-                <Field
-                  label={t('Description (optional)')}
-                  value={draft.description}
-                  onChangeText={(v) => setDraft({ ...draft, description: v })}
-                  placeholder={t('e.g. model, size, color, other details')}
-                  multiline
-                />
-                <Field
-                  label={draft.kind === 'product' ? t('Sale price') : t('Price')}
-                  value={draft.price}
-                  onChangeText={(v) => setDraft({ ...draft, price: v })}
-                  keyboardType="decimal-pad"
-                  placeholder="0"
-                />
-                {/* products: the purchase price, only for counting the profit (never an expense, §10b) */}
-                {draft.kind === 'product' && (
-                  <>
-                    <Field
-                      label={t('Purchase price (only for your profit)')}
-                      value={draft.cost}
-                      onChangeText={(v) => setDraft({ ...draft, cost: v })}
-                      keyboardType="decimal-pad"
-                      placeholder="0"
-                    />
-                    {(() => {
-                      const p = unitProfit(parseAmount(draft.price), parseAmount(draft.cost));
-                      return p ? (
-                        <Text style={[styles.sub, { color: p.amount < 0 ? '#E5484D' : colors.muted }]}>
-                          {t('Profit for 1: {amount} ({pct}%)', {
-                            amount: money(p.amount),
-                            pct: p.pct,
-                          })}
-                        </Text>
-                      ) : null;
-                    })()}
-                  </>
-                )}
-                {!!sheetError && <Text style={styles.error}>{sheetError}</Text>}
-                <BigButton title={t('Save')} onPress={save} busy={busy} />
-                {/* changed my mind: Cancel closes without saving; Delete is apart and red (§6h) */}
-                <BigButton kind="quiet" title={t('Cancel')} onPress={() => setDraft(null)} />
-                {!!draft.id && (
-                  <Pressable onPress={remove} hitSlop={8} accessibilityRole="button" style={styles.deleteBtn}>
-                    <Text style={styles.deleteText}>{t('Delete this card')}</Text>
-                  </Pressable>
-                )}
-              </ScrollView>
-            </Animated.View>
-          )}
-        </KeyboardAvoidingView>
+                  {(() => {
+                    const p = unitProfit(parseAmount(draft.price), parseAmount(draft.cost));
+                    return p ? (
+                      <Text style={[styles.sub, { color: p.amount < 0 ? '#E5484D' : colors.muted }]}>
+                        {t('Profit for 1: {amount} ({pct}%)', {
+                          amount: money(p.amount),
+                          pct: p.pct,
+                        })}
+                      </Text>
+                    ) : null;
+                  })()}
+                </>
+              )}
+              {!!sheetError && <Text style={styles.error}>{sheetError}</Text>}
+              <BigButton title={t('Save')} onPress={save} busy={busy} />
+              {/* changed my mind: Cancel closes without saving; Delete is apart and red (§6h) */}
+              <BigButton kind="quiet" title={t('Cancel')} onPress={() => setDraft(null)} />
+              {!!draft.id && (
+                <Pressable onPress={remove} hitSlop={8} accessibilityRole="button" style={styles.deleteBtn}>
+                  <Text style={styles.deleteText}>{t('Delete this card')}</Text>
+                </Pressable>
+              )}
+            </ScrollView>
+          </View>
+        )}
       </Modal>
     </View>
   );
@@ -382,14 +376,9 @@ const styles = StyleSheet.create({
     fontSize: 16,
     textAlign: 'center',
   },
-  sheet: {
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
-    flexShrink: 1,
-    maxHeight: '100%',
-    overflow: 'hidden',
-  },
-  sheetBody: { paddingHorizontal: 16, paddingBottom: 16, paddingTop: 4, gap: 12 },
+  sheetBody: { paddingHorizontal: 16, paddingTop: 4, gap: 12 },
+  grabber: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, marginTop: 8 },
+  sheetHead: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10 },
   sheetTitle: { fontSize: 22, fontWeight: '800' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   deleteBtn: { alignSelf: 'center', paddingVertical: 6 },
