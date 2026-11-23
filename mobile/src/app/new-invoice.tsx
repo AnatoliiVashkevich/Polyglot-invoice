@@ -55,6 +55,7 @@ type WorkRow = {
   qty: string;
   price: string;
   kind: LineKind;
+  cost?: number; // a Product picked from a card: its purchase price, for the profit (§10b)
   question?: string; // the AI isn't sure (§6n)
   suggestion?: string;
   noPrice?: boolean; // asked "Keep it at $0?" (§6o)
@@ -80,7 +81,7 @@ const emptyWork = (): WorkRow => ({ key: newKey(), text: '', qty: '1', price: ''
 const rowsFrom = (lines: Line[]): WorkRow[] =>
   lines
     .filter((l) => l.kind !== 'discount')
-    .map((l) => ({ key: newKey(), text: l.text, qty: String(l.qty ?? 1), price: String(l.price ?? ''), kind: l.kind ?? 'work' }));
+    .map((l) => ({ key: newKey(), text: l.text, qty: String(l.qty ?? 1), price: String(l.price ?? ''), kind: l.kind ?? 'work', cost: l.cost }));
 const discountFrom = (lines: Line[]) => {
   const d = lines.find((l) => l.kind === 'discount');
   if (!d) return null;
@@ -225,7 +226,13 @@ export default function NewInvoiceScreen() {
     () =>
       work
         .filter((w) => w.text.trim() || w.price.trim())
-        .map((w) => ({ text: w.text.trim(), qty: w.qty.trim() ? parseAmount(w.qty) : 1, price: parseAmount(w.price), kind: w.kind })),
+        .map((w) => ({
+          text: w.text.trim(),
+          qty: w.qty.trim() ? parseAmount(w.qty) : 1,
+          price: parseAmount(w.price),
+          kind: w.kind,
+          ...(w.kind === 'product' && w.cost ? { cost: w.cost } : {}), // the purchase price goes with the line, for the profit
+        })),
     [work],
   );
   const discountValue = discount ? parseAmount(discount.value) : NaN;
@@ -671,7 +678,7 @@ export default function NewInvoiceScreen() {
                     {suggestCards(cards, w.text).map((c) => (
                       <Chip
                         key={c.id}
-                        label={`${c.kind === 'product' ? '📦' : '🔧'} ${c.name} · ${money(Number(c.price))}`}
+                        label={/* name, description and price: clearly the right card */ `${c.kind === 'product' ? '📦' : '🔧'} ${cardLine(c)} · ${money(Number(c.price))}`}
                         active={false}
                         onPress={() => {
                           checked.current.add(cardLine(c));
@@ -679,6 +686,7 @@ export default function NewInvoiceScreen() {
                             text: cardLine(c), // name and description (owner, 2026-11-22)
                             price: Number(c.price) ? String(Number(c.price)) : w.price,
                             kind: c.kind,
+                            cost: c.kind === 'product' && Number(c.cost) > 0 ? Number(c.cost) : undefined,
                             question: undefined,
                             suggestion: undefined,
                             noPrice: undefined,

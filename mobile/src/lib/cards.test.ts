@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { askTaxDefault, cardKey, cardLine, LINE_KINDS, savedNote, suggestCards, type Card } from './cards.ts';
+import { askTaxDefault, cardKey, cardLine, LINE_KINDS, savedNote, suggestCards, unitProfit, type Card } from './cards.ts';
 
 const CARDS: Card[] = [
   { id: '1', kind: 'work', name: 'Door installation', price: 300 },
@@ -44,6 +44,13 @@ test('a changed sales tax % asks "make it the default?" once, only when it reall
   assert.equal(askTaxDefault(5, 0, null), true); // Settings had none
   assert.equal(askTaxDefault(45, 7, null), false); // not a valid %
   assert.equal(askTaxDefault(Number.NaN, 7, null), false);
+});
+
+test('a product card shows its profit for 1: sale price − purchase price', () => {
+  assert.deepEqual(unitProfit(400, 250), { amount: 150, pct: 38 });
+  assert.deepEqual(unitProfit(100, 120), { amount: -20, pct: -20 }); // sold below the purchase price
+  assert.equal(unitProfit(400, 0), null);
+  assert.equal(unitProfit(0, 250), null);
 });
 
 test('the note after Create names the new cards', () => {

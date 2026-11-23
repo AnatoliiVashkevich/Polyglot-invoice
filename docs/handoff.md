@@ -19,6 +19,9 @@ Last updated: 2026-11-22. Update this file at the end of every session.
      The tax % is also right under the price of each Product line; change it → "Use 8% for new invoices too?".
      **Owner must run in Supabase SQL** (cards with a description):
      `alter table catalog add column if not exists description text not null default '';`
+     `alter table catalog add column if not exists cost numeric(12,2) not null default 0;` (purchase price)
+     Then: a 📦 product card with a purchase price shows "Profit for 1"; sell it on an invoice, mark Paid →
+     Money shows the 📦 PRODUCTS block (sold · purchase cost · profit), also in the report files.
      Also check what the AI picks: "Home Depot 46" → Bought for the client, "my custom cabinet 400" → Product.
   7. **Loader (2026-11-22):** only on a page's first open; swiping the calendar must not blink.
   5. **Screen language (2026-11-22):** Settings → Your language → Русский: every screen switches at once and stays on

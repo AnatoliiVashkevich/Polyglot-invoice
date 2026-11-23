@@ -75,7 +75,11 @@ def _cells(e: dict, L=EN) -> list:
 def summary_lines(report: dict, L=EN) -> list[tuple[str, float]]:
     return [(L("Received"), report["received"]), (L("Sales tax collected (owed to the state)"), report["sales_tax"]),
             (L("Expenses"), report["expenses"]), ("  " + L("General business"), report["expenses_general"]),
-            ("  " + L("For clients"), report["expenses_clients"]), (L("Profit"), report["profit"]),
+            ("  " + L("For clients"), report["expenses_clients"]),
+            # the PRODUCTS block (§10b): apart from work and expenses
+            *([(L("Products sold"), report["products_sold"]), ("  " + L("Products: purchase cost"), report["products_cost"]),
+               ("  " + L("Profit from products"), report["products_profit"])] if report.get("products_sold") else []),
+            (L("Profit"), report["profit"]),
             (L("Set aside for taxes ({pct}%)").format(pct=f"{report['setaside_pct']:g}"), report["set_aside"]),
             (L("Waiting for money (all unpaid invoices, any date)"), report["waiting"])]
 

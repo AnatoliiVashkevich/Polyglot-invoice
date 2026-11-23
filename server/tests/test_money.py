@@ -53,3 +53,32 @@ def test_sales_tax_is_counted_after_the_discount():
     lines = [WORK[0], {**WORK[1], "kind": "product"}, {"kind": "discount", "pct": 10}]
     t = totals(lines, 7)
     assert (t["tax"], t["total"]) == (D("6.30"), D("456.30"))
+
+
+# ---------- the PRODUCTS block (§10b, owner 2026-11-22): products are income with their own profit ----------
+def test_products_sold_cost_and_profit():
+    from money import products_of, report
+    inv = {"id": "i1", "total": 712, "tax": 32, "paid_date": "2026-11-05",
+           "lines": [{"text": "Install", "qty": 1, "price": 280, "kind": "work"},
+                     {"text": "Oak cabinet", "qty": 1, "price": 400, "kind": "product", "cost": 250}]}
+    assert products_of(inv) == (D("400.00"), D("250.00"))
+    assert products_of({"lines": [{"text": "Install", "price": 100}]}) == (D("0"), D("0"))
+    # a 10% discount is shared: the product 400 -> 360 sold; an unknown purchase price counts as 0
+    disc = {"lines": [*inv["lines"], {"kind": "discount", "pct": 10}, {"text": "Shampoo", "qty": 2, "price": 10, "kind": "product"}]}
+    assert products_of(disc) == (D("378.00"), D("250.00"))
+    r = report([inv], [], [{"id": "e1", "amount": 50, "date": "2026-11-06"}])
+    assert (r["products_sold"], r["products_cost"], r["products_profit"]) == (400, 250, 150)
+    assert r["profit"] == 712 - 32 - 50 - 250   # the purchase cost lowers the profit; it is never an expense
+    assert r["expenses"] == 50
+
+
+def test_the_report_file_shows_the_products_block_only_when_products_were_sold():
+    import money_export
+    from report_i18n import words
+    base = {"received": 712, "sales_tax": 32, "expenses": 50, "expenses_general": 50, "expenses_clients": 0,
+            "profit": 380, "setaside_pct": 25, "set_aside": 95, "waiting": 0}
+    no_products = [label for label, _ in money_export.summary_lines({**base, "products_sold": 0})]
+    assert "Products sold" not in no_products
+    lines = money_export.summary_lines({**base, "products_sold": 400, "products_cost": 250, "products_profit": 150},
+                                       words("ru"))
+    assert ("Продано товаров", 400) in lines and ("  Прибыль с товаров", 150) in lines

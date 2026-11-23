@@ -635,6 +635,10 @@ Decided so far:
     sold · purchase cost · profit from products. Work and business expenses stay apart.
   - **Picking the right card must be clear** (owner): suggestions show the name, the description and the price.
   - A receipt marked "Products to sell" is kept for the records only, never counted (no double count).
+  - **Built (2026-11-22):** purchase price on product cards (+ "Profit for 1"), copied into the invoice line; the
+    📦 PRODUCTS block on Money and in the report files; profit = received − sales tax − expenses − purchase cost of
+    products sold; suggestions show name, description, price. Not built yet: the "Products to sell" receipt chip,
+    the unit (piece / hour / sq ft).
 
 - **Money page layout** (owner: yes): SALES without sales tax: Work + Materials sold = Total sales → − Cost of materials
   (materials bought for clients' jobs) = Gross profit → − Business expenses (gas, phone, ads, tools…) = Profit → Set

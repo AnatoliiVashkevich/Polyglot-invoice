@@ -606,5 +606,14 @@ const es: Record<string, string> = {
   "Item name": "Nombre",
   "e.g. model, size, color, other details": "p. ej., modelo, tamaño, color, otros detalles",
   "Delete this card": "Borrar esta tarjeta",
+  "Purchase price: {amount}": "Precio de compra: {amount}",
+  "Sale price": "Precio de venta",
+  "Purchase price (only for your profit)": "Precio de compra (solo para su ganancia)",
+  "Profit for 1: {amount} ({pct}%)": "Ganancia por unidad: {amount} ({pct}%)",
+  "PRODUCTS": "PRODUCTOS",
+  "Sold: {amount}": "Vendido: {amount}",
+  "Purchase cost: {amount}": "Costo de compra: {amount}",
+  "Profit from products: {amount}": "Ganancia de productos: {amount}",
+  "Received minus expenses, sales tax and the purchase cost of products sold.": "Recibido menos gastos, impuesto sobre las ventas y el costo de los productos vendidos.",
 };
 export default es;

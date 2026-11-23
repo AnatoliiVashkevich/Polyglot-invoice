@@ -12,6 +12,7 @@ log = logging.getLogger("polyglot")
 
 REPORT_I18N: dict[str, dict[str, str]] = {
     "es": {
+        "Products sold": "Productos vendidos", "Products: purchase cost": "Productos: costo de compra", "Profit from products": "Ganancia de productos",
         "Money report": "Informe de dinero", "Period": "Período", "{start} to {end}": "{start} a {end}",
         "Payments and expenses": "Pagos y gastos", "Received": "Recibido", "Waiting for money": "Pendiente de cobro",
         "General expenses": "Gastos generales", "Client expenses": "Gastos de clientes", "Expenses": "Gastos",
@@ -30,6 +31,7 @@ REPORT_I18N: dict[str, dict[str, str]] = {
         "Office and supplies": "Oficina y suministros", "Meals": "Comidas", "Other": "Otros",
     },
     "pt": {
+        "Products sold": "Produtos vendidos", "Products: purchase cost": "Produtos: custo de compra", "Profit from products": "Lucro com produtos",
         "Money report": "Relatório financeiro", "Period": "Período", "{start} to {end}": "{start} a {end}",
         "Payments and expenses": "Pagamentos e despesas", "Received": "Recebido", "Waiting for money": "A receber",
         "General expenses": "Despesas gerais", "Client expenses": "Despesas de clientes", "Expenses": "Despesas",
@@ -48,6 +50,7 @@ REPORT_I18N: dict[str, dict[str, str]] = {
         "Office and supplies": "Escritório e suprimentos", "Meals": "Refeições", "Other": "Outros",
     },
     "ru": {
+        "Products sold": "Продано товаров", "Products: purchase cost": "Товары: закупка", "Profit from products": "Прибыль с товаров",
         "Money report": "Финансовый отчёт", "Period": "Период", "{start} to {end}": "с {start} по {end}",
         "Payments and expenses": "Оплаты и расходы", "Received": "Получено", "Waiting for money": "Ожидается оплата",
         "General expenses": "Общие расходы", "Client expenses": "Расходы по клиентам", "Expenses": "Расходы",
@@ -66,6 +69,7 @@ REPORT_I18N: dict[str, dict[str, str]] = {
         "Office and supplies": "Офис и расходники", "Meals": "Еда", "Other": "Другое",
     },
     "uk": {
+        "Products sold": "Продано товарів", "Products: purchase cost": "Товари: закупівля", "Profit from products": "Прибуток з товарів",
         "Money report": "Фінансовий звіт", "Period": "Період", "{start} to {end}": "з {start} по {end}",
         "Payments and expenses": "Оплати та витрати", "Received": "Отримано", "Waiting for money": "Очікується оплата",
         "General expenses": "Загальні витрати", "Client expenses": "Витрати по клієнтах", "Expenses": "Витрати",

@@ -25,6 +25,9 @@ export type MoneyReport = {
   expenses: number;
   expenses_general: number;
   expenses_clients: number;
+  products_sold?: number; // the PRODUCTS block (§10b): sold · purchase cost · profit
+  products_cost?: number;
+  products_profit?: number;
   profit: number;
   setaside_pct: number;
   set_aside: number;

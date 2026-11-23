@@ -605,5 +605,14 @@ const ru: Record<string, string> = {
   "Item name": "Название",
   "e.g. model, size, color, other details": "например, модель, размер, цвет, характеристики",
   "Delete this card": "Удалить карточку",
+  "Purchase price: {amount}": "Цена закупки: {amount}",
+  "Sale price": "Цена продажи",
+  "Purchase price (only for your profit)": "Цена закупки (только для расчёта прибыли)",
+  "Profit for 1: {amount} ({pct}%)": "Прибыль с 1 шт.: {amount} ({pct}%)",
+  "PRODUCTS": "ТОВАРЫ",
+  "Sold: {amount}": "Продано: {amount}",
+  "Purchase cost: {amount}": "Закупка: {amount}",
+  "Profit from products: {amount}": "Прибыль с товаров: {amount}",
+  "Received minus expenses, sales tax and the purchase cost of products sold.": "Получено минус расходы, налог с продаж и закупка проданных товаров.",
 };
 export default ru;

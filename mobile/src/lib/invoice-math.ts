@@ -12,6 +12,8 @@ export type Line = {
   price: number;
   kind: LineKind;
   pct?: number;
+  /** a Product line: its purchase price for 1 (from the card), only for counting the profit (§10b) */
+  cost?: number;
   /** translations for the PDFs; hand = the user's own wording (§6w) */
   tr?: Record<string, { src: string; text: string; v?: number; hand?: boolean }>;
 };

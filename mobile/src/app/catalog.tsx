@@ -13,12 +13,12 @@ import { t } from '@/i18n';
 import { api } from '@/lib/api';
 import { deleteCard, fetchCards, saveCard } from '@/lib/catalog';
 import { fetchSettings, type Settings } from '@/lib/clients';
-import { type Card } from '@/lib/cards';
+import { type Card, unitProfit } from '@/lib/cards';
 import { parseAmount } from '@/lib/invoice-math';
 import { money } from '@/lib/money';
 import { radius, useColors } from '@/theme';
 
-type Draft = { id?: string; kind: Card['kind']; name: string; description: string; price: string };
+type Draft = { id?: string; kind: Card['kind']; name: string; description: string; price: string; cost: string };
 
 export default function CatalogScreen() {
   const colors = useColors();
@@ -77,10 +77,12 @@ export default function CatalogScreen() {
     if (!draft || busy) return;
     const price = draft.price.trim() ? parseAmount(draft.price) : 0;
     if (!draft.name.trim()) return setSheetError(t('Please enter the name.'));
-    if (Number.isNaN(price) || price < 0) return setSheetError(t('Please check the prices: numbers only, like 200 or 64.50.'));
+    const cost = draft.kind === 'product' && draft.cost.trim() ? parseAmount(draft.cost) : 0;
+    if (Number.isNaN(price) || price < 0 || Number.isNaN(cost) || cost < 0)
+      return setSheetError(t('Please check the prices: numbers only, like 200 or 64.50.'));
     setBusy(true);
     try {
-      await saveCard({ kind: draft.kind, name: draft.name.trim(), description: draft.description.trim(), price }, draft.id);
+      await saveCard({ kind: draft.kind, name: draft.name.trim(), description: draft.description.trim(), price, cost }, draft.id);
       setDraft(null);
       load();
     } catch (e) {
@@ -117,7 +119,16 @@ export default function CatalogScreen() {
           {list.map((c, i) => (
             <Pressable
               key={c.id}
-              onPress={() => open({ id: c.id, kind: c.kind, name: c.name, description: c.description ?? '', price: Number(c.price) ? String(Number(c.price)) : '' })}
+              onPress={() =>
+                open({
+                  id: c.id,
+                  kind: c.kind,
+                  name: c.name,
+                  description: c.description ?? '',
+                  price: Number(c.price) ? String(Number(c.price)) : '',
+                  cost: Number(c.cost) ? String(Number(c.cost)) : '',
+                })
+              }
               accessibilityRole="button"
               style={({ pressed }) => [styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line }, pressed && { opacity: 0.6 }]}>
               <View style={{ flex: 1, gap: 2 }}>
@@ -128,6 +139,9 @@ export default function CatalogScreen() {
                   <Text style={[styles.desc, { color: colors.muted }]} numberOfLines={2}>
                     {c.description}
                   </Text>
+                )}
+                {c.kind === 'product' && Number(c.cost) > 0 && (
+                  <Text style={[styles.desc, { color: colors.muted }]}>{t('Purchase price: {amount}', { amount: money(Number(c.cost)) })}</Text>
                 )}
               </View>
               <Text style={[styles.price, { color: colors.text }]}>{money(Number(c.price))}</Text>
@@ -173,7 +187,7 @@ export default function CatalogScreen() {
             {!!taxError && <Text style={styles.error}>{taxError}</Text>}
           </View>
         )}
-        <BigButton kind="second" title={t('＋ Add')} onPress={() => open({ kind: 'work', name: '', description: '', price: '' })} />
+        <BigButton kind="second" title={t('＋ Add')} onPress={() => open({ kind: 'work', name: '', description: '', price: '', cost: '' })} />
         {!!error && <Text style={styles.error}>{error}</Text>}
         {cards && !cards.length && <Text style={[styles.sub, { color: colors.muted }]}>{t('Nothing here yet.')}</Text>}
         {group('work', t('🔧 Work'))}
@@ -200,7 +214,33 @@ export default function CatalogScreen() {
                 placeholder={t('e.g. model, size, color, other details')}
                 multiline
               />
-              <Field label={t('Price')} value={draft.price} onChangeText={(v) => setDraft({ ...draft, price: v })} keyboardType="decimal-pad" placeholder="0" />
+              <Field
+                label={draft.kind === 'product' ? t('Sale price') : t('Price')}
+                value={draft.price}
+                onChangeText={(v) => setDraft({ ...draft, price: v })}
+                keyboardType="decimal-pad"
+                placeholder="0"
+              />
+              {/* products: the purchase price, only for counting the profit (never an expense, §10b) */}
+              {draft.kind === 'product' && (
+                <>
+                  <Field
+                    label={t('Purchase price (only for your profit)')}
+                    value={draft.cost}
+                    onChangeText={(v) => setDraft({ ...draft, cost: v })}
+                    keyboardType="decimal-pad"
+                    placeholder="0"
+                  />
+                  {(() => {
+                    const p = unitProfit(parseAmount(draft.price), parseAmount(draft.cost));
+                    return p ? (
+                      <Text style={[styles.sub, { color: p.amount < 0 ? '#E5484D' : colors.muted }]}>
+                        {t('Profit for 1: {amount} ({pct}%)', { amount: money(p.amount), pct: p.pct })}
+                      </Text>
+                    ) : null;
+                  })()}
+                </>
+              )}
               {!!sheetError && <Text style={styles.error}>{sheetError}</Text>}
               <BigButton title={t('Save')} onPress={save} busy={busy} />
               {/* changed my mind: Cancel closes without saving; Delete is apart and red (§6h) */}

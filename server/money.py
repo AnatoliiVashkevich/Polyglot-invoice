@@ -50,18 +50,37 @@ def totals(lines: list[dict], tax_rate=0) -> dict:
     return {"subtotal": cents(subtotal), "discount": cents(discount), "tax": tax, "total": cents(subtotal + discount + tax)}
 
 
+def products_of(invoice: dict) -> tuple[Decimal, Decimal]:
+    """(sold, purchase cost) of an invoice's Product lines (§10b). sold = after the discount (shared like the tax),
+    without sales tax; cost = qty x the purchase price copied from the card when it was sold (0 when unknown)."""
+    lines = invoice.get("lines") or []
+    items = [x for x in lines if x.get("kind") != "discount"]
+    products = [x for x in items if x.get("kind") == "product"]
+    if not products:
+        return ZERO, ZERO
+    t = totals(lines)
+    share = (t["subtotal"] + t["discount"]) / t["subtotal"] if t["subtotal"] > 0 else Decimal(1)
+    sold = cents(sum((line_amount(x) for x in products), ZERO) * share)
+    cost = sum((cents(dec(x.get("qty", 1)) * dec(x.get("cost"))) for x in products), ZERO)
+    return sold, cost
+
+
 def report(paid: list[dict], waiting: list[dict], expenses: list[dict], setaside_pct=0, today: str = "") -> dict:
     """The Money screen for a period (product-decisions.md §10, step 8).
 
     paid     = invoices paid in the period (by paid_date); waiting = every invoice still waiting for money (any date)
     received = what came in (totals); sales tax collected is owed to the state: NOT income, NOT profit (§7)
-    profit   = received - sales tax - expenses;  set aside = profit x % from Settings (nothing when there's no profit)
+    products = the PRODUCTS block (§10b): sold · purchase cost (from the cards) · profit; products are never expenses
+    profit   = received - sales tax - expenses - products' purchase cost;  set aside = profit x % from Settings
     entries  = payments (+) and expenses (-), newest first; waiting_entries = who still owes, late first
     """
     received = sum((cents(i.get("total")) for i in paid), ZERO)
     sales_tax = sum((cents(i.get("tax")) for i in paid), ZERO)
     spent = sum((cents(e.get("amount")) for e in expenses), ZERO)
-    profit = received - sales_tax - spent
+    sold_cost = [products_of(i) for i in paid]
+    products_sold = sum((s for s, _ in sold_cost), ZERO)
+    products_cost = sum((c for _, c in sold_cost), ZERO)
+    profit = received - sales_tax - spent - products_cost
     set_aside = cents(max(profit, ZERO) * dec(setaside_pct) / 100)
     entries = [{"type": "payment", "id": i["id"], "date": str(i.get("paid_date") or i.get("date") or ""),
                 "title": i.get("client_name") or "", "number": i.get("number") or "", "method": i.get("payment_method") or "",
@@ -79,6 +98,9 @@ def report(paid: list[dict], waiting: list[dict], expenses: list[dict], setaside
         # split (owner, 2026-11-20): general business vs bought for a client's job
         "expenses_general": float(sum((cents(e.get("amount")) for e in expenses if not e.get("client_id")), ZERO)),
         "expenses_clients": float(sum((cents(e.get("amount")) for e in expenses if e.get("client_id")), ZERO)),
+        "products_sold": float(products_sold),
+        "products_cost": float(products_cost),
+        "products_profit": float(products_sold - products_cost),
         "profit": float(profit),
         "setaside_pct": float(dec(setaside_pct)),
         "set_aside": float(set_aside),

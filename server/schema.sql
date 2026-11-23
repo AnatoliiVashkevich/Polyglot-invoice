@@ -128,6 +128,7 @@ create table if not exists catalog (
 );
 create index if not exists catalog_owner_idx on catalog (owner_id);
 alter table catalog add column if not exists description text not null default '';   -- added 2026-11-22
+alter table catalog add column if not exists cost numeric(12,2) not null default 0;     -- products: purchase price
 
 alter table businesses enable row level security;
 alter table clients    enable row level security;

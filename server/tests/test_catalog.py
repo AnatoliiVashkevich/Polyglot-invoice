@@ -105,3 +105,15 @@ def test_a_card_with_a_description_fills_both_and_is_not_saved_again(api):
     line = {"text": "Faucet install, old one removed", "qty": 1, "price": 120, "kind": "product"}
     assert make(api, cid, [line])["catalog_added"] == []
     assert api.patch(f"/api/catalog/{card['id']}", json={"description": " new "}).json()["description"] == "new"
+
+
+def test_a_product_card_keeps_its_purchase_price_and_the_line_carries_it(api):
+    card = api.post("/api/catalog", json={"name": "Oak cabinet", "kind": "product", "price": 400, "cost": 250}).json()
+    assert card["cost"] == 250
+    assert api.patch(f"/api/catalog/{card['id']}", json={"cost": 260}).json()["cost"] == 260
+    cid = new_client(api)["id"]
+    inv = make(api, cid, [{"text": "Oak cabinet", "qty": 2, "price": 400, "kind": "product", "cost": 260}])
+    assert inv["lines"][0]["cost"] == 260
+    api.patch(f"/api/items/{inv['id']}", json={"status": "paid", "paid_date": "2026-11-22"})
+    m = api.get("/api/money", params={"start": "2026-11-01", "end": "2026-11-30"}).json()
+    assert (m["products_sold"], m["products_cost"], m["products_profit"]) == (800, 520, 280)

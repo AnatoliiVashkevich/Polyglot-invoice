@@ -96,7 +96,9 @@ export default function MoneyScreen() {
             <Text style={[styles.label, { color: colors.muted }]}>{t('Profit')}</Text>
             <Text style={[styles.profit, { color: r.profit < 0 ? kindColors.unpaid : colors.text }]}>{money(r.profit)}</Text>
             <Text style={[styles.note, { color: colors.muted }]}>
-              {t('Received minus expenses{tax}.', { tax: r.sales_tax ? t(' and sales tax') : '' })}
+              {r.products_cost
+                ? t('Received minus expenses, sales tax and the purchase cost of products sold.')
+                : t('Received minus expenses{tax}.', { tax: r.sales_tax ? t(' and sales tax') : '' })}
             </Text>
             {r.set_aside > 0 && (
               <Text style={[styles.line, { color: colors.text }]}>
@@ -109,6 +111,18 @@ export default function MoneyScreen() {
               </Text>
             )}
           </View>
+
+          {/* PRODUCTS (§10b): income with its own profit, apart from work and expenses */}
+          {!!r.products_sold && (
+            <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.line }]}>
+              <Text style={[styles.label, { color: colors.muted }]}>📦 {t('PRODUCTS')}</Text>
+              <Text style={[styles.line, { color: colors.text }]}>{t('Sold: {amount}', { amount: money(r.products_sold) })}</Text>
+              <Text style={[styles.line, { color: colors.text }]}>{t('Purchase cost: {amount}', { amount: money(r.products_cost ?? 0) })}</Text>
+              <Text style={[styles.line, { color: (r.products_profit ?? 0) < 0 ? kindColors.unpaid : colors.text, fontWeight: '800' }]}>
+                {t('Profit from products: {amount}', { amount: money(r.products_profit ?? 0) })}
+              </Text>
+            </View>
+          )}
 
           <View style={styles.periods}>
             {PERIODS.map((p) => {

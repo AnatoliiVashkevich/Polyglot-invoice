@@ -17,7 +17,22 @@ export const LINE_KINDS: { kind: LineKindKey; icon: string; label: string; hint:
 ];
 
 /** A card: a name, a description and a price, filled in when the same work or product is typed again. */
-export type Card = { id: string; kind: 'work' | 'product'; name: string; description?: string; price: number | string };
+export type Card = {
+  id: string;
+  kind: 'work' | 'product';
+  name: string;
+  description?: string;
+  price: number | string;
+  /** products: the purchase price, only for counting the profit (§10b) */
+  cost?: number | string;
+};
+
+/** A product's profit for 1: sale price − purchase price, and the % of the sale price. null when unknown. */
+export function unitProfit(price: number, cost: number): { amount: number; pct: number } | null {
+  if (!(price > 0) || !(cost > 0)) return null;
+  const amount = Math.round((price - cost) * 100) / 100;
+  return { amount, pct: Math.round((amount / price) * 100) };
+}
 
 /** The invoice line a card fills in: "Name, description" (the line style: details after a comma), like the server. */
 export function cardLine(card: Pick<Card, 'name' | 'description'>): string {

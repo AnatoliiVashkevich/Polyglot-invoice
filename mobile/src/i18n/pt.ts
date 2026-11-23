@@ -605,5 +605,14 @@ const pt: Record<string, string> = {
   "Item name": "Nome",
   "e.g. model, size, color, other details": "ex.: modelo, tamanho, cor, outros detalhes",
   "Delete this card": "Apagar este cartão",
+  "Purchase price: {amount}": "Preço de compra: {amount}",
+  "Sale price": "Preço de venda",
+  "Purchase price (only for your profit)": "Preço de compra (só para o seu lucro)",
+  "Profit for 1: {amount} ({pct}%)": "Lucro por unidade: {amount} ({pct}%)",
+  "PRODUCTS": "PRODUTOS",
+  "Sold: {amount}": "Vendido: {amount}",
+  "Purchase cost: {amount}": "Custo de compra: {amount}",
+  "Profit from products: {amount}": "Lucro com produtos: {amount}",
+  "Received minus expenses, sales tax and the purchase cost of products sold.": "Recebido menos despesas, imposto sobre vendas e o custo dos produtos vendidos.",
 };
 export default pt;

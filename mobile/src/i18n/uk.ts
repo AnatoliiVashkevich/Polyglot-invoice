@@ -605,5 +605,14 @@ const uk: Record<string, string> = {
   "Item name": "Назва",
   "e.g. model, size, color, other details": "наприклад, модель, розмір, колір, характеристики",
   "Delete this card": "Видалити картку",
+  "Purchase price: {amount}": "Ціна закупівлі: {amount}",
+  "Sale price": "Ціна продажу",
+  "Purchase price (only for your profit)": "Ціна закупівлі (лише для розрахунку прибутку)",
+  "Profit for 1: {amount} ({pct}%)": "Прибуток з 1 шт.: {amount} ({pct}%)",
+  "PRODUCTS": "ТОВАРИ",
+  "Sold: {amount}": "Продано: {amount}",
+  "Purchase cost: {amount}": "Закупівля: {amount}",
+  "Profit from products: {amount}": "Прибуток з товарів: {amount}",
+  "Received minus expenses, sales tax and the purchase cost of products sold.": "Отримано мінус витрати, податок з продажу та закупівля проданих товарів.",
 };
 export default uk;

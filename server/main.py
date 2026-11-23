@@ -235,6 +235,7 @@ class Line(BaseModel):
     qty: float = Field(1, ge=0, le=100000)
     price: float = Field(0, ge=-1000000, le=1000000)
     kind: Literal["work", "material", "product", "discount"] = "work"   # material = "Bought for the client" (§10b)
+    cost: float | None = Field(None, ge=0, le=1000000)   # a Product line: its purchase price (from the card), for profit
     pct: float | None = Field(None, ge=0, le=100)   # a discount line: % of the subtotal (else price is the amount)
     # translations made for the PDFs: {"en": {"src": the text it was made from, "text": the translation}}
     tr: dict[str, dict[str, str | bool | int]] | None = None   # hand: True = fixed by the user, never replaced
@@ -484,6 +485,7 @@ class CardIn(BaseModel):
     name: str = Field(..., min_length=1, max_length=500)
     description: str = Field("", max_length=1000)   # picked on an invoice: the line becomes "Name, description"
     price: float = Field(0, ge=0, le=1000000)
+    cost: float = Field(0, ge=0, le=1000000)   # products: the purchase price, only for counting the profit
 
 
 class CardPatch(BaseModel):
@@ -491,6 +493,7 @@ class CardPatch(BaseModel):
     name: str | None = Field(None, min_length=1, max_length=500)
     description: str | None = Field(None, max_length=1000)
     price: float | None = Field(None, ge=0, le=1000000)
+    cost: float | None = Field(None, ge=0, le=1000000)
 
 
 def _card_or_404(card_id, uid) -> dict:
@@ -511,8 +514,9 @@ def create_card(body: CardIn, uid: str = Depends(auth.current_user)):
     if card_key(body.name) in {card_key(c["name"]) for c in db.list_rows("catalog", uid)}:
         raise HTTPException(409, "This name is already in your list.")
     data = {**body.model_dump(), "name": body.name.strip(), "description": body.description.strip()}
-    if not data["description"]:
-        data.pop("description")   # works before the description column was added
+    for optional in ("description", "cost"):
+        if not data[optional]:
+            data.pop(optional)   # works before these columns were added
     return db.insert_row("catalog", data, uid)
 
 
