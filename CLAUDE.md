@@ -11,6 +11,9 @@ clients, expenses and a simple schedule.
 1. `docs/product-decisions.md`: what the owner decided (the source of truth for every product rule)
 2. `docs/build-plan.md`: the step-by-step plan. Work on the current step only, then ask the owner to test on the iPhone.
 
+**User guide (owner, 2026-11-22):** `docs/user-guide.md` describes every way to use the app, step by step, for the
+users. When a feature is added or changed, update the guide in the same commit (and its "Coming later" list).
+
 **App standard (the owner's rule for everything new):** follow `docs/product-decisions.md` §2b: every window in
 the app's own look (choose-one → `ChoiceSheet`, never `ActionSheetIOS`), the loader card for waits, chips for filters.
 
@@ -22,7 +25,7 @@ At the end of each session, update `docs/handoff.md` and commit.
 - `mobile/`: Expo (React Native, TypeScript, expo-router). Read `mobile/AGENTS.md`: Expo changes every SDK; check the
   versioned docs, don't trust memory. Install packages with `npx expo install`. Check with `npx tsc --noEmit` and `npx expo lint`.
 - `server/`: Python FastAPI (from build step 2).
-- `docs/`: the handoff note, the decisions, the plan, and `screen-map.html` (the approved screen sketches).
+- `docs/`: the handoff note, the decisions, the plan, the user guide, and `screen-map.html` (the approved screen sketches).
 
 **Tests: run them all before every commit** (they guard what the owner already tested on the iPhone):
 - server: `cd server` then `venv\Scripts\python -m pytest` (offline, fake database; `test_invoice_flow.py` walks a whole
