@@ -102,20 +102,27 @@ type PageProps = {
 const MonthPage = memo(function MonthPage({ monthKey, width, itemsByDay, selectedDay, onSelectDay }: PageProps) {
   const colors = useColors();
   const days = useMemo(() => monthGrid(monthKey).slice(0, weeksIn(monthKey) * 7), [monthKey]);
+  const weeks = useMemo(() => Array.from({ length: days.length / 7 }, (_, w) => days.slice(w * 7, w * 7 + 7)), [days]);
   const today = todayIso();
+  // one row per week, 7 equal parts: a wrapping grid could push Saturday onto the next line on some screen widths
+  // (owner's wife's iPhone, 2026-11-22)
   return (
     <View style={[styles.grid, { width }]}>
-      {days.map((day) => (
-        <DayCell
-          key={day}
-          day={day}
-          items={itemsByDay.get(day) ?? []}
-          inMonth={monthOf(day) === monthKey}
-          isToday={day === today}
-          isSelected={day === selectedDay}
-          onPress={onSelectDay}
-          colors={colors}
-        />
+      {weeks.map((week) => (
+        <View key={week[0]} style={styles.week}>
+          {week.map((day) => (
+            <DayCell
+              key={day}
+              day={day}
+              items={itemsByDay.get(day) ?? []}
+              inMonth={monthOf(day) === monthKey}
+              isToday={day === today}
+              isSelected={day === selectedDay}
+              onPress={onSelectDay}
+              colors={colors}
+            />
+          ))}
+        </View>
       ))}
     </View>
   );
@@ -180,9 +187,11 @@ function DayCell({ day, items, inMonth, isToday, isSelected, onPress, colors }: 
 }
 
 const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 4 },
+  grid: { paddingHorizontal: 4 },
+  week: { flexDirection: 'row' },
   cell: {
-    width: `${100 / 7}%`,
+    flex: 1,
+    minWidth: 0,
     height: CELL_HEIGHT,
     alignItems: 'stretch',
     paddingHorizontal: 1.5,

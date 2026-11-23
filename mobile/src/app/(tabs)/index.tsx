@@ -307,7 +307,7 @@ const styles = StyleSheet.create({
   calendar: { marginHorizontal: -12, marginTop: -12, marginBottom: 6 },
   rule: { height: StyleSheet.hairlineWidth },
   weekdays: { flexDirection: 'row', paddingHorizontal: 4, marginTop: 10, marginBottom: 2 },
-  weekday: { width: `${100 / 7}%`, textAlign: 'center', fontSize: 12, fontWeight: '600' },
+  weekday: { flex: 1, textAlign: 'center', fontSize: 12, fontWeight: '600' },
   list: { flex: 1 },
   dayTitle: { fontSize: 17, fontWeight: '700', marginBottom: 2, textTransform: 'capitalize' },
   listHead: { gap: 6 },
