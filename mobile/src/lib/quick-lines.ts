@@ -48,3 +48,9 @@ export function quickLines(text: string): QuickLine[] {
     .map(one)
     .filter((l): l is QuickLine => !!l && (!!l.text || l.price > 0));
 }
+
+/** A task's text with a number in it ("Mount TV 200, hide cables 50"): the invoice made from the task turns it into
+ *  lines with prices right away (owner, 2026-11-24). Without numbers the task text stays one line with no price. */
+export function mentionsAmount(text: string): boolean {
+  return /\d/.test(text);
+}

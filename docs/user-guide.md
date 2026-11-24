@@ -126,6 +126,8 @@ There is no "Accepted" status: when you schedule the job, the client said yes.
 1. The client (a task always has one, so you get their phone, address and Navigate).
 2. What to do: type it, or tap **🎤 Say it** (tap again to stop). The words go into the box as you said them;
    you can fix them, or say more (it is added after the text).
+   You can add prices here too ("Mount TV 200, hide the cables 50"): when the invoice is made from this task, the
+   lines with prices are made by themselves. Without prices, the work becomes one line and you add the price.
 3. When: a day and a time. The time wheel is always open under the calendar.
 4. **Repeat?** Never · every week · every 2 weeks · every month · every year · custom, until a date or with no end.
 5. **Reminder:** 1 hour before by default (or none / 30 min / 1 day).

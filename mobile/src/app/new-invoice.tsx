@@ -47,6 +47,7 @@ import { formatDay, isoDate, parseIso, todayIso } from '@/lib/dates';
 import { dueDate, lineCents, overLimit, parseAmount, totals, type Line, type LineKind } from '@/lib/invoice-math';
 import { getItem, patchItem, sendInvoice, type ServerItem } from '@/lib/items';
 import { money } from '@/lib/money';
+import { mentionsAmount } from '@/lib/quick-lines';
 import { radius, useColors } from '@/theme';
 
 type WorkRow = {
@@ -156,6 +157,46 @@ export default function NewInvoiceScreen() {
     fetchCards().then(setCards).catch(() => {}); // no cards: the lines are simply typed
   }, []);
 
+  const rowsFromAi = (lines: AiLine[]): WorkRow[] =>
+    lines.map((l) => ({
+      key: newKey(),
+      text: l.text,
+      qty: String(l.qty ?? 1),
+      price: l.price ? String(l.price) : '',
+      kind: l.kind ?? 'work',
+      question: l.question || undefined,
+      suggestion: l.suggestion || undefined,
+      askIncluded: l.ask_included || undefined,
+    }));
+
+  // replace: the new lines take the place of all rows (an invoice made from a task with prices in its text)
+  const makeLines = async (said?: string, replace = false) => {
+    const text = (said ?? describe).trim();
+    if (!text || describing) return;
+    setDescribing(true);
+    setDescribeNote('');
+    try {
+      const { lines, by } = await describeToLines(text);
+      if (!lines.length) return setDescribeNote(t('No lines found. Please write the work and the price, like: door installation 300.'));
+      const made = rowsFromAi(lines); // the AI isn't sure: it asks under the line (§6n)
+      // the new lines replace empty rows; rows the user already filled stay
+      made.filter((m) => !m.question).forEach((m) => checked.current.add(m.text.trim()));
+      setWork((rows) => (replace ? made : [...rows.filter((r) => r.text.trim() || r.price.trim()), ...made]));
+      setDescribe('');
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      const asks = made.filter((m) => m.question).length;
+      setDescribeNote(
+        by === 'ai' && asks
+          ? t('Done. The AI has a question about {n} line(s) below; please answer it.', { n: asks })
+          : by === 'ai'
+          ? t('Done. Please check the lines below; you can change anything.')
+          : t('Made from the numbers you typed (without AI). Please check the lines below.'),
+      );
+    } finally {
+      setDescribing(false);
+    }
+  };
+
   useEffect(() => {
     const startKind = params.kind === 'estimate' ? 'estimate' : 'invoice';
     const pct = (n: number | string | undefined) => (Number(n) > 0 ? String(Number(n)) : '');
@@ -196,6 +237,8 @@ export default function NewInvoiceScreen() {
           } else {
             setWork([{ ...emptyWork(), text: source.title }]); // a task: the work is known, the price is not
             setStep(cl ? 2 : 0);
+            // the task's text has prices ("Mount TV 200, hide cables 50"): make the lines with prices (owner, 2026-11-24)
+            if (mentionsAmount(source.title)) makeLines(source.title, true);
           }
           return;
         }
@@ -280,45 +323,6 @@ export default function NewInvoiceScreen() {
       style={[styles.qty, { color: colors.text, borderColor: colors.line }, !taxOk && INVALID]}
     />
   );
-
-  const rowsFromAi = (lines: AiLine[]): WorkRow[] =>
-    lines.map((l) => ({
-      key: newKey(),
-      text: l.text,
-      qty: String(l.qty ?? 1),
-      price: l.price ? String(l.price) : '',
-      kind: l.kind ?? 'work',
-      question: l.question || undefined,
-      suggestion: l.suggestion || undefined,
-      askIncluded: l.ask_included || undefined,
-    }));
-
-  const makeLines = async (said?: string) => {
-    const text = (said ?? describe).trim();
-    if (!text || describing) return;
-    setDescribing(true);
-    setDescribeNote('');
-    try {
-      const { lines, by } = await describeToLines(text);
-      if (!lines.length) return setDescribeNote(t('No lines found. Please write the work and the price, like: door installation 300.'));
-      const made = rowsFromAi(lines); // the AI isn't sure: it asks under the line (§6n)
-      // the new lines replace empty rows; rows the user already filled stay
-      made.filter((m) => !m.question).forEach((m) => checked.current.add(m.text.trim()));
-      setWork((rows) => [...rows.filter((r) => r.text.trim() || r.price.trim()), ...made]);
-      setDescribe('');
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      const asks = made.filter((m) => m.question).length;
-      setDescribeNote(
-        by === 'ai' && asks
-          ? t('Done. The AI has a question about {n} line(s) below; please answer it.', { n: asks })
-          : by === 'ai'
-          ? t('Done. Please check the lines below; you can change anything.')
-          : t('Made from the numbers you typed (without AI). Please check the lines below.'),
-      );
-    } finally {
-      setDescribing(false);
-    }
-  };
 
   // ----- moving between steps -----
   const go = (to: number) => {

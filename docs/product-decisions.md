@@ -524,6 +524,10 @@ the website address (polyglotinvoice.com) and a USPTO trademark search.
 - **🎤 on tasks and notes too (owner, 2026-11-24):** the same 🎤 Say it button under the text of a task ("What
   needs to be done?") and of a note. No lines are made: the words go into the text box as said (not translated);
   saying more adds them after the text, as a new sentence. The user can fix the text by hand.
+- **Prices in a task's text (owner, 2026-11-24):** a task's "What needs to be done?" may have prices ("Mount TV 200,
+  hide cables 50"). Job done → Create invoice: when the text has a number, the AI makes the lines with prices right away
+  (like Make lines; the same questions when unsure; the user checks them). No number: one line with the task's text,
+  no price, as before. A task still has no price fields (§6b).
 
 ## 6s. Talking to the AI like to a person, and limits (2026-11-20)
 

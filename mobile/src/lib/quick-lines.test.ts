@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { quickLines } from './quick-lines.ts';
+import { mentionsAmount, quickLines } from './quick-lines.ts';
 
 const rows = (text: string) => quickLines(text).map((l) => [l.text, l.qty, l.price]);
 
@@ -36,4 +36,11 @@ test('no amount: the line stays, the price is left for the user', () => {
 test('other languages keep their words', () => {
   assert.deepEqual(rows('установка двери 300'), [['Установка двери', 1, 300]]);
   assert.deepEqual(rows('2 puertas 200 cada'), [['Puertas', 2, 200]]);
+});
+
+test('an invoice from a task: prices in the task text make lines with prices, plain text stays one line', () => {
+  assert.equal(mentionsAmount('Mount TV 200, hide cables 50'), true);
+  assert.equal(mentionsAmount('Повесить телевизор за 200'), true);
+  assert.equal(mentionsAmount('Mount TV and hide the cables'), false);
+  assert.equal(mentionsAmount(''), false);
 });
