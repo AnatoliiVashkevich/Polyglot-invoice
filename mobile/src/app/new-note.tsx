@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { askScope } from '@/components/ask-scope';
 import { BigButton, Chip, INVALID } from '@/components/form';
 import { RepeatPicker } from '@/components/repeat-picker';
+import { VoiceButton } from '@/components/voice-button';
 import { t } from '@/i18n';
 import { api } from '@/lib/api';
 import { isoDate, parseIso, todayIso } from '@/lib/dates';
@@ -18,6 +19,7 @@ import { getItem, patchItem, type ServerItem } from '@/lib/items';
 import { askForNotifications, syncNotifications } from '@/lib/notifications';
 import { REMINDER_CHOICES, reminderLabel, type ReminderMinutes } from '@/lib/reminders';
 import type { RepeatRule } from '@/lib/repeat-rule';
+import { addSaid } from '@/lib/said-text';
 import { radius, useColors } from '@/theme';
 
 const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -127,6 +129,8 @@ export default function NewNoteScreen() {
             multiline
             style={[styles.text, { backgroundColor: colors.card, borderColor: colors.line, color: colors.text }, tried && !text.trim() && INVALID]}
           />
+          {/* 🎤 say it: the words go into the box, after what is there (owner, 2026-11-24) */}
+          <VoiceButton onText={(said) => setText((v) => addSaid(v, said))} />
 
           <View style={[styles.card, { backgroundColor: colors.card }]}>
             <View style={styles.row}>

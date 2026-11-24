@@ -17,6 +17,7 @@ import { AddressPicker } from '@/components/address-picker';
 import { askScope } from '@/components/ask-scope';
 import { CustomerStep } from '@/components/invoice/customer-step';
 import { RepeatPicker } from '@/components/repeat-picker';
+import { VoiceButton } from '@/components/voice-button';
 import { t } from '@/i18n';
 import { api } from '@/lib/api';
 import { addClientAddress, fetchClients, saveClient, type Client, type ClientDraft } from '@/lib/clients';
@@ -25,6 +26,7 @@ import { getItem, patchItem, type ServerItem } from '@/lib/items';
 import type { RepeatRule } from '@/lib/repeat-rule';
 import { askForNotifications, syncNotifications } from '@/lib/notifications';
 import { DEFAULT_REMINDER, REMINDER_CHOICES, reminderLabel, type ReminderMinutes } from '@/lib/reminders';
+import { addSaid } from '@/lib/said-text';
 import { radius, useColors } from '@/theme';
 
 const STEPS = 5;
@@ -204,6 +206,8 @@ export default function NewTaskScreen() {
               multiline
               style={[styles.what, { backgroundColor: colors.card, borderColor: colors.line, color: colors.text }, tried && !what.trim() && INVALID]}
             />
+            {/* 🎤 say it: the words go into the box, after what is there (owner, 2026-11-24) */}
+            <VoiceButton onText={(said) => setWhat((v) => addSaid(v, said))} />
             {!!client && (
               <AddressPicker
                 main={client.address}

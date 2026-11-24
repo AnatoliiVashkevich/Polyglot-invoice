@@ -124,7 +124,8 @@ There is no "Accepted" status: when you schedule the job, the client said yes.
 
 **＋ → Task**
 1. The client (a task always has one, so you get their phone, address and Navigate).
-2. What to do (type or 🎤).
+2. What to do: type it, or tap **🎤 Say it** (tap again to stop). The words go into the box as you said them;
+   you can fix them, or say more (it is added after the text).
 3. When: a day and a time. The time wheel is always open under the calendar.
 4. **Repeat?** Never · every week · every 2 weeks · every month · every year · custom, until a date or with no end.
 5. **Reminder:** 1 hour before by default (or none / 30 min / 1 day).
@@ -137,6 +138,7 @@ There is no "Accepted" status: when you schedule the job, the client said yes.
 
 **＋ → Note**
 - A text and a day, with an optional time, reminder and repeat. No client, no prices.
+- Type the text, or tap **🎤 Say it**: the words go into the box, and saying more adds to it.
 - Example: "Pick up tile", "Pay the truck insurance". **✓ Done** fades it; a note never nags.
 
 ## 7. The two job stories: pay after or pay before

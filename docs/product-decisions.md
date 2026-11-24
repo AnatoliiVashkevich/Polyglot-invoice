@@ -521,6 +521,9 @@ the website address (polyglotinvoice.com) and a USPTO trademark search.
   ("To say the work and prices instead of typing them."). Speech → text: OpenAI gpt-4o-transcribe, with the user's
   trade as a hint.
 - Next: voice for the whole job from the first screen (client, date, work).
+- **🎤 on tasks and notes too (owner, 2026-11-24):** the same 🎤 Say it button under the text of a task ("What
+  needs to be done?") and of a note. No lines are made: the words go into the text box as said (not translated);
+  saying more adds them after the text, as a new sentence. The user can fix the text by hand.
 
 ## 6s. Talking to the AI like to a person, and limits (2026-11-20)
 
