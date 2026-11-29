@@ -10,6 +10,8 @@ clients, expenses and a simple schedule.
 0. `docs/handoff.md`: where the last session stopped and what the owner was asked to do
 1. `docs/product-decisions.md`: what the owner decided (the source of truth for every product rule)
 2. `docs/build-plan.md`: the step-by-step plan. Work on the current step only, then ask the owner to test on the iPhone.
+3. `docs/web-plan.md`: the separate web version in `web/` (owner, 2026-11-29), built in parts. Never change `mobile/`
+   for the web.
 
 **User guide (owner, 2026-11-22):** `docs/user-guide.md` describes every way to use the app, step by step, for the
 users. When a feature is added or changed, update the guide in the same commit (and its "Coming later" list).
@@ -25,6 +27,7 @@ At the end of each session, update `docs/handoff.md` and commit.
 - `mobile/`: Expo (React Native, TypeScript, expo-router). Read `mobile/AGENTS.md`: Expo changes every SDK; check the
   versioned docs, don't trust memory. Install packages with `npx expo install`. Check with `npx tsc --noEmit` and `npx expo lint`.
 - `server/`: Python FastAPI (from build step 2).
+- `web/`: the web version, a separate copy of `mobile/` made to run in a browser (`docs/web-plan.md`). Same checks.
 - `docs/`: the handoff note, the decisions, the plan, the user guide, and `screen-map.html` (the approved screen sketches).
 
 **Tests: run them all before every commit** (they guard what the owner already tested on the iPhone):

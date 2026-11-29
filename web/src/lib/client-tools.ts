@@ -1,0 +1,136 @@
+// Pure helpers for clients (no @/ imports, so Node can test them: client-tools.test.ts).
+//   search, Call / Text / Navigate links, and the two numbers on the client's page.
+
+/** Phone numbers compared by their last 10 digits: "+1 (561) 555-0101" == "561-555-0101". '' if too short. */
+export const phoneKey = (p: string) => {
+  const digits = (p ?? '').replace(/\D/g, '');
+  return digits.length >= 7 ? digits.slice(-10) : '';
+};
+
+/** Search: every typed word is somewhere in the fields, or 3+ typed digits are inside a phone number. */
+export function matches(q: string, ...fields: string[]) {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const hay = fields.join(' ').toLowerCase();
+  const digits = q.replace(/\D/g, '');
+  return words.every((w) => hay.includes(w)) || (digits.length >= 3 && fields.some((f) => (f ?? '').replace(/\D/g, '').includes(digits)));
+}
+
+const dialable = (phone: string) => (phone ?? '').replace(/[^\d+]/g, '');
+
+/** tel: link, or '' when there is no number. */
+export const callUrl = (phone: string) => (dialable(phone) ? `tel:${dialable(phone)}` : '');
+
+/** sms: link (Messages), or '' when there is no number. */
+export const textUrl = (phone: string) => (dialable(phone) ? `sms:${dialable(phone)}` : '');
+
+/** Directions in Apple Maps, or '' when there is no address. */
+export const mapsUrl = (address: string) =>
+  (address ?? '').trim() ? `https://maps.apple.com/?daddr=${encodeURIComponent(address.trim())}` : '';
+
+type MoneyItem = { kind: string; status: string; amount?: number };
+
+/** The client's page: Paid total (paid invoices) and Owes now (invoices sent, waiting for money). In dollars. */
+export function clientMoney(items: MoneyItem[]): { paid: number; owes: number } {
+  let paid = 0;
+  let owes = 0;
+  for (const it of items) {
+    if (it.kind !== 'invoice') continue;
+    const cents = Math.round((it.amount ?? 0) * 100);
+    if (it.status === 'paid') paid += cents;
+    else if (it.status === 'requested') owes += cents;
+  }
+  return { paid: paid / 100, owes: owes / 100 };
+}
+
+/** Their jobs, newest first (by date, then time). */
+export function newestFirst<T extends { date: string; time?: string }>(items: T[]): T[] {
+  return [...items].sort((a, b) => (b.date + (b.time ?? '')).localeCompare(a.date + (a.time ?? '')));
+}
+
+/** The filter buttons on the client's page. */
+export const JOB_FILTERS = ['all', 'invoice', 'estimate', 'task', 'owes'] as const;
+export type JobFilter = (typeof JOB_FILTERS)[number];
+
+export function filterJobs<T extends MoneyItem>(items: T[], f: JobFilter): T[] {
+  if (f === 'all') return items;
+  if (f === 'owes') return items.filter((it) => it.kind === 'invoice' && it.status === 'requested');
+  return items.filter((it) => it.kind === f);
+}
+
+/** Jobs (already newest first) grouped by month: "2026-11" with how many and the invoiced amount. */
+export function monthGroups<T extends MoneyItem & { date: string }>(items: T[]) {
+  const groups: { month: string; items: T[]; invoiced: number }[] = [];
+  for (const it of items) {
+    const month = it.date.slice(0, 7);
+    let g = groups[groups.length - 1];
+    if (!g || g.month !== month) groups.push((g = { month, items: [], invoiced: 0 }));
+    g.items.push(it);
+    if (it.kind === 'invoice') g.invoiced = Math.round(g.invoiced * 100 + (it.amount ?? 0) * 100) / 100;
+  }
+  return groups;
+}
+
+export type ClientAddress = { label: string; address: string };
+
+/** A client's addresses for "Where is the job?": the main (billing) one first, then the others; no empty or repeated ones. */
+export function addressOptions(main: string, others: ClientAddress[] = []): (ClientAddress & { main: boolean })[] {
+  const out: (ClientAddress & { main: boolean })[] = [];
+  const seen = new Set<string>();
+  const add = (a: ClientAddress, isMain: boolean) => {
+    const key = a.address.trim().toLowerCase();
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    out.push({ label: a.label.trim(), address: a.address.trim(), main: isMain });
+  };
+  add({ label: '', address: main ?? '' }, true);
+  others.forEach((a) => add(a, false));
+  return out;
+}
+
+/**
+ * The client's page: Upcoming (after today, soonest first; a repeating series only once, its next visit) and
+ * History (today and before, newest first). Otherwise a year of weekly visits would bury the real history.
+ */
+export function splitByToday<T extends { id: string; date: string; time?: string; seriesId?: string }>(items: T[], today: string) {
+  const later = items.filter((it) => it.date > today).sort((a, b) => (a.date + (a.time ?? '')).localeCompare(b.date + (b.time ?? '')));
+  const seen = new Set<string>();
+  const upcoming = later.filter((it) => {
+    if (!it.seriesId) return true;
+    if (seen.has(it.seriesId)) return false;
+    seen.add(it.seriesId);
+    return true;
+  });
+  const history = newestFirst(items.filter((it) => it.date <= today));
+  return { upcoming, history };
+}
+
+/** Clients tab filters (owner, 2026-11-20). Several can be on at once = clients with ANY of them; none = everyone. */
+export const CLIENT_FILTERS = [
+  { key: 'action', label: '⚠️ Needs action' },
+  { key: 'owes', label: 'Owes you' },
+  { key: 'late', label: 'Late payment' },
+  { key: 'not_sent', label: 'Not sent' },
+  { key: 'upcoming', label: 'Upcoming job' },
+] as const;
+export type ClientFilter = (typeof CLIENT_FILTERS)[number]['key'];
+
+type Filterable = { name: string; owes?: number; flags?: string[] };
+
+export const hasFilter = (c: Filterable, f: ClientFilter) => (f === 'owes' ? (c.owes ?? 0) > 0 : !!c.flags?.includes(f));
+
+/** The list for the chips that are on; with "Owes you" on, the biggest debt comes first. */
+export function filterClients<T extends Filterable>(clients: T[], on: readonly ClientFilter[]): T[] {
+  if (!on.length) return clients;
+  const shown = clients.filter((c) => on.some((f) => hasFilter(c, f)));
+  return on.includes('owes') ? shown.sort((a, b) => (b.owes ?? 0) - (a.owes ?? 0) || a.name.localeCompare(b.name)) : shown;
+}
+
+/**
+ * 📤 Share on the client's page (owner, 2026-11-22): the client's info as plain text — name, phone, email, every
+ * address (with its name). Notes and money stay private.
+ */
+export function clientCard(c: { name: string; phone: string; email: string; address: string; addresses?: ClientAddress[] }, other = 'Other') {
+  const lines = [c.name.trim(), c.phone.trim() && `📞 ${c.phone.trim()}`, c.email.trim() && `✉️ ${c.email.trim()}`];
+  for (const a of addressOptions(c.address, c.addresses)) lines.push(`📍 ${a.main ? '' : `${a.label || other}: `}${a.address}`);
+  return lines.filter(Boolean).join('\n');
+}

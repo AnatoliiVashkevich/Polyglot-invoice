@@ -364,3 +364,14 @@ def test_a_task_for_today_is_upcoming_and_needs_action():
     assert main.job_flags({"kind": "task", "status": "created", "date": "2026-11-19"}, "2026-11-19") == {"upcoming", "action"}
     assert main.job_flags({"kind": "task", "status": "done", "date": "2026-11-19"}, "2026-11-19") == set()
     assert main.job_flags({"kind": "estimate", "status": "sent", "date": "2026-11-19"}, "2026-11-19") == set()
+
+
+def test_the_web_version_may_call_the_server_other_sites_may_not(fake):
+    # web/ runs in a browser on another address (owner, 2026-11-29): only the addresses in WEB_ORIGINS are allowed
+    c = TestClient(main.app)
+    ask = {"Access-Control-Request-Method": "GET", "Access-Control-Request-Headers": "authorization"}
+    ok = c.options("/api/items", headers={"Origin": "http://localhost:8081", **ask})
+    assert ok.status_code == 200
+    assert ok.headers["access-control-allow-origin"] == "http://localhost:8081"
+    bad = c.options("/api/items", headers={"Origin": "https://evil.example", **ask})
+    assert "access-control-allow-origin" not in bad.headers

@@ -673,6 +673,13 @@ check before building): card ~2.9% + 30¢, bank / ACH 0.8% (max $5), a dispute $
 fee per payment; who pays the card fee (the contractor or the client); the owner's business details for the
 platform account.
 
+## 14. A separate web version (owner, 2026-11-29)
+
+- Two versions: `mobile/` made for the iPhone (unchanged), `web/` made for the browser, a separate copy, so the owner
+  can use the app from a link anywhere, without the PC and the same Wi-Fi. Free hosting only. Built in parts:
+  `docs/web-plan.md`. Both use the same server and database; new mobile features are copied to web by hand.
+- On the web, questions with buttons use the app's own window, and days / times use the browser's own fields.
+
 ## 13. Database (decided 2026-11-19)
 
 - The new app **reuses the crm-solo Supabase project and its keys**. Its old tables hold only test data and are

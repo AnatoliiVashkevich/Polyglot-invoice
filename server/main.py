@@ -4,11 +4,13 @@ Every route below /api (except sign-in) needs the signed-in user (auth.current_u
 Product rules: docs/product-decisions.md.
 """
 import logging
+import os
 import uuid
 from decimal import Decimal
 from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi import Depends, FastAPI, File, HTTPException, Query, Response, UploadFile
 from pydantic import BaseModel, Field, field_validator
 
@@ -26,6 +28,17 @@ from numbering import next_free, next_number
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("polyglot")
 app = FastAPI(title="Polyglot Invoice")
+
+# The web version (web/, owner 2026-11-29) runs in a browser on another address: the browser asks the server first.
+# WEB_ORIGINS: the site addresses, comma-separated (server/.env or the host's settings). The iPhone app doesn't need it.
+WEB_ORIGINS = [o.strip() for o in os.getenv("WEB_ORIGINS", "http://localhost:8081,http://localhost:8082").split(",") if o.strip()]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=WEB_ORIGINS,
+    allow_methods=["*"],
+    allow_headers=["*"],
+    expose_headers=["Content-Disposition"],
+)
 app.include_router(auth.router)
 
 Lang = Literal["en", "es", "pt", "ru", "uk"]

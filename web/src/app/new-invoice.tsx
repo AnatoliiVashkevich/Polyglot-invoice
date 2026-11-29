@@ -1,0 +1,1086 @@
+// NEW INVOICE: a questionnaire, one question per screen (product-decisions.md §6):
+//   1 Customer · 2 Check info · 3 Work + prices (each line Work · Bought for the client · Product, §10b) · 4 Date ·
+//   5 Review → Create. With "Bought for the client" lines, Create asks "Add these materials to your expenses?" (what the
+//   user paid, counted once). Sales tax: one % for the invoice, on Product lines only, starting from Settings.
+// Cards (§10b): typing a line suggests saved products and services; Create saves new ones quietly ("… · Undo").
+// A Product line shows the tax % under its price; changing it asks "Use it for new invoices too?".
+// Free plan: plain fields. (Voice fills these same steps in build step 7.)
+// ESTIMATE: /new-invoice?kind=estimate — the same screens without Due (EST-0001…).
+// FROM: /new-invoice?from=<task or estimate id> — "Job done → Create invoice" / "Make invoice", filled in: a task
+//   gives the customer and the work (prices still to add, starts at Work); an estimate gives everything (Review).
+// EDIT: /new-invoice?id=… opens the same screens filled in, on Review ("Tap anything to change it").
+import DateTimePicker from '@/components/date-field';
+import * as Haptics from 'expo-haptics';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { BigButton, Chip, Field, INVALID, ReviewCard } from '@/components/form';
+import { BusinessSheet } from '@/components/business-sheet';
+import { AddressPicker } from '@/components/address-picker';
+import { CustomerStep } from '@/components/invoice/customer-step';
+import { VoiceButton } from '@/components/voice-button';
+import { MaterialsExpenseSheet, type PaidExpense } from '@/components/materials-expense-sheet';
+import { showToast } from '@/components/toast';
+import { ChoiceSheet } from '@/components/choice-sheet';
+import { deleteCard, fetchCards } from '@/lib/catalog';
+import { askTaxDefault, cardLine, LINE_KINDS, savedNote, suggestCards, type Card } from '@/lib/cards';
+import { savePhoto } from '@/lib/expenses';
+import { type Lang, LANGUAGES, locale, t } from '@/i18n';
+import { checkLines, describeToLines, type AiLine } from '@/lib/ai';
+import { CLIENT_COPY } from '@/lib/features';
+import { api, ApiError } from '@/lib/api';
+import { addClientAddress, fetchClients, fetchNextNumber, fetchSettings, saveClient, type Client, type ClientDraft, type Settings } from '@/lib/clients';
+import { formatDay, isoDate, parseIso, todayIso } from '@/lib/dates';
+import { dueDate, lineCents, overLimit, parseAmount, totals, type Line, type LineKind } from '@/lib/invoice-math';
+import { getItem, patchItem, sendInvoice, type ServerItem } from '@/lib/items';
+import { money } from '@/lib/money';
+import { mentionsAmount } from '@/lib/quick-lines';
+import { radius, useColors } from '@/theme';
+import { Alert } from '@/lib/alert-queue';
+
+type WorkRow = {
+  key: string;
+  text: string;
+  qty: string;
+  price: string;
+  kind: LineKind;
+  cost?: number; // a Product picked from a card: its purchase price, for the profit (§10b)
+  question?: string; // the AI isn't sure (§6n)
+  suggestion?: string;
+  noPrice?: boolean; // asked "Keep it at $0?" (§6o)
+  askIncluded?: boolean; // "Is this purchase already in the whole-job price?" (§6s)
+};
+type DueDays = number; // 0 = Now; the chips offer 0 / 7 / 15 / 30
+
+const STEPS = ['Client', 'Check info', 'Work + prices', 'Date', 'Review'] as const;
+const DATE = 3;
+const REVIEW = 4;
+const DUE_CHOICES: { days: DueDays; label: string }[] = [
+  { days: 0, label: 'Now' },
+  { days: 7, label: '7 days' },
+  { days: 15, label: '15 days' },
+  { days: 30, label: '30 days' },
+];
+
+const DESCRIBE_MAX = 4000; // letters in the ✨ box (a full page); the counter shows near the end (§6s)
+let keySeq = 0;
+const newKey = () => `k${++keySeq}`;
+const emptyWork = (): WorkRow => ({ key: newKey(), text: '', qty: '1', price: '', kind: 'work' });
+// saved lines → the work rows (without the discount line) and the discount box
+const rowsFrom = (lines: Line[]): WorkRow[] =>
+  lines
+    .filter((l) => l.kind !== 'discount')
+    .map((l) => ({ key: newKey(), text: l.text, qty: String(l.qty ?? 1), price: String(l.price ?? ''), kind: l.kind ?? 'work', cost: l.cost }));
+const discountFrom = (lines: Line[]) => {
+  const d = lines.find((l) => l.kind === 'discount');
+  if (!d) return null;
+  return d.pct !== undefined && d.pct !== null
+    ? { mode: 'pct' as const, value: String(d.pct), reason: d.text ?? '' }
+    : { mode: 'amount' as const, value: String(Math.abs(Number(d.price) || 0)), reason: d.text ?? '' };
+};
+/** The chip that is on for a line (an old or odd kind shows as Work). */
+const kindOf = (w: WorkRow) => (LINE_KINDS.some((k) => k.kind === w.kind) ? w.kind : 'work');
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+// language names in the user's screen language (the chips show each language in its own name)
+const LANGUAGE_NAMES: Record<Lang, string> = { en: 'English', es: 'Spanish', pt: 'Portuguese', ru: 'Russian', uk: 'Ukrainian' };
+const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? '';
+/** A job's address when it isn't the client's billing address ('' when it is). */
+const otherAddress = (job: string, billing: string) => (job && job.trim().toLowerCase() !== billing.trim().toLowerCase() ? job : '');
+
+export default function NewInvoiceScreen() {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const params = useLocalSearchParams<{ id?: string; kind?: string; from?: string; client?: string }>();
+  const editId = params.id;
+  const fromId = params.from;
+  const [kind, setKind] = useState<'invoice' | 'estimate'>(params.kind === 'estimate' ? 'estimate' : 'invoice');
+  const isEstimate = kind === 'estimate';
+  const [editing, setEditing] = useState<ServerItem | null>(null); // the invoice being edited
+
+  // loaded once
+  const [clients, setClients] = useState<Client[] | null>(null);
+  const [settings, setSettings] = useState<Settings | null>(null);
+  const [loadError, setLoadError] = useState('');
+
+  // the answers
+  const [step, setStep] = useState(0);
+  const [client, setClient] = useState<ClientDraft | null>(null);
+  const [original, setOriginal] = useState<Client | undefined>();
+  const [jobAddress, setJobAddress] = useState(''); // '' = the client's billing address
+  const [work, setWork] = useState<WorkRow[]>([emptyWork()]);
+  const [date, setDate] = useState(todayIso());
+  const [dueDays, setDueDays] = useState<DueDays>(0);
+  const [number, setNumber] = useState('');
+  const [taxText, setTaxText] = useState(''); // the sales tax % for this invoice (Product lines only); '' = none
+  const [cards, setCards] = useState<Card[]>([]); // my products and services (suggested while typing a line)
+  const [typingKey, setTypingKey] = useState<string | null>(null); // the line whose text is being typed
+  const [askDefault, setAskDefault] = useState<number | null>(null); // "Make {rate}% the default?" window
+  const askedTax = useRef<number | null>(null);
+  // step 7 part 1: "Describe it in one go" → lines (the AI, or the app's quick reader)
+  const [describe, setDescribe] = useState('');
+  // a discount (§6o): % of the subtotal or a fixed $ amount, with an optional reason; one per invoice
+  const [discount, setDiscount] = useState<{ mode: 'pct' | 'amount'; value: string; reason: string } | null>(null);
+  const [describing, setDescribing] = useState(false);
+  const [describeNote, setDescribeNote] = useState('');
+  // texts the AI already looked at (made by it, checked, or "Keep as I wrote"), so Next doesn't ask twice
+  const checked = useRef(new Set<string>());
+  // scrolling to the first line with a question (§6o): where the step body and each line card are
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const bodyY = useRef(0);
+  const lineY = useRef(new Map<string, number>());
+  const showLine = (key: string) =>
+    setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY.current + (lineY.current.get(key) ?? 0) - 12), animated: true }), 300);
+  const scrollToFirstAsk = (rows: WorkRow[]) => {
+    const first = rows.find((r) => r.question || r.noPrice);
+    if (!first) return;
+    scrollRef.current?.scrollTo({ y: Math.max(0, bodyY.current + (lineY.current.get(first.key) ?? 0) - 12), animated: true });
+  };
+
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [tried, setTried] = useState(-1); // the step where Next was tapped with a required field empty (§6q)
+  const [editBusiness, setEditBusiness] = useState(false);
+
+  useEffect(() => {
+    fetchCards().then(setCards).catch(() => {}); // no cards: the lines are simply typed
+  }, []);
+
+  const rowsFromAi = (lines: AiLine[]): WorkRow[] =>
+    lines.map((l) => ({
+      key: newKey(),
+      text: l.text,
+      qty: String(l.qty ?? 1),
+      price: l.price ? String(l.price) : '',
+      kind: l.kind ?? 'work',
+      question: l.question || undefined,
+      suggestion: l.suggestion || undefined,
+      askIncluded: l.ask_included || undefined,
+    }));
+
+  // replace: the new lines take the place of all rows (an invoice made from a task with prices in its text)
+  const makeLines = async (said?: string, replace = false) => {
+    const text = (said ?? describe).trim();
+    if (!text || describing) return;
+    setDescribing(true);
+    setDescribeNote('');
+    try {
+      const { lines, by } = await describeToLines(text);
+      if (!lines.length) return setDescribeNote(t('No lines found. Please write the work and the price, like: door installation 300.'));
+      const made = rowsFromAi(lines); // the AI isn't sure: it asks under the line (§6n)
+      // the new lines replace empty rows; rows the user already filled stay
+      made.filter((m) => !m.question).forEach((m) => checked.current.add(m.text.trim()));
+      setWork((rows) => (replace ? made : [...rows.filter((r) => r.text.trim() || r.price.trim()), ...made]));
+      setDescribe('');
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      const asks = made.filter((m) => m.question).length;
+      setDescribeNote(
+        by === 'ai' && asks
+          ? t('Done. The AI has a question about {n} line(s) below; please answer it.', { n: asks })
+          : by === 'ai'
+          ? t('Done. Please check the lines below; you can change anything.')
+          : t('Made from the numbers you typed (without AI). Please check the lines below.'),
+      );
+    } finally {
+      setDescribing(false);
+    }
+  };
+
+  useEffect(() => {
+    const startKind = params.kind === 'estimate' ? 'estimate' : 'invoice';
+    const pct = (n: number | string | undefined) => (Number(n) > 0 ? String(Number(n)) : '');
+    Promise.all([
+      fetchClients(),
+      fetchSettings(),
+      editId ? getItem(editId) : fetchNextNumber(startKind),
+      fromId ? getItem(fromId) : Promise.resolve(null),
+    ])
+      .then(([c, s, third, source]) => {
+        setClients(c);
+        setSettings(s);
+        if (typeof third === 'string') {
+          setDueDays(s.due_days);
+          setTaxText(pct(s.tax_rate));
+          setNumber(third);
+          // ＋ on a client's page: that client, starting at "check the customer's info"
+          const pre = params.client ? c.find((x) => x.id === params.client) : undefined;
+          if (pre && !source) {
+            setClient({ id: pre.id, name: pre.name, phone: pre.phone, email: pre.email, address: pre.address, preferred_language: pre.preferred_language });
+            setOriginal(pre);
+            setStep(1);
+          }
+          if (!source) return;
+          // made from a task or an estimate: fill in what it already knows
+          const cl = c.find((x) => x.id === source.client_id);
+          if (cl) {
+            setClient({ id: cl.id, name: cl.name, phone: cl.phone, email: cl.email, address: cl.address, preferred_language: cl.preferred_language });
+            setOriginal(cl);
+            setJobAddress(otherAddress(source.address, cl.address));
+          }
+          if (source.lines.length) {
+            // an estimate, or a task scheduled from one: everything is known, straight to Review
+            setWork(rowsFrom(source.lines));
+            setDiscount(discountFrom(source.lines));
+            setTaxText(pct(Number(source.tax_rate) > 0 ? source.tax_rate : s.tax_rate));
+            setStep(cl ? REVIEW : 0);
+          } else {
+            setWork([{ ...emptyWork(), text: source.title }]); // a task: the work is known, the price is not
+            setStep(cl ? 2 : 0);
+            // the task's text has prices ("Mount TV 200, hide cables 50"): make the lines with prices (owner, 2026-11-24)
+            if (mentionsAmount(source.title)) makeLines(source.title, true);
+          }
+          return;
+        }
+        // edit: fill every answer from the invoice
+        const it = third;
+        const cl = c.find((x) => x.id === it.client_id);
+        if (cl) {
+          setClient({ id: cl.id, name: cl.name, phone: cl.phone, email: cl.email, address: cl.address, preferred_language: cl.preferred_language });
+          setOriginal(cl);
+          setJobAddress(otherAddress(it.address, cl.address));
+        }
+        setWork(rowsFrom(it.lines).length ? rowsFrom(it.lines) : [emptyWork()]);
+        setDiscount(discountFrom(it.lines));
+        setDate(it.date);
+        setDueDays(it.due_date ? Math.max(0, daysBetween(it.date, it.due_date)) : 0);
+        setNumber(it.number);
+        setTaxText(pct(Number(it.tax_rate) > 0 ? it.tax_rate : s.tax_rate));
+        if (it.kind === 'estimate') setKind('estimate');
+        setEditing(it);
+        setStep(REVIEW);
+      })
+      .catch((e) => setLoadError(e instanceof Error ? e.message : 'Could not load.'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- loaded once for the screen's params
+  }, [editId, fromId]);
+
+  // ----- the lines as numbers -----
+  const workLines: Line[] = useMemo(
+    () =>
+      work
+        .filter((w) => w.text.trim() || w.price.trim())
+        .map((w) => ({
+          text: w.text.trim(),
+          qty: w.qty.trim() ? parseAmount(w.qty) : 1,
+          price: parseAmount(w.price),
+          kind: w.kind,
+          ...(w.kind === 'product' && w.cost ? { cost: w.cost } : {}), // the purchase price goes with the line, for the profit
+        })),
+    [work],
+  );
+  const discountValue = discount ? parseAmount(discount.value) : NaN;
+  const discountOk = !discount || !discount.value.trim() || (discountValue >= 0 && (discount.mode === 'amount' || discountValue <= 100));
+  const invoiceLines: Line[] = useMemo(() => {
+    if (!discount || !(discountValue > 0) || !discountOk) return workLines;
+    const reason = discount.reason.trim();
+    const line: Line =
+      discount.mode === 'pct'
+        ? { text: reason, qty: 1, price: 0, kind: 'discount', pct: discountValue }
+        : { text: reason, qty: 1, price: discountValue, kind: 'discount' };
+    return [...workLines, line];
+  }, [workLines, discount, discountValue, discountOk]);
+  // one sales tax % for the invoice (§10b), on Product lines only: starts from Settings, can be changed here
+  const hasProduct = workLines.some((l) => l.kind === 'product');
+  const typedTax = taxText.trim() ? parseAmount(taxText) : 0;
+  const taxOk = !hasProduct || (typedTax >= 0 && typedTax <= 30);
+  const taxRate = taxOk && typedTax > 0 ? typedTax : 0;
+  const docLang: Lang = settings?.doc_language ?? 'en';
+  const sum = totals(invoiceLines, taxRate);
+  // the % was changed on this invoice: ask whether new invoices should start with it too (owner, 2026-11-22)
+  const taxEdited = () => {
+    if (!settings || !hasProduct) return;
+    if (!askTaxDefault(typedTax, Number(settings.tax_rate), askedTax.current)) return;
+    askedTax.current = typedTax;
+    setAskDefault(typedTax);
+  };
+  const makeTaxDefault = async (rate: number) => {
+    setAskDefault(null);
+    try {
+      setSettings(await api<Settings>('/api/settings', { method: 'PATCH', body: { tax_rate: rate } }));
+    } catch (e) {
+      setError(t(e instanceof Error ? e.message : 'Something went wrong.'));
+    }
+  };
+  const taxField = (
+    <TextInput
+      value={taxText}
+      onChangeText={setTaxText}
+      onEndEditing={taxEdited}
+      placeholder="0"
+      placeholderTextColor={colors.faint}
+      keyboardType="decimal-pad"
+      selectTextOnFocus
+      style={[styles.qty, { color: colors.text, borderColor: colors.line }, !taxOk && INVALID]}
+    />
+  );
+
+  // ----- moving between steps -----
+  const go = (to: number) => {
+    setError('');
+    setTried(-1);
+    setStep(to);
+  };
+
+  const close = () => {
+    const started = !!client || work.some((w) => w.text || w.price);
+    if (!started) return router.back();
+    Alert.alert(editing ? t('Discard your changes?') : t('Discard this invoice?'), t('What you entered will be lost.'), [
+      { text: t('Keep editing'), style: 'cancel' },
+      { text: t('Discard'), style: 'destructive', onPress: () => router.back() },
+    ]);
+  };
+
+  const back = () => {
+    if (step === 0 || (editing && step === REVIEW)) return close();
+    if (step === 2 && !client) return go(0);
+    go(step - 1);
+  };
+
+  const next = async () => {
+    setError('');
+    if (step === 1) {
+      if (!client?.name.trim()) {
+        setTried(1);
+        return setError(t('Please enter the client’s name.'));
+      }
+      setBusy(true);
+      try {
+        const saved = await saveClient(client, original);
+        setClient({ ...client, id: saved.id, fromContacts: false });
+        setOriginal(saved);
+        setClients((list) => [saved, ...(list ?? []).filter((c) => c.id !== saved.id)]);
+        go(2);
+      } catch (e) {
+        setError(t(e instanceof Error ? e.message : 'Something went wrong.'));
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+    if (step === 2) {
+      if (workLines.length === 0 || workLines.some((l) => !l.text)) {
+        setTried(2);
+        const empty = work.find((w) => !w.text.trim() && (w.price.trim() || workLines.length === 0));
+        if (empty) setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY.current + (lineY.current.get(empty.key) ?? 0) - 12), animated: true }), 50);
+        return setError(workLines.length === 0 ? t('Please add the work and its price.') : t('Please describe each line of work.'));
+      }
+      // a line without a price: ask "Keep it at $0?" under it (§6o), then scroll to the first question
+      const noPrice = work.filter((w) => w.text.trim() && !w.price.trim());
+      if (noPrice.length || work.some((w) => w.question || w.noPrice)) {
+        const keys = new Set(noPrice.map((w) => w.key));
+        const rows = work.map((w) => (keys.has(w.key) ? { ...w, noPrice: true } : w));
+        setWork(rows);
+        setTimeout(() => scrollToFirstAsk(rows), 50);
+        return setError(t('Please answer the question under the line first.'));
+      }
+      if (workLines.some((l) => Number.isNaN(l.price) || Number.isNaN(l.qty)))
+        return setError(t('Please check the prices: numbers only, like 200 or 64.50.'));
+      // a typo guard (an extra zero), the same limits as the server
+      if (workLines.some((l) => overLimit(l) === 'price')) return setError(t('One line can be at most $1,000,000. Please check for an extra zero.'));
+      if (workLines.some((l) => overLimit(l) === 'qty')) return setError(t('Qty can be at most 100,000. Please check for an extra zero.'));
+      // the AI looks at lines typed by hand before the client can see them (§6n)
+      const fresh = work.filter((w) => w.text.trim() && !checked.current.has(w.text.trim()));
+      if (fresh.length) {
+        setBusy(true);
+        const questions = await checkLines(fresh.map((w) => w.text.trim())).finally(() => setBusy(false));
+        fresh.forEach((w) => checked.current.add(w.text.trim()));
+        if (questions.length) {
+          const asked = new Map(questions.map((q) => [fresh[q.index]?.key, q]));
+          const rows = work.map((r) => (asked.has(r.key) ? { ...r, question: asked.get(r.key)!.question, suggestion: asked.get(r.key)!.suggestion || undefined } : r));
+          setWork(rows);
+          setTimeout(() => scrollToFirstAsk(rows), 50);
+          return setError(t('The AI has a question about {n} line(s). Please answer it, then tap Next.', { n: questions.length }));
+        }
+      }
+    }
+    if (editing && (step === 2 || step === DATE)) return go(REVIEW); // editing: back to Review
+    go(step + 1);
+  };
+
+  // Create: with Materials lines on an invoice, first ask whether to save what the user paid as expenses
+  const [askMaterials, setAskMaterials] = useState<Line[] | null>(null);
+  const create = () => {
+    if (!discountOk) return setError(t('Please check the discount: a percent from 0 to 100, or an amount in dollars.'));
+    if (!taxOk) return setError(t('Please check the sales tax: a percent from 0 to 30.'));
+    const materials = workLines.filter((l) => l.kind === 'material');
+    if (!isEstimate && materials.length) return setAskMaterials(materials);
+    createNow([]);
+  };
+
+  const createNow = async (paid: PaidExpense[]) => {
+    if (!client?.id || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const created = await api<ServerItem>('/api/items', {
+        method: 'POST',
+        body: {
+          kind,
+          client_id: client.id,
+          date,
+          ...(isEstimate ? {} : { due_date: dueDate(date, dueDays) }),
+          ...(fromId ? { from_item_id: fromId } : {}),
+          number: number.trim(),
+          title: workLines.map((l) => l.text).join(', ').slice(0, 200),
+          address: jobAddress || client.address,
+          lines: invoiceLines,
+          expenses: paid.map((e) => ({ description: e.description, amount: e.amount, add_to_invoice: false, store: e.store ?? '', date: e.date })),
+          tax_rate: taxRate,
+        },
+      });
+      setAskMaterials(null);
+      // 📷 the receipt photo from the materials window goes with its expense (step 8 part 3)
+      const withPhoto = paid.findIndex((e) => e.photo);
+      const expenseId = (created as ServerItem & { expense_ids?: string[] }).expense_ids?.[withPhoto];
+      if (withPhoto >= 0 && expenseId) {
+        savePhoto(expenseId, paid[withPhoto].photo as string).catch(() =>
+          Alert.alert(t('Saved, but the photo did not upload'), t('Open the expense later and add the photo again.')),
+        );
+      }
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      // "After Create: the PDF opens with a big Send button"
+      router.replace({ pathname: '/job/[id]', params: { id: created.id } });
+      // new products and repeating work were saved as cards: say so once, with Undo (no question window, §10b)
+      const added = (created as ServerItem & { catalog_added?: { id: string; name: string }[] }).catalog_added ?? [];
+      if (added.length)
+        showToast({
+          text: savedNote(added),
+          action: { label: t('Undo'), onPress: () => void Promise.all(added.map((a) => deleteCard(a.id))).catch(() => {}) },
+        });
+    } catch (e) {
+      setAskMaterials(null);
+      if (e instanceof ApiError && e.status === 409 && typeof e.detail?.next === 'string') {
+        setNumber(e.detail.next);
+        setError(t('{used} is already used. Changed to {next}.', { used: number.trim(), next: e.detail.next }));
+      } else {
+        setError(t(e instanceof Error ? e.message : 'Something went wrong.'));
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const save = async () => {
+    if (!editing || !client?.id || busy) return;
+    if (!discountOk) return setError(t('Please check the discount: a percent from 0 to 100, or an amount in dollars.'));
+    if (workLines.length === 0) return setError(t('Please add the work and its price.'));
+    if (!taxOk) return setError(t('Please check the sales tax: a percent from 0 to 30.'));
+    // lines whose wording the user fixed by hand, and whose own text changed since: keep the fix, or translate again?
+    const lang = settings?.doc_language ?? 'en';
+    const before = editing.lines.filter((l) => l.kind !== 'discount');
+    const changedFixes = workLines
+      .map((l, i) => ({ i, line: l, old: before[i] }))
+      .filter((x) => x.old?.tr?.[lang]?.hand && x.old.text !== x.line.text && x.line.text.trim());
+    let keepFixes = false;
+    if (changedFixes.length) {
+      keepFixes = await new Promise<boolean>((resolve) =>
+        Alert.alert(
+          t('You fixed the {language} wording of this line by hand', { language: LANGUAGES[lang] }),
+          t('The line changed. Translate it again, or keep your wording?'),
+          [
+            { text: t('Translate again'), onPress: () => resolve(false) },
+            { text: t('Keep my wording'), onPress: () => resolve(true) },
+          ],
+        ),
+      );
+    }
+    const linesToSave = invoiceLines.map((l, i) => {
+      const fix = keepFixes ? changedFixes.find((x) => x.i === i) : undefined;
+      const old = fix?.old.tr?.[lang];
+      return fix && old ? { ...l, tr: { ...fix.old.tr, [lang]: { ...old, src: l.text } } } : l;
+    });
+    setBusy(true);
+    setError('');
+    try {
+      const updated = await patchItem(editing.id, {
+        client_id: client.id,
+        date,
+        ...(isEstimate ? {} : { due_date: dueDate(date, dueDays) }),
+        ...(number.trim() !== editing.number ? { number: number.trim() } : {}),
+        title: workLines.filter((l) => l.kind === 'work').map((l) => l.text).join(', ').slice(0, 200),
+        address: jobAddress || client.address,
+        lines: linesToSave,
+        tax_rate: taxRate,
+      });
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      if (updated.status !== 'requested' && updated.status !== 'sent') return router.back();
+      // already sent once: offer to send the corrected one (product-decisions.md §6)
+      Alert.alert(isEstimate ? t('Send the updated estimate to the client?') : t('Send the updated invoice to the client?'), '', [
+        { text: t('Not now'), style: 'cancel', onPress: () => router.back() },
+        {
+          text: t('Send'),
+          onPress: async () => {
+            try {
+              await sendInvoice(updated, settings?.doc_language ?? 'en');
+            } finally {
+              router.back();
+            }
+          },
+        },
+      ]);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 409 && typeof e.detail?.next === 'string') {
+        setNumber(e.detail.next);
+        setError(t('{used} is already used. Changed to {next}.', { used: number.trim(), next: e.detail.next }));
+      } else {
+        setError(t(e instanceof Error ? e.message : 'Something went wrong.'));
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // ----- screens -----
+  const title = [
+    t('Choose the client'),
+    client?.id ? t('Check {name}’s info', { name: firstName(client.name) }) : t('New client'),
+    isEstimate ? t('What work will you do?') : t('What did you do?'),
+    isEstimate ? t('Date of the estimate') : t('Date'),
+    t('Review'),
+  ][step];
+  const subtitle = [
+    '',
+    '',
+    isEstimate
+      ? t('Write the work and materials you offer, with prices. One fixed price for the whole job, or a line for each part. By the hour? Put the hours in Qty.')
+      : t('Write what you did and the materials, with prices. One fixed price for the whole job, or a line for each part. By the hour? Put the hours in Qty.'),
+    '',
+    t('Tap anything to change it.'),
+  ][step];
+
+  const setW = (key: string, patch: Partial<WorkRow>) => setWork((rows) => rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  const setC = (patch: Partial<ClientDraft>) => setClient((c) => (c ? { ...c, ...patch } : c));
+
+  const body = () => {
+    if (!clients || !settings)
+      return loadError ? (
+        <Text style={[styles.error, { color: '#E5484D' }]}>{t(loadError)}</Text>
+      ) : (
+        <ActivityIndicator style={{ marginTop: 40 }} />
+      );
+    switch (step) {
+      case 0:
+        return (
+          <CustomerStep
+            clients={clients}
+            onPick={(draft, orig) => {
+              setClient(draft);
+              setOriginal(orig);
+              go(1);
+            }}
+          />
+        );
+      case 1:
+        return client ? (
+          <View style={styles.gap}>
+            <Field label={t('Name')} value={client.name} onChangeText={(v) => setC({ name: v })} autoCapitalize="words" invalid={tried === 1 && !client.name.trim()} />
+            <Field label={t('Phone')} value={client.phone} onChangeText={(v) => setC({ phone: v })} keyboardType="phone-pad" textContentType="telephoneNumber" />
+            <Field label={t('Email')} value={client.email} onChangeText={(v) => setC({ email: v })} keyboardType="email-address" autoCapitalize="none" />
+            <Field label={t('Address')} value={client.address} onChangeText={(v) => setC({ address: v })} textContentType="fullStreetAddress" />
+            {!!client.id && !!original && (
+              <AddressPicker
+                main={client.address}
+                others={original.addresses ?? []}
+                value={jobAddress}
+                onChange={setJobAddress}
+                onAdd={async (a) => setOriginal(await addClientAddress(original, a))}
+              />
+            )}
+            {/* the client's language: an extra translated copy (§9) — hidden for now (lib/features.ts) */}
+            {CLIENT_COPY && (
+            <View style={[styles.langCard, { backgroundColor: colors.card }]}>
+              <Text style={[styles.langTitle, { color: colors.text }]}>{t('Also send a copy in your client’s language?')}</Text>
+              <Text style={[styles.small, { color: colors.muted }]}>
+                {t('The invoice is always in {lang}. If your client reads another language better, they also get a copy in that language.', {
+                  lang: t(LANGUAGE_NAMES[docLang]),
+                })}
+              </Text>
+              <View style={[styles.chips, { marginTop: 6 }]}>
+                <Chip
+                  label={t('No, {lang} only', { lang: t(LANGUAGE_NAMES[docLang]) })}
+                  active={!client.preferred_language || client.preferred_language === docLang}
+                  onPress={() => setC({ preferred_language: '' })}
+                />
+                {(Object.keys(LANGUAGES) as Lang[])
+                  .filter((l) => l !== docLang)
+                  .map((l) => (
+                    <Chip key={l} label={LANGUAGES[l]} active={client.preferred_language === l} onPress={() => setC({ preferred_language: l })} />
+                  ))}
+              </View>
+            </View>
+            )}
+          </View>
+        ) : null;
+      case 2:
+        return (
+          <View style={styles.gap}>
+            {/* describe everything in one go; the lines below can always be typed by hand too */}
+            <View style={[styles.describeCard, { backgroundColor: colors.card, borderColor: colors.accent }]}>
+              <Text style={[styles.describeTitle, { color: colors.text }]}>✨ {t('Describe it in one go')}</Text>
+              <TextInput
+                value={describe}
+                onChangeText={setDescribe}
+                maxLength={DESCRIBE_MAX}
+                placeholder={t('e.g. door installation 300, 2 double swing doors installation and adjustment 700, hinges 3 at 12 each')}
+                placeholderTextColor={colors.faint}
+                multiline
+                style={[styles.lineText, styles.lineBox, { color: colors.text, borderColor: colors.line, backgroundColor: colors.bg, minHeight: 80 }]}
+              />
+              {/* 🎤 say it: the words go into the box and the lines are made right away */}
+              <VoiceButton
+                onText={(said) => {
+                  const text = describe.trim() ? `${describe.trim()}, ${said}` : said;
+                  setDescribe(text);
+                  makeLines(text);
+                }}
+              />
+              <Text style={[styles.small, { color: describe.length > DESCRIBE_MAX - 500 ? '#F59E0B' : colors.muted }]}>
+                {describe.length > DESCRIBE_MAX - 500
+                  ? `${describe.length.toLocaleString(locale())} / ${DESCRIBE_MAX.toLocaleString(locale())}`
+                  : t('Type it, or say it (up to 3 minutes). Talk naturally, like to a person.')}
+              </Text>
+              <BigButton kind="second" title={t('Make lines')} onPress={() => makeLines()} busy={describing} disabled={!describe.trim()} />
+              {!!describeNote && <Text style={[styles.small, { color: colors.muted }]}>{describeNote}</Text>}
+            </View>
+            {work.map((w, i) => (
+              <View
+                key={w.key}
+                onLayout={(e) => lineY.current.set(w.key, e.nativeEvent.layout.y)}
+                style={[styles.lineCard, { backgroundColor: colors.card }]}>
+                <TextInput
+                  value={w.text}
+                  onChangeText={(v) => {
+                    setW(w.key, { text: v, question: undefined, suggestion: undefined });
+                    setTypingKey(w.key);
+                  }}
+                  onFocus={() => showLine(w.key)}
+                  onBlur={() => setTimeout(() => setTypingKey((k) => (k === w.key ? null : k)), 200)}
+                  placeholder={i === 0 ? t('e.g. Installed 2 doors, or the full scope of work') : t('Work')}
+                  placeholderTextColor={colors.faint}
+                  autoFocus={false}
+                  multiline
+                  style={[
+                    styles.lineText,
+                    styles.lineBox,
+                    { color: colors.text, borderColor: colors.line, backgroundColor: colors.bg },
+                    tried === 2 && !w.text.trim() && (!!w.price.trim() || workLines.length === 0) && INVALID,
+                  ]}
+                />
+                {/* my saved products and services that match: tap one to fill the line (§10b) */}
+                {typingKey === w.key && suggestCards(cards, w.text).length > 0 && (
+                  <View style={styles.chips}>
+                    {suggestCards(cards, w.text).map((c) => (
+                      <Chip
+                        key={c.id}
+                        label={/* name, description and price: clearly the right card */ `${c.kind === 'product' ? '📦' : '🔧'} ${cardLine(c)} · ${money(Number(c.price))}`}
+                        active={false}
+                        onPress={() => {
+                          checked.current.add(cardLine(c));
+                          setW(w.key, {
+                            text: cardLine(c), // name and description (owner, 2026-11-22)
+                            price: Number(c.price) ? String(Number(c.price)) : w.price,
+                            kind: c.kind,
+                            cost: c.kind === 'product' && Number(c.cost) > 0 ? Number(c.cost) : undefined,
+                            question: undefined,
+                            suggestion: undefined,
+                            noPrice: undefined,
+                          });
+                          setTypingKey(null);
+                        }}
+                      />
+                    ))}
+                  </View>
+                )}
+                {!!w.question && (
+                  <View style={[styles.askBox, { borderColor: '#F59E0B', backgroundColor: colors.bg }]}>
+                    <Text style={[styles.askText, { color: colors.text }]}>❓ {w.question}</Text>
+                    <View style={styles.chips}>
+                      {w.askIncluded && (
+                        <>
+                          <Chip
+                            label={t('Extra, keep it')}
+                            active={false}
+                            onPress={() => {
+                              checked.current.add(w.text.trim());
+                              setW(w.key, { question: undefined, suggestion: undefined, askIncluded: undefined });
+                            }}
+                          />
+                          <Chip
+                            label={t('Included, remove this line')}
+                            active={false}
+                            onPress={() => setWork((rows) => (rows.length > 1 ? rows.filter((r) => r.key !== w.key) : [emptyWork()]))}
+                          />
+                        </>
+                      )}
+                      {!w.askIncluded && !!w.suggestion && (
+                        <Chip
+                          label={t('Use «{s}»', { s: w.suggestion })}
+                          active={false}
+                          onPress={() => {
+                            checked.current.add((w.suggestion ?? '').trim());
+                            setW(w.key, { text: w.suggestion ?? w.text, question: undefined, suggestion: undefined });
+                          }}
+                        />
+                      )}
+                      {!w.askIncluded && (
+                      <Chip
+                        label={t('Keep as I wrote')}
+                        active={false}
+                        onPress={() => {
+                          checked.current.add(w.text.trim());
+                          setW(w.key, { question: undefined, suggestion: undefined });
+                        }}
+                      />
+                      )}
+                    </View>
+                    <Text style={[styles.small, { color: colors.muted }]}>{t('Or correct the text above.')}</Text>
+                  </View>
+                )}
+                {!!w.noPrice && !w.price.trim() && (
+                  <View style={[styles.askBox, { borderColor: '#F59E0B', backgroundColor: colors.bg }]}>
+                    <Text style={[styles.askText, { color: colors.text }]}>💲 {t('No price on this line. Keep it at $0 (included in the job)?')}</Text>
+                    <View style={styles.chips}>
+                      <Chip label={t('Keep at $0')} active={false} onPress={() => setW(w.key, { price: '0', noPrice: undefined })} />
+                    </View>
+                    <Text style={[styles.small, { color: colors.muted }]}>{t('Or type the price below.')}</Text>
+                  </View>
+                )}
+                <View style={styles.chips}>
+                  {LINE_KINDS.map((k) => (
+                    <Chip key={k.kind} label={`${k.icon} ${t(k.label)}`} active={kindOf(w) === k.kind} onPress={() => setW(w.key, { kind: k.kind })} />
+                  ))}
+                </View>
+                <Text style={[styles.small, { color: colors.muted }]}>{t((LINE_KINDS.find((k) => k.kind === kindOf(w)) ?? LINE_KINDS[0]).hint)}</Text>
+                <View style={styles.lineRow}>
+                  <Text style={[styles.small, { color: colors.muted }]}>{t('Qty / hours')}</Text>
+                  <TextInput
+                    value={w.qty}
+                    onChangeText={(v) => setW(w.key, { qty: v })}
+                  onFocus={() => showLine(w.key)}
+                    keyboardType="decimal-pad"
+                    selectTextOnFocus
+                    style={[styles.qty, { color: colors.text, borderColor: colors.line }]}
+                  />
+                  <Text style={[styles.small, { color: colors.muted }]}>× $</Text>
+                  <TextInput
+                    value={w.price}
+                    onChangeText={(v) => setW(w.key, { price: v, noPrice: undefined })}
+                  onFocus={() => showLine(w.key)}
+                    placeholder={t('Price')}
+                    placeholderTextColor={colors.faint}
+                    keyboardType="decimal-pad"
+                    style={[styles.price, { color: colors.text, borderColor: colors.line }]}
+                  />
+                  {work.length > 1 && (
+                    <Pressable onPress={() => setWork((rows) => rows.filter((r) => r.key !== w.key))} hitSlop={10} accessibilityLabel={t('Remove')}>
+                      <Text style={[styles.remove, { color: colors.faint }]}>✕</Text>
+                    </Pressable>
+                  )}
+                </View>
+                {/* a Product line: the sales tax % right here (one % for the whole invoice, §10b) */}
+                {w.kind === 'product' && (
+                  <View style={styles.lineRow}>
+                    <Text style={[styles.small, { color: colors.muted }]}>{t('Sales tax')}</Text>
+                    {taxField}
+                    <Text style={[styles.small, { color: colors.muted }]}>%</Text>
+                    {taxRate > 0 && !Number.isNaN(parseAmount(w.price)) && (
+                      <Text style={[styles.small, { color: colors.muted }]}>
+                        = {money(totals([{ text: '', qty: w.qty.trim() ? parseAmount(w.qty) : 1, price: parseAmount(w.price), kind: 'product' }], taxRate).tax)}
+                      </Text>
+                    )}
+                  </View>
+                )}
+              </View>
+            ))}
+            <BigButton kind="second" title={t('＋ Add line')} onPress={() => setWork((rows) => [...rows, emptyWork()])} />
+            {workLines.length > 0 && !workLines.some((l) => Number.isNaN(l.price) || Number.isNaN(l.qty)) && (
+              <Text style={[styles.total, { color: colors.text }]}>
+                {t('Total')} {money(totals(workLines).total)}
+              </Text>
+            )}
+          </View>
+        );
+      case DATE:
+        return (
+          <View style={styles.gap}>
+            <View style={[styles.calendarCard, { backgroundColor: colors.card }]}>
+              <DateTimePicker
+                value={parseIso(date)}
+                mode="date"
+                display="inline"
+                style={{ alignSelf: 'stretch' }}
+                accentColor={colors.accent}
+                onValueChange={(_, d) => setDate(isoDate(d))}
+              />
+            </View>
+            {!isEstimate && (
+              <>
+            <Text style={[styles.label, { color: colors.muted }]}>{t('Due')}</Text>
+            <View style={styles.chips}>
+              {DUE_CHOICES.map((c) => (
+                <Chip key={c.days} label={t(c.label)} active={dueDays === c.days} onPress={() => setDueDays(c.days)} />
+              ))}
+            </View>
+              </>
+            )}
+          </View>
+        );
+      default:
+        return client ? (
+          <View style={styles.gap}>
+            {/* everything printed on the PDF, so it can be checked before Create */}
+            <ReviewCard onPress={() => setEditBusiness(true)}>
+              <Text style={[styles.cardLabel, { color: colors.muted }]}>{t('FROM')}</Text>
+              {settings.name ? (
+                <>
+                  <Text style={[styles.cardTitle, { color: colors.text }]}>{settings.name}</Text>
+                  {[settings.address, [settings.phone, settings.email].filter(Boolean).join(' · ')]
+                    .filter(Boolean)
+                    .map((line) => (
+                      <Text key={line} style={[styles.small, { color: colors.muted }]}>
+                        {line}
+                      </Text>
+                    ))}
+                  {!!settings.payment_info && (
+                    <Text style={[styles.small, { color: colors.muted }]}>
+                      {t('Payment')}: {settings.payment_info}
+                    </Text>
+                  )}
+                </>
+              ) : (
+                <Text style={[styles.reviewText, { color: colors.accent, fontWeight: '700' }]}>{t('Add your business name and contacts')}</Text>
+              )}
+            </ReviewCard>
+
+            <ReviewCard onPress={() => go(1)}>
+              <Text style={[styles.cardLabel, { color: colors.muted }]}>{t('BILL TO')}</Text>
+              <Text style={[styles.cardTitle, { color: colors.text }]}>{client.name}</Text>
+              {[client.address, [client.phone, client.email].filter(Boolean).join(' · ')]
+                .filter(Boolean)
+                .map((line) => (
+                  <Text key={line} style={[styles.small, { color: colors.muted }]}>
+                    {line}
+                  </Text>
+                ))}
+              {!!jobAddress && (
+                <Text style={[styles.small, { color: colors.text, marginTop: 4 }]}>
+                  {t('JOB SITE')}: {jobAddress}
+                </Text>
+              )}
+            </ReviewCard>
+
+            <ReviewCard onPress={() => go(2)}>
+              {workLines.map((l, i) => (
+                <View key={i} style={styles.reviewLine}>
+                  <Text style={[styles.reviewText, { color: colors.text }]}>
+                    {l.qty !== 1 ? `${l.qty} × ` : ''}
+                    {l.text}
+                    {l.kind === 'product' && <Text style={{ color: colors.muted }}>{`  📦 ${t('+ tax')}`}</Text>}
+                  </Text>
+                  <Text style={[styles.reviewText, { color: colors.text }]}>{money(lineCents(l) / 100)}</Text>
+                </View>
+              ))}
+            </ReviewCard>
+
+            {/* the discount (§6o) */}
+            {discount ? (
+              <View style={[styles.discountCard, { backgroundColor: colors.card }]}>
+                <View style={styles.reviewLine}>
+                  <Text style={[styles.cardLabel, { color: colors.muted }]}>{t('DISCOUNT')}</Text>
+                  <Pressable onPress={() => setDiscount(null)} hitSlop={10} accessibilityRole="button">
+                    <Text style={[styles.small, { color: '#E5484D', fontWeight: '700' }]}>{t('Remove')}</Text>
+                  </Pressable>
+                </View>
+                <View style={styles.lineRow}>
+                  <Chip label="%" active={discount.mode === 'pct'} onPress={() => setDiscount({ ...discount, mode: 'pct' })} />
+                  <Chip label="$" active={discount.mode === 'amount'} onPress={() => setDiscount({ ...discount, mode: 'amount' })} />
+                  <TextInput
+                    value={discount.value}
+                    onChangeText={(v) => setDiscount({ ...discount, value: v })}
+                    placeholder={discount.mode === 'pct' ? '10' : '50'}
+                    placeholderTextColor={colors.faint}
+                    keyboardType="decimal-pad"
+                    autoFocus={!discount.value}
+                    style={[styles.price, { color: colors.text, borderColor: colors.line }, !discountOk && INVALID]}
+                  />
+                </View>
+                <TextInput
+                  value={discount.reason}
+                  onChangeText={(v) => setDiscount({ ...discount, reason: v })}
+                  placeholder={t('Reason (optional), e.g. Returning client')}
+                  placeholderTextColor={colors.faint}
+                  style={[styles.lineText, styles.lineBox, { color: colors.text, borderColor: colors.line, backgroundColor: colors.bg }]}
+                />
+                {!discountOk ? (
+                  <Text style={[styles.small, { color: '#E5484D' }]}>{t('A percent from 0 to 100, or an amount in dollars.')}</Text>
+                ) : (
+                  sum.discount < 0 && (
+                    <Text style={[styles.reviewText, { color: colors.text }]}>
+                      {t('Subtotal')} {money(sum.subtotal)} · {t('Discount')} −{money(-sum.discount)}
+                    </Text>
+                  )
+                )}
+              </View>
+            ) : (
+              <BigButton kind="second" title={t('＋ Add a discount')} onPress={() => setDiscount({ mode: 'pct', value: '', reason: '' })} />
+            )}
+
+            {/* sales tax: only when there is a Product line; one % for the whole invoice (§10b) */}
+            {hasProduct && (
+              <View style={[styles.taxRow, { backgroundColor: colors.card }]}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={[styles.reviewText, { color: colors.text, fontWeight: '700' }]}>{t('Sales tax on products')}</Text>
+                  <Text style={[styles.small, { color: colors.muted }]}>{t('Only the 📦 Product lines. Empty = no tax.')}</Text>
+                </View>
+                {taxField}
+                <Text style={[styles.reviewText, { color: colors.text }]}>%</Text>
+                <Text style={[styles.reviewText, { color: colors.text, minWidth: 64, textAlign: 'right' }]}>{money(sum.tax)}</Text>
+              </View>
+            )}
+
+            <View style={styles.reviewLine}>
+              <Text style={[styles.grand, { color: colors.text }]}>{t('Total')}</Text>
+              <Text style={[styles.grand, { color: colors.text }]}>{money(sum.total)}</Text>
+            </View>
+
+            <View style={[styles.numberRow, { backgroundColor: colors.card }]}>
+              <Text style={[styles.small, { color: colors.muted }]}>{isEstimate ? t('Estimate number') : t('Invoice number')}</Text>
+              <TextInput
+                value={number}
+                onChangeText={setNumber}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                style={[styles.numberInput, { color: colors.text }]}
+              />
+            </View>
+
+            <ReviewCard onPress={() => go(DATE)}>
+              <Text style={[styles.reviewText, { color: colors.text }]}>
+                {formatDay(date, locale())}
+                {isEstimate ? '' : ` · ${dueDays === 0 ? t('Due: Now') : t('Due: {date}', { date: formatDay(dueDate(date, dueDays), locale()) })}`}
+              </Text>
+            </ReviewCard>
+
+            {!!settings.invoice_terms && (
+              <View style={[styles.termsCard, { backgroundColor: colors.card }]}>
+                <Text style={[styles.cardLabel, { color: colors.muted }]}>{t('TERMS')}</Text>
+                <Text style={[styles.small, { color: colors.text }]}>{settings.invoice_terms}</Text>
+              </View>
+            )}
+          </View>
+        ) : null;
+    }
+  };
+
+  const bottom =
+    step === 0 ? null : step === REVIEW ? (
+      editing ? (
+        <BigButton title={t('Save changes')} onPress={save} busy={busy} />
+      ) : (
+        <BigButton title={isEstimate ? t('Create estimate') : t('Create invoice')} onPress={create} busy={busy} />
+      )
+    ) : (
+      <BigButton title={t('Next')} onPress={next} busy={busy} />
+    );
+
+  return (
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.bg }}>
+      <View style={[styles.top, { paddingTop: insets.top + 4 }]}>
+        <Pressable onPress={back} hitSlop={12} accessibilityRole="button" accessibilityLabel={step === 0 ? t('Close') : t('Back')}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.topBtn, { color: colors.accent }]}>{step === 0 || (editing && step === REVIEW) ? t('Cancel') : `‹ ${t('Back')}`}</Text>
+        </Pressable>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.topTitle, { color: colors.muted }]}>
+          {editing
+            ? isEstimate
+              ? t('Edit estimate')
+              : t('Edit invoice')
+            : `${isEstimate ? t('New estimate') : t('New invoice')} · ${step + 1}/${STEPS.length}`}
+        </Text>
+        <View style={{ width: 84 }} />
+      </View>
+      <View style={[styles.progress, { backgroundColor: colors.line }]}>
+        <View style={[styles.progressFill, { backgroundColor: colors.accent, width: `${((step + 1) / STEPS.length) * 100}%` }]} />
+      </View>
+
+      <ScrollView automaticallyAdjustKeyboardInsets ref={scrollRef} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+        {/* nothing until loaded: an invoice made from a task or an estimate opens on a later step */}
+        {!!clients && !!settings && <Text style={[styles.title, { color: colors.text }]}>{title}</Text>}
+        {!!clients && !!settings && !!subtitle && <Text style={[styles.subtitle, { color: colors.muted }]}>{subtitle}</Text>}
+        <View style={{ marginTop: 16 }} onLayout={(e) => (bodyY.current = e.nativeEvent.layout.y)}>
+          {body()}
+        </View>
+      </ScrollView>
+
+      {/* the sales tax % was changed: new invoices start with it too? (the app's own window, §2b) */}
+      <ChoiceSheet
+        visible={askDefault !== null}
+        title={t('Use {rate}% for new invoices too?', { rate: askDefault ?? 0 })}
+        choices={[
+          { key: 'yes', icon: '✅', title: t('Yes, make it the default'), sub: t('From now on every invoice starts with {rate}%. Invoices already made stay as they are.', { rate: askDefault ?? 0 }) },
+          { key: 'no', icon: '📄', title: t('Only this invoice'), sub: t('The default stays {rate}%.', { rate: Number(settings?.tax_rate) || 0 }) },
+        ]}
+        onPick={(key) => (key === 'yes' && askDefault !== null ? makeTaxDefault(askDefault) : setAskDefault(null))}
+        onClose={() => setAskDefault(null)}
+      />
+      <MaterialsExpenseSheet materials={askMaterials} busy={busy} onAnswer={createNow} onClose={() => setAskMaterials(null)} />
+      <BusinessSheet
+        settings={settings}
+        visible={editBusiness}
+        onClose={() => setEditBusiness(false)}
+        onSaved={(s) => {
+          setSettings(s);
+          setEditBusiness(false);
+        }}
+      />
+
+      {(!!error || bottom) && (
+        <View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, 12), borderTopColor: colors.line, backgroundColor: colors.bg }]}>
+          {!!error && <Text style={[styles.error, { color: '#E5484D' }]}>{error}</Text>}
+          {bottom}
+        </View>
+      )}
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 10 },
+  topBtn: { fontSize: 17, fontWeight: '600', width: 84 },
+  topTitle: { fontSize: 14, fontWeight: '600', flexShrink: 1, textAlign: 'center' },
+  progress: { height: 3, marginHorizontal: 16, borderRadius: 2, overflow: 'hidden' },
+  progressFill: { height: 3 },
+  content: { padding: 16, paddingBottom: 40 },
+  title: { fontSize: 28, fontWeight: '800', letterSpacing: -0.4 },
+  subtitle: { fontSize: 15, marginTop: 4 },
+  gap: { gap: 12 },
+  label: { fontSize: 13, fontWeight: '600', marginTop: 4 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  lineCard: { borderRadius: radius.md, padding: 12, gap: 10 },
+  askBox: { borderWidth: 1.5, borderRadius: radius.sm, padding: 10, gap: 8 },
+  askText: { fontSize: 15, fontWeight: '600' },
+  discountCard: { borderRadius: radius.md, padding: 12, gap: 10 },
+  describeCard: { borderRadius: radius.md, padding: 12, gap: 10, borderWidth: 1.5 },
+  describeTitle: { fontSize: 16, fontWeight: '700' },
+  lineText: { fontSize: 17, minHeight: 28 },
+  lineBox: { minHeight: 48, borderWidth: 1, borderRadius: radius.sm, paddingHorizontal: 10, paddingTop: 12, paddingBottom: 12 },
+  lineRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  small: { fontSize: 14 },
+  qty: { width: 54, height: 40, borderWidth: 1, borderRadius: radius.sm, textAlign: 'center', fontSize: 17 },
+  price: { flex: 1, minWidth: 90, height: 40, borderWidth: 1, borderRadius: radius.sm, paddingHorizontal: 10, fontSize: 17 },
+  remove: { fontSize: 18, paddingHorizontal: 4 },
+  total: { fontSize: 17, fontWeight: '700', textAlign: 'right' },
+  langCard: { borderRadius: radius.md, padding: 14, gap: 6, marginTop: 4 },
+  langTitle: { fontSize: 16, fontWeight: '700' },
+  calendarCard: { borderRadius: radius.md, padding: 8, alignItems: 'center' },
+  cardLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.6 },
+  termsCard: { borderRadius: radius.md, padding: 14, gap: 4 },
+  cardTitle: { fontSize: 18, fontWeight: '700' },
+  reviewLine: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  reviewText: { fontSize: 16, flexShrink: 1 },
+  taxRow: { flexDirection: 'row', alignItems: 'center', borderRadius: radius.md, padding: 14, gap: 8 },
+  grand: { fontSize: 22, fontWeight: '800', paddingHorizontal: 4 },
+  numberRow: { flexDirection: 'row', alignItems: 'center', borderRadius: radius.md, paddingHorizontal: 14, gap: 12 },
+  numberInput: { flex: 1, height: 50, fontSize: 17, fontWeight: '700', textAlign: 'right' },
+  bottom: { paddingHorizontal: 16, paddingTop: 10, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
+  error: { fontSize: 14, fontWeight: '600' },
+});
