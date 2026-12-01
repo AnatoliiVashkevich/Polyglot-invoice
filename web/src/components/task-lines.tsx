@@ -10,9 +10,9 @@ import { VoiceButton } from '@/components/voice-button';
 import { Modal } from '@/components/web-modal';
 import { t } from '@/i18n';
 import { describeToLines } from '@/lib/ai';
-import { cardLine, LINE_KINDS, suggestCards, type Card } from '@/lib/cards';
+import { cardLine, suggestCards, type Card } from '@/lib/cards';
 import { money } from '@/lib/money';
-import { emptyRow, newRowKey, type TaskRow } from '@/lib/task-lines';
+import { emptyRow, newRowKey, TASK_KINDS, type TaskRow } from '@/lib/task-lines';
 import { radius, useColors } from '@/theme';
 
 export function TaskLines({ rows, onChange, cards, tried }: { rows: TaskRow[]; onChange: (rows: TaskRow[]) => void; cards: Card[]; tried: boolean }) {
@@ -62,12 +62,12 @@ export function TaskLines({ rows, onChange, cards, tried }: { rows: TaskRow[]; o
       </Pressable>
 
       {rows.map((r) => {
-        const hint = LINE_KINDS.find((k) => k.kind === r.kind) ?? LINE_KINDS[0];
+        const hint = TASK_KINDS.find((k) => k.kind === r.kind) ?? TASK_KINDS[0]; // worded for a job to do
         const matches = typing === r.key ? suggestCards(cards, r.text) : [];
         return (
           <View key={r.key} style={[styles.card, { backgroundColor: colors.card }]}>
             <View style={styles.chips}>
-              {LINE_KINDS.map((k) => (
+              {TASK_KINDS.map((k) => (
                 <Chip key={k.kind} label={`${k.icon} ${t(k.label)}`} active={r.kind === k.kind} onPress={() => set(r.key, { kind: k.kind })} />
               ))}
             </View>

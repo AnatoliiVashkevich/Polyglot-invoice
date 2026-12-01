@@ -31,6 +31,7 @@ export const MonthPager = forwardRef<MonthPagerHandle, Props>(function MonthPage
   const window = useWindowDimensions();
   const width = paneWidth ?? window.width; // web, computer: the calendar's column, not the whole window
   const listRef = useRef<FlatList<string>>(null);
+  const settle = useRef<ReturnType<typeof setTimeout> | null>(null); // web: the scrolling stopped
   const baseMonth = useMemo(() => monthOf(todayIso()), []);
   const months = useMemo(
     () => Array.from({ length: MONTHS_EACH_SIDE * 2 + 1 }, (_, i) => addMonths(baseMonth, i - MONTHS_EACH_SIDE)),
@@ -52,11 +53,11 @@ export const MonthPager = forwardRef<MonthPagerHandle, Props>(function MonthPage
   // a swipe finished: which month is on screen now
   const onSwipeEnd = (x: number) => {
     const month = months[Math.round(x / width)];
-    if (month) {
+    if (month && month !== visibleMonth) {
       setVisibleMonth(month);
       onMonthChange(month);
+      Haptics.selectionAsync();
     }
-    Haptics.selectionAsync();
   };
 
   const renderMonth = useCallback(
@@ -83,7 +84,14 @@ export const MonthPager = forwardRef<MonthPagerHandle, Props>(function MonthPage
       showsHorizontalScrollIndicator={false}
       initialScrollIndex={MONTHS_EACH_SIDE}
       getItemLayout={(_, index) => ({ length: width, offset: width * index, index })}
-      onMomentumScrollEnd={(e) => onSwipeEnd(e.nativeEvent.contentOffset.x)}
+      // WEB VERSION: a browser sends no "swipe finished" event, so the month is read when the scrolling stops
+      // (owner, 2026-12-01: the month name did not change after a swipe)
+      onScroll={(e) => {
+        const x = e.nativeEvent.contentOffset.x;
+        if (settle.current) clearTimeout(settle.current);
+        settle.current = setTimeout(() => onSwipeEnd(x), 120);
+      }}
+      scrollEventThrottle={50}
       windowSize={3}
       initialNumToRender={1}
       maxToRenderPerBatch={2}

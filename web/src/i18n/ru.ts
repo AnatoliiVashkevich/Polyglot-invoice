@@ -671,5 +671,9 @@ const ru: Record<string, string> = {
   "A price is optional. A line with a price is saved to My products and services.": "Цена необязательна. Строка с ценой сохраняется в «Мои товары и услуги».",
   "No lines found. Please write the work, like: mount the TV 120.": "Строки не найдены. Напишите работу, например: повесить телевизор 120.",
   "e.g. mount the TV 120, hide the cables, TV wall mount 49.99": "например: повесить телевизор 120, спрятать провода, кронштейн 49.99",
+  "To buy for the job": "Купить для работы",
+  "What you will do: install, repair, paint.": "Что вы сделаете: установка, ремонт, покраска.",
+  "Something to buy at a store for this job. The client pays you back.": "Что-то купить в магазине для этой работы. Клиент вам это вернёт.",
+  "Your own item to bring and sell to the client.": "Ваш товар, который вы привезёте и продадите клиенту.",
 };
 export default ru;

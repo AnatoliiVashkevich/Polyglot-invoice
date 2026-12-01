@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { badPrice, emptyRow, linesFromRows, rowsFromTask, titleFromRows } from './task-lines.ts';
+import { badPrice, emptyRow, linesFromRows, rowsFromTask, TASK_KINDS, titleFromRows } from './task-lines.ts';
 
 test('web task: lines with or without a price are saved; empty rows are not', () => {
   const rows = [
@@ -30,4 +30,10 @@ test('web task: only a typed price that is not a number blocks Next', () => {
   assert.equal(badPrice([{ ...emptyRow(), text: 'A', price: '' }]), false);
   assert.equal(badPrice([{ ...emptyRow(), text: 'A', price: 'abc' }]), true);
   assert.equal(badPrice([{ ...emptyRow(), text: '', price: 'abc' }]), false);
+});
+
+test('web task: the kinds are worded for a job to do: "to buy", and no sales tax words', () => {
+  assert.deepEqual(TASK_KINDS.map((k) => k.kind), ['work', 'material', 'product']); // the same kinds as the invoice
+  assert.equal(TASK_KINDS[1].label, 'To buy for the job');
+  assert.ok(TASK_KINDS.every((k) => !/tax/i.test(k.hint)));
 });

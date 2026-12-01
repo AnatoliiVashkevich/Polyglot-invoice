@@ -671,5 +671,9 @@ const uk: Record<string, string> = {
   "A price is optional. A line with a price is saved to My products and services.": "Ціна необов'язкова. Рядок із ціною зберігається в «Мої товари та послуги».",
   "No lines found. Please write the work, like: mount the TV 120.": "Рядків не знайдено. Напишіть роботу, наприклад: повісити телевізор 120.",
   "e.g. mount the TV 120, hide the cables, TV wall mount 49.99": "наприклад: повісити телевізор 120, сховати дроти, кронштейн 49.99",
+  "To buy for the job": "Купити для роботи",
+  "What you will do: install, repair, paint.": "Що ви зробите: встановлення, ремонт, фарбування.",
+  "Something to buy at a store for this job. The client pays you back.": "Щось купити в магазині для цієї роботи. Клієнт вам це поверне.",
+  "Your own item to bring and sell to the client.": "Ваш товар, який ви привезете й продасте клієнту.",
 };
 export default uk;

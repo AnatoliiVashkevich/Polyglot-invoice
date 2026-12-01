@@ -672,5 +672,9 @@ const es: Record<string, string> = {
   "A price is optional. A line with a price is saved to My products and services.": "El precio es opcional. Una línea con precio se guarda en Mis productos y servicios.",
   "No lines found. Please write the work, like: mount the TV 120.": "No se encontraron líneas. Escriba el trabajo, por ejemplo: montar la TV 120.",
   "e.g. mount the TV 120, hide the cables, TV wall mount 49.99": "p. ej.: montar la TV 120, ocultar los cables, soporte de pared 49.99",
+  "To buy for the job": "Comprar para el trabajo",
+  "What you will do: install, repair, paint.": "Lo que hará: instalar, reparar, pintar.",
+  "Something to buy at a store for this job. The client pays you back.": "Algo que comprar en una tienda para este trabajo. El cliente se lo devuelve.",
+  "Your own item to bring and sell to the client.": "Su propio artículo para llevar y vender al cliente.",
 };
 export default es;
