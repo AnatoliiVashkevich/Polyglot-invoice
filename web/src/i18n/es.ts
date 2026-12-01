@@ -650,5 +650,6 @@ const es: Record<string, string> = {
   "Download": "Descargar",
   "Add the client’s email or phone to send it from here.": "Agregue el correo o teléfono del cliente para enviarlo desde aquí.",
   "The PDF downloads too: attach it to the letter or message.": "El PDF también se descarga: adjúntelo al correo o mensaje.",
+  "Open large": "Abrir en grande",
 };
 export default es;

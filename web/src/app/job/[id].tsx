@@ -474,6 +474,15 @@ export default function JobScreen() {
             })}
           </View>
         )}
+        {/* web: the preview is small; open the PDF large in a new tab (zoom, print) (owner, 2026-11-30) */}
+        {!!pdfUri && (
+          <Pressable
+            onPress={() => (globalThis as { open?: (u: string, target: string) => void }).open?.(pdfUri, '_blank')}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.bigPdf, { borderColor: colors.line, backgroundColor: pressed ? colors.line : colors.card }]}>
+            <Text style={[styles.bigPdfText, { color: colors.accent }]}>🔍 {t('Open large')}</Text>
+          </Pressable>
+        )}
         <View style={[styles.preview, { backgroundColor: colors.card, borderColor: colors.line }]}>
           {pdfUri ? (
             // web: the browser's own PDF viewer
@@ -548,6 +557,8 @@ const styles = StyleSheet.create({
   summary: { paddingHorizontal: 16, gap: 2, marginBottom: 10 },
   client: { fontSize: 20, fontWeight: '800' },
   status: { fontSize: 15, fontWeight: '700' },
+  bigPdf: { alignSelf: 'flex-end', marginHorizontal: 16, marginBottom: 6, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 14, height: 34, justifyContent: 'center' },
+  bigPdfText: { fontSize: 15, fontWeight: '700' },
   preview: { flex: 1, marginHorizontal: 16, borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   card: { borderRadius: radius.md, padding: 14, gap: 4 },
   cardLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.6 },
