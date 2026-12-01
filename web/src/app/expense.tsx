@@ -10,7 +10,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Linking, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BigButton, Chip, Field } from '@/components/form';
@@ -93,8 +93,9 @@ export default function ExpenseScreen() {
   // open a PDF / save or share the receipt: the iPhone's share window has "Save Image" (Photos) and "Save to Files"
   const shareReceipt = async () => {
     try {
-      const uri = newPhoto || (editing ? await downloadReceipt(editing) : '');
-      if (uri) await Share.share({ url: uri });
+      // web: a new photo opens in a new tab; a saved one is downloaded by the browser
+      if (newPhoto) globalThis.open?.(newPhoto, '_blank');
+      else if (editing) await downloadReceipt(editing);
     } catch (e) {
       Alert.alert(t(e instanceof Error ? e.message : 'Something went wrong.'));
     }

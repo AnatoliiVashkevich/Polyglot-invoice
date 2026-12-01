@@ -1,5 +1,4 @@
 // 🧾 Expenses on the server (step 8, §6c): read a receipt photo with the AI, save, keep the photo, show it.
-import { Directory, File, Paths } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { fetch } from 'expo/fetch';
@@ -10,6 +9,7 @@ import { api, API_URL, freshToken } from '@/lib/api';
 import { money } from '@/lib/money';
 import type { Item } from '@/types';
 import { Alert } from '@/lib/alert-queue';
+import { fetchFile, saveFile } from '@/lib/web-download';
 
 export type Expense = {
   id: string;
@@ -84,7 +84,10 @@ export type ReadReceipt = { store: string; date: string; amount: number; categor
 async function upload<T>(path: string, uri: string, fallback: string): Promise<T> {
   const token = await freshToken();
   const form = new FormData();
-  form.append('photo', new File(uri)); // SDK 58: an expo-file-system File is a Blob
+  // WEB VERSION: the picked photo / PDF is a blob: or data: address in the browser → its content, named by its type
+  const blob = await (await fetch(uri)).blob();
+  const ext = blob.type === 'application/pdf' ? 'pdf' : blob.type === 'image/png' ? 'png' : blob.type === 'image/webp' ? 'webp' : 'jpg';
+  form.append('photo', blob, `receipt.${ext}`);
   const res = await fetch(`${API_URL}${path}`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form });
   if (!res.ok) {
     const detail = await res.json().catch(() => null);
@@ -118,16 +121,11 @@ export async function fetchExpenseItems(start: string, end: string): Promise<Ite
   }));
 }
 
-/** A kept receipt (photo or PDF) → a local copy to open, save to Photos / Files, or share. */
-export async function downloadReceipt(e: Expense): Promise<string> {
+/** A kept receipt (photo or PDF). WEB VERSION: the browser downloads it (lib/web-download.ts). */
+export async function downloadReceipt(e: Expense): Promise<void> {
   const ext = e.photo_url.split('.').pop() || 'jpg';
   const token = await freshToken();
-  const dir = new Directory(Paths.cache, 'receipts', String(Date.now()));
-  dir.create({ intermediates: true });
-  const file = await File.downloadFileAsync(`${API_URL}/api/expenses/${e.id}/photo`, new File(dir, `receipt-${e.date || 'photo'}.${ext}`), {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  return file.uri;
+  saveFile(await fetchFile(`${API_URL}/api/expenses/${e.id}/photo`, token), `receipt-${e.date || 'photo'}.${ext}`);
 }
 
 export const isPdf = (pathOrUri: string) => /\.pdf$/i.test(pathOrUri);

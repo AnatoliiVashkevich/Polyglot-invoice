@@ -31,3 +31,10 @@ export function saveFile(blob: Blob, name: string): void {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(href), 60_000);
 }
+
+/** A browser recording's file name for the server / the AI, by its type: "voice.webm", "voice.mp4", "voice.ogg"… */
+export function audioFileName(mime: string): string {
+  const type = (mime || '').split(';')[0].trim().toLowerCase();
+  const ext = { 'audio/webm': 'webm', 'audio/mp4': 'mp4', 'audio/x-m4a': 'm4a', 'audio/ogg': 'ogg', 'audio/wav': 'wav', 'audio/mpeg': 'mp3' }[type];
+  return `voice.${ext ?? 'webm'}`;
+}

@@ -44,6 +44,7 @@ Every file changed for the web starts with a comment that says so ("WEB VERSION"
 | Reminders | iPhone notifications | none | none |
 | Windows (report, choose-one, forms) | sheets / full-page windows | the same | a card in the middle; bottom sheets in a centered column (`components/web-modal.tsx`) |
 | Money report file | share sheet | the browser downloads it | the browser downloads it (`lib/web-download.ts`) |
+| 🎤 recording, receipt photo upload | iPhone file | the browser's recording / picked file sent as is | the same |
 
 ## Parts
 

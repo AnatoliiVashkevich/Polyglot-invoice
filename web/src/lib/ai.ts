@@ -1,6 +1,5 @@
 // The AI shortcuts (build step 7). Asks once for consent before any text or voice goes to OpenAI (App Store rule,
 // product-decisions.md §2); without consent, or when the AI is not available, the app's own quick reader is used.
-import { File } from 'expo-file-system';
 import { fetch } from 'expo/fetch';
 import * as SecureStore from '@/lib/storage';
 
@@ -9,6 +8,7 @@ import { accessToken, api, API_URL } from '@/lib/api';
 import type { Line } from '@/lib/invoice-math';
 import { quickLines } from '@/lib/quick-lines';
 import { Alert } from '@/lib/alert-queue';
+import { audioFileName } from '@/lib/web-download';
 
 const CONSENT_KEY = 'ai-consent-v1';
 
@@ -41,7 +41,9 @@ export async function askAiConsent(): Promise<boolean> {
 export async function voiceToText(uri: string): Promise<string> {
   await api('/api/settings'); // refreshes an expired sign-in before the upload
   const form = new FormData();
-  form.append('audio', new File(uri)); // SDK 58: an expo-file-system File is a Blob (the old {uri, name, type} part is not supported)
+  // WEB VERSION: the browser's recording is a blob: address → its content, named by its type (webm in Chrome, mp4 in Safari)
+  const blob = await (await fetch(uri)).blob();
+  form.append('audio', blob, audioFileName(blob.type));
   const res = await fetch(`${API_URL}/api/ai/voice`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken()}` }, body: form });
   if (!res.ok) {
     const detail = await res.json().catch(() => null);
