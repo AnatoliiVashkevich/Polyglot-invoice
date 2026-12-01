@@ -8,10 +8,9 @@
 //   Invoice waiting for money: "Send a reminder" opens Messages with a ready, polite text (?remind=1 from the
 //   late-invoice notification opens it right away).
 import { router, useFocusEffect, useLocalSearchParams, usePreventRemove } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { createElement, useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { WebView } from 'react-native-webview';
 
 import { askScope } from '@/components/ask-scope';
 import { ContactBar } from '@/components/contact-bar';
@@ -477,7 +476,8 @@ export default function JobScreen() {
         )}
         <View style={[styles.preview, { backgroundColor: colors.card, borderColor: colors.line }]}>
           {pdfUri ? (
-            <WebView source={{ uri: pdfUri }} originWhitelist={['*']} allowFileAccess style={{ flex: 1, backgroundColor: 'transparent' }} />
+            // web: the browser's own PDF viewer
+            createElement('iframe', { src: pdfUri, title: 'PDF', style: { width: '100%', height: '100%', border: 0 } })
           ) : error ? (
             <Pressable onPress={load} style={styles.center}>
               <Text style={[styles.error, { color: kindColors.unpaid }]}>
