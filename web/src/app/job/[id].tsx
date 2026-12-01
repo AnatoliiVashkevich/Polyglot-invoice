@@ -30,6 +30,7 @@ import { reminderLabel, reminderMessage, type ReminderMinutes } from '@/lib/remi
 import { repeatLabel } from '@/lib/repeat-rule';
 import { taskMessage } from '@/lib/share-result';
 import { shareText as shareWeb } from '@/lib/web-share';
+import { ExpandIcon } from '@/components/expand-icon';
 import { showToast } from '@/components/toast';
 import { isAhead, statusHelp } from '@/lib/status-help';
 import { isOverdue } from '@/lib/status';
@@ -474,21 +475,21 @@ export default function JobScreen() {
             })}
           </View>
         )}
-        {/* web: the preview is small; open the PDF large in a new tab (zoom, print) (owner, 2026-11-30) */}
-        {!!pdfUri && (
-          <Pressable
-            onPress={() => (globalThis as { open?: (u: string, target: string) => void }).open?.(pdfUri, '_blank')}
-            accessibilityRole="button"
-            style={({ pressed }) => [styles.bigPdf, { backgroundColor: colors.accent, opacity: pressed ? 0.8 : 1 }]}>
-            {/* the usual "full screen" sign (a square with arrows to the corners), in the app's orange so it is seen */}
-            <Text style={[styles.bigPdfIcon, { color: colors.onAccent }]}>⛶</Text>
-            <Text style={[styles.bigPdfText, { color: colors.onAccent }]}>{t('Open large')}</Text>
-          </Pressable>
-        )}
         <View style={[styles.preview, { backgroundColor: colors.card, borderColor: colors.line }]}>
           {pdfUri ? (
             // web: the browser's own PDF viewer
-            createElement('iframe', { src: pdfUri, title: 'PDF', style: { width: '100%', height: '100%', border: 0 } })
+            <>
+              {createElement('iframe', { src: pdfUri, title: 'PDF', style: { width: '100%', height: '100%', border: 0 } })}
+              {/* the preview is small: open the PDF large in a new tab (zoom, print) — a dark button on the preview's
+                  corner, like a video's full-screen button, so it stands out from the orange (owner, 2026-11-30) */}
+              <Pressable
+                onPress={() => (globalThis as { open?: (u: string, target: string) => void }).open?.(pdfUri, '_blank')}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.bigPdf, { opacity: pressed ? 0.85 : 1 }]}>
+                <ExpandIcon size={20} />
+                <Text style={styles.bigPdfText}>{t('Open large')}</Text>
+              </Pressable>
+            </>
           ) : error ? (
             <Pressable onPress={load} style={styles.center}>
               <Text style={[styles.error, { color: kindColors.unpaid }]}>
@@ -559,9 +560,8 @@ const styles = StyleSheet.create({
   summary: { paddingHorizontal: 16, gap: 2, marginBottom: 10 },
   client: { fontSize: 20, fontWeight: '800' },
   status: { fontSize: 15, fontWeight: '700' },
-  bigPdf: { alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 16, marginBottom: 8, borderRadius: radius.md, paddingHorizontal: 16, height: 42 },
-  bigPdfIcon: { fontSize: 22, fontWeight: '700' },
-  bigPdfText: { fontSize: 16, fontWeight: '800' },
+  bigPdf: { position: 'absolute', bottom: 14, right: 14, // bottom: the browser's PDF toolbar is on top flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: radius.md, paddingHorizontal: 14, height: 44, backgroundColor: 'rgba(20, 22, 30, 0.88)' },
+  bigPdfText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
   preview: { flex: 1, marginHorizontal: 16, borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   card: { borderRadius: radius.md, padding: 14, gap: 4 },
   cardLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.6 },
