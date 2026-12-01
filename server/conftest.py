@@ -21,3 +21,10 @@ def no_real_ai(monkeypatch):
     def offline():
         raise ai.AiUnavailable("No AI in tests.")
     monkeypatch.setattr(ai, "_client", offline)
+
+
+@pytest.fixture(autouse=True)
+def plain_sign_in(monkeypatch):
+    """The owner's server/.env switches (decisions §15) never change the tests; a test turns them on itself."""
+    for name in ("EMAIL_CHECK", "INVITED_EMAILS", "WEB_URL", "WEB_ORIGINS"):
+        monkeypatch.delenv(name, raising=False)

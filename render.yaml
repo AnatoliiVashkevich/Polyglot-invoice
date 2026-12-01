@@ -1,0 +1,47 @@
+# Render (render.com, free plan): the server and the web version online (docs/web-plan.md parts 4 and 5).
+# Render reads this file from GitHub ("Blueprint"). Secrets are typed into Render's page, never into this file:
+# the lines with "sync: false" ask for their value when the Blueprint is created.
+services:
+  # the server (server/, FastAPI): https://<name>.onrender.com — free: sleeps after 15 min unused, wakes in ~1 min
+  - type: web
+    name: polyglot-invoice-server
+    runtime: python
+    plan: free
+    rootDir: server
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.7
+      - key: APP_TIMEZONE
+        value: America/New_York
+      - key: EMAIL_CHECK
+        value: "on"
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_KEY
+        sync: false
+      - key: WEB_URL # the web version's address, e.g. https://polyglot-invoice.onrender.com
+        sync: false
+      - key: WEB_ORIGINS # the same address (comma-separated if several)
+        sync: false
+      - key: INVITED_EMAILS # who may use the app, comma-separated (empty = everyone)
+        sync: false
+
+  # the web version (web/): a static site, free, never sleeps
+  - type: web
+    name: polyglot-invoice
+    runtime: static
+    rootDir: web
+    buildCommand: npm ci && npx expo export --platform web
+    staticPublishPath: dist
+    routes:
+      - type: rewrite # one page app: every address opens index.html, the app shows the right screen
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: EXPO_PUBLIC_API_URL # the server's address, e.g. https://polyglot-invoice-server.onrender.com
+        sync: false

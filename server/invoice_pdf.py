@@ -13,6 +13,7 @@ Gets plain dicts, returns PDF bytes. Never touches the database.
 """
 import logging
 import os
+from pathlib import Path
 import urllib.request
 from datetime import date
 from io import BytesIO
@@ -36,8 +37,11 @@ LINE = colors.HexColor("#d1d5db")
 DARK = colors.HexColor("#111827")
 GREEN = "#16a34a"
 
+_HERE = Path(__file__).resolve().parent
 FONT_CANDIDATES = [   # (regular, bold): the first pair that exists is used
     ("C:/Windows/Fonts/arial.ttf", "C:/Windows/Fonts/arialbd.ttf"),
+    # our own copy (server/fonts, DejaVu: free, every language we use): a host like Render may have no fonts
+    (str(_HERE / "fonts" / "DejaVuSans.ttf"), str(_HERE / "fonts" / "DejaVuSans-Bold.ttf")),
     ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
     ("/usr/share/fonts/dejavu/DejaVuSans.ttf", "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf"),
     ("/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
