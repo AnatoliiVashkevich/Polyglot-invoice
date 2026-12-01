@@ -628,5 +628,6 @@ const uk: Record<string, string> = {
   "Lines": "Рядки",
   "My lines ({n}) ›": "Мої рядки ({n}) ›",
   "Type the lines myself ›": "Ввести рядки самому ›",
+  "Or type the price above.": "Або впишіть ціну вище.",
 };
 export default uk;

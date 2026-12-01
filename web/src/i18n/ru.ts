@@ -628,5 +628,6 @@ const ru: Record<string, string> = {
   "Lines": "Строки",
   "My lines ({n}) ›": "Мои строки ({n}) ›",
   "Type the lines myself ›": "Ввести строки самому ›",
+  "Or type the price above.": "Или впишите цену выше.",
 };
 export default ru;

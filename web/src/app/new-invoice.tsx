@@ -674,10 +674,37 @@ export default function NewInvoiceScreen() {
                   style={[
                     styles.lineText,
                     styles.lineBox,
-                    { color: colors.text, borderColor: colors.line, backgroundColor: colors.bg },
+                    { color: colors.text, borderColor: colors.line }, // the same look as qty and price (owner, 2026-11-30)
                     tried === LINES && !w.text.trim() && (!!w.price.trim() || workLines.length === 0) && INVALID,
                   ]}
                 />
+                {/* qty and price right under the work, as one unit (owner, 2026-11-30) */}
+                <View style={styles.lineRow}>
+                  <Text style={[styles.small, { color: colors.muted }]}>{t('Qty / hours')}</Text>
+                  <TextInput
+                    value={w.qty}
+                    onChangeText={(v) => setW(w.key, { qty: v })}
+                    onFocus={() => showLine(w.key)}
+                    keyboardType="decimal-pad"
+                    selectTextOnFocus
+                    style={[styles.qty, { color: colors.text, borderColor: colors.line }]}
+                  />
+                  <Text style={[styles.small, { color: colors.muted }]}>× $</Text>
+                  <TextInput
+                    value={w.price}
+                    onChangeText={(v) => setW(w.key, { price: v, noPrice: undefined })}
+                    onFocus={() => showLine(w.key)}
+                    placeholder={t('Price')}
+                    placeholderTextColor={colors.faint}
+                    keyboardType="decimal-pad"
+                    style={[styles.price, { color: colors.text, borderColor: colors.line }]}
+                  />
+                  {work.length > 1 && (
+                    <Pressable onPress={() => setWork((rows) => rows.filter((r) => r.key !== w.key))} hitSlop={10} accessibilityLabel={t('Remove')}>
+                      <Text style={[styles.remove, { color: colors.faint }]}>✕</Text>
+                    </Pressable>
+                  )}
+                </View>
                 {/* my saved products and services that match: tap one to fill the line (§10b) */}
                 {typingKey === w.key && suggestCards(cards, w.text).length > 0 && (
                   <View style={styles.chips}>
@@ -754,7 +781,7 @@ export default function NewInvoiceScreen() {
                     <View style={styles.chips}>
                       <Chip label={t('Keep at $0')} active={false} onPress={() => setW(w.key, { price: '0', noPrice: undefined })} />
                     </View>
-                    <Text style={[styles.small, { color: colors.muted }]}>{t('Or type the price below.')}</Text>
+                    <Text style={[styles.small, { color: colors.muted }]}>{t('Or type the price above.')}</Text>
                   </View>
                 )}
                 <View style={styles.chips}>
@@ -763,32 +790,6 @@ export default function NewInvoiceScreen() {
                   ))}
                 </View>
                 <Text style={[styles.small, { color: colors.muted }]}>{t((LINE_KINDS.find((k) => k.kind === kindOf(w)) ?? LINE_KINDS[0]).hint)}</Text>
-                <View style={styles.lineRow}>
-                  <Text style={[styles.small, { color: colors.muted }]}>{t('Qty / hours')}</Text>
-                  <TextInput
-                    value={w.qty}
-                    onChangeText={(v) => setW(w.key, { qty: v })}
-                  onFocus={() => showLine(w.key)}
-                    keyboardType="decimal-pad"
-                    selectTextOnFocus
-                    style={[styles.qty, { color: colors.text, borderColor: colors.line }]}
-                  />
-                  <Text style={[styles.small, { color: colors.muted }]}>× $</Text>
-                  <TextInput
-                    value={w.price}
-                    onChangeText={(v) => setW(w.key, { price: v, noPrice: undefined })}
-                  onFocus={() => showLine(w.key)}
-                    placeholder={t('Price')}
-                    placeholderTextColor={colors.faint}
-                    keyboardType="decimal-pad"
-                    style={[styles.price, { color: colors.text, borderColor: colors.line }]}
-                  />
-                  {work.length > 1 && (
-                    <Pressable onPress={() => setWork((rows) => rows.filter((r) => r.key !== w.key))} hitSlop={10} accessibilityLabel={t('Remove')}>
-                      <Text style={[styles.remove, { color: colors.faint }]}>✕</Text>
-                    </Pressable>
-                  )}
-                </View>
                 {/* a Product line: the sales tax % right here (one % for the whole invoice, §10b) */}
                 {w.kind === 'product' && (
                   <View style={styles.lineRow}>

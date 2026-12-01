@@ -629,5 +629,6 @@ const es: Record<string, string> = {
   "Lines": "Líneas",
   "My lines ({n}) ›": "Mis líneas ({n}) ›",
   "Type the lines myself ›": "Escribir las líneas yo mismo ›",
+  "Or type the price above.": "O escriba el precio arriba.",
 };
 export default es;
