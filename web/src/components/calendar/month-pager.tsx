@@ -69,10 +69,10 @@ export const MonthPager = forwardRef<MonthPagerHandle, Props>(function MonthPage
     armed.current = false;
     const place = setTimeout(() => {
       listRef.current?.scrollToOffset({ offset: months.indexOf(visibleRef.current) * width, animated: false });
-      setPlaced(true);
     }, 0);
     const arm = setTimeout(() => {
       armed.current = true;
+      setPlaced(true); // in case the browser never reported the move
     }, 600);
     return () => {
       clearTimeout(place);
@@ -119,6 +119,8 @@ export const MonthPager = forwardRef<MonthPagerHandle, Props>(function MonthPage
       // WEB VERSION: a browser sends no "swipe finished" event, so the month is read when the scrolling stops
       // (owner, 2026-12-01: the month name did not change after a swipe)
       onScroll={(e) => {
+        // shown the moment the list reports it is on the month shown
+        if (!placed && Math.abs(e.nativeEvent.contentOffset.x - months.indexOf(visibleMonth) * width) < 2) setPlaced(true);
         if (!armed.current || Date.now() < quietUntil.current) return;
         const x = e.nativeEvent.contentOffset.x;
         if (settle.current) clearTimeout(settle.current);
