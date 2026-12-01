@@ -667,5 +667,9 @@ const uk: Record<string, string> = {
   "‹ Back to sign in": "‹ Назад до входу",
   "This app is by invitation for now. Ask the owner to invite your email.": "Поки застосунок лише за запрошенням. Попросіть власника запросити ваш email.",
   "Please confirm your email first: open the letter we sent and tap the link.": "Спершу підтвердьте email: відкрийте наш лист і натисніть посилання.",
+  "Price (optional)": "Ціна (необов'язково)",
+  "A price is optional. A line with a price is saved to My products and services.": "Ціна необов'язкова. Рядок із ціною зберігається в «Мої товари та послуги».",
+  "No lines found. Please write the work, like: mount the TV 120.": "Рядків не знайдено. Напишіть роботу, наприклад: повісити телевізор 120.",
+  "e.g. mount the TV 120, hide the cables, TV wall mount 49.99": "наприклад: повісити телевізор 120, сховати дроти, кронштейн 49.99",
 };
 export default uk;

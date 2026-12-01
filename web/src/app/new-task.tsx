@@ -1,7 +1,8 @@
 // NEW TASK (a scheduled job), one question per screen (product-decisions.md §6b):
 //   1 Client (always: §6g, no Skip) · 2 What to do · 3 Date and time · 4 Repeat? · 5 Reminder (1 hour before) → Create
 // Editing a repeating task asks "Only this one / This and all next ones".
-// No prices and no duration: prices are added when the job becomes an invoice.
+// WEB VERSION (owner, 2026-12-01): "What needs to be done?" is lines like the invoice (kind, work, qty × price), the
+// price optional; a line with a price becomes a card; "Create invoice" from the task starts with these lines.
 // /new-task?from=<estimate id> ("Schedule the job") starts filled in, at Date and time.
 // /new-task?id=<task id> edits a task (the same screens, filled in).
 // /new-task?client=<client id> (＋ on a client's page) starts with that client, at "What needs to be done?".
@@ -9,15 +10,16 @@ import DateTimePicker from '@/components/date-field';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BigButton, Chip, INVALID } from '@/components/form';
+import { BigButton, Chip } from '@/components/form';
 import { AddressPicker } from '@/components/address-picker';
 import { askScope } from '@/components/ask-scope';
 import { CustomerStep } from '@/components/invoice/customer-step';
 import { RepeatPicker } from '@/components/repeat-picker';
-import { VoiceButton } from '@/components/voice-button';
+import { TaskLines } from '@/components/task-lines';
+import { showToast } from '@/components/toast';
 import { t } from '@/i18n';
 import { api } from '@/lib/api';
 import { addClientAddress, fetchClients, saveClient, type Client, type ClientDraft } from '@/lib/clients';
@@ -26,7 +28,9 @@ import { getItem, patchItem, type ServerItem } from '@/lib/items';
 import type { RepeatRule } from '@/lib/repeat-rule';
 import { askForNotifications, syncNotifications } from '@/lib/notifications';
 import { DEFAULT_REMINDER, REMINDER_CHOICES, reminderLabel, type ReminderMinutes } from '@/lib/reminders';
-import { addSaid } from '@/lib/said-text';
+import { deleteCard, fetchCards } from '@/lib/catalog';
+import { savedNote, type Card } from '@/lib/cards';
+import { badPrice, linesFromRows, rowsFromTask, titleFromRows, type TaskRow } from '@/lib/task-lines';
 import { radius, useColors } from '@/theme';
 import { Alert } from '@/lib/alert-queue';
 
@@ -55,7 +59,9 @@ export default function NewTaskScreen() {
   const [step, setStep] = useState(0);
   const [client, setClient] = useState<Client | null>(null);
   const [jobAddress, setJobAddress] = useState(''); // '' = the client's billing address
-  const [what, setWhat] = useState('');
+  const [rows, setRows] = useState<TaskRow[]>(() => rowsFromTask([], ''));
+  const [cards, setCards] = useState<Card[]>([]);
+  const what = titleFromRows(rows);
   const [date, setDate] = useState(todayIso());
   const [time, setTime] = useState('09:00');
   const [reminder, setReminder] = useState<ReminderMinutes | null>(DEFAULT_REMINDER);
@@ -67,6 +73,10 @@ export default function NewTaskScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [tried, setTried] = useState(false); // Next with "what" empty (§6q)
+
+  useEffect(() => {
+    fetchCards().then(setCards).catch(() => {}); // no cards: the lines are simply typed
+  }, []);
 
   useEffect(() => {
     const source = editId ?? from;
@@ -84,7 +94,7 @@ export default function NewTaskScreen() {
           setClient(cl);
           if (it.address && it.address.trim().toLowerCase() !== cl.address.trim().toLowerCase()) setJobAddress(it.address);
         }
-        setWhat(it.title || it.lines.map((l) => l.text).join(', '));
+        setRows(rowsFromTask(it.lines, it.title || ''));
         if (editId) {
           setEditing(it);
           setDate(it.date);
@@ -135,6 +145,7 @@ export default function NewTaskScreen() {
   };
 
   const next = () => {
+    if (step === 1 && badPrice(rows)) return setError(t('Please check the prices: numbers only, like 200 or 64.50.'));
     if (step === 1 && !what.trim()) {
       setTried(true);
       return setError(t('Please write what needs to be done.'));
@@ -155,6 +166,7 @@ export default function NewTaskScreen() {
       const body: Record<string, unknown> = {
         client_id: client.id,
         title: what.trim(),
+        lines: linesFromRows(rows),
         address: jobAddress || client.address || '',
         date,
         time,
@@ -172,6 +184,13 @@ export default function NewTaskScreen() {
         : await api<ServerItem>('/api/items', { method: 'POST', body: { kind: 'task', ...body, ...(fromId ? { from_item_id: fromId } : {}) } });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       syncNotifications();
+      // lines with a price became cards: say so, with Undo (like the invoice)
+      const added = (saved as ServerItem & { catalog_added?: { id: string; name: string }[] }).catalog_added ?? [];
+      if (added.length)
+        showToast({
+          text: savedNote(added),
+          action: { label: t('Undo'), onPress: () => void Promise.all(added.map((a) => deleteCard(a.id))).catch(() => {}) },
+        });
       if (editing) router.back();
       else router.replace({ pathname: '/job/[id]', params: { id: saved.id } });
     } catch (e) {
@@ -198,17 +217,7 @@ export default function NewTaskScreen() {
       case 1:
         return (
           <View style={{ gap: 12 }}>
-            <TextInput
-              value={what}
-              onChangeText={setWhat}
-              placeholder={t('e.g. Mount TV and hide the cables')}
-              placeholderTextColor={colors.faint}
-              autoFocus={!what}
-              multiline
-              style={[styles.what, { backgroundColor: colors.card, borderColor: colors.line, color: colors.text }, tried && !what.trim() && INVALID]}
-            />
-            {/* 🎤 say it: the words go into the box, after what is there (owner, 2026-11-24) */}
-            <VoiceButton onText={(said) => setWhat((v) => addSaid(v, said))} />
+            <TaskLines rows={rows} onChange={setRows} cards={cards} tried={tried} />
             {!!client && (
               <AddressPicker
                 main={client.address}
@@ -314,7 +323,6 @@ const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 40 },
   title: { fontSize: 28, fontWeight: '800', letterSpacing: -0.4 },
   subtitle: { fontSize: 15, marginTop: 4 },
-  what: { minHeight: 120, borderRadius: radius.md, borderWidth: 1, padding: 14, fontSize: 17, textAlignVertical: 'top' },
   card: { borderRadius: radius.md, padding: 8, alignItems: 'center' },
   timeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: radius.md, padding: 14 },
   timeCard: { borderRadius: radius.md, borderWidth: 1.5, paddingTop: 12, paddingHorizontal: 12, alignItems: 'center' },

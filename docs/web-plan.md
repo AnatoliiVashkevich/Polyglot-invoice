@@ -43,6 +43,7 @@ Every file changed for the web starts with a comment that says so ("WEB VERSION"
 | Invoice PDF preview | WebView of a cached file | the browser's PDF viewer (iframe) | the same |
 | Send invoice / estimate | share sheet with the PDF | the phone's share window with the PDF | the app's own window laid out like YouTube's share (round Gmail · Email · WhatsApp, a row with the PDF + Download; later the link + Copy); the PDF downloads, the letter opens filled in, the user attaches it; then "Did you send it?" (not Windows' share window: confusing) |
 | Sign in | email + password | email + password, Google, Forgot password | the same |
+| Task: what to do | one text box + 🎤 | lines like the invoice, price optional (§16) | the same |
 | Phone contacts | search / pick | not available (hidden) | not available (hidden) |
 | Invoice / estimate: the work | one screen: ✨ text box + the lines under it | the lines screen; a 🎤 "Describe it in words" button opens a window (text box, voice, Make lines, ‹ Back to lines) | the same as on a phone |
 | Reminders | iPhone notifications | none | none |
@@ -103,6 +104,9 @@ Every file changed for the web starts with a comment that says so ("WEB VERSION"
   still makes its lines by itself.
 - In each line, top to bottom: the kind (Work · Bought for the client · Product) + its hint, the work text, then one
   row: qty × price (short) and, on a Product line, Tax %. The work box in the same look as qty / price.
+
+- A task's "What needs to be done?" as lines with optional prices (decisions §16): `web/src/components/task-lines.tsx`,
+  `web/src/lib/task-lines.ts`; an invoice from such a task opens on the lines when a price is missing.
 
 ## To copy from mobile
 - (nothing yet)

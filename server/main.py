@@ -434,7 +434,7 @@ def create_item(body: ItemIn, uid: str = Depends(auth.current_user)):
     if source and source["kind"] == "task" and kind != "task" and source["status"] != "done":
         db.update_row("items", source["id"], {"status": "done"}, uid)
     added = []
-    if kind not in REPEATABLE:
+    if kind != "note":   # tasks too (owner, 2026-12-01: a task has lines with optional prices, like an invoice)
         try:   # the cards are extra: a problem there must never fail the invoice that is already saved
             added = _new_cards(row, uid)
         except Exception as e:
@@ -457,34 +457,20 @@ def card_line(card: dict) -> str:
     return f"{name}, {desc}" if desc else name
 
 
-def _job_chain(item: dict, uid: str) -> set[str]:
-    """The item and the stages it was made from (estimate -> task -> invoice): one job, not a repeat."""
-    ids, cur = {item["id"]}, item.get("from_item_id")
-    while cur and cur not in ids:
-        ids.add(cur)
-        cur = (db.get_row("items", cur, uid) or {}).get("from_item_id")
-    return ids
-
-
 def _new_cards(item: dict, uid: str) -> list[dict]:
-    """Cards for this invoice / estimate's lines that aren't in the list yet: every Product line, and Work that was
-    already on an earlier invoice or estimate of another job (repeating work). Bought-for-the-client lines: none."""
+    """Cards for this invoice / estimate / task's lines that aren't in the list yet (owner, 2026-12-01): every
+    Product line, and every Work line with a price (a price typed = "this is my price for it"). Work without a
+    price and Bought-for-the-client lines: none."""
     lines = [x for x in item.get("lines") or [] if (x.get("text") or "").strip() and x.get("kind") in ("work", "product")]
     if not lines:
         return []
     cards = db.list_rows("catalog", uid)
     # a line picked from a card reads "Name, description": that is the same card, not a new one
     known = {card_key(c["name"]) for c in cards} | {card_key(card_line(c)) for c in cards}
-    worked: set[str] = set()
-    if any(x.get("kind") == "work" for x in lines):
-        chain = _job_chain(item, uid)
-        worked = {card_key(x.get("text")) for r in db.list_rows("items", uid)
-                  if r["kind"] in ("invoice", "estimate") and r["id"] not in chain
-                  for x in r.get("lines") or [] if x.get("kind", "work") == "work"}
     added = []
     for x in lines:
         key = card_key(x["text"])
-        if key in known or (x["kind"] == "work" and key not in worked):
+        if key in known or (x["kind"] == "work" and not float(money.cents(x.get("price"))) > 0):
             continue
         known.add(key)
         card = db.insert_row("catalog", {"kind": x["kind"], "name": x["text"].strip()[:500],

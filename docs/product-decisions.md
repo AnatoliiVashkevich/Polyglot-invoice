@@ -690,6 +690,16 @@ platform account.
 - Built on the web first (sign-in screen, /new-password, /auth-callback). The iPhone app: Google needs Sign in with
   Apple too (App Store rule, build step 10); Forgot password / email check to be added there later.
 
+## 16. Tasks have lines; cards from every price (owner, 2026-12-01)
+
+- A task's "What needs to be done?" is lines like the invoice (kind, work, qty × price, 🎤 Describe it in words),
+  but **the price is optional**: no price check on a task. "Create invoice" from the task starts with its lines
+  (straight to Review when every line has a price; otherwise the lines screen to add them).
+- **Cards:** every Product line and every Work line **with a price** becomes a card at Create, on invoices,
+  estimates and tasks (quietly, with Undo; no duplicates by name). Work without a price: no card. Replaces the
+  earlier "work only when it repeats on another job" rule (§10b). Changes §6b ("a task has no prices").
+- Built on the web first (web/); the iPhone app's task screen still has one text box (to bring over).
+
 ## 13. Database (decided 2026-11-19)
 
 - The new app **reuses the crm-solo Supabase project and its keys**. Its old tables hold only test data and are

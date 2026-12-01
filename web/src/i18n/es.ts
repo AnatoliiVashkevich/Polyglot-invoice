@@ -668,5 +668,9 @@ const es: Record<string, string> = {
   "‹ Back to sign in": "‹ Volver a iniciar sesión",
   "This app is by invitation for now. Ask the owner to invite your email.": "Por ahora la app es solo por invitación. Pida al dueño que invite su correo.",
   "Please confirm your email first: open the letter we sent and tap the link.": "Primero confirme su correo: abra el mensaje que enviamos y toque el enlace.",
+  "Price (optional)": "Precio (opcional)",
+  "A price is optional. A line with a price is saved to My products and services.": "El precio es opcional. Una línea con precio se guarda en Mis productos y servicios.",
+  "No lines found. Please write the work, like: mount the TV 120.": "No se encontraron líneas. Escriba el trabajo, por ejemplo: montar la TV 120.",
+  "e.g. mount the TV 120, hide the cables, TV wall mount 49.99": "p. ej.: montar la TV 120, ocultar los cables, soporte de pared 49.99",
 };
 export default es;

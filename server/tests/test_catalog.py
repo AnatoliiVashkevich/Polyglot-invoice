@@ -1,6 +1,6 @@
 """Products and services cards (§10b, owner 2026-11-22): made quietly at Create, no question window.
-Every new Product line becomes a card; Work only when it repeats (already on another job's invoice or estimate);
-"Bought for the client" lines never. Undo = delete the card."""
+Every new Product line becomes a card; Work when it has a price (owner, 2026-12-01: "if a price is typed, make the
+card"), on invoices, estimates and tasks; "Bought for the client" lines never. Undo = delete the card."""
 import ai
 import main
 from tests.test_api import api, client_as, fake, new_client, OTHER  # noqa: F401  (pytest fixtures)
@@ -19,7 +19,7 @@ SCREWS = {"text": "Screws, Home Depot", "qty": 1, "price": 46, "kind": "material
 
 def test_a_new_product_becomes_a_card_once(api):
     cid = new_client(api)["id"]
-    first = make(api, cid, [DOOR, INSTALL, SCREWS])
+    first = make(api, cid, [DOOR, SCREWS])
     assert [(c["name"], c["kind"]) for c in first["catalog_added"]] == [("Custom oak door", "product")]
     cards = api.get("/api/catalog").json()
     assert [(c["name"], c["price"]) for c in cards] == [("Custom oak door", 150)]
@@ -28,20 +28,21 @@ def test_a_new_product_becomes_a_card_once(api):
     assert again["catalog_added"] == [] and len(api.get("/api/catalog").json()) == 1
 
 
-def test_work_becomes_a_card_when_it_repeats_on_another_job(api):
+def test_work_with_a_price_becomes_a_card_at_once_without_a_price_it_does_not(api):
     cid = new_client(api)["id"]
-    assert make(api, cid, [INSTALL])["catalog_added"] == []                 # the first time: just a line
-    added = make(api, cid, [{**INSTALL, "text": "door installation"}])["catalog_added"]
-    assert [(c["name"], c["kind"]) for c in added] == [("door installation", "work")]
+    added = make(api, cid, [INSTALL, {"text": "Look at the leak", "qty": 1, "price": 0, "kind": "work"}])["catalog_added"]
+    assert [(c["name"], c["kind"]) for c in added] == [("Door installation", "work")]
+    assert make(api, cid, [{**INSTALL, "text": "door  INSTALLATION"}])["catalog_added"] == []   # no second card
 
 
-def test_the_same_job_is_not_a_repeat(api):
-    """An invoice made from its own estimate has the same lines: that is one job, not repeating work."""
+def test_the_same_job_through_its_stages_makes_one_card(api):
+    """estimate -> task -> invoice with the same line: the card is made once, at the first stage."""
     cid = new_client(api)["id"]
     est = make(api, cid, [INSTALL], kind="estimate")
+    assert [c["name"] for c in est["catalog_added"]] == ["Door installation"]
     task = api.post("/api/items", json={"kind": "task", "client_id": cid, "date": "2026-11-23", "from_item_id": est["id"]}).json()
     inv = make(api, cid, [INSTALL], from_item_id=task["id"])
-    assert inv["catalog_added"] == [] and api.get("/api/catalog").json() == []
+    assert task["catalog_added"] == [] and inv["catalog_added"] == [] and len(api.get("/api/catalog").json()) == 1
 
 
 def test_bought_for_the_client_never_makes_a_card(api):
@@ -72,10 +73,13 @@ def test_cards_are_private(api):
     assert them.delete(f"/api/catalog/{card['id']}").status_code == 404
 
 
-def test_tasks_and_notes_make_no_cards(api):
+def test_a_task_with_prices_makes_cards_a_note_never(api):
     cid = new_client(api)["id"]
-    r = api.post("/api/items", json={"kind": "task", "client_id": cid, "date": "2026-11-22", "lines": [DOOR]}).json()
-    assert r["catalog_added"] == [] and api.get("/api/catalog").json() == []
+    r = api.post("/api/items", json={"kind": "task", "client_id": cid, "date": "2026-11-22", "title": "Door job",
+                                     "lines": [DOOR, {"text": "Measure the doorway", "qty": 1, "price": 0, "kind": "work"}]}).json()
+    assert [c["name"] for c in r["catalog_added"]] == ["Custom oak door"]   # the work without a price: no card
+    n = api.post("/api/items", json={"kind": "note", "date": "2026-11-22", "title": "Buy screws", "lines": [INSTALL]}).json()
+    assert n.get("catalog_added", []) == [] and len(api.get("/api/catalog").json()) == 1
 
 
 def test_the_ai_keeps_its_three_kinds():

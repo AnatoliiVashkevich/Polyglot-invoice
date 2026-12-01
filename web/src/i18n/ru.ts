@@ -667,5 +667,9 @@ const ru: Record<string, string> = {
   "‹ Back to sign in": "‹ Назад ко входу",
   "This app is by invitation for now. Ask the owner to invite your email.": "Пока приложение только по приглашению. Попросите владельца пригласить ваш email.",
   "Please confirm your email first: open the letter we sent and tap the link.": "Сначала подтвердите email: откройте наше письмо и нажмите ссылку.",
+  "Price (optional)": "Цена (необязательно)",
+  "A price is optional. A line with a price is saved to My products and services.": "Цена необязательна. Строка с ценой сохраняется в «Мои товары и услуги».",
+  "No lines found. Please write the work, like: mount the TV 120.": "Строки не найдены. Напишите работу, например: повесить телевизор 120.",
+  "e.g. mount the TV 120, hide the cables, TV wall mount 49.99": "например: повесить телевизор 120, спрятать провода, кронштейн 49.99",
 };
 export default ru;

@@ -228,11 +228,13 @@ export default function NewInvoiceScreen() {
             setJobAddress(otherAddress(source.address, cl.address));
           }
           if (source.lines.length) {
-            // an estimate, or a task scheduled from one: everything is known, straight to Review
-            setWork(rowsFrom(source.lines));
+            // an estimate, or a task with its lines: everything is known, straight to Review. A task line without a
+            // price (a task's price is optional, owner 2026-12-01) opens the lines instead, to add the prices.
+            const rows = rowsFrom(source.lines).map((r) => (source.kind === 'task' && !(parseAmount(r.price) > 0) ? { ...r, price: '' } : r));
+            setWork(rows);
             setDiscount(discountFrom(source.lines));
             setTaxText(pct(Number(source.tax_rate) > 0 ? source.tax_rate : s.tax_rate));
-            setStep(cl ? REVIEW : 0);
+            setStep(cl ? (rows.some((r) => !r.price.trim()) ? LINES : REVIEW) : 0);
           } else {
             setWork([{ ...emptyWork(), text: source.title }]); // a task: the work is known, the price is not
             setStep(cl ? LINES : 0);
