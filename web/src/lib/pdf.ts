@@ -1,9 +1,10 @@
 // WEB VERSION (owner, 2026-11-30): the invoice PDF in a browser. Downloaded from the server into the browser's memory
 // (a blob: address), shown on the invoice page in the browser's own PDF viewer, and sent:
 //   a phone's browser → the phone's share window with the PDF (Mail, Messages, WhatsApp…)
-//   a computer        → the app's own window: Gmail · My mail app · WhatsApp · Download the PDF (lib/web-send.ts), then
+//   a computer        → the app's own window like YouTube's share (components/send-window.tsx): Gmail · Email ·
+//                       WhatsApp · Download the PDF (lib/web-send.ts), then
 //                       "Did you send it?" (not the computer's share window: the owner found it confusing)
-import { askChoice } from '@/components/choice-host';
+import { askSendWay } from '@/components/send-window';
 import { showToast } from '@/components/toast';
 import { t } from '@/i18n';
 import { Alert } from '@/lib/alert-queue';
@@ -14,7 +15,7 @@ import { isDesktop } from '@/lib/layout';
 import type { ShareOutcome } from '@/lib/share-result';
 import { gmailUrl, mailtoUrl, whatsappUrl } from '@/lib/web-links';
 import { fetchFile, saveFile } from '@/lib/web-download';
-import { sendLetter, sendWays, WAY_NAME, type SendWay } from '@/lib/web-send';
+import { sendLetter, sendWays, WAY_NAME } from '@/lib/web-send';
 
 export type PdfFile = { uri: string; blob: Blob; name: string };
 
@@ -56,13 +57,6 @@ export async function sharePdf(file: PdfFile, item: ServerItem): Promise<ShareOu
   return { sent: false, via: '' };
 }
 
-const WAY_CHOICE: Record<SendWay, { icon: string; title: string }> = {
-  gmail: { icon: '📧', title: 'Gmail' },
-  mailapp: { icon: '✉️', title: 'My mail app' },
-  whatsapp: { icon: '💬', title: 'WhatsApp' },
-  download: { icon: '⬇️', title: 'Download the PDF' },
-};
-
 const askYesNo = (title: string, message: string) =>
   new Promise<boolean>((resolve) =>
     Alert.alert(title, message, [
@@ -77,12 +71,13 @@ async function sendFromComputer(file: PdfFile, item: ServerItem): Promise<ShareO
   const email = client?.email ?? '';
   const phone = client?.phone ?? '';
   const kind = item.kind === 'estimate' ? 'estimate' : 'invoice';
-  const way = (await askChoice(kind === 'estimate' ? t('Send the estimate') : t('Send the invoice'), sendWays(email, phone).map((key) => ({
-    key,
-    icon: WAY_CHOICE[key].icon,
-    title: t(WAY_CHOICE[key].title),
-    sub: key === 'whatsapp' ? phone : key === 'download' ? t('To attach it yourself') : email,
-  })))) as SendWay | null;
+  const way = await askSendWay({
+    title: kind === 'estimate' ? t('Send the estimate') : t('Send the invoice'),
+    ways: sendWays(email, phone),
+    file: file.name,
+    email,
+    phone,
+  });
   if (!way) return { sent: false, via: '' };
   saveFile(file.blob, file.name); // ready to attach: Gmail and WhatsApp can't get the file from a website
   const letter = sendLetter({ kind, number: item.number, total: Number(item.total), clientName: item.client_name }, settings?.name || undefined);

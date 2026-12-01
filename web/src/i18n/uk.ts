@@ -646,5 +646,8 @@ const uk: Record<string, string> = {
   "Gmail": "Gmail",
   "WhatsApp": "WhatsApp",
   "email": "пошту",
+  "Download": "Завантажити",
+  "Add the client’s email or phone to send it from here.": "Додайте клієнту email або телефон, щоб надсилати звідси.",
+  "The PDF downloads too: attach it to the letter or message.": "PDF теж завантажиться — прикріпіть його до листа чи повідомлення.",
 };
 export default uk;

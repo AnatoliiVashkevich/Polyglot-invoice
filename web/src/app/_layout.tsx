@@ -11,6 +11,7 @@ import { ToastHost } from '@/components/toast';
 import { isLang, langFromLocale, language, onLanguageChange, setLanguage } from '@/i18n';
 import { AlertHost } from '@/components/alert-host';
 import { ChoiceHost } from '@/components/choice-host';
+import { SendWindowHost } from '@/components/send-window';
 import { useDesktop } from '@/components/use-desktop';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { PAGE_MAX } from '@/lib/layout';
@@ -104,6 +105,7 @@ export default function RootLayout() {
         <ToastHost />
         <AlertHost />
         <ChoiceHost />
+        <SendWindowHost />
       </ThemeProvider>
     </GestureHandlerRootView>
   );

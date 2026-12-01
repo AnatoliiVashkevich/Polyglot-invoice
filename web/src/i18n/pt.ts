@@ -646,5 +646,8 @@ const pt: Record<string, string> = {
   "Gmail": "Gmail",
   "WhatsApp": "WhatsApp",
   "email": "e-mail",
+  "Download": "Baixar",
+  "Add the client’s email or phone to send it from here.": "Adicione o e-mail ou telefone do cliente para enviar daqui.",
+  "The PDF downloads too: attach it to the letter or message.": "O PDF também é baixado: anexe-o ao e-mail ou mensagem.",
 };
 export default pt;

@@ -646,5 +646,8 @@ const ru: Record<string, string> = {
   "Gmail": "Gmail",
   "WhatsApp": "WhatsApp",
   "email": "почту",
+  "Download": "Скачать",
+  "Add the client’s email or phone to send it from here.": "Добавьте клиенту email или телефон, чтобы отправлять отсюда.",
+  "The PDF downloads too: attach it to the letter or message.": "PDF тоже скачается — прикрепите его к письму или сообщению.",
 };
 export default ru;
