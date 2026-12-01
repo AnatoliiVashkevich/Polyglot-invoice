@@ -6,9 +6,10 @@
 // invoice, with its store, date and the photo kept; before saving, the app checks it isn't saved already.
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { ActivityIndicator, Animated, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Animated, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Modal } from '@/components/web-modal';
 import { SheetHandle, useSheetDrag } from '@/components/sheet-drag';
 
 import { BigButton } from '@/components/form';

@@ -4,9 +4,10 @@
 // At the top: the sales tax % for Product lines (moved here from Settings, owner 2026-11-22).
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Modal } from '@/components/web-modal';
 import { BigButton, Chip, Field } from '@/components/form';
 import { whileBusy } from '@/components/toast';
 import { t } from '@/i18n';

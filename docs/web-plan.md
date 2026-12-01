@@ -23,7 +23,8 @@ Built in parts, one part per session; at the end of a part, mark it `[x]` and up
 
 Every file changed for the web starts with a comment that says so ("WEB VERSION" / "The web version"). Web-only files:
 `lib/storage.ts`, `lib/alert-queue.ts` + `components/alert-host.tsx`, `lib/date-input.ts` + `components/date-field.tsx`,
-`lib/layout.ts` + `components/use-desktop.ts`, `lib/web-links.ts`, `lib/web-share.ts`; `lib/notifications.ts` does nothing.
+`lib/layout.ts` + `components/use-desktop.ts`, `lib/web-links.ts`, `lib/web-share.ts`, `lib/web-download.ts`,
+`components/web-modal.tsx`; `lib/notifications.ts` does nothing.
 
 | Thing | iPhone app (`mobile/`) | Web on a phone | Web on a computer (window ≥ 900 px) |
 |---|---|---|---|
@@ -39,6 +40,8 @@ Every file changed for the web starts with a comment that says so ("WEB VERSION"
 | 📤 Share (task, client) | iPhone share sheet | the browser's share window | the browser's share window, or copied |
 | Send invoice / estimate | share sheet with the PDF | (part 2b) | (part 2b): Gmail · WhatsApp · Copy link · Download PDF |
 | Reminders | iPhone notifications | none | none |
+| Windows (report, choose-one, forms) | sheets / full-page windows | the same | a card in the middle; bottom sheets in a centered column (`components/web-modal.tsx`) |
+| Money report file | share sheet | the browser downloads it | the browser downloads it (`lib/web-download.ts`) |
 
 ## Parts
 

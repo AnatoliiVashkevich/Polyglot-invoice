@@ -623,5 +623,6 @@ const ru: Record<string, string> = {
   "Previous month": "Предыдущий месяц",
   "This device cannot open it.": "Это устройство не может это открыть.",
   "Write an email": "Написать письмо",
+  "The report is in your Downloads.": "Отчёт в папке «Загрузки».",
 };
 export default ru;

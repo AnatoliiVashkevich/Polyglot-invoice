@@ -1,8 +1,9 @@
 // THE APP'S STANDARD "CHOOSE ONE" WINDOW (owner, 2026-11-22): a sheet from the bottom in the app's own look — title,
 // big rows to tap, Cancel. Use it for every new "which one?" question instead of the iPhone's grey action sheet.
-import { Animated, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Modal } from '@/components/web-modal';
 import { SheetHandle, useSheetDrag } from '@/components/sheet-drag';
 
 import { BigButton } from '@/components/form';

@@ -1,9 +1,10 @@
 // 📤 Share a task (§6x): a ready message for a helper — the work, when, the client and where, no prices — that the
 // user can change before sending (Messages, WhatsApp…). The task itself doesn't change.
 import { useState } from 'react';
-import { Animated, KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, TextInput } from 'react-native';
+import { Animated, KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Modal } from '@/components/web-modal';
 import { SheetHandle, useSheetDrag } from '@/components/sheet-drag';
 
 import { BigButton } from '@/components/form';

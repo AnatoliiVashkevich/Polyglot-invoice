@@ -1,9 +1,10 @@
 // "Mark Paid": how the customer paid (Zelle, Cash…) and when (today by default). Used on the invoice screen and
 // from the swipe action in the day list.
+import { Modal } from '@/components/web-modal';
 import DateTimePicker from '@/components/date-field';
 import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
-import { Animated, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SheetHandle, useSheetDrag } from '@/components/sheet-drag';

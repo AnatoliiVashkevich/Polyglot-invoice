@@ -2,6 +2,7 @@
 // Take a photo of the store receipt (or pick one) → the AI reads the store, date, total, category and what was bought
 // → the user checks it → Save. The photo is kept with the expense (proof for taxes). Link it to a client, or leave
 // "General business". Delete stays at the bottom (§6h).
+import { Modal } from '@/components/web-modal';
 import DateTimePicker from '@/components/date-field';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
@@ -9,7 +10,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Linking, Modal, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Linking, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BigButton, Chip, Field } from '@/components/form';

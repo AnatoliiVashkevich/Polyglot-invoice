@@ -2,14 +2,16 @@
 // changed here before making the file (owner) — in the language chosen here (the invoice language to start with;
 // the AI translates the user's own words, owner 2026-11-21) — as a PDF,
 // a CSV or an Excel file. The file opens in the iPhone's share window (Save to Files, Mail, Messages…).
+import { Modal } from '@/components/web-modal';
 import DateTimePicker from '@/components/date-field';
 import * as SecureStore from '@/lib/storage';
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BigButton, Chip } from '@/components/form';
 import { LanguagePicker } from '@/components/language-picker';
+import { showToast } from '@/components/toast';
 import { t } from '@/i18n';
 import { fetchSettings } from '@/lib/clients';
 import { isoDate, parseIso, todayIso } from '@/lib/dates';
@@ -87,10 +89,10 @@ function Body({ filters, period, onClose }: Omit<Props, 'visible'>) {
     if (range.start > range.end) return Alert.alert(t('The start date is after the end date.'));
     setMaking(format);
     try {
-      const uri = await downloadMoneyReport(range.start, range.end, filterParam(on), format, lang);
+      await downloadMoneyReport(range.start, range.end, filterParam(on), format, lang); // web: the browser saves the file
       setMaking(null);
       remember(lang);
-      await Share.share({ url: uri });
+      showToast({ text: t('The report is in your Downloads.') });
     } catch (e) {
       setMaking(null);
       Alert.alert(t('Could not make the report'), t(e instanceof Error ? e.message : 'Something went wrong.'));

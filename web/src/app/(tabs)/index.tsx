@@ -320,10 +320,10 @@ export default function CalendarScreen() {
 
       {desktop ? (
         <>
-          {/* web, computer: all the filters in one row above both sides, as they change the month and the list */}
+          {/* web, computer: the filters above both sides (they change the month and the list), Day · Week · Month under them */}
           <View style={[styles.desktopFilters, { borderBottomColor: colors.line }]}>
-            <View style={{ flex: 1 }}>{chips}</View>
-            {switcher && <View style={{ width: 280 }}>{switcher}</View>}
+            {chips}
+            {switcher && <View style={{ width: 320 }}>{switcher}</View>}
           </View>
           <View style={styles.desktopRow}>
             <ScrollView style={{ width: CALENDAR_PANE, flexGrow: 0 }} contentContainerStyle={{ padding: 12, gap: 10 }}>
@@ -362,7 +362,7 @@ const styles = StyleSheet.create({
   arrowText: { fontSize: 20, fontWeight: '700', marginTop: -2 },
   // web, computer
   desktopRow: { flex: 1, flexDirection: 'row' },
-  desktopFilters: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 16, paddingBottom: 10, borderBottomWidth: StyleSheet.hairlineWidth },
+  desktopFilters: { gap: 8, paddingHorizontal: 16, paddingBottom: 10, borderBottomWidth: StyleSheet.hairlineWidth },
   desktopList: { flex: 1, borderLeftWidth: StyleSheet.hairlineWidth },
   calendarPane: { marginBottom: 6 },
   calendar: { marginHorizontal: -12, marginTop: -12, marginBottom: 6 },

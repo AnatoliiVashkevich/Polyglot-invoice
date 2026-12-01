@@ -623,5 +623,6 @@ const uk: Record<string, string> = {
   "Previous month": "Попередній місяць",
   "This device cannot open it.": "Цей пристрій не може це відкрити.",
   "Write an email": "Написати листа",
+  "The report is in your Downloads.": "Звіт у папці «Завантаження».",
 };
 export default uk;

@@ -623,5 +623,6 @@ const pt: Record<string, string> = {
   "Previous month": "Mês anterior",
   "This device cannot open it.": "Este dispositivo não consegue abrir.",
   "Write an email": "Escrever um e-mail",
+  "The report is in your Downloads.": "O relatório está em Downloads.",
 };
 export default pt;

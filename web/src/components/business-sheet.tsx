@@ -1,9 +1,10 @@
 // "Your business": the details printed at the top of every invoice. Opened from the Review step so the user can
 // check / fill in everything the PDF shows. (The full Settings screen and first-launch questions come in step 9.)
 import { useState } from 'react';
-import { Animated, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { Animated, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Modal } from '@/components/web-modal';
 import { SheetHandle, useSheetDrag } from '@/components/sheet-drag';
 
 import { BigButton, Field } from '@/components/form';

@@ -1,9 +1,10 @@
 // A long list of languages with a search box (owner, 2026-11-21): "Your languages" on top, then all A–Z, like the
 // iPhone's Settings → Language. Each row: the English name and the language's own name.
 import { useMemo, useState } from 'react';
-import { Modal, Pressable, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Modal } from '@/components/web-modal';
 import { t } from '@/i18n';
 import { languageSections, type LanguageInfo } from '@/lib/language-list';
 import { radius, useColors } from '@/theme';
