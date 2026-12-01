@@ -624,5 +624,9 @@ const uk: Record<string, string> = {
   "This device cannot open it.": "Цей пристрій не може це відкрити.",
   "Write an email": "Написати листа",
   "The report is in your Downloads.": "Звіт у папці «Завантаження».",
+  "Describe the work": "Опишіть роботу",
+  "Lines": "Рядки",
+  "My lines ({n}) ›": "Мої рядки ({n}) ›",
+  "Type the lines myself ›": "Ввести рядки самому ›",
 };
 export default uk;

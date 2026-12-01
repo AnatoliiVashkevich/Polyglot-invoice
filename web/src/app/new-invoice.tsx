@@ -54,9 +54,12 @@ type WorkRow = {
 };
 type DueDays = number; // 0 = Now; the chips offer 0 / 7 / 15 / 30
 
-const STEPS = ['Client', 'Check info', 'Work + prices', 'Date', 'Review'] as const;
-const DATE = 3;
-const REVIEW = 4;
+// WEB VERSION (owner, 2026-11-30): the work is two screens: first only the text box (DESCRIBE), then the lines (LINES)
+const STEPS = ['Client', 'Check info', 'Describe the work', 'Lines', 'Date', 'Review'] as const;
+const DESCRIBE = 2;
+const LINES = 3;
+const DATE = 4;
+const REVIEW = 5;
 const DUE_CHOICES: { days: DueDays; label: string }[] = [
   { days: 0, label: 'Now' },
   { days: 7, label: '7 days' },
@@ -160,14 +163,17 @@ export default function NewInvoiceScreen() {
     }));
 
   // replace: the new lines take the place of all rows (an invoice made from a task with prices in its text)
-  const makeLines = async (said?: string, replace = false) => {
+  const makeLines = async (said?: string, replace = false): Promise<boolean> => {
     const text = (said ?? describe).trim();
-    if (!text || describing) return;
+    if (!text || describing) return false;
     setDescribing(true);
     setDescribeNote('');
     try {
       const { lines, by } = await describeToLines(text);
-      if (!lines.length) return setDescribeNote(t('No lines found. Please write the work and the price, like: door installation 300.'));
+      if (!lines.length) {
+        setDescribeNote(t('No lines found. Please write the work and the price, like: door installation 300.'));
+        return false;
+      }
       const made = rowsFromAi(lines); // the AI isn't sure: it asks under the line (§6n)
       // the new lines replace empty rows; rows the user already filled stay
       made.filter((m) => !m.question).forEach((m) => checked.current.add(m.text.trim()));
@@ -182,6 +188,7 @@ export default function NewInvoiceScreen() {
           ? t('Done. Please check the lines below; you can change anything.')
           : t('Made from the numbers you typed (without AI). Please check the lines below.'),
       );
+      return true;
     } finally {
       setDescribing(false);
     }
@@ -226,7 +233,7 @@ export default function NewInvoiceScreen() {
             setStep(cl ? REVIEW : 0);
           } else {
             setWork([{ ...emptyWork(), text: source.title }]); // a task: the work is known, the price is not
-            setStep(cl ? 2 : 0);
+            setStep(cl ? LINES : 0);
             // the task's text has prices ("Mount TV 200, hide cables 50"): make the lines with prices (owner, 2026-11-24)
             if (mentionsAmount(source.title)) makeLines(source.title, true);
           }
@@ -332,7 +339,7 @@ export default function NewInvoiceScreen() {
 
   const back = () => {
     if (step === 0 || (editing && step === REVIEW)) return close();
-    if (step === 2 && !client) return go(0);
+    if (step === DESCRIBE && !client) return go(0);
     go(step - 1);
   };
 
@@ -349,7 +356,7 @@ export default function NewInvoiceScreen() {
         setClient({ ...client, id: saved.id, fromContacts: false });
         setOriginal(saved);
         setClients((list) => [saved, ...(list ?? []).filter((c) => c.id !== saved.id)]);
-        go(2);
+        go(work.some((w) => w.text.trim()) ? LINES : DESCRIBE);
       } catch (e) {
         setError(t(e instanceof Error ? e.message : 'Something went wrong.'));
       } finally {
@@ -357,9 +364,9 @@ export default function NewInvoiceScreen() {
       }
       return;
     }
-    if (step === 2) {
+    if (step === LINES) {
       if (workLines.length === 0 || workLines.some((l) => !l.text)) {
-        setTried(2);
+        setTried(LINES);
         const empty = work.find((w) => !w.text.trim() && (w.price.trim() || workLines.length === 0));
         if (empty) setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY.current + (lineY.current.get(empty.key) ?? 0) - 12), animated: true }), 50);
         return setError(workLines.length === 0 ? t('Please add the work and its price.') : t('Please describe each line of work.'));
@@ -393,7 +400,7 @@ export default function NewInvoiceScreen() {
         }
       }
     }
-    if (editing && (step === 2 || step === DATE)) return go(REVIEW); // editing: back to Review
+    if (editing && (step === LINES || step === DATE)) return go(REVIEW); // editing: back to Review
     go(step + 1);
   };
 
@@ -611,10 +618,10 @@ export default function NewInvoiceScreen() {
             )}
           </View>
         ) : null;
-      case 2:
+      case DESCRIBE:
+        // only the text box (owner, 2026-11-30): the lines come on the next screen
         return (
           <View style={styles.gap}>
-            {/* describe everything in one go; the lines below can always be typed by hand too */}
             <View style={[styles.describeCard, { backgroundColor: colors.card, borderColor: colors.accent }]}>
               <Text style={[styles.describeTitle, { color: colors.text }]}>✨ {t('Describe it in one go')}</Text>
               <TextInput
@@ -626,22 +633,27 @@ export default function NewInvoiceScreen() {
                 multiline
                 style={[styles.lineText, styles.lineBox, { color: colors.text, borderColor: colors.line, backgroundColor: colors.bg, minHeight: 80 }]}
               />
-              {/* 🎤 say it: the words go into the box and the lines are made right away */}
-              <VoiceButton
-                onText={(said) => {
-                  const text = describe.trim() ? `${describe.trim()}, ${said}` : said;
-                  setDescribe(text);
-                  makeLines(text);
-                }}
-              />
+              {/* 🎤 say it: the words go into the box; read them, fix them, then Make lines */}
+              <VoiceButton onText={(said) => setDescribe((d) => (d.trim() ? `${d.trim()}, ${said}` : said))} />
               <Text style={[styles.small, { color: describe.length > DESCRIBE_MAX - 500 ? '#F59E0B' : colors.muted }]}>
                 {describe.length > DESCRIBE_MAX - 500
                   ? `${describe.length.toLocaleString(locale())} / ${DESCRIBE_MAX.toLocaleString(locale())}`
                   : t('Type it, or say it (up to 3 minutes). Talk naturally, like to a person.')}
               </Text>
-              <BigButton kind="second" title={t('Make lines')} onPress={() => makeLines()} busy={describing} disabled={!describe.trim()} />
               {!!describeNote && <Text style={[styles.small, { color: colors.muted }]}>{describeNote}</Text>}
             </View>
+            <Pressable onPress={() => go(LINES)} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'center', padding: 8 }}>
+              <Text style={[styles.small, { color: colors.accent, fontWeight: '700' }]}>
+                {work.some((w) => w.text.trim()) ? t('My lines ({n}) ›', { n: work.filter((w) => w.text.trim()).length }) : t('Type the lines myself ›')}
+              </Text>
+            </Pressable>
+          </View>
+        );
+      case LINES:
+        return (
+          <View style={styles.gap}>
+            {/* the lines from the text: check them, change the kind, add more; more words → back to the text */}
+            {!!describeNote && <Text style={[styles.small, { color: colors.muted }]}>{describeNote}</Text>}
             {work.map((w, i) => (
               <View
                 key={w.key}
@@ -663,7 +675,7 @@ export default function NewInvoiceScreen() {
                     styles.lineText,
                     styles.lineBox,
                     { color: colors.text, borderColor: colors.line, backgroundColor: colors.bg },
-                    tried === 2 && !w.text.trim() && (!!w.price.trim() || workLines.length === 0) && INVALID,
+                    tried === LINES && !w.text.trim() && (!!w.price.trim() || workLines.length === 0) && INVALID,
                   ]}
                 />
                 {/* my saved products and services that match: tap one to fill the line (§10b) */}
@@ -869,7 +881,7 @@ export default function NewInvoiceScreen() {
               )}
             </ReviewCard>
 
-            <ReviewCard onPress={() => go(2)}>
+            <ReviewCard onPress={() => go(LINES)}>
               {workLines.map((l, i) => (
                 <View key={i} style={styles.reviewLine}>
                   <Text style={[styles.reviewText, { color: colors.text }]}>
@@ -979,6 +991,15 @@ export default function NewInvoiceScreen() {
       ) : (
         <BigButton title={isEstimate ? t('Create estimate') : t('Create invoice')} onPress={create} busy={busy} />
       )
+    ) : step === DESCRIBE ? (
+      <BigButton
+        title={t('Make lines')}
+        onPress={async () => {
+          if (await makeLines()) go(LINES);
+        }}
+        busy={describing}
+        disabled={!describe.trim()}
+      />
     ) : (
       <BigButton title={t('Next')} onPress={next} busy={busy} />
     );

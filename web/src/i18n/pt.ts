@@ -624,5 +624,9 @@ const pt: Record<string, string> = {
   "This device cannot open it.": "Este dispositivo não consegue abrir.",
   "Write an email": "Escrever um e-mail",
   "The report is in your Downloads.": "O relatório está em Downloads.",
+  "Describe the work": "Descreva o trabalho",
+  "Lines": "Linhas",
+  "My lines ({n}) ›": "Minhas linhas ({n}) ›",
+  "Type the lines myself ›": "Digitar as linhas eu mesmo ›",
 };
 export default pt;

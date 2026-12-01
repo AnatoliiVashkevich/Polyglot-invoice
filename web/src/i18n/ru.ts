@@ -624,5 +624,9 @@ const ru: Record<string, string> = {
   "This device cannot open it.": "Это устройство не может это открыть.",
   "Write an email": "Написать письмо",
   "The report is in your Downloads.": "Отчёт в папке «Загрузки».",
+  "Describe the work": "Опишите работу",
+  "Lines": "Строки",
+  "My lines ({n}) ›": "Мои строки ({n}) ›",
+  "Type the lines myself ›": "Ввести строки самому ›",
 };
 export default ru;
