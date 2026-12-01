@@ -1,6 +1,5 @@
 // Root: signed out → the sign-in screen; signed in → the 4 tabs. Full-screen flows (new invoice, job card…) are
 // added here as routes later. The splash screen stays until the saved session has been read.
-import * as Notifications from 'expo-notifications';
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, usePathname } from 'expo-router';
 import * as SecureStore from '@/lib/storage';
 import * as SplashScreen from 'expo-splash-screen';
@@ -66,14 +65,7 @@ function Screens() {
     lastPath.current = path;
   }, [lang, path]);
 
-  // tapping a notification (task reminder, late invoice) opens that job
-  const response = Notifications.useLastNotificationResponse();
-  useEffect(() => {
-    const url = response?.notification.request.content.data?.url;
-    if (ready && signedIn && typeof url === 'string' && response?.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER) {
-      router.push(url as never);
-    }
-  }, [response, ready, signedIn]);
+  // web: no iPhone reminders, so no tapped notification to open (owner, 2026-11-29: docs/web-plan.md)
   if (!ready) return null;
   return (
     <Stack key={lang} screenOptions={{ headerShown: false }}>
