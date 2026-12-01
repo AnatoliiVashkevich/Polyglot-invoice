@@ -23,6 +23,15 @@ FILTERS = {"all": "Payments and expenses", "received": "Received", "waiting": "W
 FORMATS = {"pdf": "application/pdf", "csv": "text/csv",
            "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}
 COLUMNS = ["Date", "Type", "Client / Store", "Number", "Category / Method", "What", "Sales tax", "Amount"]
+# the PDF has no "Category / Method" column (owner, 2026-12-01: it repeated the group above it — payments are
+# grouped by method, expenses by category — and pushed Sales tax onto Amount). CSV / Excel keep every column.
+PDF_COLUMNS = [c for c in COLUMNS if c != "Category / Method"]
+
+
+def pdf_cells(cells: list, L=EN) -> list:
+    """A row without the Category / Method cell; a waiting row's "due …" goes to What (no group says it)."""
+    what = cells[5] or (cells[4] if cells[1] == L("Waiting") else "")
+    return cells[:4] + [what] + cells[6:]
 
 
 def parse_filters(flt: str) -> list[str]:
@@ -264,30 +273,30 @@ def _pdf(report, lines, title, period, L=EN) -> bytes:
         return buf.getvalue()
     head = ParagraphStyle("h", fontName=bold, fontSize=8, leading=9.5)
     head_right = ParagraphStyle("hr", parent=head, alignment=2)
-    data = [[Paragraph(escape(L(c)), head_right if j >= 6 else head) for j, c in enumerate(COLUMNS)]]
+    data = [[Paragraph(escape(L(c)), head_right if j >= 5 else head) for j, c in enumerate(PDF_COLUMNS)]]
     styles = [("FONT", (0, 0), (-1, 0), bold, 8), ("FONT", (0, 1), (-1, -1), regular, 8),
-              ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#F2F2F2")), ("ALIGN", (6, 0), (-1, -1), "RIGHT"),
+              ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#F2F2F2")), ("ALIGN", (5, 0), (-1, -1), "RIGHT"),
               ("VALIGN", (0, 0), (-1, -1), "TOP")]
     for style, cells in lines:
         i = len(data)
         if style == "group":
-            data.append([cells[0]] + [""] * 7)
+            data.append([cells[0]] + [""] * 6)
             styles += [("SPAN", (0, i), (-1, i)), ("FONT", (0, i), (-1, i), bold, 10),
                        ("BACKGROUND", (0, i), (-1, i), colors.HexColor("#E8E8E8")), ("TOPPADDING", (0, i), (-1, i), 6)]
         elif style == "sub":
-            data.append(["", cells[0]] + [""] * 6)
+            data.append(["", cells[0]] + [""] * 5)
             styles += [("SPAN", (1, i), (-1, i)), ("FONT", (0, i), (-1, i), bold, 8.5)]
         elif style == "row":
-            data.append([Paragraph(escape(str(c)), small) if j in (2, 4, 5) else (_usd(c) if j >= 6 else c)
-                         for j, c in enumerate(cells)])
+            data.append([Paragraph(escape(str(c)), small) if j in (2, 4) else (_usd(c) if j >= 5 else c)
+                         for j, c in enumerate(pdf_cells(cells, L))])
             styles.append(("LINEBELOW", (0, i), (-1, i), 0.25, colors.HexColor("#DDDDDD")))
         else:   # subtotal / total
-            data.append(["", "", cells[2], "", "", "", _usd(cells[6]), _usd(cells[7])])
-            styles += [("SPAN", (2, i), (5, i)), ("FONT", (0, i), (-1, i), bold, 8.5 if style == "subtotal" else 9.5),
-                       ("ALIGN", (2, i), (5, i), "RIGHT")]
+            data.append(["", "", cells[2], "", "", _usd(cells[6]), _usd(cells[7])])
+            styles += [("SPAN", (2, i), (4, i)), ("FONT", (0, i), (-1, i), bold, 8.5 if style == "subtotal" else 9.5),
+                       ("ALIGN", (2, i), (4, i), "RIGHT")]
             if style == "total":
                 styles.append(("LINEABOVE", (0, i), (-1, i), 0.75, colors.black))
-    widths = [0.75, 0.7, 1.45, 0.7, 1.2, 1.4, 0.6, 0.7]   # = 7.5 in, the page between the margins
+    widths = [0.75, 0.75, 1.65, 0.75, 1.8, 0.85, 0.95]   # = 7.5 in, the page between the margins
     table = Table(data, colWidths=[w * inch for w in widths], repeatRows=1)
     table.setStyle(TableStyle(styles))
     story.append(table)

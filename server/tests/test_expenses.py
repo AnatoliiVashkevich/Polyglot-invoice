@@ -244,3 +244,21 @@ def test_report_own_words_translated_even_when_a_brand_name_stays_latin(api, mon
     api.post("/api/expenses", json={"store": "Chevron", "amount": 12, "date": "2026-11-08", "description": "Gas"})
     text = api.get("/api/money/export", params={**period, "format": "csv", "lang": "ru"}).content.decode("utf-8-sig")
     assert "Бензин" in text and "Zelle" in text and ",Gas," not in text
+
+
+def test_the_report_pdf_says_the_payment_method_once_in_its_group_not_in_every_row(api):
+    # owner, 2026-12-01: the method was shown twice (the group and a column) and Sales tax ran into Amount
+    import money_export
+    assert "Category / Method" not in money_export.PDF_COLUMNS and len(money_export.PDF_COLUMNS) == 7
+    row = money_export._cells({"type": "waiting", "date": "2026-11-01", "title": "Ann", "number": "INV-1",
+                               "due_date": "2026-11-10", "late": True, "amount": 50})
+    assert money_export.pdf_cells(row)[4] == "due 2026-11-10 (late)"   # waiting: the due date moves to "What"
+    paid = money_export._cells({"type": "payment", "date": "2026-11-01", "title": "Ann", "number": "INV-1",
+                                "method": "Zelle", "amount": 50})
+    assert "Zelle" not in money_export.pdf_cells(paid)   # the group above the row says "Zelle"
+    period = _money_data(api)
+    from io import BytesIO
+    from pypdf import PdfReader
+    p = api.get("/api/money/export", params={**period, "format": "pdf"})
+    text = "\n".join(page.extract_text() for page in PdfReader(BytesIO(p.content)).pages)
+    assert "Category / Method" not in text and "Sales tax" in text
