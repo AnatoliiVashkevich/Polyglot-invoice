@@ -560,7 +560,8 @@ const styles = StyleSheet.create({
   summary: { paddingHorizontal: 16, gap: 2, marginBottom: 10 },
   client: { fontSize: 20, fontWeight: '800' },
   status: { fontSize: 15, fontWeight: '700' },
-  bigPdf: { position: 'absolute', bottom: 14, right: 14, // bottom: the browser's PDF toolbar is on top flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: radius.md, paddingHorizontal: 14, height: 44, backgroundColor: 'rgba(20, 22, 30, 0.88)' },
+  // bottom corner: the browser's PDF toolbar is on top
+  bigPdf: { position: 'absolute', bottom: 14, right: 14, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: radius.md, paddingHorizontal: 14, height: 44, backgroundColor: 'rgba(20, 22, 30, 0.88)' },
   bigPdfText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
   preview: { flex: 1, marginHorizontal: 16, borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   card: { borderRadius: radius.md, padding: 14, gap: 4 },
