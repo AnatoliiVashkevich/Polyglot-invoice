@@ -1,7 +1,7 @@
 // The month calendar: swipe left / right between months (a native paging list), tap a day to select it.
 // Each day shows up to 2 colored bars with the customer's first name, then "+n".
 import * as Haptics from 'expo-haptics';
-import { forwardRef, memo, useCallback, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { addMonths, monthGrid, monthOf, todayIso, weeksIn } from '@/lib/dates';
@@ -32,6 +32,11 @@ export const MonthPager = forwardRef<MonthPagerHandle, Props>(function MonthPage
   const width = paneWidth ?? window.width; // web, computer: the calendar's column, not the whole window
   const listRef = useRef<FlatList<string>>(null);
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null); // web: the scrolling stopped
+  // web: scrolling that is NOT a swipe must not change the month — the list getting into place when the page opens
+  // (it starts at the first month, 5 years back) and the arrows / Today moving it (owner, 2026-12-01: it opened on
+  // January 2022 and blinked). Swipes count only after the list is in place, and never while the app moves it.
+  const armed = useRef(false);
+  const quietUntil = useRef(0);
   const baseMonth = useMemo(() => monthOf(todayIso()), []);
   const months = useMemo(
     () => Array.from({ length: MONTHS_EACH_SIDE * 2 + 1 }, (_, i) => addMonths(baseMonth, i - MONTHS_EACH_SIDE)),
@@ -44,16 +49,38 @@ export const MonthPager = forwardRef<MonthPagerHandle, Props>(function MonthPage
     showMonth(monthKey, animated = true) {
       const index = months.indexOf(monthKey);
       if (index < 0) return;
+      quietUntil.current = Date.now() + 800;
       listRef.current?.scrollToIndex({ index, animated });
       setVisibleMonth(monthKey);
       onMonthChange(monthKey);
     },
   }));
 
-  // a swipe finished: which month is on screen now
+  // put the list on the month shown: when the page opens, and when the column's width changes
+  const visibleRef = useRef(visibleMonth);
+  useEffect(() => {
+    visibleRef.current = visibleMonth;
+  }, [visibleMonth]);
+  useEffect(() => {
+    armed.current = false;
+    const place = setTimeout(() => {
+      listRef.current?.scrollToOffset({ offset: months.indexOf(visibleRef.current) * width, animated: false });
+    }, 0);
+    const arm = setTimeout(() => {
+      armed.current = true;
+    }, 600);
+    return () => {
+      clearTimeout(place);
+      clearTimeout(arm);
+    };
+  }, [width, months]);
+
+  // a swipe finished: which month is on screen now (one or two months away at most: a swipe, not a jump)
   const onSwipeEnd = (x: number) => {
-    const month = months[Math.round(x / width)];
-    if (month && month !== visibleMonth) {
+    const index = Math.round(x / width);
+    const month = months[index];
+    const near = Math.abs(index - months.indexOf(visibleMonth)) <= 2;
+    if (month && near && month !== visibleMonth) {
       setVisibleMonth(month);
       onMonthChange(month);
       Haptics.selectionAsync();
@@ -87,6 +114,7 @@ export const MonthPager = forwardRef<MonthPagerHandle, Props>(function MonthPage
       // WEB VERSION: a browser sends no "swipe finished" event, so the month is read when the scrolling stops
       // (owner, 2026-12-01: the month name did not change after a swipe)
       onScroll={(e) => {
+        if (!armed.current || Date.now() < quietUntil.current) return;
         const x = e.nativeEvent.contentOffset.x;
         if (settle.current) clearTimeout(settle.current);
         settle.current = setTimeout(() => onSwipeEnd(x), 120);
