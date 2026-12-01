@@ -633,5 +633,7 @@ const ru: Record<string, string> = {
   "Describe it in words": "Описать словами",
   "Say it or type it; the AI makes the lines.": "Скажите или напишите — ИИ сделает строки.",
   "Back to lines": "Назад к строкам",
+  "What goes in the estimate?": "Что указать в смете?",
+  "What goes in the invoice?": "Что указать в счёте?",
 };
 export default ru;

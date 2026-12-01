@@ -634,5 +634,7 @@ const es: Record<string, string> = {
   "Describe it in words": "Descríbalo con palabras",
   "Say it or type it; the AI makes the lines.": "Dígalo o escríbalo; la IA hace las líneas.",
   "Back to lines": "Volver a las líneas",
+  "What goes in the estimate?": "¿Qué va en el presupuesto?",
+  "What goes in the invoice?": "¿Qué va en la factura?",
 };
 export default es;

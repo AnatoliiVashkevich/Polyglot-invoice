@@ -633,5 +633,7 @@ const uk: Record<string, string> = {
   "Describe it in words": "Описати словами",
   "Say it or type it; the AI makes the lines.": "Скажіть або напишіть — ШІ зробить рядки.",
   "Back to lines": "Назад до рядків",
+  "What goes in the estimate?": "Що вказати в кошторисі?",
+  "What goes in the invoice?": "Що вказати в рахунку?",
 };
 export default uk;

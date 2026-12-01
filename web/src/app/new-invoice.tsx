@@ -543,16 +543,14 @@ export default function NewInvoiceScreen() {
   const title = [
     t('Choose the client'),
     client?.id ? t('Check {name}’s info', { name: firstName(client.name) }) : t('New client'),
-    isEstimate ? t('What work will you do?') : t('What did you do?'),
+    isEstimate ? t('What goes in the estimate?') : t('What goes in the invoice?'), // web: short, no long hint (owner, 2026-11-30)
     isEstimate ? t('Date of the estimate') : t('Date'),
     t('Review'),
   ][step];
   const subtitle = [
     '',
     '',
-    isEstimate
-      ? t('Write the work and materials you offer, with prices. One fixed price for the whole job, or a line for each part. By the hour? Put the hours in Qty.')
-      : t('Write what you did and the materials, with prices. One fixed price for the whole job, or a line for each part. By the hour? Put the hours in Qty.'),
+    '',
     '',
     t('Tap anything to change it.'),
   ][step];
