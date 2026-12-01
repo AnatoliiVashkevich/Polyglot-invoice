@@ -10,6 +10,11 @@ const light = {
   muted: '#6B7085',
   faint: '#B4B7C6',
   line: '#E4E5EC',
+  // WEB VERSION (owner, 2026-12-01: "the fields don't stand out"): fields are bright white with a clear border,
+  // and a line's card is a light grey panel around them
+  field: '#FFFFFF',
+  fieldLine: '#A9ADBF',
+  panel: '#ECEEF4',
   accent: '#F26B1D', // orange: today, the ＋ button, the main action
   onAccent: '#FFFFFF',
   selected: '#14161F', // the selected day's circle
@@ -24,6 +29,9 @@ const dark: typeof light = {
   muted: '#9A9FB4',
   faint: '#4A4E63',
   line: '#262938',
+  field: '#232636',
+  fieldLine: '#565B73',
+  panel: '#12141C',
   accent: '#FF7A2E',
   onAccent: '#FFFFFF',
   selected: '#F1F2F7',

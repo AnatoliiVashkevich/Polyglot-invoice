@@ -127,7 +127,7 @@ function SheetBody({ materials, busy, onAnswer, onClose }: Props & { materials: 
                   onChangeText={setTotal}
                   keyboardType="decimal-pad"
                   selectTextOnFocus
-                  style={[styles.input, { color: colors.text, borderColor: colors.line, backgroundColor: colors.bg }]}
+                  style={[styles.input, { color: colors.text, borderColor: colors.fieldLine, backgroundColor: colors.field }]}
                 />
               </View>
               <Pressable onPress={() => setPhoto('')} hitSlop={8} accessibilityRole="button">
@@ -151,7 +151,7 @@ function SheetBody({ materials, busy, onAnswer, onClose }: Props & { materials: 
                 onChangeText={(v) => setPaid((old) => old.map((p, j) => (j === i ? v : p)))}
                 keyboardType="decimal-pad"
                 selectTextOnFocus
-                style={[styles.input, { color: colors.text, borderColor: colors.line, backgroundColor: colors.bg }]}
+                style={[styles.input, { color: colors.text, borderColor: colors.fieldLine, backgroundColor: colors.field }]}
               />
             </View>
           ))}

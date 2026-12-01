@@ -56,8 +56,14 @@ export const badPrice = (rows: TaskRow[]) => rows.some((r) => r.text.trim() && r
 
 /** The kind chips on a TASK's lines, worded for a job still to do (owner, 2026-12-01: "to buy", not "bought";
  *  no sales tax words — a task is not a bill). The kinds are the same as the invoice's, so the invoice keeps them. */
-export const TASK_KINDS: { kind: LineKind; icon: string; label: string; hint: string }[] = [
-  { kind: 'work', icon: '🔧', label: 'Work', hint: 'What you will do: install, repair, paint.' },
-  { kind: 'material', icon: '🛒', label: 'To buy for the job', hint: 'Something to buy at a store for this job. The client pays you back.' },
-  { kind: 'product', icon: '📦', label: 'Product', hint: 'Your own item to bring and sell to the client.' },
+export const TASK_KINDS: { kind: LineKind; icon: string; label: string; hint: string; example: string }[] = [
+  { kind: 'work', icon: '🔧', label: 'Work', hint: 'What you will do: install, repair, paint.', example: 'e.g. Mount TV and hide the cables' },
+  {
+    kind: 'material',
+    icon: '🛒',
+    label: 'To buy for the job',
+    hint: 'Something to buy at a store for this job. The client pays you back.',
+    example: 'e.g. 3 door hinges and screws, Home Depot',
+  },
+  { kind: 'product', icon: '📦', label: 'Product', hint: 'Your own item to bring and sell to the client.', example: 'e.g. TV wall mount, 32-70 inch' },
 ];

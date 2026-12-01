@@ -128,7 +128,7 @@ export default function NewNoteScreen() {
             placeholderTextColor={colors.faint}
             autoFocus={!editId}
             multiline
-            style={[styles.text, { backgroundColor: colors.card, borderColor: colors.line, color: colors.text }, tried && !text.trim() && INVALID]}
+            style={[styles.text, { backgroundColor: colors.field, borderColor: colors.fieldLine, color: colors.text }, tried && !text.trim() && INVALID]}
           />
           {/* 🎤 say it: the words go into the box, after what is there (owner, 2026-11-24) */}
           <VoiceButton onText={(said) => setText((v) => addSaid(v, said))} />

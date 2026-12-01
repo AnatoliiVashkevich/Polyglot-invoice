@@ -83,7 +83,7 @@ export default function TranslationScreen() {
                   value={value}
                   onChangeText={(v) => setEdits((e) => ({ ...e, [l.index]: v }))}
                   multiline
-                  style={[styles.input, { color: colors.text, borderColor: mine ? colors.accent : colors.line, backgroundColor: colors.bg }]}
+                  style={[styles.input, { color: colors.text, borderColor: mine ? colors.accent : colors.line, backgroundColor: colors.field }]}
                 />
                 <View style={styles.row}>
                   <Text style={[styles.small, { color: mine ? colors.accent : colors.faint }]}>{mine ? `✏️ ${t('yours')}` : `✨ ${t('by the AI')}`}</Text>

@@ -84,6 +84,12 @@ const discountFrom = (lines: Line[]) => {
     ? { mode: 'pct' as const, value: String(d.pct), reason: d.text ?? '' }
     : { mode: 'amount' as const, value: String(Math.abs(Number(d.price) || 0)), reason: d.text ?? '' };
 };
+/** The example inside the work field, for the kind chosen (owner, 2026-12-01: it didn't change with the kind). */
+const LINE_EXAMPLE: Record<string, string> = {
+  work: 'e.g. Installed 2 doors, or the full scope of work',
+  material: 'e.g. 3 door hinges and screws, Home Depot',
+  product: 'e.g. TV wall mount, 32-70 inch',
+};
 /** The chip that is on for a line (an old or odd kind shows as Work). */
 const kindOf = (w: WorkRow) => (LINE_KINDS.some((k) => k.kind === w.kind) ? w.kind : 'work');
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
@@ -321,7 +327,7 @@ export default function NewInvoiceScreen() {
       placeholderTextColor={colors.faint}
       keyboardType="decimal-pad"
       selectTextOnFocus
-      style={[styles.qty, { color: colors.text, borderColor: colors.line }, !taxOk && INVALID]}
+      style={[styles.qty, { color: colors.text, borderColor: colors.fieldLine, backgroundColor: colors.field }, !taxOk && INVALID]}
     />
   );
 
@@ -639,7 +645,7 @@ export default function NewInvoiceScreen() {
               <View
                 key={w.key}
                 onLayout={(e) => lineY.current.set(w.key, e.nativeEvent.layout.y)}
-                style={[styles.lineCard, { backgroundColor: colors.card }]}>
+                style={[styles.lineCard, { backgroundColor: colors.panel, borderColor: colors.line }]}>
                 {/* the kind first, above the work (owner, 2026-11-30) */}
                 <View style={styles.chips}>
                   {LINE_KINDS.map((k) => (
@@ -655,14 +661,14 @@ export default function NewInvoiceScreen() {
                   }}
                   onFocus={() => showLine(w.key)}
                   onBlur={() => setTimeout(() => setTypingKey((k) => (k === w.key ? null : k)), 200)}
-                  placeholder={i === 0 ? t('e.g. Installed 2 doors, or the full scope of work') : t('Work')}
+                  placeholder={t(LINE_EXAMPLE[kindOf(w)])} // the example follows the kind (owner, 2026-12-01)
                   placeholderTextColor={colors.faint}
                   autoFocus={false}
                   multiline
                   style={[
                     styles.lineText,
                     styles.lineBox,
-                    { color: colors.text, borderColor: colors.line }, // the same look as qty and price (owner, 2026-11-30)
+                    { color: colors.text, borderColor: colors.fieldLine, backgroundColor: colors.field }, // the same look as qty and price (owner, 2026-11-30)
                     tried === LINES && !w.text.trim() && (!!w.price.trim() || workLines.length === 0) && INVALID,
                   ]}
                 />
@@ -675,7 +681,7 @@ export default function NewInvoiceScreen() {
                     onFocus={() => showLine(w.key)}
                     keyboardType="decimal-pad"
                     selectTextOnFocus
-                    style={[styles.qty, { color: colors.text, borderColor: colors.line }]}
+                    style={[styles.qty, { color: colors.text, borderColor: colors.fieldLine, backgroundColor: colors.field }]}
                   />
                   <Text style={[styles.small, { color: colors.muted }]}>× $</Text>
                   <TextInput
@@ -685,7 +691,7 @@ export default function NewInvoiceScreen() {
                     placeholder={t('Price')}
                     placeholderTextColor={colors.faint}
                     keyboardType="decimal-pad"
-                    style={[styles.price, { color: colors.text, borderColor: colors.line }]}
+                    style={[styles.price, { color: colors.text, borderColor: colors.fieldLine, backgroundColor: colors.field }]}
                   />
                   {/* a Product line: the sales tax % in the same row (one % for the whole invoice, §10b) */}
                   {w.kind === 'product' && (
@@ -892,7 +898,7 @@ export default function NewInvoiceScreen() {
                     placeholderTextColor={colors.faint}
                     keyboardType="decimal-pad"
                     autoFocus={!discount.value}
-                    style={[styles.price, { color: colors.text, borderColor: colors.line }, !discountOk && INVALID]}
+                    style={[styles.price, { color: colors.text, borderColor: colors.fieldLine, backgroundColor: colors.field }, !discountOk && INVALID]}
                   />
                 </View>
                 <TextInput
@@ -900,7 +906,7 @@ export default function NewInvoiceScreen() {
                   onChangeText={(v) => setDiscount({ ...discount, reason: v })}
                   placeholder={t('Reason (optional), e.g. Returning client')}
                   placeholderTextColor={colors.faint}
-                  style={[styles.lineText, styles.lineBox, { color: colors.text, borderColor: colors.line, backgroundColor: colors.bg }]}
+                  style={[styles.lineText, styles.lineBox, { color: colors.text, borderColor: colors.fieldLine, backgroundColor: colors.field }]}
                 />
                 {!discountOk ? (
                   <Text style={[styles.small, { color: '#E5484D' }]}>{t('A percent from 0 to 100, or an amount in dollars.')}</Text>
@@ -1020,7 +1026,7 @@ export default function NewInvoiceScreen() {
                 placeholder={t('e.g. door installation 300, 2 double swing doors installation and adjustment 700, hinges 3 at 12 each')}
                 placeholderTextColor={colors.faint}
                 multiline
-                style={[styles.lineText, styles.lineBox, { color: colors.text, borderColor: colors.line, backgroundColor: colors.bg, minHeight: 80 }]}
+                style={[styles.lineText, styles.lineBox, { color: colors.text, borderColor: colors.fieldLine, backgroundColor: colors.field, minHeight: 80 }]}
               />
               {/* 🎤 say it: the words go into the box; read them, fix them, then Make lines */}
               <VoiceButton onText={(said) => setDescribe((d) => (d.trim() ? `${d.trim()}, ${said}` : said))} />
@@ -1088,7 +1094,7 @@ const styles = StyleSheet.create({
   gap: { gap: 12 },
   label: { fontSize: 13, fontWeight: '600', marginTop: 4 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  lineCard: { borderRadius: radius.md, padding: 12, gap: 10 },
+  lineCard: { borderRadius: radius.md, borderWidth: 1, padding: 12, gap: 10 },
   askBox: { borderWidth: 1.5, borderRadius: radius.sm, padding: 10, gap: 8 },
   askText: { fontSize: 15, fontWeight: '600' },
   discountCard: { borderRadius: radius.md, padding: 12, gap: 10 },

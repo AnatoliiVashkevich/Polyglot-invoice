@@ -227,8 +227,8 @@ export default function CatalogScreen() {
                   styles.taxInput,
                   {
                     color: colors.text,
-                    borderColor: colors.line,
-                    backgroundColor: colors.bg,
+                    borderColor: colors.fieldLine,
+                    backgroundColor: colors.field,
                   },
                 ]}
               />

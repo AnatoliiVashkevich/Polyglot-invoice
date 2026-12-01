@@ -65,7 +65,7 @@ export function TaskLines({ rows, onChange, cards, tried }: { rows: TaskRow[]; o
         const hint = TASK_KINDS.find((k) => k.kind === r.kind) ?? TASK_KINDS[0]; // worded for a job to do
         const matches = typing === r.key ? suggestCards(cards, r.text) : [];
         return (
-          <View key={r.key} style={[styles.card, { backgroundColor: colors.card }]}>
+          <View key={r.key} style={[styles.card, { backgroundColor: colors.panel, borderColor: colors.line }]}>
             <View style={styles.chips}>
               {TASK_KINDS.map((k) => (
                 <Chip key={k.kind} label={`${k.icon} ${t(k.label)}`} active={r.kind === k.kind} onPress={() => set(r.key, { kind: k.kind })} />
@@ -79,10 +79,10 @@ export function TaskLines({ rows, onChange, cards, tried }: { rows: TaskRow[]; o
                 setTyping(r.key);
               }}
               onBlur={() => setTimeout(() => setTyping((k) => (k === r.key ? null : k)), 200)}
-              placeholder={t('e.g. Mount TV and hide the cables')}
+              placeholder={t(hint.example)} // the example follows the kind
               placeholderTextColor={colors.faint}
               multiline
-              style={[styles.text, { color: colors.text, borderColor: colors.line }, tried && !filled && INVALID]}
+              style={[styles.text, { color: colors.text, borderColor: colors.fieldLine, backgroundColor: colors.field }, tried && !filled && INVALID]}
             />
             <View style={styles.row}>
               <Text style={[styles.small, { color: colors.muted }]}>{t('Qty / hours')}</Text>
@@ -91,7 +91,7 @@ export function TaskLines({ rows, onChange, cards, tried }: { rows: TaskRow[]; o
                 onChangeText={(v) => set(r.key, { qty: v })}
                 keyboardType="decimal-pad"
                 selectTextOnFocus
-                style={[styles.qty, { color: colors.text, borderColor: colors.line }]}
+                style={[styles.qty, { color: colors.text, borderColor: colors.fieldLine, backgroundColor: colors.field }]}
               />
               <Text style={[styles.small, { color: colors.muted }]}>× $</Text>
               <TextInput
@@ -100,7 +100,7 @@ export function TaskLines({ rows, onChange, cards, tried }: { rows: TaskRow[]; o
                 placeholder={t('Price (optional)')}
                 placeholderTextColor={colors.faint}
                 keyboardType="decimal-pad"
-                style={[styles.price, { color: colors.text, borderColor: colors.line }]}
+                style={[styles.price, { color: colors.text, borderColor: colors.fieldLine, backgroundColor: colors.field }]}
               />
               <View style={{ flex: 1 }} />
               {rows.length > 1 && (
@@ -152,7 +152,7 @@ export function TaskLines({ rows, onChange, cards, tried }: { rows: TaskRow[]; o
               placeholderTextColor={colors.faint}
               multiline
               autoFocus
-              style={[styles.text, { color: colors.text, borderColor: colors.line, minHeight: 120 }]}
+              style={[styles.text, { color: colors.text, borderColor: colors.fieldLine, backgroundColor: colors.field, minHeight: 120 }]}
             />
             <VoiceButton onText={(said) => setWords((w) => (w.trim() ? `${w.trim()}, ${said}` : said))} />
             {!!note && <Text style={[styles.small, { color: colors.muted }]}>{note}</Text>}
@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
   describeBtn: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 2, borderRadius: radius.md, padding: 14 },
   describeIcon: { fontSize: 26 },
   describeTitle: { fontSize: 17, fontWeight: '800' },
-  card: { borderRadius: radius.md, padding: 12, gap: 10 },
+  card: { borderRadius: radius.md, borderWidth: 1, padding: 12, gap: 10 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   small: { fontSize: 13 },
   text: { fontSize: 17, minHeight: 48, borderWidth: 1, borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 12, textAlignVertical: 'top' },

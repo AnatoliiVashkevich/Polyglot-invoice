@@ -311,7 +311,7 @@ export default function ExpenseScreen() {
             placeholder={t('e.g. Tile, grout and screws')}
             placeholderTextColor={colors.faint}
             multiline
-            style={[styles.text, { backgroundColor: colors.card, borderColor: colors.line, color: colors.text }]}
+            style={[styles.text, { backgroundColor: colors.field, borderColor: colors.fieldLine, color: colors.text }]}
           />
 
           <Text style={[styles.section, { color: colors.muted }]}>{t('FOR')}</Text>
@@ -400,7 +400,7 @@ function ClientPicker(props: { visible: boolean; clients: Client[]; onClose: () 
           placeholderTextColor={colors.faint}
           autoCorrect={false}
           clearButtonMode="while-editing"
-          style={[styles.search, { backgroundColor: colors.card, borderColor: colors.line, color: colors.text }]}
+          style={[styles.search, { backgroundColor: colors.field, borderColor: colors.fieldLine, color: colors.text }]}
         />
         <FlatList
           data={shown}

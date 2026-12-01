@@ -675,5 +675,7 @@ const uk: Record<string, string> = {
   "What you will do: install, repair, paint.": "Що ви зробите: встановлення, ремонт, фарбування.",
   "Something to buy at a store for this job. The client pays you back.": "Щось купити в магазині для цієї роботи. Клієнт вам це поверне.",
   "Your own item to bring and sell to the client.": "Ваш товар, який ви привезете й продасте клієнту.",
+  "e.g. 3 door hinges and screws, Home Depot": "наприклад: 3 петлі й шурупи, Home Depot",
+  "e.g. TV wall mount, 32-70 inch": "наприклад: кронштейн для ТВ, 32–70 дюймів",
 };
 export default uk;

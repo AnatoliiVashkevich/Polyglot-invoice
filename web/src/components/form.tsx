@@ -15,7 +15,7 @@ export function Field({ label, style, invalid, ...input }: TextInputProps & { la
       <TextInput
         placeholderTextColor={colors.faint}
         {...input}
-        style={[styles.input, { backgroundColor: colors.card, borderColor: colors.line, color: colors.text }, style, invalid && INVALID]}
+        style={[styles.input, { backgroundColor: colors.field, borderColor: colors.fieldLine, color: colors.text }, style, invalid && INVALID]}
       />
     </View>
   );

@@ -57,7 +57,7 @@ export function RepeatPicker({ value, onChange, startDate }: { value: RepeatRule
               }}
               keyboardType="number-pad"
               selectTextOnFocus
-              style={[styles.every, { color: colors.text, borderColor: colors.line, backgroundColor: colors.bg }]}
+              style={[styles.every, { color: colors.text, borderColor: colors.fieldLine, backgroundColor: colors.field }]}
             />
           </View>
           <View style={styles.chips}>

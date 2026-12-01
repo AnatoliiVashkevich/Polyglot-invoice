@@ -112,7 +112,7 @@ export function CustomerStep({
         autoCorrect={false}
         returnKeyType="next"
         onSubmitEditing={() => q && pickNew()}
-        style={[styles.search, { backgroundColor: colors.card, borderColor: colors.line, color: colors.text }]}
+        style={[styles.search, { backgroundColor: colors.field, borderColor: colors.fieldLine, color: colors.text }]}
       />
 
       {access === 'undetermined' &&

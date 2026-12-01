@@ -72,7 +72,7 @@ export default function SignInScreen() {
     }
   };
 
-  const input = [styles.input, { backgroundColor: colors.card, borderColor: colors.line, color: colors.text }];
+  const input = [styles.input, { backgroundColor: colors.field, borderColor: colors.fieldLine, color: colors.text }];
 
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.bg }}>

@@ -675,5 +675,7 @@ const pt: Record<string, string> = {
   "What you will do: install, repair, paint.": "O que você vai fazer: instalar, consertar, pintar.",
   "Something to buy at a store for this job. The client pays you back.": "Algo para comprar numa loja para este trabalho. O cliente devolve o valor.",
   "Your own item to bring and sell to the client.": "Seu próprio item para levar e vender ao cliente.",
+  "e.g. 3 door hinges and screws, Home Depot": "ex.: 3 dobradiças e parafusos, Home Depot",
+  "e.g. TV wall mount, 32-70 inch": "ex.: suporte de parede para TV, 32-70 polegadas",
 };
 export default pt;

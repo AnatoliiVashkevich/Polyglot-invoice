@@ -675,5 +675,7 @@ const ru: Record<string, string> = {
   "What you will do: install, repair, paint.": "Что вы сделаете: установка, ремонт, покраска.",
   "Something to buy at a store for this job. The client pays you back.": "Что-то купить в магазине для этой работы. Клиент вам это вернёт.",
   "Your own item to bring and sell to the client.": "Ваш товар, который вы привезёте и продадите клиенту.",
+  "e.g. 3 door hinges and screws, Home Depot": "например: 3 петли и шурупы, Home Depot",
+  "e.g. TV wall mount, 32-70 inch": "например: кронштейн для ТВ, 32–70 дюймов",
 };
 export default ru;

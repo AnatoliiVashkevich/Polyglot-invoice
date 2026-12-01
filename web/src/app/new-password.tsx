@@ -54,7 +54,7 @@ export default function NewPasswordScreen() {
             autoComplete="new-password"
             autoFocus
             onSubmitEditing={save}
-            style={[styles.input, { backgroundColor: colors.card, borderColor: colors.line, color: colors.text }, tried && password.length < 8 && INVALID]}
+            style={[styles.input, { backgroundColor: colors.field, borderColor: colors.fieldLine, color: colors.text }, tried && password.length < 8 && INVALID]}
           />
         )}
         {!!error && <Text style={styles.error}>{error}</Text>}

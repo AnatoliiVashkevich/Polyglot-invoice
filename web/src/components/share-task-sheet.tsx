@@ -51,7 +51,7 @@ function Body({ start, onClose }: { start: string; onClose: () => void }) {
           value={text}
           onChangeText={setText}
           multiline
-          style={[styles.input, { color: colors.text, borderColor: colors.line, backgroundColor: colors.bg }]}
+          style={[styles.input, { color: colors.text, borderColor: colors.fieldLine, backgroundColor: colors.field }]}
         />
         <BigButton title={`📤 ${t('Share')}`} onPress={share} disabled={!text.trim()} />
         <BigButton kind="quiet" title={t('Cancel')} onPress={onClose} />

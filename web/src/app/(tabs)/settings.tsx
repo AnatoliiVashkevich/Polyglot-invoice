@@ -88,7 +88,7 @@ export default function SettingsScreen() {
                   }}
                   placeholder={t('Other: write your work, e.g. mobile car detailing')}
                   placeholderTextColor={colors.faint}
-                  style={[styles.input, { color: colors.text, borderColor: colors.line, backgroundColor: colors.bg }]}
+                  style={[styles.input, { color: colors.text, borderColor: colors.fieldLine, backgroundColor: colors.field }]}
                 />
               </View>
             );

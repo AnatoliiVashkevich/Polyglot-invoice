@@ -63,7 +63,7 @@ export default function ClientsScreen() {
         placeholderTextColor={colors.faint}
         autoCorrect={false}
         clearButtonMode="while-editing"
-        style={[styles.search, { backgroundColor: colors.card, borderColor: colors.line, color: colors.text }]}
+        style={[styles.search, { backgroundColor: colors.field, borderColor: colors.fieldLine, color: colors.text }]}
       />
 
       <View style={styles.chips}>

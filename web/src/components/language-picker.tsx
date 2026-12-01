@@ -46,7 +46,7 @@ export function LanguagePicker(props: {
           placeholderTextColor={colors.faint}
           autoCorrect={false}
           clearButtonMode="while-editing"
-          style={[styles.search, { backgroundColor: colors.card, borderColor: colors.line, color: colors.text }]}
+          style={[styles.search, { backgroundColor: colors.field, borderColor: colors.fieldLine, color: colors.text }]}
         />
         <SectionList
           sections={sections}
