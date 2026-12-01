@@ -1,14 +1,14 @@
-// The month calendar: swipe left / right between months (a native paging list), tap a day to select it.
+// The month calendar: swipe left / right between months, tap a day to select it.
 // Each day shows up to 2 colored bars with the customer's first name, then "+n".
 import * as Haptics from 'expo-haptics';
-import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { forwardRef, memo, useImperativeHandle, useLayoutEffect, useRef, useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 
-import { addMonths, monthGrid, monthOf, todayIso, weeksIn } from '@/lib/dates';
+import { monthGrid, monthOf, todayIso, weeksIn } from '@/lib/dates';
+import { monthAfterSwipe, threeMonths } from '@/lib/month-pages';
 import { isOverdue, itemColorKey, kindColors, radius, useColors, type Colors } from '@/theme';
 import type { Item } from '@/types';
 
-const MONTHS_EACH_SIDE = 60; // 5 years back and ahead
 export const CELL_HEIGHT = 60; // 2 top + 26 number + 2 × (2 gap + 13 bar) + 2 spare
 const MAX_BARS = 2;
 
@@ -24,115 +24,64 @@ type Props = {
 
 const firstName = (item: Item) => (item.clientName ? item.clientName.split(' ')[0] : item.title);
 
+// WEB VERSION (owner, 2026-12-01): only 3 months on screen — before, shown, after — rebuilt around the new month after
+// every swipe (lib/month-pages.ts). The iPhone app's list of 121 months lost its place in the browser: it opened on
+// January 2022 and blinked, and once the title said November while the grid showed February 2022.
 export const MonthPager = forwardRef<MonthPagerHandle, Props>(function MonthPager(
   { itemsByDay, selectedDay, onSelectDay, onMonthChange, width: paneWidth },
   ref,
 ) {
   const window = useWindowDimensions();
   const width = paneWidth ?? window.width; // web, computer: the calendar's column, not the whole window
-  const listRef = useRef<FlatList<string>>(null);
-  const settle = useRef<ReturnType<typeof setTimeout> | null>(null); // web: the scrolling stopped
-  // web: scrolling that is NOT a swipe must not change the month — the list getting into place when the page opens
-  // (it starts at the first month, 5 years back) and the arrows / Today moving it (owner, 2026-12-01: it opened on
-  // January 2022 and blinked). Swipes count only after the list is in place, and never while the app moves it.
-  const armed = useRef(false);
-  const quietUntil = useRef(0);
-  const baseMonth = useMemo(() => monthOf(todayIso()), []);
-  const months = useMemo(
-    () => Array.from({ length: MONTHS_EACH_SIDE * 2 + 1 }, (_, i) => addMonths(baseMonth, i - MONTHS_EACH_SIDE)),
-    [baseMonth],
-  );
-  // the grid is as tall as the month on screen needs (4–6 weeks), so there is no extra row to scroll to
-  const [visibleMonth, setVisibleMonth] = useState(baseMonth);
-  // WEB VERSION: a browser first draws the list at its first month (5 years back) and only then moves it to this
-  // month, so it stays hidden until it is in place: the page opens straight on this month with today selected
-  // (owner, 2026-12-01: "pick today right away when the app first loads")
-  const [placed, setPlaced] = useState(false);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const settle = useRef<ReturnType<typeof setTimeout> | null>(null); // the scrolling stopped
+  const [visibleMonth, setVisibleMonth] = useState(() => monthOf(todayIso()));
+  const pages = useMemo(() => threeMonths(visibleMonth), [visibleMonth]);
 
-  useImperativeHandle(ref, () => ({
-    showMonth(monthKey, animated = true) {
-      const index = months.indexOf(monthKey);
-      if (index < 0) return;
-      quietUntil.current = Date.now() + 800;
-      listRef.current?.scrollToIndex({ index, animated });
-      setVisibleMonth(monthKey);
-      onMonthChange(monthKey);
-    },
-  }));
+  const show = (month: string) => {
+    setVisibleMonth(month);
+    onMonthChange(month);
+  };
+  useImperativeHandle(ref, () => ({ showMonth: show })); // Today, the arrows, a day opened from a link
 
-  // put the list on the month shown: when the page opens, and when the column's width changes
-  const visibleRef = useRef(visibleMonth);
-  useEffect(() => {
-    visibleRef.current = visibleMonth;
-  }, [visibleMonth]);
-  useEffect(() => {
-    armed.current = false;
-    const place = setTimeout(() => {
-      listRef.current?.scrollToOffset({ offset: months.indexOf(visibleRef.current) * width, animated: false });
-    }, 0);
-    const arm = setTimeout(() => {
-      armed.current = true;
-      setPlaced(true); // in case the browser never reported the move
-    }, 600);
-    return () => {
-      clearTimeout(place);
-      clearTimeout(arm);
-    };
-  }, [width, months]);
+  // the month shown is always the middle page: set before the screen is drawn, so nothing jumps or blinks
+  useLayoutEffect(() => {
+    scrollRef.current?.scrollTo({ x: width, animated: false });
+  }, [visibleMonth, width]);
 
-  // a swipe finished: which month is on screen now (one or two months away at most: a swipe, not a jump)
-  const onSwipeEnd = (x: number) => {
-    const index = Math.round(x / width);
-    const month = months[index];
-    const near = Math.abs(index - months.indexOf(visibleMonth)) <= 2;
-    if (month && near && month !== visibleMonth) {
-      setVisibleMonth(month);
-      onMonthChange(month);
+  // a browser sends no "swipe finished" event: read where it stopped once the scrolling is quiet
+  const onScroll = (x: number) => {
+    if (settle.current) clearTimeout(settle.current);
+    settle.current = setTimeout(() => {
+      const month = monthAfterSwipe(visibleMonth, x, width);
+      if (!month) return;
+      show(month);
       Haptics.selectionAsync();
-    }
+    }, 150);
   };
 
-  const renderMonth = useCallback(
-    ({ item: monthKey }: { item: string }) => (
-      <MonthPage
-        monthKey={monthKey}
-        width={width}
-        itemsByDay={itemsByDay}
-        selectedDay={selectedDay}
-        onSelectDay={onSelectDay}
-      />
-    ),
-    [width, itemsByDay, selectedDay, onSelectDay],
-  );
-
   return (
-    <FlatList
-      ref={listRef}
-      data={months}
-      keyExtractor={(m) => m}
-      renderItem={renderMonth}
+    <ScrollView
+      ref={scrollRef}
       horizontal
       pagingEnabled
       showsHorizontalScrollIndicator={false}
-      initialScrollIndex={MONTHS_EACH_SIDE}
-      getItemLayout={(_, index) => ({ length: width, offset: width * index, index })}
-      // WEB VERSION: a browser sends no "swipe finished" event, so the month is read when the scrolling stops
-      // (owner, 2026-12-01: the month name did not change after a swipe)
-      onScroll={(e) => {
-        // shown the moment the list reports it is on the month shown
-        if (!placed && Math.abs(e.nativeEvent.contentOffset.x - months.indexOf(visibleMonth) * width) < 2) setPlaced(true);
-        if (!armed.current || Date.now() < quietUntil.current) return;
-        const x = e.nativeEvent.contentOffset.x;
-        if (settle.current) clearTimeout(settle.current);
-        settle.current = setTimeout(() => onSwipeEnd(x), 120);
-      }}
+      onScroll={(e) => onScroll(e.nativeEvent.contentOffset.x)}
       scrollEventThrottle={50}
-      windowSize={3}
-      initialNumToRender={1}
-      maxToRenderPerBatch={2}
-      extraData={[itemsByDay, selectedDay]}
-      style={{ flexGrow: 0, height: CELL_HEIGHT * weeksIn(visibleMonth), opacity: placed ? 1 : 0 }}
-    />
+      // the grid is as tall as the month on screen needs (4–6 weeks), so there is no extra row to scroll to
+      style={{ flexGrow: 0, height: CELL_HEIGHT * weeksIn(visibleMonth) }}>
+      {pages.map((monthKey, i) => (
+        // keyed by place, not month: after a swipe the 3 places only get new months, nothing is rebuilt
+        <MonthPage
+          key={i}
+          monthKey={monthKey}
+          width={width}
+          itemsByDay={itemsByDay}
+          selectedDay={selectedDay}
+          onSelectDay={onSelectDay}
+        />
+      ))}
+    </ScrollView>
   );
 });
 

@@ -31,7 +31,7 @@ manifest.json, sw.js, icons); `lib/notifications.ts` does nothing (the server se
 | Thing | iPhone app (`mobile/`) | Web on a phone | Web on a computer (window ≥ 900 px) |
 |---|---|---|---|
 | Tabs | iPhone tab bar (NativeTabs) | bar at the bottom | menu on the left |
-| Calendar | grid above the list, swipe months | the same | month on the left, the day's list on the right, ‹ › arrows |
+| Calendar | grid above the list, swipe months (a list of 121 months) | swipe months: only 3 months kept, rebuilt after each swipe (the long list lost its place in the browser) | month on the left, the day's list on the right, ‹ › arrows |
 | Pages (job, forms) | full screen | full screen | a centered column (760 px) |
 | Money | one scrolling page | the same | filters on top, totals on the left, the list on the right |
 | Questions with buttons | iPhone Alert | the app's own window | the app's own window |
