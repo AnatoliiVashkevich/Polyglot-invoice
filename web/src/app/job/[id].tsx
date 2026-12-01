@@ -479,8 +479,10 @@ export default function JobScreen() {
           <Pressable
             onPress={() => (globalThis as { open?: (u: string, target: string) => void }).open?.(pdfUri, '_blank')}
             accessibilityRole="button"
-            style={({ pressed }) => [styles.bigPdf, { borderColor: colors.line, backgroundColor: pressed ? colors.line : colors.card }]}>
-            <Text style={[styles.bigPdfText, { color: colors.accent }]}>🔍 {t('Open large')}</Text>
+            style={({ pressed }) => [styles.bigPdf, { backgroundColor: colors.accent, opacity: pressed ? 0.8 : 1 }]}>
+            {/* the usual "full screen" sign (a square with arrows to the corners), in the app's orange so it is seen */}
+            <Text style={[styles.bigPdfIcon, { color: colors.onAccent }]}>⛶</Text>
+            <Text style={[styles.bigPdfText, { color: colors.onAccent }]}>{t('Open large')}</Text>
           </Pressable>
         )}
         <View style={[styles.preview, { backgroundColor: colors.card, borderColor: colors.line }]}>
@@ -557,8 +559,9 @@ const styles = StyleSheet.create({
   summary: { paddingHorizontal: 16, gap: 2, marginBottom: 10 },
   client: { fontSize: 20, fontWeight: '800' },
   status: { fontSize: 15, fontWeight: '700' },
-  bigPdf: { alignSelf: 'flex-end', marginHorizontal: 16, marginBottom: 6, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 14, height: 34, justifyContent: 'center' },
-  bigPdfText: { fontSize: 15, fontWeight: '700' },
+  bigPdf: { alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 16, marginBottom: 8, borderRadius: radius.md, paddingHorizontal: 16, height: 42 },
+  bigPdfIcon: { fontSize: 22, fontWeight: '700' },
+  bigPdfText: { fontSize: 16, fontWeight: '800' },
   preview: { flex: 1, marginHorizontal: 16, borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   card: { borderRadius: radius.md, padding: 14, gap: 4 },
   cardLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.6 },
