@@ -135,3 +135,22 @@ alter table clients    enable row level security;
 alter table items      enable row level security;
 alter table expenses   enable row level security;
 alter table catalog    enable row level security;
+
+-- ---------- reminders to the web version (push.py, owner 2026-12-01) ----------
+-- the phones that allowed notifications (one row per phone and login)
+create table if not exists push_subscriptions (
+  id         uuid primary key default gen_random_uuid(),
+  owner_id   uuid not null references auth.users(id) on delete cascade,
+  endpoint   text not null unique,
+  p256dh     text not null,
+  auth       text not null,
+  created_at timestamptz not null default now()
+);
+-- each reminder is sent once
+create table if not exists reminders_sent (
+  item_id uuid not null references items(id) on delete cascade,
+  fire_at timestamptz not null,
+  primary key (item_id, fire_at)
+);
+alter table push_subscriptions enable row level security;
+alter table reminders_sent enable row level security;

@@ -269,6 +269,9 @@ Open it with **＋ → 📦 Product or service**, or **Settings → My products 
   its link, then sign in. **Forgot password?** (web version) sends a letter with a link to set a new one.
   **Continue with Google** (web version) signs in without a password. For now the app is by invitation: only
   invited emails can get in.
+- **Reminders on the web version:** Settings → 🔔 Reminders on this phone → Turn on. On an iPhone, first add the site
+  to the Home Screen (Safari → Share → Add to Home Screen) and open it from its icon. **Send a test notification**
+  checks it at once.
 - **The web version** (a website made from the same app): on a phone it works like the app; on a computer it has a
   menu on the left, the month beside the day's list, and Send opens Gmail / your mail app / WhatsApp with the PDF
   downloaded to attach.

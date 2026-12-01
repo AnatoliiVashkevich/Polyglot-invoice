@@ -25,7 +25,8 @@ Every file changed for the web starts with a comment that says so ("WEB VERSION"
 `lib/storage.ts`, `lib/alert-queue.ts` + `components/alert-host.tsx`, `lib/date-input.ts` + `components/date-field.tsx`,
 `lib/layout.ts` + `components/use-desktop.ts`, `lib/web-links.ts`, `lib/web-share.ts`, `lib/web-download.ts`,
 `components/web-modal.tsx`, `lib/pdf.ts`, `lib/contacts.ts` (does nothing), `lib/web-send.ts`, `components/choice-host.tsx`, `components/send-window.tsx`, `lib/auth-links.ts`,
-`app/auth-callback.tsx`, `app/new-password.tsx`; `lib/notifications.ts` does nothing.
+`app/auth-callback.tsx`, `app/new-password.tsx`, `lib/web-push*.ts`, `components/reminders-card.tsx`, `public/` (index.html,
+manifest.json, sw.js, icons); `lib/notifications.ts` does nothing (the server sends reminders: server/push.py).
 
 | Thing | iPhone app (`mobile/`) | Web on a phone | Web on a computer (window ≥ 900 px) |
 |---|---|---|---|
@@ -48,7 +49,7 @@ Every file changed for the web starts with a comment that says so ("WEB VERSION"
 | Task page: WHAT | the text + a PRICE card | one card: each line (work × qty, price when set) + total; tap a line to fix it there, ＋ Add a line (`components/task-what.tsx`) | the same |
 | Phone contacts | search / pick | not available (hidden) | not available (hidden) |
 | Invoice / estimate: the work | one screen: ✨ text box + the lines under it | the lines screen; a 🎤 "Describe it in words" button opens a window (text box, voice, Make lines, ‹ Back to lines) | the same as on a phone |
-| Reminders | iPhone notifications | none | none |
+| Reminders | iPhone notifications (on the phone) | from the server (web push), in the Home Screen app; Settings → Reminders on this phone (§17) | from the server, in Chrome / Edge |
 | Windows (report, choose-one, forms) | sheets / full-page windows | the same | a card in the middle; bottom sheets in a centered column (`components/web-modal.tsx`) |
 | Money report file | share sheet | the browser downloads it | the browser downloads it (`lib/web-download.ts`) |
 | 🎤 recording, receipt photo upload | iPhone file | the browser's recording / picked file sent as is | the same |

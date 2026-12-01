@@ -9,6 +9,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Chip } from '@/components/form';
+import { RemindersCard } from '@/components/reminders-card';
 import { language, LANGUAGES, setLanguage, t, type Lang } from '@/i18n';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -119,6 +120,8 @@ export default function SettingsScreen() {
             </View>
             <Text style={[styles.cardTitle, { color: colors.faint }]}>›</Text>
           </Pressable>
+          {/* web: the server sends the task reminders; this phone signs up here (owner, 2026-12-01) */}
+          <RemindersCard />
           {!!error && <Text style={styles.error}>{error}</Text>}
         </View>
       )}

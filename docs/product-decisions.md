@@ -700,6 +700,18 @@ platform account.
   earlier "work only when it repeats on another job" rule (§10b). Changes §6b ("a task has no prices").
 - Built on the web first (web/); the iPhone app's task screen still has one text box (to bring over).
 
+## 17. Reminders on the web version (owner, 2026-12-01)
+
+- The web version gets the task reminders from the server ("web push", `server/push.py`): Settings → 🔔 Reminders
+  on this phone → Turn on (+ Send a test notification, Turn off). The same reminder choices as the app (30 min,
+  1 hour, 1 day; no time = 9:00). The server checks every 30 s and sends each reminder once; a reminder missed by more
+  than 15 minutes (server asleep) is skipped.
+- iPhone: only in the app added to the Home Screen (Apple's rule); the card explains it. Phone contacts: not possible
+  on the iPhone web (Apple). Share / Call / Text / voice / photos already work on the phone's web.
+- Owner: "do it properly, no stopgaps"; a paid always-on server is fine later (the free one sleeps when unused, so
+  reminders while nobody uses the app may be skipped until then). Needs VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY on the
+  server and the push_subscriptions / reminders_sent tables (schema.sql).
+
 ## 13. Database (decided 2026-11-19)
 
 - The new app **reuses the crm-solo Supabase project and its keys**. Its old tables hold only test data and are
