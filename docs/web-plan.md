@@ -87,7 +87,8 @@ Every file changed for the web starts with a comment that says so ("WEB VERSION"
 - The work in two screens (owner, 2026-11-30: "probably for all versions, but test on the web first"): screen 1 only
   the ✨ text box and 🎤 (the voice fills the box; nothing is made until "Make lines"); screen 2 the lines (change the
   kind, edit, add a line). "Type the lines myself ›" skips to the lines. A task with prices opens on the lines.
-- In each line: qty and price right under the work text, and the work box in the same look as qty / price.
+- In each line, top to bottom: the kind (Work · Bought for the client · Product) + its hint, the work text, then one
+  row: qty × price (short) and, on a Product line, Tax %. The work box in the same look as qty / price.
 
 ## To copy from mobile
 - (nothing yet)

@@ -659,6 +659,13 @@ export default function NewInvoiceScreen() {
                 key={w.key}
                 onLayout={(e) => lineY.current.set(w.key, e.nativeEvent.layout.y)}
                 style={[styles.lineCard, { backgroundColor: colors.card }]}>
+                {/* the kind first, above the work (owner, 2026-11-30) */}
+                <View style={styles.chips}>
+                  {LINE_KINDS.map((k) => (
+                    <Chip key={k.kind} label={`${k.icon} ${t(k.label)}`} active={kindOf(w) === k.kind} onPress={() => setW(w.key, { kind: k.kind })} />
+                  ))}
+                </View>
+                <Text style={[styles.small, { color: colors.muted }]}>{t((LINE_KINDS.find((k) => k.kind === kindOf(w)) ?? LINE_KINDS[0]).hint)}</Text>
                 <TextInput
                   value={w.text}
                   onChangeText={(v) => {
@@ -699,6 +706,15 @@ export default function NewInvoiceScreen() {
                     keyboardType="decimal-pad"
                     style={[styles.price, { color: colors.text, borderColor: colors.line }]}
                   />
+                  {/* a Product line: the sales tax % in the same row (one % for the whole invoice, §10b) */}
+                  {w.kind === 'product' && (
+                    <>
+                      <Text style={[styles.small, { color: colors.muted }]}>{t('Tax')}</Text>
+                      {taxField}
+                      <Text style={[styles.small, { color: colors.muted }]}>%</Text>
+                    </>
+                  )}
+                  <View style={{ flex: 1 }} />
                   {work.length > 1 && (
                     <Pressable onPress={() => setWork((rows) => rows.filter((r) => r.key !== w.key))} hitSlop={10} accessibilityLabel={t('Remove')}>
                       <Text style={[styles.remove, { color: colors.faint }]}>✕</Text>
@@ -782,25 +798,6 @@ export default function NewInvoiceScreen() {
                       <Chip label={t('Keep at $0')} active={false} onPress={() => setW(w.key, { price: '0', noPrice: undefined })} />
                     </View>
                     <Text style={[styles.small, { color: colors.muted }]}>{t('Or type the price above.')}</Text>
-                  </View>
-                )}
-                <View style={styles.chips}>
-                  {LINE_KINDS.map((k) => (
-                    <Chip key={k.kind} label={`${k.icon} ${t(k.label)}`} active={kindOf(w) === k.kind} onPress={() => setW(w.key, { kind: k.kind })} />
-                  ))}
-                </View>
-                <Text style={[styles.small, { color: colors.muted }]}>{t((LINE_KINDS.find((k) => k.kind === kindOf(w)) ?? LINE_KINDS[0]).hint)}</Text>
-                {/* a Product line: the sales tax % right here (one % for the whole invoice, §10b) */}
-                {w.kind === 'product' && (
-                  <View style={styles.lineRow}>
-                    <Text style={[styles.small, { color: colors.muted }]}>{t('Sales tax')}</Text>
-                    {taxField}
-                    <Text style={[styles.small, { color: colors.muted }]}>%</Text>
-                    {taxRate > 0 && !Number.isNaN(parseAmount(w.price)) && (
-                      <Text style={[styles.small, { color: colors.muted }]}>
-                        = {money(totals([{ text: '', qty: w.qty.trim() ? parseAmount(w.qty) : 1, price: parseAmount(w.price), kind: 'product' }], taxRate).tax)}
-                      </Text>
-                    )}
                   </View>
                 )}
               </View>
@@ -1085,10 +1082,10 @@ const styles = StyleSheet.create({
   describeTitle: { fontSize: 16, fontWeight: '700' },
   lineText: { fontSize: 17, minHeight: 28 },
   lineBox: { minHeight: 48, borderWidth: 1, borderRadius: radius.sm, paddingHorizontal: 10, paddingTop: 12, paddingBottom: 12 },
-  lineRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  lineRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }, // wraps on a narrow phone
   small: { fontSize: 14 },
   qty: { width: 54, height: 40, borderWidth: 1, borderRadius: radius.sm, textAlign: 'center', fontSize: 17 },
-  price: { flex: 1, minWidth: 90, height: 40, borderWidth: 1, borderRadius: radius.sm, paddingHorizontal: 10, fontSize: 17 },
+  price: { width: 110, height: 40, borderWidth: 1, borderRadius: radius.sm, paddingHorizontal: 10, fontSize: 17 },
   remove: { fontSize: 18, paddingHorizontal: 4 },
   total: { fontSize: 17, fontWeight: '700', textAlign: 'right' },
   langCard: { borderRadius: radius.md, padding: 14, gap: 6, marginTop: 4 },
