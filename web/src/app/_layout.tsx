@@ -90,6 +90,9 @@ function Screens() {
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="sign-in" />
       </Stack.Protected>
+      {/* web: the pages the letters' links and Google come back to, signed in or not (owner, 2026-11-30) */}
+      <Stack.Screen name="auth-callback" />
+      <Stack.Screen name="new-password" />
     </Stack>
   );
 }

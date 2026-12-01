@@ -680,6 +680,16 @@ platform account.
   `docs/web-plan.md`. Both use the same server and database; new mobile features are copied to web by hand.
 - On the web, questions with buttons use the app's own window, and days / times use the browser's own fields.
 
+## 15. Sign in and sign up before going online (owner, 2026-11-30)
+
+- All four chosen: **Forgot password** (a letter with a link to a page that sets a new password), **email check**
+  on sign-up (a "confirm your email" letter; the login works after the link), **Continue with Google**, and
+  **by invitation** for now (only invited emails can sign up, sign in or use the app, Google logins too).
+- Server switches (server/.env or the host's settings): `INVITED_EMAILS` (comma-separated; empty = open),
+  `EMAIL_CHECK=on` (only after the email sender is set up in Supabase), `WEB_URL` (where the letters' links go).
+- Built on the web first (sign-in screen, /new-password, /auth-callback). The iPhone app: Google needs Sign in with
+  Apple too (App Store rule, build step 10); Forgot password / email check to be added there later.
+
 ## 13. Database (decided 2026-11-19)
 
 - The new app **reuses the crm-solo Supabase project and its keys**. Its old tables hold only test data and are

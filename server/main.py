@@ -31,7 +31,7 @@ app = FastAPI(title="Polyglot Invoice")
 
 # The web version (web/, owner 2026-11-29) runs in a browser on another address: the browser asks the server first.
 # WEB_ORIGINS: the site addresses, comma-separated (server/.env or the host's settings). The iPhone app doesn't need it.
-WEB_ORIGINS = [o.strip() for o in os.getenv("WEB_ORIGINS", "http://localhost:8081,http://localhost:8082").split(",") if o.strip()]
+WEB_ORIGINS = auth.web_origins()
 app.add_middleware(
     CORSMiddleware,
     allow_origins=WEB_ORIGINS,
