@@ -631,5 +631,8 @@ const es: Record<string, string> = {
   "Type the lines myself ›": "Escribir las líneas yo mismo ›",
   "Or type the price above.": "O escriba el precio arriba.",
   "Tax": "Impuesto",
+  "Describe it in words": "Descríbalo con palabras",
+  "Say it or type it; the AI makes the lines.": "Dígalo o escríbalo; la IA hace las líneas.",
+  "Back to lines": "Volver a las líneas",
 };
 export default es;

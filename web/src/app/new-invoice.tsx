@@ -20,6 +20,7 @@ import { BigButton, Chip, Field, INVALID, ReviewCard } from '@/components/form';
 import { BusinessSheet } from '@/components/business-sheet';
 import { AddressPicker } from '@/components/address-picker';
 import { CustomerStep } from '@/components/invoice/customer-step';
+import { Modal } from '@/components/web-modal';
 import { VoiceButton } from '@/components/voice-button';
 import { MaterialsExpenseSheet, type PaidExpense } from '@/components/materials-expense-sheet';
 import { showToast } from '@/components/toast';
@@ -54,12 +55,12 @@ type WorkRow = {
 };
 type DueDays = number; // 0 = Now; the chips offer 0 / 7 / 15 / 30
 
-// WEB VERSION (owner, 2026-11-30): the work is two screens: first only the text box (DESCRIBE), then the lines (LINES)
-const STEPS = ['Client', 'Check info', 'Describe the work', 'Lines', 'Date', 'Review'] as const;
-const DESCRIBE = 2;
-const LINES = 3;
-const DATE = 4;
-const REVIEW = 5;
+// WEB VERSION (owner, 2026-11-30): the lines screen; describing in words (typed or 🎤) opens in its own window from
+// the 🎤 ✨ button there, with a clear way back to the lines
+const STEPS = ['Client', 'Check info', 'Work + prices', 'Date', 'Review'] as const;
+const LINES = 2;
+const DATE = 3;
+const REVIEW = 4;
 const DUE_CHOICES: { days: DueDays; label: string }[] = [
   { days: 0, label: 'Now' },
   { days: 7, label: '7 days' },
@@ -127,6 +128,7 @@ export default function NewInvoiceScreen() {
   const [discount, setDiscount] = useState<{ mode: 'pct' | 'amount'; value: string; reason: string } | null>(null);
   const [describing, setDescribing] = useState(false);
   const [describeNote, setDescribeNote] = useState('');
+  const [writing, setWriting] = useState(false); // web: the 🎤 ✨ window to describe the work in words is open
   // texts the AI already looked at (made by it, checked, or "Keep as I wrote"), so Next doesn't ask twice
   const checked = useRef(new Set<string>());
   // scrolling to the first line with a question (§6o): where the step body and each line card are
@@ -339,7 +341,7 @@ export default function NewInvoiceScreen() {
 
   const back = () => {
     if (step === 0 || (editing && step === REVIEW)) return close();
-    if (step === DESCRIBE && !client) return go(0);
+    if (step === LINES && !client) return go(0);
     go(step - 1);
   };
 
@@ -356,7 +358,7 @@ export default function NewInvoiceScreen() {
         setClient({ ...client, id: saved.id, fromContacts: false });
         setOriginal(saved);
         setClients((list) => [saved, ...(list ?? []).filter((c) => c.id !== saved.id)]);
-        go(work.some((w) => w.text.trim()) ? LINES : DESCRIBE);
+        go(LINES);
       } catch (e) {
         setError(t(e instanceof Error ? e.message : 'Something went wrong.'));
       } finally {
@@ -618,41 +620,20 @@ export default function NewInvoiceScreen() {
             )}
           </View>
         ) : null;
-      case DESCRIBE:
-        // only the text box (owner, 2026-11-30): the lines come on the next screen
-        return (
-          <View style={styles.gap}>
-            <View style={[styles.describeCard, { backgroundColor: colors.card, borderColor: colors.accent }]}>
-              <Text style={[styles.describeTitle, { color: colors.text }]}>✨ {t('Describe it in one go')}</Text>
-              <TextInput
-                value={describe}
-                onChangeText={setDescribe}
-                maxLength={DESCRIBE_MAX}
-                placeholder={t('e.g. door installation 300, 2 double swing doors installation and adjustment 700, hinges 3 at 12 each')}
-                placeholderTextColor={colors.faint}
-                multiline
-                style={[styles.lineText, styles.lineBox, { color: colors.text, borderColor: colors.line, backgroundColor: colors.bg, minHeight: 80 }]}
-              />
-              {/* 🎤 say it: the words go into the box; read them, fix them, then Make lines */}
-              <VoiceButton onText={(said) => setDescribe((d) => (d.trim() ? `${d.trim()}, ${said}` : said))} />
-              <Text style={[styles.small, { color: describe.length > DESCRIBE_MAX - 500 ? '#F59E0B' : colors.muted }]}>
-                {describe.length > DESCRIBE_MAX - 500
-                  ? `${describe.length.toLocaleString(locale())} / ${DESCRIBE_MAX.toLocaleString(locale())}`
-                  : t('Type it, or say it (up to 3 minutes). Talk naturally, like to a person.')}
-              </Text>
-              {!!describeNote && <Text style={[styles.small, { color: colors.muted }]}>{describeNote}</Text>}
-            </View>
-            <Pressable onPress={() => go(LINES)} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'center', padding: 8 }}>
-              <Text style={[styles.small, { color: colors.accent, fontWeight: '700' }]}>
-                {work.some((w) => w.text.trim()) ? t('My lines ({n}) ›', { n: work.filter((w) => w.text.trim()).length }) : t('Type the lines myself ›')}
-              </Text>
-            </Pressable>
-          </View>
-        );
       case LINES:
         return (
           <View style={styles.gap}>
-            {/* the lines from the text: check them, change the kind, add more; more words → back to the text */}
+            {/* 🎤 ✨ describe the work in words (typed or said): opens its own window (owner, 2026-11-30) */}
+            <Pressable
+              onPress={() => setWriting(true)}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.describeBtn, { borderColor: colors.accent, backgroundColor: pressed ? colors.line : colors.card }]}>
+              <Text style={styles.describeBtnIcon}>🎤</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.describeTitle, { color: colors.accent }]}>{t('Describe it in words')}</Text>
+                <Text style={[styles.small, { color: colors.muted }]}>{t('Say it or type it; the AI makes the lines.')}</Text>
+              </View>
+            </Pressable>
             {!!describeNote && <Text style={[styles.small, { color: colors.muted }]}>{describeNote}</Text>}
             {work.map((w, i) => (
               <View
@@ -989,15 +970,6 @@ export default function NewInvoiceScreen() {
       ) : (
         <BigButton title={isEstimate ? t('Create estimate') : t('Create invoice')} onPress={create} busy={busy} />
       )
-    ) : step === DESCRIBE ? (
-      <BigButton
-        title={t('Make lines')}
-        onPress={async () => {
-          if (await makeLines()) go(LINES);
-        }}
-        busy={describing}
-        disabled={!describe.trim()}
-      />
     ) : (
       <BigButton title={t('Next')} onPress={next} busy={busy} />
     );
@@ -1030,6 +1002,48 @@ export default function NewInvoiceScreen() {
         </View>
       </ScrollView>
 
+      {/* 🎤 ✨ describe the work in words: the text box, the voice, Make lines; ‹ Back to lines always works */}
+      <Modal visible={writing} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setWriting(false)}>
+        <View style={{ flex: 1, backgroundColor: colors.bg }}>
+          <View style={[styles.top, { paddingTop: 12 }]}>
+            <Pressable onPress={() => setWriting(false)} hitSlop={12} accessibilityRole="button">
+              <Text numberOfLines={1} style={[styles.backToLines, { color: colors.accent }]}>‹ {t('Back to lines')}</Text>
+            </Pressable>
+          </View>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 12 }}>
+            <View style={[styles.describeCard, { backgroundColor: colors.card, borderColor: colors.accent }]}>
+              <Text style={[styles.describeTitle, { color: colors.text }]}>✨ {t('Describe it in one go')}</Text>
+              <TextInput
+                value={describe}
+                onChangeText={setDescribe}
+                maxLength={DESCRIBE_MAX}
+                placeholder={t('e.g. door installation 300, 2 double swing doors installation and adjustment 700, hinges 3 at 12 each')}
+                placeholderTextColor={colors.faint}
+                multiline
+                style={[styles.lineText, styles.lineBox, { color: colors.text, borderColor: colors.line, backgroundColor: colors.bg, minHeight: 80 }]}
+              />
+              {/* 🎤 say it: the words go into the box; read them, fix them, then Make lines */}
+              <VoiceButton onText={(said) => setDescribe((d) => (d.trim() ? `${d.trim()}, ${said}` : said))} />
+              <Text style={[styles.small, { color: describe.length > DESCRIBE_MAX - 500 ? '#F59E0B' : colors.muted }]}>
+                {describe.length > DESCRIBE_MAX - 500
+                  ? `${describe.length.toLocaleString(locale())} / ${DESCRIBE_MAX.toLocaleString(locale())}`
+                  : t('Type it, or say it (up to 3 minutes). Talk naturally, like to a person.')}
+              </Text>
+              {!!describeNote && <Text style={[styles.small, { color: colors.muted }]}>{describeNote}</Text>}
+            </View>
+          </ScrollView>
+          <View style={[styles.bottom, { borderTopColor: colors.line, paddingBottom: Math.max(insets.bottom, 16) }]}>
+            <BigButton
+              title={t('Make lines')}
+              onPress={async () => {
+                if (await makeLines()) setWriting(false);
+              }}
+              busy={describing}
+              disabled={!describe.trim()}
+            />
+          </View>
+        </View>
+      </Modal>
       {/* the sales tax % was changed: new invoices start with it too? (the app's own window, §2b) */}
       <ChoiceSheet
         visible={askDefault !== null}
@@ -1079,6 +1093,9 @@ const styles = StyleSheet.create({
   askText: { fontSize: 15, fontWeight: '600' },
   discountCard: { borderRadius: radius.md, padding: 12, gap: 10 },
   describeCard: { borderRadius: radius.md, padding: 12, gap: 10, borderWidth: 1.5 },
+  describeBtn: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 2, borderRadius: radius.md, padding: 14 },
+  describeBtnIcon: { fontSize: 26 },
+  backToLines: { fontSize: 17, fontWeight: '700' },
   describeTitle: { fontSize: 16, fontWeight: '700' },
   lineText: { fontSize: 17, minHeight: 28 },
   lineBox: { minHeight: 48, borderWidth: 1, borderRadius: radius.sm, paddingHorizontal: 10, paddingTop: 12, paddingBottom: 12 },

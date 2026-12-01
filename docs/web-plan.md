@@ -40,7 +40,7 @@ Every file changed for the web starts with a comment that says so ("WEB VERSION"
 | 📍 Navigate | Apple Maps | Google Maps | Google Maps |
 | 📤 Share (task, client) | iPhone share sheet | the browser's share window | the browser's share window, or copied |
 | Send invoice / estimate | share sheet with the PDF | (part 2b) | (part 2b): Gmail · WhatsApp · Copy link · Download PDF |
-| Invoice / estimate: the work | one screen: ✨ text box + the lines under it | two screens: only the text box → Make lines → the lines (kind, edit, add) | the same as on a phone |
+| Invoice / estimate: the work | one screen: ✨ text box + the lines under it | the lines screen; a 🎤 "Describe it in words" button opens a window (text box, voice, Make lines, ‹ Back to lines) | the same as on a phone |
 | Reminders | iPhone notifications | none | none |
 | Windows (report, choose-one, forms) | sheets / full-page windows | the same | a card in the middle; bottom sheets in a centered column (`components/web-modal.tsx`) |
 | Money report file | share sheet | the browser downloads it | the browser downloads it (`lib/web-download.ts`) |
@@ -84,9 +84,10 @@ Every file changed for the web starts with a comment that says so ("WEB VERSION"
 - A link that opens the app on any phone or computer. Optional: "Add to Home Screen" on the iPhone.
 
 ## To bring to the iPhone app after testing on the web
-- The work in two screens (owner, 2026-11-30: "probably for all versions, but test on the web first"): screen 1 only
-  the ✨ text box and 🎤 (the voice fills the box; nothing is made until "Make lines"); screen 2 the lines (change the
-  kind, edit, add a line). "Type the lines myself ›" skips to the lines. A task with prices opens on the lines.
+- The work (owner, 2026-11-30, "probably for all versions, but test on the web first"): the screen shows only the
+  lines. A big 🎤 "Describe it in words" button on top opens a window with the text box and the voice (the voice fills
+  the box; nothing is made until "Make lines"); "‹ Back to lines" always closes it, filled or not. A task with prices
+  still makes its lines by itself.
 - In each line, top to bottom: the kind (Work · Bought for the client · Product) + its hint, the work text, then one
   row: qty × price (short) and, on a Product line, Tax %. The work box in the same look as qty / price.
 

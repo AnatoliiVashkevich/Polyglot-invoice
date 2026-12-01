@@ -630,5 +630,8 @@ const pt: Record<string, string> = {
   "Type the lines myself ›": "Digitar as linhas eu mesmo ›",
   "Or type the price above.": "Ou digite o preço acima.",
   "Tax": "Imposto",
+  "Describe it in words": "Descreva com palavras",
+  "Say it or type it; the AI makes the lines.": "Fale ou escreva; a IA faz as linhas.",
+  "Back to lines": "Voltar às linhas",
 };
 export default pt;

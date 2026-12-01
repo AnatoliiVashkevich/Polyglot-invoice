@@ -630,5 +630,8 @@ const uk: Record<string, string> = {
   "Type the lines myself ›": "Ввести рядки самому ›",
   "Or type the price above.": "Або впишіть ціну вище.",
   "Tax": "Податок",
+  "Describe it in words": "Описати словами",
+  "Say it or type it; the AI makes the lines.": "Скажіть або напишіть — ШІ зробить рядки.",
+  "Back to lines": "Назад до рядків",
 };
 export default uk;

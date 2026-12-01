@@ -630,5 +630,8 @@ const ru: Record<string, string> = {
   "Type the lines myself ›": "Ввести строки самому ›",
   "Or type the price above.": "Или впишите цену выше.",
   "Tax": "Налог",
+  "Describe it in words": "Описать словами",
+  "Say it or type it; the AI makes the lines.": "Скажите или напишите — ИИ сделает строки.",
+  "Back to lines": "Назад к строкам",
 };
 export default ru;
