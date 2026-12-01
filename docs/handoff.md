@@ -1,8 +1,23 @@
 # Where we stopped (handoff between chats)
 
-Last updated: 2026-11-22. Update this file at the end of every session.
+Last updated: 2026-12-01. Update this file at the end of every session.
 
 ## Status
+- **Latest (2026-11-24 → 12-01): the separate WEB VERSION in `web/` + sign-in.** Read `docs/web-plan.md` first
+  (the parts, and the table of what differs between the iPhone app and the web). Built and tested by the owner in
+  the PC's browser (http://localhost:8082, `cd web` → `npm run web`; the iPhone app's Expo uses 8081): computer look
+  (menu left, month beside the day's list, Money in two columns, centered pages, windows as cards), the work as
+  lines + a 🎤 "Describe it in words" window, voice / receipts / reports / PDF preview + "Open large" in the browser,
+  the Send window like YouTube's share (Gmail · Email · WhatsApp · Download, then "Did you send it?").
+  **Sign-in (decisions §15), tested 2026-12-01:** Forgot password, email check on sign-up (EMAIL_CHECK=on in
+  server/.env; letters go from the owner's Gmail via Supabase SMTP), Continue with Google (Google Cloud project
+  "Polyglot Invoice", testing mode, 4 test users), by invitation (INVITED_EMAILS, still empty = open).
+  Also on the iPhone app: 🎤 on tasks / notes; prices in a task's text become invoice lines.
+  **Next:** web-plan part 4 — the server online on Render (free), then the site online; set WEB_URL, WEB_ORIGINS,
+  INVITED_EMAILS there, and add the real site address to Supabase's Redirect URLs. Then bring the web's
+  "lines + Describe window" to the iPhone app (owner: "probably for all versions").
+  The PC's Wi-Fi address changes between two networks (10.0.0.79 / 192.168.1.159): `mobile/.env.local` must match.
+  Supabase free projects pause after ~a week unused (the owner's other project "crm-engine" did).
 - **GitHub:** https://github.com/AnatoliiVashkevich/Polyglot-invoice (private, branch main). Push after each commit
   when the owner asks (`git push`). Secrets stay out: `server/.env` is git-ignored.
 - **⚠️ FIRST THING NEXT SESSION: remind the owner to test (they asked, 2026-11-21):**

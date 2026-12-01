@@ -82,10 +82,12 @@ Every file changed for the web starts with a comment that says so ("WEB VERSION"
   (also useful later for the iPhone app and Stripe's "Pay").
 - On a phone's browser: the phone's own share window with the PDF, like the app.
 
-### [ ] 3b. Sign in and sign up (owner, 2026-11-30; decisions §15) — built, needs the owner's setup to test
+### [x] 3b. Sign in and sign up (owner, 2026-11-30; decisions §15) — tested by the owner 2026-12-01
 - Web: Continue with Google · Forgot password? (letter → /new-password → signed in) · sign-up "confirm your email"
   (letter → /auth-callback → signed in) · by invitation (the server refuses others).
-- Owner's setup (Supabase and Google settings): the redirect addresses, the email sender (SMTP), the Google login keys.
+- Owner's setup done: Supabase Site URL + Redirect URLs (localhost:8082), SMTP with the owner's Gmail (app password),
+  Google Cloud project "Polyglot Invoice" (OAuth client, testing mode, test users) + the keys in Supabase.
+  Going online: add the real site address to Supabase's Redirect URLs and set WEB_URL / WEB_ORIGINS on the server.
 
 ### [ ] 4. The server online (Render, free)
 - The owner makes a free account on render.com (sign in with GitHub). Secrets go into Render's settings, never into git.
