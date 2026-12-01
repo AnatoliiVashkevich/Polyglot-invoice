@@ -10,6 +10,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ToastHost } from '@/components/toast';
 import { isLang, langFromLocale, language, onLanguageChange, setLanguage } from '@/i18n';
 import { AlertHost } from '@/components/alert-host';
+import { ChoiceHost } from '@/components/choice-host';
 import { useDesktop } from '@/components/use-desktop';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { PAGE_MAX } from '@/lib/layout';
@@ -102,6 +103,7 @@ export default function RootLayout() {
         </AuthProvider>
         <ToastHost />
         <AlertHost />
+        <ChoiceHost />
       </ThemeProvider>
     </GestureHandlerRootView>
   );

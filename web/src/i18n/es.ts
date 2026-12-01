@@ -636,5 +636,16 @@ const es: Record<string, string> = {
   "Back to lines": "Volver a las líneas",
   "What goes in the estimate?": "¿Qué va en el presupuesto?",
   "What goes in the invoice?": "¿Qué va en la factura?",
+  "Send the estimate": "Enviar el presupuesto",
+  "Send the invoice": "Enviar la factura",
+  "Download the PDF": "Descargar el PDF",
+  "To attach it yourself": "Para adjuntarlo usted mismo",
+  "Yes, sent": "Sí, enviado",
+  "The PDF {name} is in your Downloads: attach it.": "El PDF {name} está en Descargas: adjúntelo.",
+  "Did you send it?": "¿Lo envió?",
+  "Tap “Yes, sent” after you sent the PDF to the client.": "Toque «Sí, enviado» después de enviar el PDF al cliente.",
+  "Gmail": "Gmail",
+  "WhatsApp": "WhatsApp",
+  "email": "correo",
 };
 export default es;

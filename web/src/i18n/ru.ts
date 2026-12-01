@@ -635,5 +635,16 @@ const ru: Record<string, string> = {
   "Back to lines": "Назад к строкам",
   "What goes in the estimate?": "Что указать в смете?",
   "What goes in the invoice?": "Что указать в счёте?",
+  "Send the estimate": "Отправить смету",
+  "Send the invoice": "Отправить счёт",
+  "Download the PDF": "Скачать PDF",
+  "To attach it yourself": "Чтобы прикрепить самому",
+  "Yes, sent": "Да, отправил",
+  "The PDF {name} is in your Downloads: attach it.": "PDF {name} в папке «Загрузки» — прикрепите его.",
+  "Did you send it?": "Отправили?",
+  "Tap “Yes, sent” after you sent the PDF to the client.": "Нажмите «Да, отправил», когда отправите PDF клиенту.",
+  "Gmail": "Gmail",
+  "WhatsApp": "WhatsApp",
+  "email": "почту",
 };
 export default ru;

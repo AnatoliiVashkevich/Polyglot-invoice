@@ -24,7 +24,7 @@ Built in parts, one part per session; at the end of a part, mark it `[x]` and up
 Every file changed for the web starts with a comment that says so ("WEB VERSION" / "The web version"). Web-only files:
 `lib/storage.ts`, `lib/alert-queue.ts` + `components/alert-host.tsx`, `lib/date-input.ts` + `components/date-field.tsx`,
 `lib/layout.ts` + `components/use-desktop.ts`, `lib/web-links.ts`, `lib/web-share.ts`, `lib/web-download.ts`,
-`components/web-modal.tsx`, `lib/pdf.ts`, `lib/contacts.ts` (does nothing); `lib/notifications.ts` does nothing.
+`components/web-modal.tsx`, `lib/pdf.ts`, `lib/contacts.ts` (does nothing), `lib/web-send.ts`, `components/choice-host.tsx`; `lib/notifications.ts` does nothing.
 
 | Thing | iPhone app (`mobile/`) | Web on a phone | Web on a computer (window ≥ 900 px) |
 |---|---|---|---|
@@ -40,7 +40,7 @@ Every file changed for the web starts with a comment that says so ("WEB VERSION"
 | 📍 Navigate | Apple Maps | Google Maps | Google Maps |
 | 📤 Share (task, client) | iPhone share sheet | the browser's share window | the browser's share window, or copied |
 | Invoice PDF preview | WebView of a cached file | the browser's PDF viewer (iframe) | the same |
-| Send invoice / estimate | share sheet with the PDF | the phone's share window with the PDF | for now the PDF downloads (not counted as sent); part 2b: Gmail · WhatsApp · Copy link · Download PDF |
+| Send invoice / estimate | share sheet with the PDF | the phone's share window with the PDF | the app's own window: Gmail · My mail app · WhatsApp · Download the PDF; the PDF downloads, the letter opens filled in, the user attaches it; then "Did you send it?" (not Windows' share window: confusing) |
 | Phone contacts | search / pick | not available (hidden) | not available (hidden) |
 | Invoice / estimate: the work | one screen: ✨ text box + the lines under it | the lines screen; a 🎤 "Describe it in words" button opens a window (text box, voice, Make lines, ‹ Back to lines) | the same as on a phone |
 | Reminders | iPhone notifications | none | none |
@@ -72,7 +72,8 @@ Every file changed for the web starts with a comment that says so ("WEB VERSION"
   share window or copy.
 - Still to do: hover and keyboard (Esc closes a window, Enter saves).
 
-### [ ] 2b. Sending an invoice / estimate from the web (owner, 2026-11-30: "must have, 100%")
+### [ ] 2b. Sending an invoice / estimate from the web (owner, 2026-11-30: "must have, 100%") — window built, to test
+- Built: the window (Gmail · My mail app · WhatsApp · Download the PDF) + "Did you send it?". Still to do: the link.
 - A window: 📧 Gmail (the letter filled in, with a link to the invoice) · 💬 WhatsApp (the text with the link) ·
   🔗 Copy the link · ⬇️ Download the PDF. Then "Did you send it?" → Yes marks it Sent (§6x stays).
 - The link: the server makes a long secret link to the invoice's PDF that the client opens without signing in

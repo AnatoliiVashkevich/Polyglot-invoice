@@ -101,7 +101,7 @@ export const undoPayment = (id: string) => patchItem(id, { status: 'requested' }
 export async function sendInvoice(item: ServerItem, docLang: string, afterUndo?: () => void): Promise<ServerItem> {
   const file = await downloadPdf(item, docLang);
   hideToast(); // "Preparing the PDF…" ends when the share window opens (it kept spinning behind it)
-  const outcome = await sharePdf(file);
+  const outcome = await sharePdf(file, item);
   const word = item.kind === 'estimate' ? t('estimate') : t('invoice');
   if (!outcome.sent) {
     if (item.status === 'created') showToast({ text: t('Not sent: the {what} stays “Not sent yet”.', { what: word }) });

@@ -635,5 +635,16 @@ const uk: Record<string, string> = {
   "Back to lines": "Назад до рядків",
   "What goes in the estimate?": "Що вказати в кошторисі?",
   "What goes in the invoice?": "Що вказати в рахунку?",
+  "Send the estimate": "Надіслати кошторис",
+  "Send the invoice": "Надіслати рахунок",
+  "Download the PDF": "Завантажити PDF",
+  "To attach it yourself": "Щоб прикріпити самому",
+  "Yes, sent": "Так, надіслав",
+  "The PDF {name} is in your Downloads: attach it.": "PDF {name} у папці «Завантаження» — прикріпіть його.",
+  "Did you send it?": "Надіслали?",
+  "Tap “Yes, sent” after you sent the PDF to the client.": "Натисніть «Так, надіслав», коли надішлете PDF клієнту.",
+  "Gmail": "Gmail",
+  "WhatsApp": "WhatsApp",
+  "email": "пошту",
 };
 export default uk;
