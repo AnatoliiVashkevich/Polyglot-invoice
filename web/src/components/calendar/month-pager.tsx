@@ -44,6 +44,10 @@ export const MonthPager = forwardRef<MonthPagerHandle, Props>(function MonthPage
   );
   // the grid is as tall as the month on screen needs (4–6 weeks), so there is no extra row to scroll to
   const [visibleMonth, setVisibleMonth] = useState(baseMonth);
+  // WEB VERSION: a browser first draws the list at its first month (5 years back) and only then moves it to this
+  // month, so it stays hidden until it is in place: the page opens straight on this month with today selected
+  // (owner, 2026-12-01: "pick today right away when the app first loads")
+  const [placed, setPlaced] = useState(false);
 
   useImperativeHandle(ref, () => ({
     showMonth(monthKey, animated = true) {
@@ -65,6 +69,7 @@ export const MonthPager = forwardRef<MonthPagerHandle, Props>(function MonthPage
     armed.current = false;
     const place = setTimeout(() => {
       listRef.current?.scrollToOffset({ offset: months.indexOf(visibleRef.current) * width, animated: false });
+      setPlaced(true);
     }, 0);
     const arm = setTimeout(() => {
       armed.current = true;
@@ -124,7 +129,7 @@ export const MonthPager = forwardRef<MonthPagerHandle, Props>(function MonthPage
       initialNumToRender={1}
       maxToRenderPerBatch={2}
       extraData={[itemsByDay, selectedDay]}
-      style={{ flexGrow: 0, height: CELL_HEIGHT * weeksIn(visibleMonth) }}
+      style={{ flexGrow: 0, height: CELL_HEIGHT * weeksIn(visibleMonth), opacity: placed ? 1 : 0 }}
     />
   );
 });
