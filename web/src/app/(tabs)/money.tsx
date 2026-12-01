@@ -5,14 +5,16 @@
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CreateButton } from '@/components/create-button';
 import { ReportSheet } from '@/components/report-sheet';
 import { whileBusy } from '@/components/toast';
+import { useDesktop } from '@/components/use-desktop';
 import { locale, t } from '@/i18n';
 import { parseIso, todayIso } from '@/lib/dates';
+import { CALENDAR_PANE } from '@/lib/layout';
 import { money } from '@/lib/money';
 import { filterMoney, toggleFilter, type MoneyFilter } from '@/lib/money-filter';
 import { fetchMoney, type MoneyEntry, type MoneyReport } from '@/lib/money-report';
@@ -24,6 +26,7 @@ const shortDay = (iso: string) => (iso ? parseIso(iso).toLocaleDateString(locale
 export default function MoneyScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const desktop = useDesktop();
   const [period, setPeriod] = useState<PeriodKey>('month');
   const [report, setReport] = useState<MoneyReport | null>(null);
   const [error, setError] = useState('');
@@ -61,8 +64,10 @@ export default function MoneyScreen() {
   };
 
   const r = report;
-  const header = (
-    <View style={styles.gap}>
+  // the pieces: on a phone they all scroll in the list (like the iPhone app); on a computer (web, owner 2026-11-30)
+  // the filters stand on top, the totals on the left and the list on the right
+  const top = (
+    <>
       <Text style={[styles.periodName, { color: colors.muted }]}>{t(PERIODS.find((p) => p.key === period)?.label ?? '')}</Text>
 
       {!!error && (
@@ -73,8 +78,10 @@ export default function MoneyScreen() {
         </Pressable>
       )}
 
-      {r && (
-        <>
+    </>
+  );
+  const summary = r ? (
+    <>
           <View style={styles.row3}>
             <Big label={t('Received')} value={money(r.received)} color={kindColors.invoice} />
             <Big
@@ -124,6 +131,10 @@ export default function MoneyScreen() {
             </View>
           )}
 
+    </>
+  ) : null;
+  const filters = r ? (
+    <>
           <View style={styles.periods}>
             {PERIODS.map((p) => {
               const on = p.key === period;
@@ -162,23 +173,21 @@ export default function MoneyScreen() {
           {on.includes('waiting') && (
             <Text style={[styles.note, { color: colors.muted }]}>{t('Waiting = all invoices sent and not paid yet, any date.')}</Text>
           )}
-          <Text style={[styles.section, { color: colors.text }]}>{listTitle}</Text>
-        </>
-      )}
+    </>
+  ) : null;
+  const title = r ? <Text style={[styles.section, { color: colors.text }]}>{listTitle}</Text> : null;
+  const header = desktop ? (
+    <View style={styles.gap}>{title}</View>
+  ) : (
+    <View style={styles.gap}>
+      {top}
+      {summary}
+      {filters}
+      {title}
     </View>
   );
 
-  return (
-    <View style={[styles.screen, { backgroundColor: colors.bg, paddingTop: insets.top + 6 }]}>
-      <View style={styles.titleRow}>
-        <Text style={[styles.title, { color: colors.text }]}>{t('Money')}</Text>
-        <Pressable
-          onPress={() => setReporting(true)}
-          accessibilityRole="button"
-          style={({ pressed }) => [styles.reportBtn, { borderColor: colors.line, backgroundColor: pressed ? colors.line : colors.card }]}>
-          <Text style={[styles.reportText, { color: colors.accent }]}>📄 {t('Report')}</Text>
-        </Pressable>
-      </View>
+  const list = (
       <FlatList
         data={r ? filterMoney(r.entries, r.waiting_entries ?? [], on) : []}
         keyExtractor={(e) => `${e.type}-${e.id}`}
@@ -236,6 +245,35 @@ export default function MoneyScreen() {
           )
         }
       />
+  );
+
+  return (
+    <View style={[styles.screen, { backgroundColor: colors.bg, paddingTop: insets.top + 6 }]}>
+      <View style={styles.titleRow}>
+        <Text style={[styles.title, { color: colors.text }]}>{t('Money')}</Text>
+        <Pressable
+          onPress={() => setReporting(true)}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.reportBtn, { borderColor: colors.line, backgroundColor: pressed ? colors.line : colors.card }]}>
+          <Text style={[styles.reportText, { color: colors.accent }]}>📄 {t('Report')}</Text>
+        </Pressable>
+      </View>
+      {desktop ? (
+        <>
+          <View style={[styles.desktopTop, { borderBottomColor: colors.line }]}>
+            {top}
+            {filters}
+          </View>
+          <View style={styles.desktopRow}>
+            <ScrollView style={{ width: CALENDAR_PANE, flexGrow: 0 }} contentContainerStyle={{ padding: 16, gap: 10 }}>
+              {summary}
+            </ScrollView>
+            <View style={[styles.desktopList, { borderLeftColor: colors.line }]}>{list}</View>
+          </View>
+        </>
+      ) : (
+        list
+      )}
       <CreateButton />
       <ReportSheet visible={reporting} filters={on} period={period} onClose={() => setReporting(false)} />
     </View>
@@ -282,6 +320,10 @@ function Big(props: { label: string; value: string; color: string; sub?: string;
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  // web, computer
+  desktopTop: { gap: 8, paddingHorizontal: 16, paddingBottom: 10, borderBottomWidth: StyleSheet.hairlineWidth },
+  desktopRow: { flex: 1, flexDirection: 'row' },
+  desktopList: { flex: 1, borderLeftWidth: StyleSheet.hairlineWidth },
   title: { fontSize: 32, fontWeight: '800', letterSpacing: -0.5 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
   reportBtn: { borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 14, height: 36, justifyContent: 'center' },

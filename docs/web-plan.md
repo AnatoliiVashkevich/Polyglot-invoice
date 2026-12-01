@@ -31,6 +31,7 @@ Every file changed for the web starts with a comment that says so ("WEB VERSION"
 | Tabs | iPhone tab bar (NativeTabs) | bar at the bottom | menu on the left |
 | Calendar | grid above the list, swipe months | the same | month on the left, the day's list on the right, ‹ › arrows |
 | Pages (job, forms) | full screen | full screen | a centered column (760 px) |
+| Money | one scrolling page | the same | filters on top, totals on the left, the list on the right |
 | Questions with buttons | iPhone Alert | the app's own window | the app's own window |
 | Day / time | iPhone wheel / calendar | browser field | browser field |
 | Saved login | secure storage | browser storage | browser storage |

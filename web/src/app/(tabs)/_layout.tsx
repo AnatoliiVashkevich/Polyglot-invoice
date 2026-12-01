@@ -45,7 +45,7 @@ export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const desktop = useDesktop();
   const path = usePathname();
-  const wide = path === '/'; // the calendar uses the whole width; Clients, Money, Settings: a centered column
+  const wide = path === '/' || path === '/money'; // Calendar and Money use the whole width (two columns); Clients, Settings: a centered column
   const list = (
     <TabList
       style={

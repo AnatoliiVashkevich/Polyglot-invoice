@@ -323,7 +323,8 @@ export default function CalendarScreen() {
           {/* web, computer: the filters above both sides (they change the month and the list), Day · Week · Month under them */}
           <View style={[styles.desktopFilters, { borderBottomColor: colors.line }]}>
             {chips}
-            {switcher && <View style={{ width: 320 }}>{switcher}</View>}
+            {/* Day · Week · Month change the list on the right: they start right above it */}
+            {switcher && <View style={{ width: 320, marginLeft: CALENDAR_PANE - 16 + 12 }}>{switcher}</View>}
           </View>
           <View style={styles.desktopRow}>
             <ScrollView style={{ width: CALENDAR_PANE, flexGrow: 0 }} contentContainerStyle={{ padding: 12, gap: 10 }}>
