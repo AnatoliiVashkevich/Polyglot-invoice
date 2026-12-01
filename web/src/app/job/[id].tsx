@@ -31,6 +31,7 @@ import { repeatLabel } from '@/lib/repeat-rule';
 import { taskMessage } from '@/lib/share-result';
 import { shareText as shareWeb } from '@/lib/web-share';
 import { ExpandIcon } from '@/components/expand-icon';
+import { TaskWhat } from '@/components/task-what';
 import { showToast } from '@/components/toast';
 import { isAhead, statusHelp } from '@/lib/status-help';
 import { isOverdue } from '@/lib/status';
@@ -404,13 +405,9 @@ export default function JobScreen() {
               <Text style={[styles.body, { color: colors.faint }]}>›</Text>
             </Pressable>
           )}
-          {item.kind === 'task' && (
-            <View style={[styles.card, { backgroundColor: colors.card }]}>
-              <Text style={[styles.cardLabel, { color: colors.muted }]}>{t('WHAT')}</Text>
-              <Text style={[styles.body, { color: colors.text }]}>{item.title || '—'}</Text>
-            </View>
-          )}
-          {item.lines.length > 0 && (
+          {/* web: a task's lines in one card, each one can be tapped and fixed right here (owner, 2026-12-01) */}
+          {item.kind === 'task' && <TaskWhat item={item} onSaved={load} />}
+          {item.kind !== 'task' && item.lines.length > 0 && (
             <View style={[styles.card, { backgroundColor: colors.card }]}>
               <Text style={[styles.cardLabel, { color: colors.muted }]}>{linkedInvoice ? t('PRICE (INVOICED)') : t('PRICE (FROM THE ESTIMATE)')}</Text>
               {item.lines.map((l, i) => (

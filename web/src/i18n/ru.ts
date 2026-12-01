@@ -677,5 +677,10 @@ const ru: Record<string, string> = {
   "Your own item to bring and sell to the client.": "Ваш товар, который вы привезёте и продадите клиенту.",
   "e.g. 3 door hinges and screws, Home Depot": "например: 3 петли и шурупы, Home Depot",
   "e.g. TV wall mount, 32-70 inch": "например: кронштейн для ТВ, 32–70 дюймов",
+  "Add a line": "Добавить строку",
+  "Change the line": "Изменить строку",
+  "Delete this line": "Удалить строку",
+  "A task needs at least one line.": "В задаче должна быть хотя бы одна строка.",
+  "Tap to change": "Нажмите, чтобы изменить",
 };
 export default ru;

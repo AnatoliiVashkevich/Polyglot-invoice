@@ -677,5 +677,10 @@ const uk: Record<string, string> = {
   "Your own item to bring and sell to the client.": "Ваш товар, який ви привезете й продасте клієнту.",
   "e.g. 3 door hinges and screws, Home Depot": "наприклад: 3 петлі й шурупи, Home Depot",
   "e.g. TV wall mount, 32-70 inch": "наприклад: кронштейн для ТВ, 32–70 дюймів",
+  "Add a line": "Додати рядок",
+  "Change the line": "Змінити рядок",
+  "Delete this line": "Видалити рядок",
+  "A task needs at least one line.": "У завданні має бути хоча б один рядок.",
+  "Tap to change": "Натисніть, щоб змінити",
 };
 export default uk;

@@ -677,5 +677,10 @@ const pt: Record<string, string> = {
   "Your own item to bring and sell to the client.": "Seu próprio item para levar e vender ao cliente.",
   "e.g. 3 door hinges and screws, Home Depot": "ex.: 3 dobradiças e parafusos, Home Depot",
   "e.g. TV wall mount, 32-70 inch": "ex.: suporte de parede para TV, 32-70 polegadas",
+  "Add a line": "Adicionar uma linha",
+  "Change the line": "Alterar a linha",
+  "Delete this line": "Excluir esta linha",
+  "A task needs at least one line.": "Uma tarefa precisa de pelo menos uma linha.",
+  "Tap to change": "Toque para alterar",
 };
 export default pt;

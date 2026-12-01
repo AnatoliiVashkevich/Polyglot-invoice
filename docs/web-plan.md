@@ -45,6 +45,7 @@ Every file changed for the web starts with a comment that says so ("WEB VERSION"
 | Sign in | email + password | email + password, Google, Forgot password | the same |
 | Text fields | iPhone look | bright white, clear grey border; line cards a light grey panel (theme field / fieldLine / panel) | the same |
 | Task: what to do | one text box + 🎤 | lines like the invoice, price optional (§16) | the same |
+| Task page: WHAT | the text + a PRICE card | one card: each line (work × qty, price when set) + total; tap a line to fix it there, ＋ Add a line (`components/task-what.tsx`) | the same |
 | Phone contacts | search / pick | not available (hidden) | not available (hidden) |
 | Invoice / estimate: the work | one screen: ✨ text box + the lines under it | the lines screen; a 🎤 "Describe it in words" button opens a window (text box, voice, Make lines, ‹ Back to lines) | the same as on a phone |
 | Reminders | iPhone notifications | none | none |
