@@ -1,13 +1,20 @@
-// Call · Text · Navigate (· Share) — on the client's page and on every job (task, estimate, invoice).
+// WEB VERSION (owner, 2026-11-29): on a phone Call · Text · Navigate (· Share), like the iPhone app; on a computer
+// ✉️ Email · Navigate (· Share): no Call (the number is on the page; nobody calls from a computer), and a letter
+// instead of a text message, in Gmail or the computer's mail app. Navigate opens Google Maps.
+// iPhone app: Call · Text · Navigate (· Share) — on the client's page and on every job (task, estimate, invoice).
 // Navigate goes to the job's address when there is one. On the client's page, a client with several addresses gets
 // "Which address?" first (owner, 2026-11-20) in the app's own choice window (owner, 2026-11-22); one address →
 // straight there; none → how to add one. Share (client's page only, owner 2026-11-22) sends the client's info as text.
 import { useState } from 'react';
-import { Linking, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ChoiceSheet } from '@/components/choice-sheet';
 import { t } from '@/i18n';
-import { callUrl, mapsUrl, textUrl } from '@/lib/client-tools';
+import { showToast } from '@/components/toast';
+import { useDesktop } from '@/components/use-desktop';
+import { callUrl, textUrl } from '@/lib/client-tools';
+import { gmailUrl, googleMapsUrl as mapsUrl, mailtoUrl } from '@/lib/web-links';
+import { shareText } from '@/lib/web-share';
 import { radius, useColors } from '@/theme';
 import { Alert } from '@/lib/alert-queue';
 
@@ -16,14 +23,16 @@ async function openLink(url: string, missing: string) {
   try {
     await Linking.openURL(url);
   } catch {
-    Alert.alert(t('This iPhone cannot open it.'));
+    Alert.alert(t('This device cannot open it.'));
   }
 }
 
 type Place = { label: string; address: string; main?: boolean };
 
-export function ContactBar(props: { phone: string; address: string; addresses?: Place[]; share?: string; compact?: boolean }) {
-  const { phone, address, addresses, share, compact } = props;
+export function ContactBar(props: { phone: string; email?: string; address: string; addresses?: Place[]; share?: string; compact?: boolean }) {
+  const { phone, email = '', address, addresses, share, compact } = props;
+  const desktop = useDesktop();
+  const [mailing, setMailing] = useState(false);
   const colors = useColors();
   const [choosing, setChoosing] = useState(false);
   const places = addresses ?? (address.trim() ? [{ label: '', address }] : []);
@@ -31,11 +40,18 @@ export function ContactBar(props: { phone: string; address: string; addresses?: 
     if (places.length <= 1) return openLink(mapsUrl(places[0]?.address ?? ''), t('No address yet.'));
     setChoosing(true);
   };
+  const sharePress = async () => {
+    if ((await shareText(share ?? '')) === 'copied') showToast({ text: t('Copied. Paste it where you need it.') });
+  };
   const buttons = [
-    { icon: '📞', label: t('Call'), onPress: () => openLink(callUrl(phone), t('No phone number yet.')) },
-    { icon: '💬', label: t('Text'), onPress: () => openLink(textUrl(phone), t('No phone number yet.')) },
+    ...(desktop
+      ? [{ icon: '✉️', label: t('Email'), onPress: () => (email.trim() ? setMailing(true) : openLink('', t('No email yet.'))) }]
+      : [
+          { icon: '📞', label: t('Call'), onPress: () => openLink(callUrl(phone), t('No phone number yet.')) },
+          { icon: '💬', label: t('Text'), onPress: () => openLink(textUrl(phone), t('No phone number yet.')) },
+        ]),
     { icon: '📍', label: t('Navigate'), onPress: navigate },
-    ...(share ? [{ icon: '📤', label: t('Share'), onPress: () => Share.share({ message: share }).catch(() => {}) }] : []),
+    ...(share ? [{ icon: '📤', label: t('Share'), onPress: sharePress }] : []),
   ];
   return (
     <View style={styles.row}>
@@ -66,6 +82,20 @@ export function ContactBar(props: { phone: string; address: string; addresses?: 
           openLink(mapsUrl(places[Number(key)].address), t('No address yet.'));
         }}
         onClose={() => setChoosing(false)}
+      />
+      {/* computer: write a letter in Gmail or in the computer's own mail app */}
+      <ChoiceSheet
+        visible={mailing}
+        title={t('Write an email')}
+        choices={[
+          { key: 'gmail', icon: '📧', title: 'Gmail', sub: email },
+          { key: 'app', icon: '✉️', title: t('My mail app'), sub: t('Outlook, Mail and others') },
+        ]}
+        onPick={(key) => {
+          setMailing(false);
+          openLink(key === 'gmail' ? gmailUrl(email) : mailtoUrl(email), t('No email yet.'));
+        }}
+        onClose={() => setMailing(false)}
       />
     </View>
   );

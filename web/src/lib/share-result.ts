@@ -53,7 +53,7 @@ export function taskMessage(t: {
   if (t.clientName) lines.push(tr('Client: {client}', { client: [t.clientName, t.phone].filter(Boolean).join(' · ') }));
   if (t.address) {
     lines.push(tr('Address: {address}', { address: t.address }));
-    lines.push(tr('Map: {url}', { url: `https://maps.apple.com/?daddr=${encodeURIComponent(t.address)}` }));
+    lines.push(tr('Map: {url}', { url: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(t.address)}` }));
   }
   return lines.join('\n');
 }

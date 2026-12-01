@@ -615,5 +615,13 @@ const uk: Record<string, string> = {
   "Profit from products: {amount}": "Прибуток з товарів: {amount}",
   "Received minus expenses, sales tax and the purchase cost of products sold.": "Отримано мінус витрати, податок з продажу та закупівля проданих товарів.",
   "OK": "ОК",
+  "Copied. Paste it where you need it.": "Скопійовано. Вставте, куди потрібно.",
+  "My mail app": "Моя поштова програма",
+  "Next month": "Наступний місяць",
+  "No email yet.": "Email ще не вказано.",
+  "Outlook, Mail and others": "Outlook, Пошта та інші",
+  "Previous month": "Попередній місяць",
+  "This device cannot open it.": "Цей пристрій не може це відкрити.",
+  "Write an email": "Написати листа",
 };
 export default uk;

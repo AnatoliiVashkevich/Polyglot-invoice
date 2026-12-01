@@ -616,5 +616,13 @@ const es: Record<string, string> = {
   "Profit from products: {amount}": "Ganancia de productos: {amount}",
   "Received minus expenses, sales tax and the purchase cost of products sold.": "Recibido menos gastos, impuesto sobre las ventas y el costo de los productos vendidos.",
   "OK": "OK",
+  "Copied. Paste it where you need it.": "Copiado. Péguelo donde lo necesite.",
+  "My mail app": "Mi app de correo",
+  "Next month": "Mes siguiente",
+  "No email yet.": "Aún no hay correo.",
+  "Outlook, Mail and others": "Outlook, Mail y otras",
+  "Previous month": "Mes anterior",
+  "This device cannot open it.": "Este dispositivo no puede abrirlo.",
+  "Write an email": "Escribir un correo",
 };
 export default es;

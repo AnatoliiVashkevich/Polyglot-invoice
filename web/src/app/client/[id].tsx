@@ -89,6 +89,7 @@ export default function ClientScreen() {
 
           <ContactBar
             phone={client.phone}
+            email={client.email}
             address={client.address}
             addresses={addressOptions(client.address, client.addresses)}
             share={clientCard(client, t('Other'))}

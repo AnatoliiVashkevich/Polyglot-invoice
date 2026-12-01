@@ -9,7 +9,7 @@
 //   late-invoice notification opens it right away).
 import { router, useFocusEffect, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 
@@ -30,6 +30,8 @@ import { cleanOldPdfs, downloadPdf } from '@/lib/pdf';
 import { reminderLabel, reminderMessage, type ReminderMinutes } from '@/lib/reminders';
 import { repeatLabel } from '@/lib/repeat-rule';
 import { taskMessage } from '@/lib/share-result';
+import { shareText as shareWeb } from '@/lib/web-share';
+import { showToast } from '@/components/toast';
 import { isAhead, statusHelp } from '@/lib/status-help';
 import { isOverdue } from '@/lib/status';
 import { kindColors, radius, useColors } from '@/theme';
@@ -88,7 +90,7 @@ export default function JobScreen() {
     const phone = (c?.phone ?? '').replace(/[^\d+]/g, '');
     const sms = `sms:${phone}&body=${encodeURIComponent(text)}`;
     if (phone && (await Linking.canOpenURL(sms).catch(() => false))) return Linking.openURL(sms);
-    Share.share({ message: text });
+    if ((await shareWeb(text)) === 'copied') showToast({ text: t('Copied. Paste it where you need it.') });
   }, []);
 
   useFocusEffect(
@@ -336,7 +338,7 @@ export default function JobScreen() {
           )}
           {!!client && (
             <View style={{ marginTop: 8 }}>
-              <ContactBar phone={client.phone} address={item.address || client.address} compact />
+              <ContactBar phone={client.phone} email={client.email} address={item.address || client.address} compact />
             </View>
           )}
           {related.length > 0 && (

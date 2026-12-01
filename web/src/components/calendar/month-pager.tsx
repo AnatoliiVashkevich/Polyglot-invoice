@@ -19,15 +19,17 @@ type Props = {
   selectedDay: string;
   onSelectDay: (day: string) => void;
   onMonthChange: (monthKey: string) => void;
+  width?: number; // web, computer: the width of the calendar's column
 };
 
 const firstName = (item: Item) => (item.clientName ? item.clientName.split(' ')[0] : item.title);
 
 export const MonthPager = forwardRef<MonthPagerHandle, Props>(function MonthPager(
-  { itemsByDay, selectedDay, onSelectDay, onMonthChange },
+  { itemsByDay, selectedDay, onSelectDay, onMonthChange, width: paneWidth },
   ref,
 ) {
-  const { width } = useWindowDimensions();
+  const window = useWindowDimensions();
+  const width = paneWidth ?? window.width; // web, computer: the calendar's column, not the whole window
   const listRef = useRef<FlatList<string>>(null);
   const baseMonth = useMemo(() => monthOf(todayIso()), []);
   const months = useMemo(

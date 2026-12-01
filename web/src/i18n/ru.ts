@@ -615,5 +615,13 @@ const ru: Record<string, string> = {
   "Profit from products: {amount}": "Прибыль с товаров: {amount}",
   "Received minus expenses, sales tax and the purchase cost of products sold.": "Получено минус расходы, налог с продаж и закупка проданных товаров.",
   "OK": "ОК",
+  "Copied. Paste it where you need it.": "Скопировано. Вставьте, куда нужно.",
+  "My mail app": "Моя почтовая программа",
+  "Next month": "Следующий месяц",
+  "No email yet.": "Email ещё не указан.",
+  "Outlook, Mail and others": "Outlook, Почта и другие",
+  "Previous month": "Предыдущий месяц",
+  "This device cannot open it.": "Это устройство не может это открыть.",
+  "Write an email": "Написать письмо",
 };
 export default ru;

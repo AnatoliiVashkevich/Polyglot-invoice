@@ -23,7 +23,7 @@ const SMALL: Record<CreateKind, [string, string]> = {
   note: ['📝', 'Note'],
 };
 
-const TAB_BAR = 49; // the iPhone tab bar height above the home-indicator area
+// web: the tab bar is below the page (not over it, like the iPhone's), so the ＋ only keeps a small gap
 
 export function CreateButton({
   onCreate,
@@ -61,7 +61,7 @@ export function CreateButton({
         accessibilityLabel={t('Create')}
         style={({ pressed }) => [
           styles.fab,
-          { backgroundColor: colors.accent, bottom: insets.bottom + TAB_BAR + 14, transform: [{ scale: pressed ? 0.94 : 1 }] },
+          { backgroundColor: colors.accent, bottom: insets.bottom + 20, transform: [{ scale: pressed ? 0.94 : 1 }] },
         ]}>
         <Text style={[styles.plus, { color: colors.onAccent }]}>＋</Text>
       </Pressable>

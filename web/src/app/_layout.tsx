@@ -4,13 +4,15 @@ import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, usePathname } fr
 import * as SecureStore from '@/lib/storage';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useRef, useState } from 'react';
-import { useColorScheme } from 'react-native';
+import { StyleSheet, useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { ToastHost } from '@/components/toast';
 import { isLang, langFromLocale, language, onLanguageChange, setLanguage } from '@/i18n';
 import { AlertHost } from '@/components/alert-host';
+import { useDesktop } from '@/components/use-desktop';
 import { AuthProvider, useAuth } from '@/lib/auth';
+import { PAGE_MAX } from '@/lib/layout';
 import { fetchSettings } from '@/lib/clients';
 import { setUpNotifications } from '@/lib/notifications';
 
@@ -57,6 +59,7 @@ function Screens() {
 
   // after a language change every screen is drawn again: come back to Settings, where the language was changed
   const path = usePathname();
+  const desktop = useDesktop();
   const lastPath = useRef(path);
   const lastLang = useRef(lang);
   useEffect(() => {
@@ -68,9 +71,10 @@ function Screens() {
   // web: no iPhone reminders, so no tapped notification to open (owner, 2026-11-29: docs/web-plan.md)
   if (!ready) return null;
   return (
-    <Stack key={lang} screenOptions={{ headerShown: false }}>
+    // web, computer: pages (a job, a form) stand in a centered column, not across the whole screen (lib/layout.ts)
+    <Stack key={lang} screenOptions={{ headerShown: false, contentStyle: desktop ? styles.page : undefined }}>
       <Stack.Protected guard={signedIn}>
-        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="(tabs)" options={{ contentStyle: styles.full }} />
         <Stack.Screen name="new-invoice" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Screen name="new-task" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Screen name="new-note" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
@@ -102,3 +106,8 @@ export default function RootLayout() {
     </GestureHandlerRootView>
   );
 }
+
+const styles = StyleSheet.create({
+  page: { flex: 1, width: '100%', maxWidth: PAGE_MAX, alignSelf: 'center' },
+  full: { flex: 1 },
+});

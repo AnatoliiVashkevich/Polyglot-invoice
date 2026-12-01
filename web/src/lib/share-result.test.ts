@@ -27,7 +27,7 @@ test('a task message for a helper: work, when, client, address and a map link, n
   const msg = taskMessage({ title: 'Mount TV and hide cables', when: 'Friday, November 27 at 9:00 AM', clientName: 'Ann Lee', phone: '(561) 555-0101', address: '5 Oak St, Boca Raton' });
   assert.equal(
     msg,
-    'Job: Mount TV and hide cables\nWhen: Friday, November 27 at 9:00 AM\nClient: Ann Lee · (561) 555-0101\nAddress: 5 Oak St, Boca Raton\nMap: https://maps.apple.com/?daddr=5%20Oak%20St%2C%20Boca%20Raton',
+    'Job: Mount TV and hide cables\nWhen: Friday, November 27 at 9:00 AM\nClient: Ann Lee · (561) 555-0101\nAddress: 5 Oak St, Boca Raton\nMap: https://www.google.com/maps/dir/?api=1&destination=5%20Oak%20St%2C%20Boca%20Raton',
   );
   assert.equal(taskMessage({ title: 'Pick up tile', when: 'Today' }), 'Job: Pick up tile\nWhen: Today');
 });

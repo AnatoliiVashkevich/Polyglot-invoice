@@ -4,7 +4,7 @@
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DayRow, type RowAction } from '@/components/calendar/day-list';
@@ -12,10 +12,12 @@ import { FilterChips } from '@/components/calendar/filter-chips';
 import { MonthPager, type MonthPagerHandle } from '@/components/calendar/month-pager';
 import { CreateButton } from '@/components/create-button';
 import { MarkPaidSheet } from '@/components/mark-paid-sheet';
+import { useDesktop } from '@/components/use-desktop';
 import { hideToast, showToast, whileBusy } from '@/components/toast';
 import { byImportance, groupByDay, passesFilters, rangeDays, rangeSummary, type RangeView } from '@/lib/calendar-range';
 import { fetchSettings } from '@/lib/clients';
 import { CALENDAR_RANGE } from '@/lib/features';
+import { CALENDAR_PANE } from '@/lib/layout';
 import { money } from '@/lib/money';
 import { addMonths, formatDay, formatMonth, monthGrid, monthOf, parseIso, todayIso, weekdayNames } from '@/lib/dates';
 import { fetchExpenseItems } from '@/lib/expenses';
@@ -61,6 +63,7 @@ function summaryText(items: Item[]): string {
 export default function CalendarScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const desktop = useDesktop(); // web: a computer gets the month beside the day's list
   const pager = useRef<MonthPagerHandle>(null);
   const [items, setItems] = useState<Item[]>([]);
   const [loadError, setLoadError] = useState('');
@@ -189,30 +192,58 @@ export default function CalendarScreen() {
     return [sendAction, { label: t('Delete'), color: kindColors.unpaid, onPress: () => remove(item) }]; // Delete at the edge, like Mail
   };
 
-  return (
-    <View style={[styles.screen, { backgroundColor: colors.bg, paddingTop: insets.top + 6 }]}>
-      <View style={styles.header}>
-        <View>
-          <Text style={[styles.year, { color: colors.accent }]}>{month.slice(0, 4)}</Text>
-          <Text style={[styles.month, { color: colors.text }]}>{formatMonth(month, locale())}</Text>
-        </View>
-        <Pressable
-          onPress={goToday}
-          accessibilityRole="button"
-          style={[styles.todayBtn, { borderColor: colors.line, backgroundColor: colors.card, opacity: isCurrentMonth && selectedDay === todayIso() ? 0.5 : 1 }]}>
-          <Text style={[styles.todayText, { color: colors.text }]}>{t('Today')}</Text>
-        </Pressable>
-      </View>
-
-      {!!loadError && (
-        <Pressable onPress={() => load(month)} style={[styles.error, { backgroundColor: colors.card }]}>
-          <Text style={[styles.errorText, { color: kindColors.unpaid }]}>
-            {t(loadError)} {t('Tap to try again.')}
+  // the pieces of the screen: on a phone all of them scroll in the list; on a computer (web) the month grid and the
+  // filters stand in a column on the left and the day's list is on the right (owner, 2026-11-29)
+  const grid = (
+    <View style={desktop ? styles.calendarPane : styles.calendar}>
+      <View style={styles.weekdays}>
+        {weekdayNames(locale()).map((d, i) => (
+          <Text key={i} style={[styles.weekday, { color: colors.muted }]}>
+            {d}
           </Text>
-        </Pressable>
+        ))}
+      </View>
+      <MonthPager
+        ref={pager}
+        itemsByDay={itemsByDay}
+        selectedDay={selectedDay}
+        onSelectDay={setSelectedDay}
+        onMonthChange={setMonth}
+        width={desktop ? CALENDAR_PANE - 24 : undefined}
+      />
+      <View style={[styles.rule, { backgroundColor: colors.line }]} />
+    </View>
+  );
+  const chips = (
+    <View style={styles.chips}>
+      <FilterChips value={filter} onChange={setFilter} action={action} onAction={setAction} />
+    </View>
+  );
+  const listTop = (
+    <View style={styles.listHead}>
+      {CALENDAR_RANGE && (
+        <View style={[styles.switch, { backgroundColor: colors.card, borderColor: colors.line }]}>
+          {VIEWS.map((v) => (
+            <Pressable
+              key={v.key}
+              onPress={() => {
+                Haptics.selectionAsync();
+                setView(v.key);
+              }}
+              accessibilityRole="button"
+              accessibilityState={{ selected: view === v.key }}
+              style={[styles.switchItem, view === v.key && { backgroundColor: colors.accent }]}>
+              <Text style={[styles.switchText, { color: view === v.key ? '#FFFFFF' : colors.text }]}>{t(v.label)}</Text>
+            </Pressable>
+          ))}
+        </View>
       )}
-
-      <SectionList
+      <Text style={[styles.dayTitle, { color: colors.text }]}>{listTitle}</Text>
+      {!!summary && <Text style={[styles.summary, { color: colors.muted }]}>{summary}</Text>}
+    </View>
+  );
+  const list = (
+    <SectionList
         sections={sections}
         keyExtractor={(it) => it.id}
         stickySectionHeadersEnabled={false}
@@ -227,50 +258,7 @@ export default function CalendarScreen() {
         }
         style={styles.list}
         contentContainerStyle={{ padding: 12, gap: 8, paddingBottom: insets.bottom + 140 }}
-        ListHeaderComponent={
-          <View style={styles.listHead}>
-            {/* the month grid scrolls away with the list (owner, 2026-11-20); the month name and Today stay on top */}
-            <View style={styles.calendar}>
-              <View style={styles.weekdays}>
-                {weekdayNames(locale()).map((d, i) => (
-                  <Text key={i} style={[styles.weekday, { color: colors.muted }]}>
-                    {d}
-                  </Text>
-                ))}
-              </View>
-              <MonthPager
-                ref={pager}
-                itemsByDay={itemsByDay}
-                selectedDay={selectedDay}
-                onSelectDay={setSelectedDay}
-                onMonthChange={setMonth}
-              />
-              <View style={[styles.rule, { backgroundColor: colors.line }]} />
-            </View>
-            <View style={styles.chips}>
-              <FilterChips value={filter} onChange={setFilter} action={action} onAction={setAction} />
-            </View>
-            {CALENDAR_RANGE && (
-              <View style={[styles.switch, { backgroundColor: colors.card, borderColor: colors.line }]}>
-                {VIEWS.map((v) => (
-                  <Pressable
-                    key={v.key}
-                    onPress={() => {
-                      Haptics.selectionAsync();
-                      setView(v.key);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: view === v.key }}
-                    style={[styles.switchItem, view === v.key && { backgroundColor: colors.accent }]}>
-                    <Text style={[styles.switchText, { color: view === v.key ? '#FFFFFF' : colors.text }]}>{t(v.label)}</Text>
-                  </Pressable>
-                ))}
-              </View>
-            )}
-            <Text style={[styles.dayTitle, { color: colors.text }]}>{listTitle}</Text>
-            {!!summary && <Text style={[styles.summary, { color: colors.muted }]}>{summary}</Text>}
-          </View>
-        }
+        ListHeaderComponent={desktop ? listTop : <View style={styles.listHead}>{grid}{chips}{listTop}</View>}
         ListEmptyComponent={
           <View style={[styles.empty, { backgroundColor: colors.card }]}>
             <Text style={[styles.emptyText, { color: colors.muted }]}>
@@ -283,6 +271,63 @@ export default function CalendarScreen() {
           </View>
         }
       />
+  );
+
+  return (
+    <View style={[styles.screen, { backgroundColor: colors.bg, paddingTop: insets.top + 6 }]}>
+      <View style={styles.header}>
+        <View>
+          <Text style={[styles.year, { color: colors.accent }]}>{month.slice(0, 4)}</Text>
+          <Text style={[styles.month, { color: colors.text }]}>{formatMonth(month, locale())}</Text>
+        </View>
+        <View style={styles.headerButtons}>
+          {/* web, computer: no swiping with a mouse, so arrows change the month */}
+          {desktop && (
+          <Pressable
+            onPress={() => pager.current?.showMonth(addMonths(month, -1))}
+            accessibilityRole="button"
+            accessibilityLabel={t('Previous month')}
+            style={[styles.arrow, { borderColor: colors.line, backgroundColor: colors.card }]}>
+            <Text style={[styles.arrowText, { color: colors.text }]}>‹</Text>
+          </Pressable>
+          )}
+          <Pressable
+            onPress={goToday}
+            accessibilityRole="button"
+            style={[styles.todayBtn, { borderColor: colors.line, backgroundColor: colors.card, opacity: isCurrentMonth && selectedDay === todayIso() ? 0.5 : 1 }]}>
+            <Text style={[styles.todayText, { color: colors.text }]}>{t('Today')}</Text>
+          </Pressable>
+          {desktop && (
+          <Pressable
+            onPress={() => pager.current?.showMonth(addMonths(month, 1))}
+            accessibilityRole="button"
+            accessibilityLabel={t('Next month')}
+            style={[styles.arrow, { borderColor: colors.line, backgroundColor: colors.card }]}>
+            <Text style={[styles.arrowText, { color: colors.text }]}>›</Text>
+          </Pressable>
+          )}
+        </View>
+      </View>
+
+      {!!loadError && (
+        <Pressable onPress={() => load(month)} style={[styles.error, { backgroundColor: colors.card }]}>
+          <Text style={[styles.errorText, { color: kindColors.unpaid }]}>
+            {t(loadError)} {t('Tap to try again.')}
+          </Text>
+        </Pressable>
+      )}
+
+      {desktop ? (
+        <View style={styles.desktopRow}>
+          <ScrollView style={{ width: CALENDAR_PANE, flexGrow: 0 }} contentContainerStyle={{ padding: 12, gap: 10 }}>
+            {grid}
+            {chips}
+          </ScrollView>
+          <View style={[styles.desktopList, { borderLeftColor: colors.line }]}>{list}</View>
+        </View>
+      ) : (
+        list
+      )}
 
       <CreateButton />
 
@@ -305,6 +350,13 @@ const styles = StyleSheet.create({
   month: { fontSize: 32, fontWeight: '800', letterSpacing: -0.5, textTransform: 'capitalize' },
   todayBtn: { paddingHorizontal: 14, height: 34, borderRadius: radius.pill, borderWidth: 1, justifyContent: 'center', marginBottom: 4 },
   todayText: { fontSize: 15, fontWeight: '600' },
+  headerButtons: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  arrow: { width: 34, height: 34, borderRadius: radius.pill, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  arrowText: { fontSize: 20, fontWeight: '700', marginTop: -2 },
+  // web, computer
+  desktopRow: { flex: 1, flexDirection: 'row' },
+  desktopList: { flex: 1, borderLeftWidth: StyleSheet.hairlineWidth },
+  calendarPane: { marginBottom: 6 },
   calendar: { marginHorizontal: -12, marginTop: -12, marginBottom: 6 },
   rule: { height: StyleSheet.hairlineWidth },
   weekdays: { flexDirection: 'row', paddingHorizontal: 4, marginTop: 10, marginBottom: 2 },

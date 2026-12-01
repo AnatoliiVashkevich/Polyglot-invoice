@@ -19,6 +19,27 @@ Built in parts, one part per session; at the end of a part, mark it `[x]` and up
 - Server: Render free plan (no card; sleeps after 15 min without use, the first open then takes ~1 minute).
 - Safety: only the owner can sign in (new sign-ups closed), so strangers can't spend the OpenAI money.
 
+## Web vs iPhone: what is different (keep this list up to date, so the two never get mixed up)
+
+Every file changed for the web starts with a comment that says so ("WEB VERSION" / "The web version"). Web-only files:
+`lib/storage.ts`, `lib/alert-queue.ts` + `components/alert-host.tsx`, `lib/date-input.ts` + `components/date-field.tsx`,
+`lib/layout.ts` + `components/use-desktop.ts`, `lib/web-links.ts`, `lib/web-share.ts`; `lib/notifications.ts` does nothing.
+
+| Thing | iPhone app (`mobile/`) | Web on a phone | Web on a computer (window ≥ 900 px) |
+|---|---|---|---|
+| Tabs | iPhone tab bar (NativeTabs) | bar at the bottom | menu on the left |
+| Calendar | grid above the list, swipe months | the same | month on the left, the day's list on the right, ‹ › arrows |
+| Pages (job, forms) | full screen | full screen | a centered column (760 px) |
+| Questions with buttons | iPhone Alert | the app's own window | the app's own window |
+| Day / time | iPhone wheel / calendar | browser field | browser field |
+| Saved login | secure storage | browser storage | browser storage |
+| 📞 Call | yes | yes (tel:) | hidden (the number is on the page) |
+| 💬 Text | Messages | Messages (sms:) | ✉️ Email instead: Gmail or the computer's mail app |
+| 📍 Navigate | Apple Maps | Google Maps | Google Maps |
+| 📤 Share (task, client) | iPhone share sheet | the browser's share window | the browser's share window, or copied |
+| Send invoice / estimate | share sheet with the PDF | (part 2b) | (part 2b): Gmail · WhatsApp · Copy link · Download PDF |
+| Reminders | iPhone notifications | none | none |
+
 ## Parts
 
 ### [ ] 1. It runs in the PC's browser with the local server
@@ -35,8 +56,20 @@ Built in parts, one part per session; at the end of a part, mark it `[x]` and up
 - 🎤 Say it in the browser.
 - Not on the web: phone contacts, iPhone reminders, vibration (hidden or skipped).
 
-### [ ] 3. Looks right on a big screen
-- On a computer: the app in a centered column (or a side menu), not stretched across the screen.
+### [ ] 3. Looks right on a big screen (owner, 2026-11-30) — built, to test
+- One site, two looks by the window's width (`lib/layout.ts`, 900 px): a phone works like the iPhone app; a computer
+  gets the menu on the left, the calendar's month beside the day's list (‹ › arrows), pages in a centered column.
+- Call / Text on a computer (owner): no Call button (the number is shown; people copy it or call from the phone);
+  instead of a text message, ✉️ Email (Gmail or the computer's mail app). Navigate → Google Maps. Share → the browser's
+  share window or copy.
+- Still to do: hover and keyboard (Esc closes a window, Enter saves).
+
+### [ ] 2b. Sending an invoice / estimate from the web (owner, 2026-11-30: "must have, 100%")
+- A window: 📧 Gmail (the letter filled in, with a link to the invoice) · 💬 WhatsApp (the text with the link) ·
+  🔗 Copy the link · ⬇️ Download the PDF. Then "Did you send it?" → Yes marks it Sent (§6x stays).
+- The link: the server makes a long secret link to the invoice's PDF that the client opens without signing in
+  (also useful later for the iPhone app and Stripe's "Pay").
+- On a phone's browser: the phone's own share window with the PDF, like the app.
 
 ### [ ] 4. The server online (Render, free)
 - The owner makes a free account on render.com (sign in with GitHub). Secrets go into Render's settings, never into git.

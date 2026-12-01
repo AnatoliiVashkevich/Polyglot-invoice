@@ -1,13 +1,15 @@
 // 📤 Share a task (§6x): a ready message for a helper — the work, when, the client and where, no prices — that the
 // user can change before sending (Messages, WhatsApp…). The task itself doesn't change.
 import { useState } from 'react';
-import { Animated, KeyboardAvoidingView, Modal, Pressable, Share, StyleSheet, Text, TextInput } from 'react-native';
+import { Animated, KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SheetHandle, useSheetDrag } from '@/components/sheet-drag';
 
 import { BigButton } from '@/components/form';
+import { showToast } from '@/components/toast';
 import { t } from '@/i18n';
+import { shareText } from '@/lib/web-share';
 import { radius, useColors } from '@/theme';
 
 export function ShareTaskSheet({ message, onClose }: { message: string | null; onClose: () => void }) {
@@ -26,8 +28,10 @@ function Body({ start, onClose }: { start: string; onClose: () => void }) {
 
   const share = async () => {
     try {
-      const r = await Share.share({ message: text.trim() });
-      if (r.action === Share.sharedAction) onClose();
+      // web: the browser's share window, or the text is copied (lib/web-share.ts)
+      const r = await shareText(text.trim());
+      if (r === 'copied') showToast({ text: t('Copied. Paste it where you need it.') });
+      if (r === 'shared' || r === 'copied') onClose();
     } catch {
       // the sheet couldn't open: the user can try again
     }
