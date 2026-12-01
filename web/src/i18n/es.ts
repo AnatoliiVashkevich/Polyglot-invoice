@@ -697,5 +697,9 @@ const es: Record<string, string> = {
   "Notifications are not allowed for this app.": "Las notificaciones no están permitidas para esta app.",
   "Reminders are not set up on the server yet.": "Los recordatorios aún no están configurados en el servidor.",
   "This phone is not signed up for reminders yet. Tap Turn on first.": "Este teléfono aún no está suscrito. Primero toque Activar.",
+  "Save the client": "Guardar el cliente",
+  "Add the phone and the address now, so Call and Navigate work.": "Añada ahora el teléfono y la dirección, para que Llamar y Navegar funcionen.",
+  "Pick from phone contacts": "Elegir de los contactos del teléfono",
+  "Name, phone, email and address from your phone.": "Nombre, teléfono, correo y dirección de su teléfono.",
 };
 export default es;

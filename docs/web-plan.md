@@ -24,7 +24,7 @@ Built in parts, one part per session; at the end of a part, mark it `[x]` and up
 Every file changed for the web starts with a comment that says so ("WEB VERSION" / "The web version"). Web-only files:
 `lib/storage.ts`, `lib/alert-queue.ts` + `components/alert-host.tsx`, `lib/date-input.ts` + `components/date-field.tsx`,
 `lib/layout.ts` + `components/use-desktop.ts`, `lib/web-links.ts`, `lib/web-share.ts`, `lib/web-download.ts`,
-`components/web-modal.tsx`, `lib/pdf.ts`, `lib/contacts.ts` (does nothing), `lib/web-send.ts`, `components/choice-host.tsx`, `components/send-window.tsx`, `lib/auth-links.ts`,
+`components/web-modal.tsx`, `lib/pdf.ts`, `lib/contacts.ts` + `lib/contact-picker.ts` (the browser's contact picker), `lib/web-send.ts`, `components/choice-host.tsx`, `components/send-window.tsx`, `lib/auth-links.ts`,
 `app/auth-callback.tsx`, `app/new-password.tsx`, `lib/web-push*.ts`, `components/reminders-card.tsx`, `public/` (index.html,
 manifest.json, sw.js, icons); `lib/notifications.ts` does nothing (the server sends reminders: server/push.py).
 
@@ -47,7 +47,8 @@ manifest.json, sw.js, icons); `lib/notifications.ts` does nothing (the server se
 | Text fields | iPhone look | bright white, clear grey border; line cards a light grey panel (theme field / fieldLine / panel) | the same |
 | Task: what to do | one text box + 🎤 | lines like the invoice, price optional (§16) | the same |
 | Task page: WHAT | the text + a PRICE card | one card: each line (work × qty, price when set) + total; tap a line to fix it there, ＋ Add a line (`components/task-what.tsx`) | the same |
-| Phone contacts | search / pick | not available (hidden) | not available (hidden) |
+| Phone contacts | search / pick | Android Chrome: "📇 Pick from phone contacts" (the browser's picker); iPhone Safari: none (Apple) | none |
+| New client in a task | saved at once (to fix) | a client card first (name, phone, email, address), like the invoice's Check info | the same |
 | Invoice / estimate: the work | one screen: ✨ text box + the lines under it | the lines screen; a 🎤 "Describe it in words" button opens a window (text box, voice, Make lines, ‹ Back to lines) | the same as on a phone |
 | Reminders | iPhone notifications (on the phone) | from the server (web push), in the Home Screen app; Settings → Reminders on this phone (§17) | from the server, in Chrome / Edge |
 | Windows (report, choose-one, forms) | sheets / full-page windows | the same | a card in the middle; bottom sheets in a centered column (`components/web-modal.tsx`) |
@@ -110,6 +111,9 @@ manifest.json, sw.js, icons); `lib/notifications.ts` does nothing (the server se
 
 - A task's "What needs to be done?" as lines with optional prices (decisions §16): `web/src/components/task-lines.tsx`,
   `web/src/lib/task-lines.ts`; an invoice from such a task opens on the lines when a price is missing.
+
+- A new client in a task gets its card first (name, phone, email, address) — the iPhone app's task saves a new
+  name at once, without the card (owner, 2026-12-01: "like the invoice").
 
 ## To copy from mobile
 - (nothing yet)

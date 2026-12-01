@@ -119,6 +119,8 @@ export function CustomerStep({
         row('ask', t('Search your phone contacts'), t('To find your clients faster.'), askContacts, '📇')}
       {access === 'limited' &&
         row('more', t('Pick from all contacts'), t('Some contacts are hidden. Tap to choose from all of them.'), fromAllContacts, '📇')}
+      {/* web: the browser's contact picker (Android's Chrome; the iPhone's Safari has none) */}
+      {access === 'picker' && row('pick', t('Pick from phone contacts'), t('Name, phone, email and address from your phone.'), fromAllContacts, '📇')}
       {access === 'denied' &&
         row('settings', t('Allow contacts in Settings'), t('To find your clients faster.'), () => Linking.openSettings(), '📇')}
 

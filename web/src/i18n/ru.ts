@@ -696,5 +696,9 @@ const ru: Record<string, string> = {
   "Notifications are not allowed for this app.": "Уведомления для этого приложения не разрешены.",
   "Reminders are not set up on the server yet.": "Напоминания на сервере ещё не настроены.",
   "This phone is not signed up for reminders yet. Tap Turn on first.": "Этот телефон ещё не подписан на напоминания. Сначала нажмите «Включить».",
+  "Save the client": "Сохранить клиента",
+  "Add the phone and the address now, so Call and Navigate work.": "Добавьте телефон и адрес сейчас — тогда будут работать «Позвонить» и «Маршрут».",
+  "Pick from phone contacts": "Выбрать из контактов телефона",
+  "Name, phone, email and address from your phone.": "Имя, телефон, email и адрес из вашего телефона.",
 };
 export default ru;

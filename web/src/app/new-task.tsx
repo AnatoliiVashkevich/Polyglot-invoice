@@ -13,7 +13,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BigButton, Chip } from '@/components/form';
+import { BigButton, Chip, Field } from '@/components/form';
 import { AddressPicker } from '@/components/address-picker';
 import { askScope } from '@/components/ask-scope';
 import { CustomerStep } from '@/components/invoice/customer-step';
@@ -60,6 +60,7 @@ export default function NewTaskScreen() {
   const [client, setClient] = useState<Client | null>(null);
   const [jobAddress, setJobAddress] = useState(''); // '' = the client's billing address
   const [rows, setRows] = useState<TaskRow[]>(() => rowsFromTask([], ''));
+  const [newClient, setNewClient] = useState<{ draft: ClientDraft; original?: Client } | null>(null); // the new client's card
   const [cards, setCards] = useState<Card[]>([]);
   const what = titleFromRows(rows);
   const [date, setDate] = useState(todayIso());
@@ -130,12 +131,26 @@ export default function NewTaskScreen() {
       setJobAddress('');
       return go(1);
     }
-    setBusy(true); // a phone contact or a new name: saved as a client right away (no duplicates)
+    // a new name or a phone contact: first the client's card — phone, email, address (owner, 2026-12-01)
+    setNewClient({ draft, original });
+  };
+
+  // "Save the client" on that card: saved once (no duplicates), then on to "What needs to be done?"
+  const saveNewClient = async () => {
+    if (!newClient || busy) return;
+    const { draft, original } = newClient;
+    if (!draft.name.trim()) {
+      setTried(true);
+      return setError(t('Please enter the client’s name.'));
+    }
+    setBusy(true);
     try {
-      const saved = await saveClient(draft, original);
+      const saved = await saveClient({ ...draft, name: draft.name.trim() }, original);
       setClients((list) => [saved, ...(list ?? []).filter((c) => c.id !== saved.id)]);
       setClient(saved);
       setJobAddress('');
+      setNewClient(null);
+      setTried(false);
       go(1);
     } catch (e) {
       setError(t(e instanceof Error ? e.message : 'Something went wrong.'));
@@ -200,9 +215,9 @@ export default function NewTaskScreen() {
     }
   };
 
-  const title = [t('Choose the client'), t('What needs to be done?'), t('When?'), t('Repeat?'), t('Remind you?')][step];
+  const title = [newClient ? t('New client') : t('Choose the client'), t('What needs to be done?'), t('When?'), t('Repeat?'), t('Remind you?')][step];
   const subtitle = [
-    t('Not for a client? Make a note instead (＋ → Note).'),
+    newClient ? t('Add the phone and the address now, so Call and Navigate work.') : t('Not for a client? Make a note instead (＋ → Note).'),
     client ? client.name : '',
     '',
     t('For regular work, like pool cleaning every Friday. The task will show on every date, you get a reminder before each visit, and finishing one visit does not finish the others.'),
@@ -213,6 +228,19 @@ export default function NewTaskScreen() {
     if (!clients) return loadError ? <Text style={styles.error}>{t(loadError)}</Text> : <ActivityIndicator style={{ marginTop: 40 }} />;
     switch (step) {
       case 0:
+        if (newClient) {
+          const d = newClient.draft;
+          const setD = (patch: Partial<ClientDraft>) => setNewClient({ ...newClient, draft: { ...d, ...patch } });
+          return (
+            <View style={{ gap: 12 }}>
+              <Field label={t('Name')} value={d.name} onChangeText={(v) => setD({ name: v })} autoCapitalize="words" invalid={tried && !d.name.trim()} />
+              <Field label={t('Phone')} value={d.phone} onChangeText={(v) => setD({ phone: v })} keyboardType="phone-pad" textContentType="telephoneNumber" />
+              <Field label={t('Email')} value={d.email} onChangeText={(v) => setD({ email: v })} keyboardType="email-address" autoCapitalize="none" />
+              <Field label={t('Address')} value={d.address} onChangeText={(v) => setD({ address: v })} textContentType="fullStreetAddress" />
+              <BigButton title={t('Save the client')} onPress={saveNewClient} busy={busy} />
+            </View>
+          );
+        }
         return <CustomerStep clients={clients} onPick={pick} />;
       case 1:
         return (
@@ -288,8 +316,8 @@ export default function NewTaskScreen() {
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.bg }}>
       <View style={[styles.top, { paddingTop: insets.top + 4 }]}>
-        <Pressable onPress={step === 0 ? close : () => go(step - 1)} hitSlop={12} accessibilityRole="button">
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.topBtn, { color: colors.accent }]}>{step === 0 ? t('Cancel') : `‹ ${t('Back')}`}</Text>
+        <Pressable onPress={step === 0 ? (newClient ? () => setNewClient(null) : close) : () => go(step - 1)} hitSlop={12} accessibilityRole="button">
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.topBtn, { color: colors.accent }]}>{step === 0 && !newClient ? t('Cancel') : `‹ ${t('Back')}`}</Text>
         </Pressable>
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.topTitle, { color: colors.muted }]}>
           {editing ? t('Edit task') : `${t('New task')} · ${step + 1}/${STEPS}`}

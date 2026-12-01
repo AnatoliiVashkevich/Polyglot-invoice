@@ -696,5 +696,9 @@ const uk: Record<string, string> = {
   "Notifications are not allowed for this app.": "Сповіщення для цього застосунку не дозволені.",
   "Reminders are not set up on the server yet.": "Нагадування на сервері ще не налаштовані.",
   "This phone is not signed up for reminders yet. Tap Turn on first.": "Цей телефон ще не підписано на нагадування. Спершу натисніть «Увімкнути».",
+  "Save the client": "Зберегти клієнта",
+  "Add the phone and the address now, so Call and Navigate work.": "Додайте телефон і адресу зараз — тоді працюватимуть «Зателефонувати» й «Маршрут».",
+  "Pick from phone contacts": "Вибрати з контактів телефона",
+  "Name, phone, email and address from your phone.": "Ім'я, телефон, email і адреса з вашого телефона.",
 };
 export default uk;
