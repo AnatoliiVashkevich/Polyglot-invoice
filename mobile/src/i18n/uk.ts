@@ -614,5 +614,8 @@ const uk: Record<string, string> = {
   "Purchase cost: {amount}": "Закупівля: {amount}",
   "Profit from products: {amount}": "Прибуток з товарів: {amount}",
   "Received minus expenses, sales tax and the purchase cost of products sold.": "Отримано мінус витрати, податок з продажу та закупівля проданих товарів.",
+  "We sent a letter to {email}. Open it and tap the link, then sign in.": "Ми надіслали лист на {email}. Відкрийте його, натисніть посилання й увійдіть.",
+  "This app is by invitation for now. Ask the owner to invite your email.": "Поки застосунок лише за запрошенням. Попросіть власника запросити ваш email.",
+  "Please confirm your email first: open the letter we sent and tap the link.": "Спершу підтвердьте email: відкрийте наш лист і натисніть посилання.",
 };
 export default uk;

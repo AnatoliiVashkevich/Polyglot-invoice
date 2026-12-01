@@ -614,5 +614,8 @@ const pt: Record<string, string> = {
   "Purchase cost: {amount}": "Custo de compra: {amount}",
   "Profit from products: {amount}": "Lucro com produtos: {amount}",
   "Received minus expenses, sales tax and the purchase cost of products sold.": "Recebido menos despesas, imposto sobre vendas e o custo dos produtos vendidos.",
+  "We sent a letter to {email}. Open it and tap the link, then sign in.": "Enviamos um e-mail para {email}. Abra-o, toque no link e entre.",
+  "This app is by invitation for now. Ask the owner to invite your email.": "Por enquanto o app é só por convite. Peça ao dono para convidar seu e-mail.",
+  "Please confirm your email first: open the letter we sent and tap the link.": "Primeiro confirme seu e-mail: abra a mensagem que enviamos e toque no link.",
 };
 export default pt;

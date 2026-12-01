@@ -1,7 +1,7 @@
 // Who is signed in. The session is kept in the iPhone's secure storage (Keychain), so the app stays signed in.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-import { language } from '@/i18n';
+import { language, t } from '@/i18n';
 import { api, loadSession, publicRequest, saveSession, setSignedOutHandler, type Session } from '@/lib/api';
 
 type Auth = {
@@ -28,7 +28,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const start = useCallback(async (path: string, email: string, password: string) => {
-    const s = await publicRequest<Session>(path, { email, password });
+    const s = await publicRequest<Session & { confirm_email?: boolean }>(path, { email, password });
+    // the server's email check (decisions §15): no login until the link in the letter is tapped
+    if (s.confirm_email) throw new Error(t('We sent a letter to {email}. Open it and tap the link, then sign in.', { email }));
     await saveSession(s);
     // a new account starts in the language the app is showing (the iPhone's language when we have it)
     if (path.endsWith('/signup')) await api('/api/settings', { method: 'PATCH', body: { app_language: language() } }).catch(() => {});

@@ -264,6 +264,13 @@ Open it with **＋ → 📦 Product or service**, or **Settings → My products 
 
 ## 15. Good to know
 
+- **Your account.** Sign in with your email and password. A new account gets a letter "confirm your email": tap
+  its link, then sign in. **Forgot password?** (web version) sends a letter with a link to set a new one.
+  **Continue with Google** (web version) signs in without a password. For now the app is by invitation: only
+  invited emails can get in.
+- **The web version** (a website made from the same app): on a phone it works like the app; on a computer it has a
+  menu on the left, the month beside the day's list, and Send opens Gmail / your mail app / WhatsApp with the PDF
+  downloaded to attach.
 - **Nothing is sent to the AI without your yes.** The first time, the app asks. Without the AI, the app's own reader
   makes lines from the numbers you typed.
 - **Required fields** turn red when something is missing. The screen scrolls to them.

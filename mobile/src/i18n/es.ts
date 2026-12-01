@@ -615,5 +615,8 @@ const es: Record<string, string> = {
   "Purchase cost: {amount}": "Costo de compra: {amount}",
   "Profit from products: {amount}": "Ganancia de productos: {amount}",
   "Received minus expenses, sales tax and the purchase cost of products sold.": "Recibido menos gastos, impuesto sobre las ventas y el costo de los productos vendidos.",
+  "We sent a letter to {email}. Open it and tap the link, then sign in.": "Enviamos un mensaje a {email}. Ábralo, toque el enlace e inicie sesión.",
+  "This app is by invitation for now. Ask the owner to invite your email.": "Por ahora la app es solo por invitación. Pida al dueño que invite su correo.",
+  "Please confirm your email first: open the letter we sent and tap the link.": "Primero confirme su correo: abra el mensaje que enviamos y toque el enlace.",
 };
 export default es;
