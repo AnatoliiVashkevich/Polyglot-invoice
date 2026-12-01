@@ -9,7 +9,7 @@
 //   late-invoice notification opens it right away).
 import { router, useFocusEffect, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { createElement, useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { askScope } from '@/components/ask-scope';
@@ -29,6 +29,7 @@ import { cleanOldPdfs, downloadPdf } from '@/lib/pdf';
 import { reminderLabel, reminderMessage, type ReminderMinutes } from '@/lib/reminders';
 import { repeatLabel } from '@/lib/repeat-rule';
 import { taskMessage } from '@/lib/share-result';
+import { openUrl } from '@/lib/web-links';
 import { shareText as shareWeb } from '@/lib/web-share';
 import { ExpandIcon } from '@/components/expand-icon';
 import { TaskWhat } from '@/components/task-what';
@@ -90,7 +91,7 @@ export default function JobScreen() {
     );
     const phone = (c?.phone ?? '').replace(/[^\d+]/g, '');
     const sms = `sms:${phone}&body=${encodeURIComponent(text)}`;
-    if (phone && (await Linking.canOpenURL(sms).catch(() => false))) return Linking.openURL(sms);
+    if (phone) return openUrl(sms); // same tab: the phone opens Messages
     if ((await shareWeb(text)) === 'copied') showToast({ text: t('Copied. Paste it where you need it.') });
   }, []);
 

@@ -28,3 +28,13 @@ export function whatsappUrl(phone: string, text = ''): string {
 export function googleMapsUrl(address: string): string {
   return (address ?? '').trim() ? `https://www.google.com/maps/dir/?api=1&destination=${q(address.trim())}` : '';
 }
+
+/** tel:, sms:, mailto: hand off to the phone's own app (Phone, Messages, Mail). */
+export const opensAnApp = (url: string) => /^(tel|sms|mailto):/i.test(url);
+
+/** Open a link the way a phone's browser passes it on: tel: / sms: / mailto: in the same tab (iPhone Safari does not
+ *  hand a new tab with them to Messages: owner, 2026-12-01, "Text does not open Messages"), web pages in a new tab. */
+export function openUrl(url: string, w: { location: { href: string }; open: (u: string, target: string, features: string) => unknown } = globalThis as never): void {
+  if (opensAnApp(url)) w.location.href = url;
+  else w.open(url, '_blank', 'noopener');
+}

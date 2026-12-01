@@ -6,14 +6,14 @@
 // "Which address?" first (owner, 2026-11-20) in the app's own choice window (owner, 2026-11-22); one address →
 // straight there; none → how to add one. Share (client's page only, owner 2026-11-22) sends the client's info as text.
 import { useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ChoiceSheet } from '@/components/choice-sheet';
 import { t } from '@/i18n';
 import { showToast } from '@/components/toast';
 import { useDesktop } from '@/components/use-desktop';
 import { callUrl, textUrl } from '@/lib/client-tools';
-import { gmailUrl, googleMapsUrl as mapsUrl, mailtoUrl } from '@/lib/web-links';
+import { gmailUrl, googleMapsUrl as mapsUrl, mailtoUrl, openUrl } from '@/lib/web-links';
 import { shareText } from '@/lib/web-share';
 import { radius, useColors } from '@/theme';
 import { Alert } from '@/lib/alert-queue';
@@ -21,7 +21,7 @@ import { Alert } from '@/lib/alert-queue';
 async function openLink(url: string, missing: string) {
   if (!url) return Alert.alert(missing, t('Add it on the client’s page (✏️ Edit).'));
   try {
-    await Linking.openURL(url);
+    openUrl(url); // tel: / sms: in the same tab, so the phone opens Phone / Messages
   } catch {
     Alert.alert(t('This device cannot open it.'));
   }

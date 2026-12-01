@@ -13,7 +13,7 @@ import { fetchClients, fetchSettings } from '@/lib/clients';
 import type { ServerItem } from '@/lib/items';
 import { isDesktop } from '@/lib/layout';
 import type { ShareOutcome } from '@/lib/share-result';
-import { gmailUrl, mailtoUrl, whatsappUrl } from '@/lib/web-links';
+import { gmailUrl, mailtoUrl, openUrl, whatsappUrl } from '@/lib/web-links';
 import { fetchFile, saveFile } from '@/lib/web-download';
 import { sendLetter, sendWays, WAY_NAME } from '@/lib/web-send';
 
@@ -86,7 +86,7 @@ async function sendFromComputer(file: PdfFile, item: ServerItem): Promise<ShareO
     : way === 'mailapp' ? mailtoUrl(email, letter.subject, letter.body)
     : way === 'whatsapp' ? whatsappUrl(phone, letter.body)
     : '';
-  if (link) (globalThis as { open?: (u: string, target: string) => void }).open?.(link, '_blank');
+  if (link) openUrl(link); // a letter in the mail app: same tab; Gmail, WhatsApp: a new tab
   showToast({ text: t('The PDF {name} is in your Downloads: attach it.', { name: file.name }) });
   const sent = await askYesNo(t('Did you send it?'), t('Tap “Yes, sent” after you sent the PDF to the client.'));
   return sent ? { sent: true, via: WAY_NAME[way] } : { sent: false, via: '' };
