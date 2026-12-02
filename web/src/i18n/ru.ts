@@ -726,5 +726,7 @@ const ru: Record<string, string> = {
   "Choose On My iPhone and tap Save.": "Выберите «На iPhone» (On My iPhone) и нажмите «Сохранить».",
   "Here in Polyglot: Clients → 📇 From a contact file → Browse → On My iPhone → your file.": "Здесь, в Polyglot: Клиенты → 📇 Из файла контакта → «Обзор» → «На iPhone» → ваш файл.",
   "Want all your contacts as clients? No list needed: skip to step 8 and press and hold “All Contacts” instead.": "Хотите добавить в клиенты все контакты? Список не нужен: перейдите к шагу 8 и нажмите и подержите «Все контакты» (All Contacts).",
+  "Recording": "Идёт запись",
+  "Your words appear when you stop. The app listens to the whole recording at once, so it understands you better, even when you mix languages.": "Текст появится, когда вы остановите запись. Приложение слушает всю запись целиком — так оно лучше понимает вас, даже если вы смешиваете языки.",
 };
 export default ru;

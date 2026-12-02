@@ -727,5 +727,7 @@ const es: Record<string, string> = {
   "Choose On My iPhone and tap Save.": "Elija En mi iPhone (On My iPhone) y toque Guardar.",
   "Here in Polyglot: Clients → 📇 From a contact file → Browse → On My iPhone → your file.": "Aquí en Polyglot: Clientes → 📇 Desde un archivo de contacto → Explorar → En mi iPhone → su archivo.",
   "Want all your contacts as clients? No list needed: skip to step 8 and press and hold “All Contacts” instead.": "¿Quiere todos sus contactos como clientes? No hace falta una lista: vaya al paso 8 y mantenga pulsado «Todos los contactos» (All Contacts).",
+  "Recording": "Grabando",
+  "Your words appear when you stop. The app listens to the whole recording at once, so it understands you better, even when you mix languages.": "Sus palabras aparecen cuando se detiene. La app escucha toda la grabación de una vez, así le entiende mejor, incluso si mezcla idiomas.",
 };
 export default es;

@@ -125,6 +125,8 @@ A step is done only when its **"Test on iPhone"** works for the owner. Then mark
   ("поставил drywall, сделал trim, купил в Home Depot"); the AI often gets confused. Work out word lists
   (dictionaries) per trade and per language pair, so both the voice recognition and the AI read such words right;
   maybe also learn the user's own words from their cards and past invoices.
+- **Live words while recording** (later goal, owner 2026-12-01): only from our own model (streaming), never the
+  phone's recognizer (one language, garbles mixed speech). For now: a live sound wave + a note (built on the web).
 - **Cards suggested from what the AI hears** (owner wants it, 2026-12-01; details to discuss): when the spoken or
   typed words sound like an existing product or service card, the app offers the matching cards with their prices,
   and the person picks the one that fits. (Today cards are suggested only while typing a line: decisions §10b.)

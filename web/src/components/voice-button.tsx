@@ -1,24 +1,29 @@
 // 🎤 Say it — records the user's words (any of the 5 languages), the server turns them into text (OpenAI), and the
 // text goes to onText (the ✨ box puts it in and makes the lines). Build step 7, product-decisions.md §6r.
 // Tap to start, tap again to stop. Asks for AI consent first, then the iPhone asks for the microphone once.
+// WEB VERSION (owner, 2026-12-01): while recording, a live sound wave + a note that the words come after Stop on
+// purpose (the whole recording is read at once: better with mixed languages), so it never looks broken.
 import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { t } from '@/i18n';
 import { askAiConsent, voiceToText } from '@/lib/ai';
+import { barHeight, pushLevel, WAVE_BARS } from '@/lib/voice-level';
 import { radius, useColors } from '@/theme';
 import { Alert } from '@/lib/alert-queue';
 
 const MAX_SECONDS = 180; // owner: 3 minutes (§6s, changed 2026-11-20); at the end it stops by itself and uses everything said
 const WARN_SECONDS = 150; // orange with "30 s left"
+const RECORDING = { ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true }; // the sound level for the wave
 
 export function VoiceButton({ onText, label }: { onText: (text: string) => void; label?: string }) {
   const colors = useColors();
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const recorder = useAudioRecorder(RECORDING);
   const state = useAudioRecorderState(recorder, 250);
   const [busy, setBusy] = useState(false);
   const seconds = Math.floor((state.durationMillis ?? 0) / 1000);
+  const [levels, setLevels] = useState<number[]>([]);
 
   const start = async () => {
     if (!(await askAiConsent())) return;
@@ -32,6 +37,7 @@ export function VoiceButton({ onText, label }: { onText: (text: string) => void;
     }
     await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
     await recorder.prepareToRecordAsync();
+    setLevels([]);
     recorder.record();
   };
 
@@ -62,37 +68,63 @@ export function VoiceButton({ onText, label }: { onText: (text: string) => void;
   }, [state.isRecording, seconds]);
 
   const recording = state.isRecording;
+  // the wave: the sound level 10 times a second
+  useEffect(() => {
+    if (!recording) return;
+    const id = setInterval(() => setLevels((l) => pushLevel(l, barHeight(recorder.getStatus().metering))), 100);
+    return () => clearInterval(id);
+  }, [recording, recorder]);
+
+  const bars = [...Array(Math.max(0, WAVE_BARS - levels.length)).fill(0.08), ...levels];
   return (
-    <Pressable
-      onPress={busy ? undefined : recording ? stop : start}
-      accessibilityRole="button"
-      accessibilityLabel={recording ? t('Stop') : t('Say it')}
-      style={({ pressed }) => [
-        styles.btn,
-        recording
-          ? seconds >= WARN_SECONDS
-            ? { backgroundColor: '#F59E0B', borderColor: '#F59E0B' }
-            : { backgroundColor: '#E5484D', borderColor: '#E5484D' }
-          : { borderColor: colors.accent, backgroundColor: pressed ? colors.line : colors.card },
-      ]}>
-      {busy ? (
-        <>
-          <ActivityIndicator color={colors.accent} />
-          <Text style={[styles.text, { color: colors.accent }]}>{t('Listening to it…')}</Text>
-        </>
-      ) : recording ? (
-        <Text style={[styles.text, { color: '#FFFFFF' }]}>
-          ● {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')} ·{' '}
-          {seconds >= WARN_SECONDS ? t('{n} s left', { n: MAX_SECONDS - seconds }) : t('tap to stop')}
-        </Text>
-      ) : (
-        <Text style={[styles.text, { color: colors.accent }]}>🎤 {label ?? t('Say it')}</Text>
+    <View style={{ gap: 8 }}>
+      <Pressable
+        onPress={busy ? undefined : recording ? stop : start}
+        accessibilityRole="button"
+        accessibilityLabel={recording ? t('Stop') : t('Say it')}
+        style={({ pressed }) => [
+          styles.btn,
+          recording
+            ? seconds >= WARN_SECONDS
+              ? { backgroundColor: '#F59E0B', borderColor: '#F59E0B' }
+              : { backgroundColor: '#E5484D', borderColor: '#E5484D' }
+            : { borderColor: colors.accent, backgroundColor: pressed ? colors.line : colors.card },
+        ]}>
+        {busy ? (
+          <>
+            <ActivityIndicator color={colors.accent} />
+            <Text style={[styles.text, { color: colors.accent }]}>{t('Listening to it…')}</Text>
+          </>
+        ) : recording ? (
+          <Text style={[styles.text, { color: '#FFFFFF' }]}>
+            ● {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')} ·{' '}
+            {seconds >= WARN_SECONDS ? t('{n} s left', { n: MAX_SECONDS - seconds }) : t('tap to stop')}
+          </Text>
+        ) : (
+          <Text style={[styles.text, { color: colors.accent }]}>🎤 {label ?? t('Say it')}</Text>
+        )}
+      </Pressable>
+      {recording && (
+        <View style={[styles.listening, { backgroundColor: colors.card, borderColor: colors.line }]}>
+          <View style={styles.wave} accessibilityLabel={t('Recording')}>
+            {bars.map((h, i) => (
+              <View key={i} style={[styles.bar, { height: 4 + h * 32, backgroundColor: seconds >= WARN_SECONDS ? '#F59E0B' : '#E5484D' }]} />
+            ))}
+          </View>
+          <Text style={[styles.note, { color: colors.muted }]}>
+            {t('Your words appear when you stop. The app listens to the whole recording at once, so it understands you better, even when you mix languages.')}
+          </Text>
+        </View>
       )}
-    </Pressable>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   btn: { height: 54, borderRadius: radius.md, borderWidth: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   text: { fontSize: 17, fontWeight: '800' },
+  listening: { borderRadius: radius.md, borderWidth: 1, padding: 12, gap: 10 },
+  wave: { height: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3 },
+  bar: { width: 4, borderRadius: 2 },
+  note: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
 });
