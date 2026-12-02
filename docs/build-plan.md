@@ -130,3 +130,9 @@ A step is done only when its **"Test on iPhone"** works for the owner. Then mark
 - Host the server online; privacy policy and terms (website); App Store listing that leads with languages;
   screenshots; icon; TestFlight with 2–3 real contractors; fixes; submit for review.
 - **Test:** testers use it for real work for a week.
+
+## Ideas for a second stage (decide at the end of development whether to do them now)
+- **The app adapted to the user's line of work** (owner, 2026-12-01): through the AI, the hints and section names
+  follow what the person does — construction / contractor services see one set; a real estate agent using it for
+  meetings and closing deals sees another. Starting point: Settings already asks "What kind of work do you do?"
+  (`trade`), which the AI uses today only to read words in that sense.
