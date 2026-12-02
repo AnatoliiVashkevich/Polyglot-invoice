@@ -115,5 +115,10 @@ manifest.json, sw.js, icons); `lib/notifications.ts` does nothing (the server se
 - A new client in a task gets its card first (name, phone, email, address) — the iPhone app's task saves a new
   name at once, without the card (owner, 2026-12-01: "like the invoice").
 
+- Clients from a contact file (.vcf) + the "How do I make a contact file?" page with the screenshots (decisions §18;
+  owner, 2026-12-01: "a great feature, especially with the instruction"): `web/src/lib/vcard.ts`,
+  `components/import-contacts.tsx`, `app/help-contacts.tsx`, `public/help/contacts/`. On the iPhone app the file
+  comes through the Files picker (expo-document-picker).
+
 ## To copy from mobile
 - (nothing yet)
