@@ -68,6 +68,9 @@ and the convenience for the user. Only what the owner explicitly approves become
   breakdown (sizes, related works with their ranges); tap again → it closes. No long list of numbers by default.
   Owner (16:17): the closed line shows the MAIN work's range only; under it, small text like "tap to see related
   works" (Claude: e.g. "+ 6 related works: wiring, outlet… tap to see").
+  Owner (16:19): the main range runs from the smallest to the biggest variant (TV: smallest TV → 85"/100"+, e.g.
+  $80–400). Inside the breakdown cover the variants that change the price, e.g. mount types: fixed, tilting,
+  full-motion (assembly of a complex bracket), recessed / in-wall, ceiling, over the fireplace, motorized.
 
 ## ⚠️ Read first: the owner's main principle (2026-11-20)
 - The owner now thinks most of today's ideas below (main-screen chat, operation picker, voice templates, etc.) are
