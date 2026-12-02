@@ -612,6 +612,24 @@ def ai_lines(body: LinesText, uid: str = Depends(auth.current_user)):
         raise HTTPException(503, str(e))
 
 
+class PricesAsk(BaseModel):
+    texts: list[str] = Field(..., min_length=1, max_length=30)
+    address: str = Field("", max_length=300)   # where the job is; "" = the user's own address from Settings
+
+
+@app.post("/api/ai/prices")
+def ai_prices(body: PricesAsk, uid: str = Depends(auth.current_user)):
+    """💲 Fill in prices (§20): the listed work -> jobs with price groups and "from - to" ranges for the area.
+    503 when the AI isn't available (the app says so and the lines stay as they are)."""
+    biz = _business(uid)
+    area = body.address.strip() or (biz.get("address") or "")
+    try:
+        return {"jobs": ai.price_breakdown(body.texts, area, biz.get("trade") or ""), "as_of": db.today_local(),
+                "area": area.strip()}
+    except ai.AiUnavailable as e:
+        raise HTTPException(503, str(e))
+
+
 @app.get("/api/items/{item_id}/related")
 def related_items(item_id: str, uid: str = Depends(auth.current_user)):
     """The same job's other stages: what it was made from (estimate -> task -> invoice) and what was made from it,

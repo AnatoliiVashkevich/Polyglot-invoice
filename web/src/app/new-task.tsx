@@ -249,7 +249,7 @@ export default function NewTaskScreen() {
       case 1:
         return (
           <View style={{ gap: 12 }}>
-            <TaskLines rows={rows} onChange={setRows} cards={cards} tried={tried} />
+            <TaskLines rows={rows} onChange={setRows} cards={cards} tried={tried} address={(client && (jobAddress || client.address)) || ''} />
             {!!client && (
               <AddressPicker
                 main={client.address}

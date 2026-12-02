@@ -7,6 +7,7 @@ import { t } from '@/i18n';
 import { accessToken, api, API_URL } from '@/lib/api';
 import type { Line } from '@/lib/invoice-math';
 import { quickLines } from '@/lib/quick-lines';
+import type { PriceJob } from '@/lib/price-pick';
 import { Alert } from '@/lib/alert-queue';
 import { audioFileName } from '@/lib/web-download';
 
@@ -79,4 +80,10 @@ export async function describeToLines(text: string): Promise<{ lines: AiLine[]; 
     }
   }
   return { lines: quickLines(text), by: 'quick' };
+}
+
+/** 💲 Fill in prices (§20): the work lines → jobs with price groups and market ranges for the job's area.
+ *  Ask askAiConsent() first. Throws when the AI is not available. */
+export async function fillPrices(texts: string[], address: string): Promise<{ jobs: PriceJob[]; as_of: string; area: string }> {
+  return api<{ jobs: PriceJob[]; as_of: string; area: string }>('/api/ai/prices', { method: 'POST', body: { texts, address } });
 }

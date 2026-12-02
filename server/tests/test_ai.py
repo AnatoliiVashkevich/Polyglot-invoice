@@ -352,3 +352,18 @@ def test_fixing_checks_the_line_and_the_paid_lock(api):
     api.patch(f"/api/items/{inv['id']}", json={"status": "paid"})
     assert api.put(f"/api/items/{inv['id']}/translation", json={"lang": "en", "lines": [{"index": 0, "text": "x"}]}).status_code == 409
     assert client_as(OTHER).get(f"/api/items/{inv['id']}/translation", params={"lang": "en"}).status_code == 404
+
+
+# ---------- 💲 Fill in prices (§20) ----------
+def test_prices_use_the_job_address_or_the_users_own(api, monkeypatch):
+    from tests.test_prices import tv_job
+    fake_ai = use_fake(monkeypatch, answer=tv_job())
+    api.patch("/api/settings", json={"address": "Miami, FL"})
+    r = api.post("/api/ai/prices", json={"texts": ["повесить телевизор"], "address": "Boca Raton, FL"})
+    assert r.status_code == 200 and r.json()["jobs"][0]["title"] == "Повесить телевизор" and r.json()["as_of"]
+    assert "Boca Raton" in fake_ai.calls[-1]["input"]
+    assert api.post("/api/ai/prices", json={"texts": ["повесить телевизор"]}).json()["area"] == "Miami, FL"
+    assert "Miami, FL" in fake_ai.calls[-1]["input"]
+    use_fake(monkeypatch, error=RuntimeError("quota"))
+    assert api.post("/api/ai/prices", json={"texts": ["x"]}).status_code == 503
+    assert api.post("/api/ai/prices", json={"texts": []}).status_code == 422

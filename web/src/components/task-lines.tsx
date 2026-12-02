@@ -8,15 +8,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BigButton, Chip, INVALID } from '@/components/form';
 import { VoiceButton } from '@/components/voice-button';
 import { GrowingInput } from '@/components/growing-input';
+import { PriceButton } from '@/components/price-sheet';
 import { Modal } from '@/components/web-modal';
 import { t } from '@/i18n';
 import { describeToLines } from '@/lib/ai';
 import { cardLine, suggestCards, type Card } from '@/lib/cards';
 import { money } from '@/lib/money';
+import { replaceRows } from '@/lib/price-pick';
 import { emptyRow, newRowKey, TASK_KINDS, type TaskRow } from '@/lib/task-lines';
 import { radius, useColors } from '@/theme';
 
-export function TaskLines({ rows, onChange, cards, tried }: { rows: TaskRow[]; onChange: (rows: TaskRow[]) => void; cards: Card[]; tried: boolean }) {
+export function TaskLines({ rows, onChange, cards, tried, address = '' }: { rows: TaskRow[]; onChange: (rows: TaskRow[]) => void; cards: Card[]; tried: boolean; address?: string }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const [typing, setTyping] = useState<string | null>(null);
@@ -61,6 +63,16 @@ export function TaskLines({ rows, onChange, cards, tried }: { rows: TaskRow[]; o
           <Text style={[styles.small, { color: colors.muted }]}>{t('Say it or type it; the AI makes the lines.')}</Text>
         </View>
       </Pressable>
+
+      {/* 💲 market prices for the work, picked as chips (owner, 2026-12-02, §20) */}
+      <PriceButton
+        items={rows.filter((r) => r.kind === 'work')}
+        address={address}
+        onApply={(lines, sentKeys) => {
+          const made: TaskRow[] = lines.map((l) => ({ key: newRowKey(), text: l.text, qty: '1', price: l.price ? String(l.price) : '', kind: 'work' }));
+          onChange(replaceRows(rows, sentKeys, made));
+        }}
+      />
 
       {rows.map((r) => {
         const hint = TASK_KINDS.find((k) => k.kind === r.kind) ?? TASK_KINDS[0]; // worded for a job to do

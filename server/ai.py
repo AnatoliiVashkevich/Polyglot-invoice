@@ -342,6 +342,108 @@ def check_lines(texts: list[str], trade: str = "") -> list[dict]:
             for i, it in enumerate(items) if it.question.strip()]
 
 
+# ---------- 💲 Fill in prices (owner, 2026-12-02, web first; product-decisions §20) ----------
+# The work the person wrote -> each job split into what changes its price (size, mount type, wall, related works),
+# every option with a market range "from - to". From the model's own knowledge (no web search yet), for the area of
+# the job. The person picks his order with chips and types his own prices; the app makes the lines.
+
+PRICE_RULES = """You help a solo worker in the USA price a job. You get the work he listed (one item per line, in his
+language) and the area where the job is. For EACH job:
+- title: the job as the worker would write it on an invoice, short, in HIS language ("Повесить телевизор",
+  "TV mounting", "Montaje de TV"). One listed line can hold several jobs ("повесить ТВ и собрать диван" = 2 jobs);
+  split them. Never invent jobs he didn't mention.
+- groups: 2 to 5 groups of what changes the price, most important first. The FIRST group is always the main work
+  itself in its variants by size / amount / complexity (e.g. TV size: up to 32", 40-55", 65-75", 85"+), pick "one".
+  Then other "one" groups (mount type, wall type...) and LAST one "many" group of related works often done together
+  (hide wires in the wall, wire cover, soundbar, remove the old mount and patch holes...), 3-7 options.
+- In every "one" group put the most common / standard option FIRST; an option that adds nothing costs 0 - 0.
+- options: label short in HIS language; low / high = the usual LABOR price range in US dollars for that area (for an
+  add-on: what it adds). Labor only: never the price of a bracket, a part or a material.
+- license: true when the work usually needs a licensed trade in the USA (new electrical outlet or circuit, gas,
+  plumbing that changes pipes), so the worker is warned.
+- Realistic ranges that real workers charge (not the lowest ads, not luxury). If you really don't know a job, still
+  return it with groups = [] (the app then says there is no data).
+LANGUAGE: titles, group names and labels in exactly the language of the worker's lines."""
+
+
+class AiPriceOption(BaseModel):
+    label: str = Field(max_length=120)
+    low: float
+    high: float
+    license: bool
+
+
+class AiPriceGroup(BaseModel):
+    name: str = Field(max_length=80)
+    pick: Literal["one", "many"]
+    options: list[AiPriceOption]
+
+
+class AiPriceJob(BaseModel):
+    title: str = Field(max_length=200)
+    groups: list[AiPriceGroup]
+
+
+class AiPrices(BaseModel):
+    jobs: list[AiPriceJob]
+
+
+def _dollars(x) -> int:
+    """A price from the AI -> whole dollars, 0 … 100,000."""
+    try:
+        return int(min(max(round(float(x)), 0), 100000))
+    except (TypeError, ValueError):
+        return 0
+
+
+def clean_prices(jobs: list[dict]) -> list[dict]:
+    """Keeps the AI's answer small and sane: at most 10 jobs, 5 groups, 8 options; low <= high; the first group is
+    the main work (one choice); empty labels and groups dropped."""
+    out = []
+    for job in jobs:
+        title = (job.get("title") or "").strip()[:200]
+        if not title:
+            continue
+        if len(out) == 10:
+            break
+        groups = []
+        for g in (job.get("groups") or [])[:5]:
+            options = []
+            for o in (g.get("options") or [])[:8]:
+                label = (o.get("label") or "").strip()[:120]
+                if not label:
+                    continue
+                low, high = sorted((_dollars(o.get("low")), _dollars(o.get("high"))))
+                options.append({"label": label, "low": low, "high": high, "license": bool(o.get("license"))})
+            if options:
+                pick = "many" if g.get("pick") == "many" and groups else "one"   # the main work: always one choice
+                groups.append({"name": (g.get("name") or "").strip()[:80], "pick": pick, "options": options})
+        out.append({"title": title, "groups": groups})
+    return out
+
+
+def price_breakdown(texts: list[str], area: str = "", trade: str = "") -> list[dict]:
+    """The listed work -> [{title, groups: [{name, pick, options: [{label, low, high, license}]}]}]."""
+    texts = [t.strip()[:500] for t in texts if t and t.strip()][:30]
+    if not texts:
+        return []
+    where = (area or "").strip()[:300] or "the USA (no area given: use typical US prices)"
+    numbered = "\n".join(f"{i + 1}. {t}" for i, t in enumerate(texts))
+    try:
+        res = _client().responses.parse(model=TEXT_MODEL, instructions=context(trade) + "\n\n" + PRICE_RULES,
+                                        input=f"AREA OF THE JOB: {where}\n\nWORK:\n{numbered}"[:12000],
+                                        text_format=AiPrices)
+        parsed = res.output_parsed
+    except AiUnavailable:
+        raise
+    except Exception as e:
+        log.warning("AI prices failed: %s", e)
+        raise AiUnavailable("The AI is not available right now.") from e
+    if not parsed:
+        raise AiUnavailable("The AI could not read it.")
+    return clean_prices([j.model_dump() for j in parsed.jobs])
+
+
 def voice_to_text(audio: bytes, filename: str, trade: str = "") -> str:
     """🎤 A recording (m4a from the iPhone) -> the words, in the language spoken. The trade helps with its words."""
     if not audio:

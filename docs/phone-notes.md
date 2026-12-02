@@ -10,7 +10,7 @@ and the convenience for the user. Only what the owner explicitly approves become
 
 ## New
 
-### 2026-12-02: Idea: "Check prices against the market" (owner, to DISCUSS, not decided)
+### 2026-12-02: Idea: "Check prices against the market" (owner) — ✅ first version BUILT 2026-12-02 (owner said "start", §20)
 - A button on the lines (invoice / estimate / task): AI reads the work the person wrote, looks up average prices for
   this kind of work in the user's area, and shows a table: work · market range · "your price" box (prefilled with what
   the person already typed, empty is fine). After the person fills / keeps his prices, the lines are rebuilt.

@@ -295,6 +295,10 @@ Open it with **＋ → 📦 Product or service**, or **Settings → My products 
 - **Finishing a task with several jobs (web version):** **Job done** shows the work with ticks. All done → one tap.
   Not everything? Untick what wasn't done → the invoice gets only the done work, and **📅 Plan a visit for the rest**
   makes the next task filled in with what is left.
+- **💲 Fill in prices (web version):** write the work (e.g. "hang a TV, assemble a sofa"), tap **💲 Fill in prices**.
+  Each job shows the usual market range for your area. Tap a job to pick the size, the mount, the related works
+  (hide the wires, soundbar…); each picked one has a box with a price you can change. **Apply** puts them in your
+  lines. The prices are a hint: the decision is yours.
 - **A task's status button (web version):** at the bottom of a task you see its status (**Scheduled ▾** / **✓ Done ▾**).
   Tap it to change it: **Done → Create invoice**, **Done, no invoice**, **Not done**, **Make invoice**. The 🏠 button
   next to it goes back to the calendar.

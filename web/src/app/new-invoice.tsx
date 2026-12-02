@@ -26,6 +26,8 @@ import { VoiceButton } from '@/components/voice-button';
 import { MaterialsExpenseSheet, type PaidExpense } from '@/components/materials-expense-sheet';
 import { showToast } from '@/components/toast';
 import { ChoiceSheet } from '@/components/choice-sheet';
+import { PriceButton } from '@/components/price-sheet';
+import { replaceRows } from '@/lib/price-pick';
 import { doneLines } from '@/lib/finish-work';
 import { changesSigned } from '@/lib/signed-content';
 import { deleteCard, fetchCards } from '@/lib/catalog';
@@ -657,6 +659,17 @@ export default function NewInvoiceScreen() {
               </View>
             </Pressable>
             {!!describeNote && <Text style={[styles.small, { color: colors.muted }]}>{describeNote}</Text>}
+            {/* 💲 market prices for the work lines, picked as chips (owner, 2026-12-02, §20) */}
+            <PriceButton
+              items={work.filter((w) => kindOf(w) === 'work')}
+              address={(client && (jobAddress || client.address)) || ''}
+              onApply={(lines, sentKeys) => {
+                const made: WorkRow[] = lines.map((l) => ({ key: newKey(), text: l.text, qty: '1', price: l.price ? String(l.price) : '', kind: 'work' }));
+                made.forEach((m) => checked.current.add(m.text.trim()));
+                setWork((rows) => replaceRows(rows, sentKeys, made));
+                setDescribeNote(t('Done. Please check the lines below; you can change anything.'));
+              }}
+            />
             {work.map((w, i) => (
               <View
                 key={w.key}
