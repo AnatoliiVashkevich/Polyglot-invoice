@@ -71,6 +71,10 @@ and the convenience for the user. Only what the owner explicitly approves become
   Owner (16:19): the main range runs from the smallest to the biggest variant (TV: smallest TV → 85"/100"+, e.g.
   $80–400). Inside the breakdown cover the variants that change the price, e.g. mount types: fixed, tilting,
   full-motion (assembly of a complex bracket), recessed / in-wall, ceiling, over the fireplace, motorized.
+  Owner (16:21): the breakdown items are tap buttons (chips): the person taps together his own order, then "Apply"
+  → the picked items become lines in his task / invoice / estimate. Claude: one choice per group where only one fits
+  (size, mount type, wall), several for extras (wires, soundbar...); open question: which price goes into a line on
+  Apply (his own past price if any, else the middle of the range? always editable).
 
 ## ⚠️ Read first: the owner's main principle (2026-11-20)
 - The owner now thinks most of today's ideas below (main-screen chat, operation picker, voice templates, etc.) are
