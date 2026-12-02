@@ -823,5 +823,12 @@ const uk: Record<string, string> = {
   "Green = the price you used before for this work.": "Зеленим — ціна, яку ви вже брали за цю роботу.",
   "yours": "ваша",
   "your price from before": "ваша минула ціна",
+  // 💲 suggested prices on lines (owner, 2026-12-02)
+  "{n} price(s) were suggested by the AI": "Ціни запропоновано AI: {n}",
+  "You didn’t say these prices. They are the low end of usual market prices. Are they right for you?": "Ви не назвали ці ціни. Це нижня межа звичайних ринкових цін. Вони вам підходять?",
+  "Check them": "Перевірити",
+  "Yes, all correct": "Так, усе правильно",
+  "Suggested by the AI: usual price {range}. Check it or type your own.": "Запропоновано AI: звичайна ціна {range}. Перевірте або впишіть свою.",
+  "My price is right": "Ціна правильна",
 };
 export default uk;

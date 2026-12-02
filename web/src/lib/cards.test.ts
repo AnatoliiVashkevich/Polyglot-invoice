@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { askTaxDefault, cardKey, cardLine, LINE_KINDS, savedNote, suggestCards, unitProfit, type Card } from './cards.ts';
+import { askTaxDefault, cardKey, cardLine, LINE_KINDS, ownPrice, savedNote, suggestCards, unitProfit, type Card } from './cards.ts';
 
 const CARDS: Card[] = [
   { id: '1', kind: 'work', name: 'Door installation', price: 300 },
@@ -57,4 +57,17 @@ test('the note after Create names the new cards', () => {
   assert.equal(savedNote([]), '');
   assert.equal(savedNote([{ name: 'Door' }]), 'Saved to your products and services: Door');
   assert.equal(savedNote(['A', 'B', 'C', 'D', 'E'].map((name) => ({ name }))), 'Saved to your products and services: A, B, C +2');
+});
+
+test('💲 his own price for a line said without one: a Work card with that name and a price', () => {
+  const cards: Card[] = [
+    { id: '1', kind: 'work', name: 'TV mounting', description: '65"', price: 150 },
+    { id: '2', kind: 'work', name: 'Lock change', price: 0 },
+    { id: '3', kind: 'product', name: 'Shelf', price: 40 },
+  ];
+  assert.equal(ownPrice(cards, '  tv  Mounting '), 150);
+  assert.equal(ownPrice(cards, 'TV mounting, 65"'), 150);
+  assert.equal(ownPrice(cards, 'Lock change'), 0); // no price on the card
+  assert.equal(ownPrice(cards, 'Shelf'), 0); // not work
+  assert.equal(ownPrice(cards, 'Door repair'), 0);
 });

@@ -823,5 +823,12 @@ const ru: Record<string, string> = {
   "Green = the price you used before for this work.": "Зелёным — цена, которую вы уже брали за эту работу.",
   "yours": "ваша",
   "your price from before": "ваша прошлая цена",
+  // 💲 suggested prices on lines (owner, 2026-12-02)
+  "{n} price(s) were suggested by the AI": "Цены предложены AI: {n}",
+  "You didn’t say these prices. They are the low end of usual market prices. Are they right for you?": "Вы не назвали эти цены. Это нижняя граница обычных рыночных цен. Они вам подходят?",
+  "Check them": "Проверить",
+  "Yes, all correct": "Да, всё верно",
+  "Suggested by the AI: usual price {range}. Check it or type your own.": "Предложено AI: обычная цена {range}. Проверьте или впишите свою.",
+  "My price is right": "Цена верная",
 };
 export default ru;

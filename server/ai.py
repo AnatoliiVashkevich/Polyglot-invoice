@@ -85,6 +85,12 @@ Rules:
   "my custom cabinet", "a bottle of our shampoo"). Only when the words say it is theirs / made by them / sold by
   them; when unsure, choose "material". Installing a thing is "work"; the thing itself is "material" or "product".
 - Never invent prices. A line without an amount gets price 0.
+- SUGGESTED PRICES: for a "work" line with price 0, and only when NO whole-job price was said, fill market_low /
+  market_high with the usual US labor price range for ONE (per qty unit) of that work in this trade (what real
+  workers charge, not the lowest ads); the app shows it as a suggestion the user must confirm. In every other case
+  (the user gave the price, a whole-job price exists, material, product, unclear line) both are 0.
+- With no prices said at all, every separate task is its OWN line ("повесил ТВ, собрал диван, поменял замок" =
+  3 lines), never one combined line.
 - Amounts are US dollars; "1.5k" = 1500.
 - Write each line in the LINE STYLE below, in the SAME language, with fixed spelling, without changing the meaning:
   "съездил в магазин" -> "Поездка в магазин за материалами", "fixed the door thing" -> "Door repair".
@@ -175,6 +181,17 @@ class AiLines(BaseModel):
     lines: list[AiLine]
 
 
+class AiPricedLine(AiLine):
+    """💲 (owner, 2026-12-02, §20): a WORK line said without a price gets the usual market range, so the app can
+    suggest a price (marked, the user confirms it). 0 - 0 when the user gave a price or it's not work."""
+    market_low: float
+    market_high: float
+
+
+class AiPricedLines(BaseModel):
+    lines: list[AiPricedLine]
+
+
 class AiJob(BaseModel):
     """🎤 The whole job in one go (§6v): who it's for, when, and the lines."""
     client_name: str   # as said, in its basic form ("Ann Lee", "Анна Ли"), "" if not said
@@ -234,10 +251,10 @@ def text_to_lines(text: str, trade: str = "") -> list[dict]:
     """The user's words -> [{text, qty, price, kind}], cleaned and within the invoice limits."""
     try:
         rules = context(trade) + "\n\n" + LINES_RULES
-        res = _client().responses.parse(model=TEXT_MODEL, instructions=rules, input=text[:4000], text_format=AiLines)
+        res = _client().responses.parse(model=TEXT_MODEL, instructions=rules, input=text[:4000], text_format=AiPricedLines)
         if res.output_parsed and not _same_alphabet(text, res.output_parsed.lines):   # answered in another language
             res = _client().responses.parse(model=TEXT_MODEL, instructions=rules + _language_nudge(text),
-                                            input=text[:4000], text_format=AiLines)
+                                            input=text[:4000], text_format=AiPricedLines)
         parsed = res.output_parsed
     except AiUnavailable:
         raise
@@ -260,6 +277,9 @@ def clean_lines(lines: list[dict]) -> list[dict]:
         if text or price:
             kind = line.get("kind") if line.get("kind") in ("material", "product") else "work"
             row = {"text": text, "qty": qty, "price": price, "kind": kind}
+            low, high = sorted((_dollars(line.get("market_low")), _dollars(line.get("market_high"))))
+            if kind == "work" and not price and high > 0:   # 💲 a suggestion the user confirms (§20)
+                row["market"] = {"low": low, "high": high}
             question = (line.get("question") or "").strip()[:300]
             if question:   # the AI isn't sure: the app asks the user under this line
                 row["question"] = question

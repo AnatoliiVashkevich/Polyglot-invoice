@@ -72,3 +72,11 @@ export function savedNote(added: { name: string }[]): string {
   const shown = names.length > 3 ? `${names.slice(0, 3).join(', ')} +${names.length - 3}` : names.join(', ');
   return t('Saved to your products and services: {names}', { names: shown });
 }
+
+/** 💲 His own price for a line said without one (owner, 2026-12-02, §20): a Work card with the same name (or the
+ *  same name + description) and a price; 0 when none. */
+export function ownPrice(cards: Card[], text: string): number {
+  const q = cardKey(text);
+  const c = cards.find((x) => x.kind === 'work' && Number(x.price) > 0 && (cardKey(x.name) === q || cardKey(cardLine(x)) === q));
+  return c ? Number(c.price) : 0;
+}

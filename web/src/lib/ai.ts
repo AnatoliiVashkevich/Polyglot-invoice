@@ -67,7 +67,7 @@ export async function checkLines(texts: string[]): Promise<AiQuestion[]> {
 }
 
 /** A line from the AI; when it isn't sure, a question to the user (in their language) and its best guess. */
-export type AiLine = Line & { question?: string; suggestion?: string; ask_included?: boolean };
+export type AiLine = Line & { question?: string; suggestion?: string; ask_included?: boolean; market?: { low: number; high: number } };
 
 /** Words → lines. by: 'ai' (the AI read it) or 'quick' (no consent / no AI: the app's own reader). */
 export async function describeToLines(text: string): Promise<{ lines: AiLine[]; by: 'ai' | 'quick' }> {

@@ -31,7 +31,7 @@ import { replaceRows } from '@/lib/price-pick';
 import { doneLines } from '@/lib/finish-work';
 import { changesSigned } from '@/lib/signed-content';
 import { deleteCard, fetchCards } from '@/lib/catalog';
-import { askTaxDefault, cardLine, LINE_KINDS, savedNote, suggestCards, type Card } from '@/lib/cards';
+import { askTaxDefault, cardLine, LINE_KINDS, ownPrice, savedNote, suggestCards, type Card } from '@/lib/cards';
 import { savePhoto } from '@/lib/expenses';
 import { type Lang, LANGUAGES, locale, t } from '@/i18n';
 import { checkLines, describeToLines, type AiLine } from '@/lib/ai';
@@ -58,6 +58,7 @@ type WorkRow = {
   suggestion?: string;
   noPrice?: boolean; // asked "Keep it at $0?" (§6o)
   askIncluded?: boolean; // "Is this purchase already in the whole-job price?" (§6s)
+  suggested?: { low: number; high: number }; // 💲 said without a price: the AI's market range, its low end in the box (§20)
 };
 type DueDays = number; // 0 = Now; the chips offer 0 / 7 / 15 / 30
 
@@ -164,17 +165,23 @@ export default function NewInvoiceScreen() {
     fetchCards().then(setCards).catch(() => {}); // no cards: the lines are simply typed
   }, []);
 
+  // 💲 work said without a price (owner, 2026-12-02, §20): his own price from My products and services when the
+  // line matches a card, else the market's low end, marked "suggested" until he confirms it on Next
   const rowsFromAi = (lines: AiLine[]): WorkRow[] =>
-    lines.map((l) => ({
-      key: newKey(),
-      text: l.text,
-      qty: String(l.qty ?? 1),
-      price: l.price ? String(l.price) : '',
-      kind: l.kind ?? 'work',
-      question: l.question || undefined,
-      suggestion: l.suggestion || undefined,
-      askIncluded: l.ask_included || undefined,
-    }));
+    lines.map((l) => {
+      const own = !l.price && l.market ? ownPrice(cards, l.text) : 0;
+      return {
+        key: newKey(),
+        text: l.text,
+        qty: String(l.qty ?? 1),
+        price: l.price ? String(l.price) : own ? String(own) : l.market ? String(l.market.low) : '',
+        kind: l.kind ?? 'work',
+        question: l.question || undefined,
+        suggestion: l.suggestion || undefined,
+        askIncluded: l.ask_included || undefined,
+        suggested: !l.price && !own && l.market ? l.market : undefined,
+      };
+    });
 
   // replace: the new lines take the place of all rows (an invoice made from a task with prices in its text)
   const makeLines = async (said?: string, replace = false): Promise<boolean> => {
@@ -397,6 +404,25 @@ export default function NewInvoiceScreen() {
         setWork(rows);
         setTimeout(() => scrollToFirstAsk(rows), 50);
         return setError(t('Please answer the question under the line first.'));
+      }
+      // 💲 prices the AI suggested: he confirms them before the client can see them (owner, 2026-12-02, §20)
+      const guessed = work.filter((w) => w.suggested && w.text.trim());
+      if (guessed.length) {
+        const ok = await new Promise<boolean>((resolve) =>
+          Alert.alert(
+            t('{n} price(s) were suggested by the AI', { n: guessed.length }),
+            t('You didn’t say these prices. They are the low end of usual market prices. Are they right for you?'),
+            [
+              { text: t('Check them'), style: 'cancel', onPress: () => resolve(false) },
+              { text: t('Yes, all correct'), onPress: () => resolve(true) },
+            ],
+          ),
+        );
+        if (!ok) {
+          setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY.current + (lineY.current.get(guessed[0].key) ?? 0) - 12), animated: true }), 50);
+          return;
+        }
+        setWork((rows) => rows.map((r) => (r.suggested ? { ...r, suggested: undefined } : r)));
       }
       if (workLines.some((l) => Number.isNaN(l.price) || Number.isNaN(l.qty)))
         return setError(t('Please check the prices: numbers only, like 200 or 64.50.'));
@@ -715,12 +741,12 @@ export default function NewInvoiceScreen() {
                   <Text style={[styles.small, { color: colors.muted }]}>× $</Text>
                   <TextInput
                     value={w.price}
-                    onChangeText={(v) => setW(w.key, { price: v, noPrice: undefined })}
+                    onChangeText={(v) => setW(w.key, { price: v, noPrice: undefined, suggested: undefined })}
                     onFocus={() => showLine(w.key)}
                     placeholder={t('Price')}
                     placeholderTextColor={colors.faint}
                     keyboardType="decimal-pad"
-                    style={[styles.price, { color: colors.text, borderColor: colors.fieldLine, backgroundColor: colors.field }]}
+                    style={[styles.price, { color: colors.text, borderColor: w.suggested ? '#F59E0B' : colors.fieldLine, backgroundColor: colors.field }]}
                   />
                   {/* a Product line: the sales tax % in the same row (one % for the whole invoice, §10b) */}
                   {w.kind === 'product' && (
@@ -805,6 +831,16 @@ export default function NewInvoiceScreen() {
                       )}
                     </View>
                     <Text style={[styles.small, { color: colors.muted }]}>{t('Or correct the text above.')}</Text>
+                  </View>
+                )}
+                {!!w.suggested && (
+                  <View style={[styles.askBox, { borderColor: '#F59E0B', backgroundColor: colors.bg }]}>
+                    <Text style={[styles.askText, { color: colors.text }]}>
+                      💲 {t('Suggested by the AI: usual price {range}. Check it or type your own.', { range: `$${w.suggested.low}–${w.suggested.high}` })}
+                    </Text>
+                    <View style={styles.chips}>
+                      <Chip label={t('My price is right')} active={false} onPress={() => setW(w.key, { suggested: undefined })} />
+                    </View>
                   </View>
                 )}
                 {!!w.noPrice && !w.price.trim() && (

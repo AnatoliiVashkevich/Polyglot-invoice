@@ -99,3 +99,24 @@ def test_nothing_to_price_asks_nothing_and_no_ai_says_so(monkeypatch):
     use(monkeypatch, answer=None)
     with pytest.raises(ai.AiUnavailable):
         ai.price_step("door", [])
+
+
+# ---------- 💲 suggested prices on lines said without a price ----------
+def test_work_said_without_a_price_gets_the_market_range_only_then():
+    lines = ai.clean_lines([
+        {"text": "Повесить телевизор", "qty": 1, "price": 0, "kind": "work", "market_low": 180, "market_high": 100},
+        {"text": "Сборка дивана", "qty": 1, "price": 150, "kind": "work", "market_low": 80, "market_high": 160},
+        {"text": "Шурупы", "qty": 1, "price": 0, "kind": "material", "market_low": 5, "market_high": 10},
+        {"text": "Замена замка", "qty": 1, "price": 0, "kind": "work", "market_low": 0, "market_high": 0},
+    ])
+    assert lines[0]["market"] == {"low": 100, "high": 180}
+    assert "market" not in lines[1] and "market" not in lines[2] and "market" not in lines[3]
+
+
+def test_the_lines_rules_ask_for_suggestions_and_split_tasks(monkeypatch):
+    fake = Fake(answer=ai.AiPricedLines(lines=[ai.AiPricedLine(text="TV mounting", qty=1, price=0, kind="work", question="",
+                                                                suggestion="", ask_included=False, market_low=100, market_high=180)]))
+    monkeypatch.setattr(ai, "_client", lambda: NS(responses=fake))
+    lines = ai.text_to_lines("mounted a TV")
+    assert fake.calls[0]["text_format"] is ai.AiPricedLines and "SUGGESTED PRICES" in fake.calls[0]["instructions"]
+    assert lines[0]["market"] == {"low": 100, "high": 180}

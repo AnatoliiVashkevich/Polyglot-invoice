@@ -826,6 +826,12 @@ platform account.
   instead of the market's low end, in GREEN with "✓ your price from before", and the chip shows "✓ yours $180"; a
   green note at the top explains it. Same work = same price from client to client. Kept on the device for now
   (browser storage, `web/src/lib/my-prices.ts`, newest 500); later on the server so every device has it.
+- **Suggested prices on lines said without a price (owner, 17:20):** "Describe it in words" (typed or 🎤) splits
+  the work into one line per task; a WORK line without a price gets his own price when it matches a Work card,
+  else the low end of the market range, marked in amber "💲 Suggested by the AI: usual price $100–180" (chip "My
+  price is right"; typing a price clears it). On Next: "N price(s) were suggested by the AI … Are they right for
+  you?" → Check them (scrolls to the first) / Yes, all correct. A whole-job price is never split (§6s rules stay).
+  Invoice and estimate only for now (not task lines).
 - Later (owner, to decide): a shared base of the trees by region, so the next user gets them at once (size is no
   problem for the database; the hard part is matching different wordings of the same work).
 - Built in `server/ai.py` (price_jobs, price_step, clean_step), `/api/ai/prices`, `/api/ai/price-step`,

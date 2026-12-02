@@ -295,6 +295,9 @@ Open it with **＋ → 📦 Product or service**, or **Settings → My products 
 - **Finishing a task with several jobs (web version):** **Job done** shows the work with ticks. All done → one tap.
   Not everything? Untick what wasn't done → the invoice gets only the done work, and **📅 Plan a visit for the rest**
   makes the next task filled in with what is left.
+- **Suggested prices (web version):** say the work without prices ("mounted a TV, assembled a sofa"): each task
+  becomes its own line with a suggested price (your own from My products and services, else the low end of the
+  usual market price), marked in amber. Before going on, the app asks you to confirm them.
 - **💲 Fill in prices (web version):** write the work (e.g. "hang a TV, assemble a sofa"), tap **💲 Fill in prices**.
   Each job shows the usual market range for your area. Tap a job: it asks you step by step (e.g. interior or
   exterior door → which kind → height → related works); each picked one has a box with a price you can change. **Apply** puts them in your

@@ -824,5 +824,12 @@ const es: Record<string, string> = {
   "Green = the price you used before for this work.": "En verde: el precio que ya usaste para este trabajo.",
   "yours": "tuyo",
   "your price from before": "tu precio anterior",
+  // 💲 suggested prices on lines (owner, 2026-12-02)
+  "{n} price(s) were suggested by the AI": "{n} precio(s) sugeridos por la IA",
+  "You didn’t say these prices. They are the low end of usual market prices. Are they right for you?": "No dijiste estos precios. Son el mínimo de los precios habituales del mercado. ¿Te sirven?",
+  "Check them": "Revisarlos",
+  "Yes, all correct": "Sí, todo bien",
+  "Suggested by the AI: usual price {range}. Check it or type your own.": "Sugerido por la IA: precio habitual {range}. Revísalo o escribe el tuyo.",
+  "My price is right": "Mi precio está bien",
 };
 export default es;
