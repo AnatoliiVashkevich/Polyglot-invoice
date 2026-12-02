@@ -10,6 +10,31 @@ and the convenience for the user. Only what the owner explicitly approves become
 
 ## New
 
+### 2026-12-02: Web, task screen + New task "When?" step: 3 changes the owner ASKED FOR (from iPhone screenshots)
+The owner asked for these directly in the phone chat (not just ideas). Still confirm the details with him before building.
+
+1. **One status button instead of "Job done → Create invoice" + "Finished, no invoice"** (`web/src/app/job/[id].tsx`)
+   - Problem (owner): on the task screen you can't see what state the task is in and what to do next. Two separate
+     finish buttons are confusing.
+   - Wanted: in place of the big orange button, show the task's CURRENT status (e.g. "Scheduled"), and make it
+     obvious that tapping it opens a choice of the next statuses (e.g. a ▾ / "Change" mark). The choices go in one
+     `ChoiceSheet` (§2b): e.g. "Done, make invoice", "Done, no invoice" (→ "Did the client pay?"), "Not done"...
+     The exact list: ask the owner. Remove the separate "Finished, no invoice" button.
+   - Next to the status button: a button to go back to the main screen (home / calendar).
+2. **Bug: "Finished, no invoice" did nothing, then the app froze** after the owner tapped Back.
+   - Likely cause (Claude on the phone read the code): `startFinish('no-invoice')` first waits for
+     `GET /api/items?client_id=...` with no loader and no busy lock, so on a slow Render server the tap shows nothing.
+     The person taps again / goes Back; when the request finally returns, `setFinishing` opens the FinishSheet
+     `Modal` (rendered on top of the whole page on the web) after the screen was left, so an overlay covers
+     everything = "frozen". Fix ideas: show the loader card at once (§2b), ignore taps while busy, don't open the
+     sheet if the screen is no longer focused / was left, and a timeout on the request (open the sheet without
+     the candidates list if it fails). Please reproduce first.
+3. **"When?" step of New task: date and time look different, and the time block layout is broken** (`web/src/app/new-task.tsx`, case 2)
+   - Now: the date is a plain field in a white card; the time is a different orange-bordered card with a title, a
+     fixed `height: 150` for an iOS wheel that the web doesn't have, so the layout floats.
+   - Wanted (owner): date and time picked in one standard, matching way (same card, same field style, same label
+     style), and fix the time block layout.
+
 ## ⚠️ Read first: the owner's main principle (2026-11-20)
 - The owner now thinks most of today's ideas below (main-screen chat, operation picker, voice templates, etc.) are
   probably extra complexity and may NOT be needed. Treat them as raw ideas, not plans.
