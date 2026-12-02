@@ -199,6 +199,12 @@ the audience, a lower price. To think through and schedule each:
   Owner's correction: the calendar keeps showing every task / invoice on its own day, as now (that spread is needed);
   the order is a link between them, not a replacement — for analysis later (conversion: how many requests became
   estimates, jobs, paid invoices; profit per order).
+  Where it landed (owner + Claude, 2026-12-02): for one person no visible "order" — each chain
+  task → estimate → invoice (they already know what they were made from) counts as one request, so the app can count
+  how many times a client came, the conversion and the profit per request with nothing to create. For a company
+  (business version) a visible Request: a call taken, a worker assigned, nothing lost. A request is the first step
+  of an estimate — an unfinished estimate (owner); the other links already exist. Online booking (planned) brings
+  requests in by itself ("confirm or decline"), even for one person.
 
 ## Planned feature, stage not chosen yet: clients book a time (owner, 2026-12-02)
 - Send a client a link; they see only the free windows (no other clients' details), pick a time, write name, phone,
