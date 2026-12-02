@@ -47,6 +47,11 @@ and the convenience for the user. Only what the owner explicitly approves become
   by ZIP, 400+ US price areas, updated quarterly, from 1.5M real estimates), SimplyWise, Handoff, Estimr, QuoteIQ
   (confidence per line). So "AI fills in prices" alone is not unique. Possible own angle: the same in the worker's
   own language (Russian / Spanish / Portuguese speaking solo workers), plus the simplicity and "who owes me".
+- Owner (16:06): compare with competitors LATER, when a first version works: say the same job in our app and in
+  theirs, see where ours is wrong, adapt. Show a RANGE "from - to" what people charge: a window to stay in; people
+  rarely go to the top, and those who charge more and work well often do better (owner's cousin, mounting business).
+  Claude's suggestion (not decided): next to the range, show where the person's own price sits (low / middle / high),
+  no advice to change it.
 
 ## ⚠️ Read first: the owner's main principle (2026-11-20)
 - The owner now thinks most of today's ideas below (main-screen chat, operation picker, voice templates, etc.) are
