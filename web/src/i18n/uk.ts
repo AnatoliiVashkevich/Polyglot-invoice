@@ -700,5 +700,15 @@ const uk: Record<string, string> = {
   "Add the phone and the address now, so Call and Navigate work.": "Додайте телефон і адресу зараз — тоді працюватимуть «Зателефонувати» й «Маршрут».",
   "Pick from phone contacts": "Вибрати з контактів телефона",
   "Name, phone, email and address from your phone.": "Ім'я, телефон, email і адреса з вашого телефона.",
+  "From a contact file": "З файлу контакту",
+  "A contact you saved to Files (.vcf).": "Контакт, збережений у «Файли» (.vcf).",
+  "No contacts in this file.": "У цьому файлі немає контактів.",
+  "Choose a contact file (.vcf): Contacts → Share Contact → Save to Files.": "Виберіть файл контакту (.vcf): Контакти → Поділитися контактом → Зберегти у «Файли».",
+  "Which contact?": "Який контакт?",
+  "Found {n} contacts": "Знайдено контактів: {n}",
+  "Already a client": "Вже є в клієнтах",
+  "Add {n} clients": "Додати клієнтів: {n}",
+  "Nobody new to add": "Нових немає",
+  "Added {n} clients.": "Додано клієнтів: {n}.",
 };
 export default uk;

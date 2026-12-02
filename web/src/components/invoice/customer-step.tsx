@@ -9,7 +9,10 @@ import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-nat
 import { t } from '@/i18n';
 import type { Client, ClientDraft } from '@/lib/clients';
 import { matches, phoneKey } from '@/lib/client-tools';
+import { askChoice } from '@/components/choice-host';
 import { contactsAccess, pickPhoneContact, loadContacts, type ContactsAccess, type PhoneContact } from '@/lib/contacts';
+import { CONTACT_FILE, pickTextFile } from '@/lib/pick-file';
+import { parseVCards } from '@/lib/vcard';
 import { radius, useColors } from '@/theme';
 import { Alert } from '@/lib/alert-queue';
 
@@ -60,6 +63,25 @@ export function CustomerStep({
         { text: t('Open Settings'), onPress: () => Linking.openSettings() },
       ],
     );
+  };
+
+  // WEB VERSION (owner, 2026-12-01): "📇 From a contact file" — the contact the iPhone saved to Files (Share Contact →
+  // Save to Files). One contact → its card; a file with several → "Which contact?" first.
+  const fromFile = async () => {
+    const text = await pickTextFile(CONTACT_FILE);
+    if (text === null) return;
+    const found = parseVCards(text);
+    if (!found.length) return Alert.alert(t('No contacts in this file.'), t('Choose a contact file (.vcf): Contacts → Share Contact → Save to Files.'));
+    let c = found[0];
+    if (found.length > 1) {
+      const key = await askChoice(
+        t('Which contact?'),
+        found.map((f, i) => ({ key: String(i), icon: '📇', title: f.name, sub: f.phone || f.email })),
+      );
+      if (key === null) return;
+      c = found[Number(key)];
+    }
+    pickContact({ id: '', ...c });
   };
 
   const q = query.trim();
@@ -121,6 +143,7 @@ export function CustomerStep({
         row('more', t('Pick from all contacts'), t('Some contacts are hidden. Tap to choose from all of them.'), fromAllContacts, '📇')}
       {/* web: the browser's contact picker (Android's Chrome; the iPhone's Safari has none) */}
       {access === 'picker' && row('pick', t('Pick from phone contacts'), t('Name, phone, email and address from your phone.'), fromAllContacts, '📇')}
+      {!q && row('file', t('From a contact file'), t('A contact you saved to Files (.vcf).'), fromFile, '📇')}
       {access === 'denied' &&
         row('settings', t('Allow contacts in Settings'), t('To find your clients faster.'), () => Linking.openSettings(), '📇')}
 

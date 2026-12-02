@@ -47,7 +47,7 @@ manifest.json, sw.js, icons); `lib/notifications.ts` does nothing (the server se
 | Text fields | iPhone look | bright white, clear grey border; line cards a light grey panel (theme field / fieldLine / panel) | the same |
 | Task: what to do | one text box + 🎤 | lines like the invoice, price optional (§16) | the same |
 | Task page: WHAT | the text + a PRICE card | one card: each line (work × qty, price when set) + total; tap a line to fix it there, ＋ Add a line (`components/task-what.tsx`) | the same |
-| Phone contacts | search / pick | Android Chrome: "📇 Pick from phone contacts" (the browser's picker); iPhone Safari: none (Apple) | none |
+| Phone contacts | search / pick | Android Chrome: "📇 Pick from phone contacts" (the browser's picker); iPhone Safari: none (Apple). Everywhere: "📇 From a contact file" (.vcf), one or a whole list (decisions §18) | "📇 From a contact file" |
 | New client in a task | saved at once (to fix) | a client card first (name, phone, email, address), like the invoice's Check info | the same |
 | Invoice / estimate: the work | one screen: ✨ text box + the lines under it | the lines screen; a 🎤 "Describe it in words" button opens a window (text box, voice, Make lines, ‹ Back to lines) | the same as on a phone |
 | Reminders | iPhone notifications (on the phone) | from the server (web push), in the Home Screen app; Settings → Reminders on this phone (§17) | from the server, in Chrome / Edge |

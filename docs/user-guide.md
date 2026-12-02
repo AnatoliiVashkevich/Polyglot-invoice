@@ -275,6 +275,10 @@ Open it with **＋ → 📦 Product or service**, or **Settings → My products 
 - **The web version** (a website made from the same app): on a phone it works like the app; on a computer it has a
   menu on the left, the month beside the day's list, and Send opens Gmail / your mail app / WhatsApp with the PDF
   downloaded to attach.
+- **Clients from a contact file (web version):** a website on the iPhone can't open your contacts, so save them to
+  a file first: Contacts → the person → Share Contact → Save to Files (several at once: put them in a Contacts list,
+  then hold the list → Export). Then **Clients → 📇 From a contact file**: tick who to add (people you already have
+  are greyed) → **Add**. When choosing the client for an invoice or a task, **📇 From a contact file** picks one.
 - **Nothing is sent to the AI without your yes.** The first time, the app asks. Without the AI, the app's own reader
   makes lines from the numbers you typed.
 - **Required fields** turn red when something is missing. The screen scrolls to them.

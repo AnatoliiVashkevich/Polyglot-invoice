@@ -2,17 +2,21 @@
 // Each row: name, phone, and what they owe (red) — tap → the client's page. Filter chips (owner, 2026-11-20): Needs action,
 // Owes you (biggest debt first), Late payment, Not sent, Upcoming job; several at once = any of them; all visible. The ＋ here offers "New client" first.
 // Clients are also added on the way, when an invoice / estimate / task picks a new name or a phone contact.
+// WEB VERSION (owner, 2026-12-01): "📇 From a contact file" adds clients from a .vcf the phone saved (components/import-contacts).
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CreateButton } from '@/components/create-button';
-import { whileBusy } from '@/components/toast';
+import { ImportContacts } from '@/components/import-contacts';
+import { showToast, whileBusy } from '@/components/toast';
 import { t } from '@/i18n';
 import { CLIENT_FILTERS, filterClients, hasFilter, matches, type ClientFilter } from '@/lib/client-tools';
 import { fetchClients, type Client } from '@/lib/clients';
 import { money } from '@/lib/money';
+import { CONTACT_FILE, pickTextFile } from '@/lib/pick-file';
+import { parseVCards, type FileContact } from '@/lib/vcard';
 import { kindColors, radius, useColors } from '@/theme';
 
 export default function ClientsScreen() {
@@ -22,6 +26,7 @@ export default function ClientsScreen() {
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [on, setOn] = useState<ClientFilter[]>([]);
+  const [fromFile, setFromFile] = useState<FileContact[] | null>(null); // the contacts read from a file
 
   // the loader card only the first time; coming back to the tab updates the list quietly
   const loaded = useRef(false);
@@ -46,12 +51,27 @@ export default function ClientsScreen() {
   const toggle = (f: ClientFilter) => setOn((now) => (now.includes(f) ? now.filter((x) => x !== f) : [...now, f]));
   const owesTotal = (clients ?? []).reduce((sum, c) => sum + Math.round((c.owes ?? 0) * 100), 0) / 100;
 
+  const reload = () => fetchClients().then(setClients).catch(() => {});
+  const importFile = async () => {
+    const text = await pickTextFile(CONTACT_FILE);
+    if (text === null) return;
+    const found = parseVCards(text);
+    if (!found.length) return showToast({ text: t('No contacts in this file.') });
+    setFromFile(found);
+  };
+
   const open = (c: Client) => router.push({ pathname: '/client/[id]', params: { id: c.id } });
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.bg, paddingTop: insets.top + 6 }]}>
       <View style={styles.header}>
         <Text style={[styles.title, { color: colors.text }]}>{t('Clients')}</Text>
+        <Pressable
+          onPress={importFile}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.fileBtn, { borderColor: colors.line, backgroundColor: pressed ? colors.line : colors.card }]}>
+          <Text style={[styles.fileText, { color: colors.text }]}>📇 {t('From a contact file')}</Text>
+        </Pressable>
       </View>
       {owesTotal > 0 && (
         <Text style={[styles.owesAll, { color: kindColors.unpaid }]}>{t('Clients owe you {amount}', { amount: money(owesTotal) })}</Text>
@@ -141,6 +161,7 @@ export default function ClientsScreen() {
         }
       />
 
+      <ImportContacts contacts={fromFile} clients={clients ?? []} onClose={() => setFromFile(null)} onAdded={reload} />
       <CreateButton main="client" />
     </View>
   );
@@ -148,7 +169,9 @@ export default function ClientsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, gap: 10 },
+  fileBtn: { paddingHorizontal: 12, height: 34, borderRadius: radius.pill, borderWidth: 1, justifyContent: 'center' },
+  fileText: { fontSize: 14, fontWeight: '600' },
   title: { fontSize: 32, fontWeight: '800', letterSpacing: -0.5 },
   owesAll: { paddingHorizontal: 16, marginTop: 2, fontSize: 15, fontWeight: '700' },
   search: { marginHorizontal: 16, marginTop: 12, height: 46, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: 14, fontSize: 17 },

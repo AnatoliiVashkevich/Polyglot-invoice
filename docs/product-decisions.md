@@ -712,6 +712,19 @@ platform account.
   reminders while nobody uses the app may be skipped until then). Needs VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY on the
   server and the push_subscriptions / reminders_sent tables (schema.sql).
 
+## 18. Clients from a contact file on the web version (owner, 2026-12-01)
+
+- A website on the iPhone can't open the phone's contacts (Apple's rule), but the iPhone saves contacts as a file
+  (.vcf, vCard). The web version reads it: **📇 From a contact file**.
+  - Clients tab → the button at the top: a file with one contact or a whole list → "Found N contacts" with a tick on
+    each; people already in the clients (same phone or email) are greyed "Already a client" and not added again
+    (the server also checks); **Add N clients**.
+  - Choosing the client (invoice, estimate, task) → the row under the search box: one contact → its card to check;
+    a file with several → "Which contact?" first.
+- The owner tried exporting a list on the iPhone (a Contacts list → Export): it took 11 minutes to find. Decided to
+  build it anyway; the owner writes the how-to for users themselves, maybe with a video.
+- Works the same on Android and on a computer (icloud.com / Google Contacts → Export vCard).
+
 ## 13. Database (decided 2026-11-19)
 
 - The new app **reuses the crm-solo Supabase project and its keys**. Its old tables hold only test data and are

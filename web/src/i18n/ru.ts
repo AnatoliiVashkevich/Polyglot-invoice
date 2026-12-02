@@ -700,5 +700,15 @@ const ru: Record<string, string> = {
   "Add the phone and the address now, so Call and Navigate work.": "Добавьте телефон и адрес сейчас — тогда будут работать «Позвонить» и «Маршрут».",
   "Pick from phone contacts": "Выбрать из контактов телефона",
   "Name, phone, email and address from your phone.": "Имя, телефон, email и адрес из вашего телефона.",
+  "From a contact file": "Из файла контакта",
+  "A contact you saved to Files (.vcf).": "Контакт, сохранённый в «Файлы» (.vcf).",
+  "No contacts in this file.": "В этом файле нет контактов.",
+  "Choose a contact file (.vcf): Contacts → Share Contact → Save to Files.": "Выберите файл контакта (.vcf): Контакты → Поделиться контактом → Сохранить в «Файлы».",
+  "Which contact?": "Какой контакт?",
+  "Found {n} contacts": "Найдено контактов: {n}",
+  "Already a client": "Уже есть в клиентах",
+  "Add {n} clients": "Добавить клиентов: {n}",
+  "Nobody new to add": "Новых нет",
+  "Added {n} clients.": "Добавлено клиентов: {n}.",
 };
 export default ru;

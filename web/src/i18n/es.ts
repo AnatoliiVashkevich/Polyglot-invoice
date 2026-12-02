@@ -701,5 +701,15 @@ const es: Record<string, string> = {
   "Add the phone and the address now, so Call and Navigate work.": "Añada ahora el teléfono y la dirección, para que Llamar y Navegar funcionen.",
   "Pick from phone contacts": "Elegir de los contactos del teléfono",
   "Name, phone, email and address from your phone.": "Nombre, teléfono, correo y dirección de su teléfono.",
+  "From a contact file": "Desde un archivo de contacto",
+  "A contact you saved to Files (.vcf).": "Un contacto guardado en Archivos (.vcf).",
+  "No contacts in this file.": "Este archivo no tiene contactos.",
+  "Choose a contact file (.vcf): Contacts → Share Contact → Save to Files.": "Elija un archivo de contacto (.vcf): Contactos → Compartir contacto → Guardar en Archivos.",
+  "Which contact?": "¿Qué contacto?",
+  "Found {n} contacts": "Contactos encontrados: {n}",
+  "Already a client": "Ya es cliente",
+  "Add {n} clients": "Añadir clientes: {n}",
+  "Nobody new to add": "No hay nadie nuevo",
+  "Added {n} clients.": "Clientes añadidos: {n}.",
 };
 export default es;
