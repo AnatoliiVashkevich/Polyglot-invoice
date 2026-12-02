@@ -3,6 +3,7 @@
 // Tap to start, tap again to stop. Asks for AI consent first, then the iPhone asks for the microphone once.
 // WEB VERSION (owner, 2026-12-01): while recording, a live sound wave + a note that the words come after Stop on
 // purpose (the whole recording is read at once: better with mixed languages), so it never looks broken.
+// The screen stays on while recording (lib/wake-lock.ts).
 import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -10,6 +11,7 @@ import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'r
 import { t } from '@/i18n';
 import { askAiConsent, voiceToText } from '@/lib/ai';
 import { barHeight, pushLevel, WAVE_BARS } from '@/lib/voice-level';
+import { keepScreenOn, letScreenSleep } from '@/lib/wake-lock';
 import { radius, useColors } from '@/theme';
 import { Alert } from '@/lib/alert-queue';
 
@@ -35,8 +37,14 @@ export function VoiceButton({ onText, label }: { onText: (text: string) => void;
       ]);
       return;
     }
-    await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
-    await recorder.prepareToRecordAsync();
+    keepScreenOn(); // right from the tap: the screen must not go dark mid-sentence (owner, 2026-12-02)
+    try {
+      await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
+      await recorder.prepareToRecordAsync();
+    } catch (e) {
+      letScreenSleep();
+      throw e;
+    }
     setLevels([]);
     recorder.record();
   };
@@ -71,8 +79,12 @@ export function VoiceButton({ onText, label }: { onText: (text: string) => void;
   // the wave: the sound level 10 times a second
   useEffect(() => {
     if (!recording) return;
+    keepScreenOn(); // the screen stays on for the whole recording, and sleeps again after it, however it ends
     const id = setInterval(() => setLevels((l) => pushLevel(l, barHeight(recorder.getStatus().metering))), 100);
-    return () => clearInterval(id);
+    return () => {
+      clearInterval(id);
+      letScreenSleep();
+    };
   }, [recording, recorder]);
 
   const bars = [...Array(Math.max(0, WAVE_BARS - levels.length)).fill(0.08), ...levels];

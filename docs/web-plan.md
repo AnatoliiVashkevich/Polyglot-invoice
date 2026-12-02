@@ -126,6 +126,9 @@ manifest.json, sw.js, icons); `lib/notifications.ts` does nothing (the server se
 - The "Describe it in words" text box grows with its text and the page scrolls (owner, 2026-12-02):
   `web/src/components/growing-input.tsx`.
 
+- The screen stays on while recording the voice (owner, 2026-12-02: it went dark and locked): `web/src/lib/wake-lock.ts`
+  (the browser's Screen Wake Lock). The iPhone app needs the same (expo-keep-awake).
+
 - While recording: a live sound wave + "Your words appear when you stop…" (owner, 2026-12-01): no live words — the
   phone's recognizer hears one language and garbles mixed speech; the text still comes from the whole recording.
   `web/src/components/voice-button.tsx`, `web/src/lib/voice-level.ts`. Later goal: live words from our own model.
