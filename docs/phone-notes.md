@@ -78,6 +78,8 @@ and the convenience for the user. Only what the owner explicitly approves become
   Owner (16:21): each item row = recommended range + a box for his own price right next to it. Box empty → on Apply
   the middle of the range goes into the line; box filled → his number. Claude: the box could show the middle as a
   grey hint (and his own past price, when there is one, already typed in).
+  Owner (16:23): simpler: the middle price is written in the box right away in normal text; the box must clearly look
+  editable (Claude: a field border like the app's other fields + ✎, tap selects the number to type over).
 
 ## ⚠️ Read first: the owner's main principle (2026-11-20)
 - The owner now thinks most of today's ideas below (main-screen chat, operation picker, voice templates, etc.) are
