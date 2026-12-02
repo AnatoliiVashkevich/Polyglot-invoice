@@ -205,6 +205,13 @@ the audience, a lower price. To think through and schedule each:
   (business version) a visible Request: a call taken, a worker assigned, nothing lost. A request is the first step
   of an estimate — an unfinished estimate (owner); the other links already exist. Online booking (planned) brings
   requests in by itself ("confirm or decline"), even for one person.
+  Counting chains (owner, to think through): a paid invoice counts as if the estimate and the task were there (it is
+  their result), even when they were not made; a task with no estimate / invoice — what is it then (not billed yet?
+  free / warranty work?) — to decide.
+- **Mark Paid without sending** (owner, 2026-12-02): today an invoice must be sent before it can be marked paid, so the
+  owner sends it to themselves when the client doesn't need it. Keep the focus on sending, but allow it. Claude's
+  proposal: the big button stays "Send invoice"; under it a small quiet link "Client doesn't need it? Mark as paid" →
+  the same payment window (method, date). Not built yet: the owner wants to think it over first.
 
 ## Planned feature, stage not chosen yet: clients book a time (owner, 2026-12-02)
 - Send a client a link; they see only the free windows (no other clients' details), pick a time, write name, phone,
