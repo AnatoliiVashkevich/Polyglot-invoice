@@ -20,11 +20,13 @@ import { MarkPaidSheet } from '@/components/mark-paid-sheet';
 import { ShareTaskSheet } from '@/components/share-task-sheet';
 import { type Lang, LANGUAGES, locale, t } from '@/i18n';
 import { fetchClients, fetchSettings, type Client, type Settings } from '@/lib/clients';
-import { formatDay, formatTime } from '@/lib/dates';
+import { formatDay, formatTime, todayIso } from '@/lib/dates';
 import { deleteItem, fetchRelated, getItem, patchItem, sendInvoice, signEstimate, undoPayment, unsignEstimate, type ServerItem } from '@/lib/items';
 import { SignaturePad } from '@/components/signature-card';
-import { FinishSheet } from '@/components/finish-sheet';
-import { markDone as markLinesDone, needsChecklist, restToPlan } from '@/lib/finish-work';
+import { FinishSheet, type Candidate, type FinishMode, type FinishResult } from '@/components/finish-sheet';
+import { incomeLines, unlinkedInvoices } from '@/lib/task-income';
+import { api } from '@/lib/api';
+import { doneLines, markDone as markLinesDone, needsChecklist, restToPlan } from '@/lib/finish-work';
 import { Modal } from '@/components/web-modal';
 import { money } from '@/lib/money';
 import { NEXT_STEP_LABEL, nextSteps, type NextStep } from '@/lib/next-step';
@@ -63,7 +65,21 @@ export default function JobScreen() {
   const [paying, setPaying] = useState(false);
   const [signing, setSigning] = useState(false); // web: the client signs the estimate here (owner, 2026-12-02)
   // web (owner, 2026-12-03): finishing a task with several lines = a checklist; 'job-done' then makes the invoice
-  const [finishing, setFinishing] = useState<'job-done' | 'done' | null>(null);
+  // 'invoice' = Job done → the invoice form; 'no-invoice' = finished without one → "Did the client pay?";
+  // 'prepaid' = an invoice exists → "Is it all paid?" (owner, 2026-12-03: short yes / no steps, one tap each)
+  const [finishing, setFinishing] = useState<FinishMode | null>(null);
+  const [candidates, setCandidates] = useState<Candidate[]>([]); // the client's invoices not linked to a job yet
+  // open the finish steps; for the money questions first fetch the client's unlinked invoices (no double income)
+  const startFinish = async (mode: FinishMode) => {
+    if (!item) return;
+    let found: Candidate[] = [];
+    if (mode !== 'invoice' && item.client_id) {
+      const theirs = await api<ServerItem[]>(`/api/items?client_id=${encodeURIComponent(item.client_id)}`).catch(() => []);
+      found = unlinkedInvoices(theirs, todayIso(), item.id, related.map((r) => r.id));
+    }
+    setCandidates(found);
+    setFinishing(mode);
+  };
   const reminded = useRef(false);
   const [related, setRelated] = useState<ServerItem[]>([]);
   const [showLinked, setShowLinked] = useState(false);
@@ -158,8 +174,8 @@ export default function JobScreen() {
     if (step === 'send-estimate' || step === 'send-invoice') return send();
     if (step === 'mark-paid') return setPaying(true);
     if (step === 'schedule') return router.push({ pathname: '/new-task', params: { from: item.id } });
-    if ((step === 'done' || step === 'job-done') && item.kind === 'task' && !item.series_id && needsChecklist(item.lines))
-      return setFinishing(step);
+    if (step === 'job-done' && item.kind === 'task' && !item.series_id && needsChecklist(item.lines)) return startFinish('invoice');
+    if (step === 'done' && item.kind === 'task' && !item.series_id && item.client_id) return startFinish('prepaid');
     if (step === 'done') return markDone();
     if (step === 'open-invoice') return linkedInvoice && router.push({ pathname: '/job/[id]', params: { id: linkedInvoice.id } });
     // make-invoice (from an estimate) or job-done (from a task): the questionnaire, filled in
@@ -189,18 +205,19 @@ export default function JobScreen() {
   };
 
   // the checklist answered: save which work was done; then the invoice (only the done work) or the next visit
-  const finishWith = async (doneIdx: number[]) => {
+  const finishWith = async ({ doneIdx, money: pay }: FinishResult) => {
     if (!item || !finishing) return;
     const how = finishing;
     setFinishing(null);
-    const lines = markLinesDone(item.lines, doneIdx);
+    const lines = needsChecklist(item.lines) ? markLinesDone(item.lines, doneIdx) : item.lines;
     let saved = false;
     await run(async () => {
       await patchItem(item.id, { status: 'done', lines });
+      if (pay && item.client_id) await saveTaskMoney(pay, lines);
       saved = true;
     });
     if (!saved) return;
-    if (how === 'job-done') return router.push({ pathname: '/new-invoice', params: { from: item.id } });
+    if (how === 'invoice') return router.push({ pathname: '/new-invoice', params: { from: item.id } });
     const rest = lines.filter((l) => l.done === false).length;
     const unsent = related.find((r) => r.kind === 'invoice' && r.status === 'created');
     if (rest)
@@ -209,6 +226,30 @@ export default function JobScreen() {
         { text: t('Plan it'), onPress: () => router.push({ pathname: '/new-task', params: { from: item.id, rest: '1' } }) },
       ]);
     else if (unsent) askToSend(unsent);
+  };
+
+  // the money for a task without its own invoice: a quiet invoice linked to the task (paid, or waiting for the money),
+  // so the income is counted once. Same amount as a recent unlinked invoice of this client → "Is it that job?"
+  const saveTaskMoney = async (pay: NonNullable<FinishResult['money']>, lines: ServerItem['lines']) => {
+    if (!item?.client_id) return;
+    if (pay.linkTo) {
+      // the money is already in that invoice: link it to this task; paid now → mark it paid
+      await patchItem(pay.linkTo, { from_item_id: item.id, ...(pay.paid && pay.method ? { status: 'paid', payment_method: pay.method, paid_date: pay.date } : {}) });
+      return showToast({ text: t('Linked to this task. The money is counted once.') });
+    }
+    await api('/api/items', {
+      method: 'POST',
+      body: {
+        kind: 'invoice',
+        client_id: item.client_id,
+        from_item_id: item.id,
+        date: todayIso(),
+        address: item.address || undefined,
+        lines: incomeLines(doneLines(lines), pay.amount, item.title || ''),
+        ...(pay.paid ? { status: 'paid', payment_method: pay.method, paid_date: pay.date } : {}),
+      },
+    });
+    showToast({ text: pay.paid ? t('Saved to your income: {amount}', { amount: money(pay.amount) }) : t('Waiting for {amount}: it is in Unpaid.', { amount: money(pay.amount) }) });
   };
 
   // "Send now?" for the job's invoice that isn't sent yet (from the task page)
@@ -312,7 +353,8 @@ export default function JobScreen() {
         onPress: () => router.push({ pathname: '/translation/[id]', params: { id: item.id, lang: settings.doc_language } }),
       });
     if (item.kind === 'task' && item.status !== 'done' && !item.series_id && !linkedInvoiceEarly)
-      small.push({ label: t('Finished, no invoice'), onPress: markDone }); // the big button finishes AND makes the invoice
+      // web (owner, 2026-12-03): finished without an invoice → "Did the client pay?" (the income is not lost)
+      small.push({ label: t('Finished, no invoice'), onPress: () => (item.client_id ? startFinish('no-invoice') : markDone()) }); // the big button finishes AND makes the invoice
     if ((item.kind === 'task' || item.kind === 'note') && item.status === 'done')
       small.push({ label: t('Not done'), onPress: () => run(() => patchItem(item.id, { status: 'created' })) });
     if (item.status === 'paid') small.push({ label: t('Undo payment'), onPress: undo });
@@ -601,7 +643,7 @@ export default function JobScreen() {
 
       <ShareTaskSheet message={shareText} onClose={() => setShareText(null)} />
 
-      <FinishSheet lines={item?.lines ?? []} visible={!!finishing} onClose={() => setFinishing(null)} onFinish={finishWith} />
+      <FinishSheet mode={finishing} lines={item?.lines ?? []} candidates={candidates} onClose={() => setFinishing(null)} onFinish={finishWith} />
 
       <Modal visible={signing} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setSigning(false)}>
         {signing && item && (

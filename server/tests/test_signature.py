@@ -95,3 +95,23 @@ def test_a_task_keeps_which_work_was_not_done(api):
         {"text": "Tile", "qty": 1, "price": 800}, {"text": "Vanity", "qty": 1, "price": 300, "done": False}]}).json()
     assert done["status"] == "done"
     assert [line.get("done") for line in done["lines"]] == [None, False]
+
+
+def test_task_money_without_an_invoice_is_counted_once(api):
+    """Owner, 2026-12-03: finished without an invoice -> a quiet paid invoice linked to the task, or an existing one linked."""
+    from tests.test_api import new_client, new_invoice
+    c = new_client(api, "Quiet")
+    task = api.post("/api/items", json={"kind": "task", "client_id": c["id"], "date": "2026-12-03", "title": "Fix door",
+                                        "lines": [{"text": "Fix door", "qty": 1, "price": 0}]}).json()
+    paid = api.post("/api/items", json={"kind": "invoice", "client_id": c["id"], "from_item_id": task["id"], "date": "2026-12-03",
+                                        "lines": [{"text": "Fix door", "qty": 1, "price": 150}], "status": "paid",
+                                        "payment_method": "Cash", "paid_date": "2026-12-03"})
+    assert paid.status_code == 201, paid.text
+    assert paid.json()["status"] == "paid" and paid.json()["from_item_id"] == task["id"]
+    related = api.get(f"/api/items/{task['id']}/related").json()
+    assert [r["id"] for r in related if r["kind"] == "invoice"] == [paid.json()["id"]]
+    # an invoice made on its own earlier gets linked instead of a second income
+    other = new_invoice(api, c["id"])
+    linked = api.patch(f"/api/items/{other['id']}", json={"from_item_id": task["id"]}).json()
+    assert linked["from_item_id"] == task["id"]
+    assert len([r for r in api.get(f"/api/items/{task['id']}/related").json() if r["kind"] == "invoice"]) == 2

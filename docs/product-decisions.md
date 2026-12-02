@@ -104,6 +104,13 @@ Last updated: 2026-11-19.
 - Week and Month get a short line on top: "Invoices: 3 · $1,900 · Not sent: 1 · Waiting for money: 1 · Estimates: 2 ·
   Tasks: 4" (zeros left out; notes not counted). The filter chips (Tasks, Estimates, Invoices, Unpaid…) work in all three.
 - The filter chips moved from above the calendar to the top of the list, right above Day · Week · Month (owner).
+- **Money for a task without an invoice** (owner, 2026-12-03; built on the web): short steps, one tap per answer, no
+  extra screens. "Finished, no invoice" → (checklist if 2+ lines) → "Did the client pay?" Yes · They'll pay later ·
+  No payment → if the client has invoices of the last 60 days not linked to any job: "Is this payment already in
+  one of these?" (short work, amount, date, status; ▾ shows the work) — tap one = link it to the task, no second
+  income; "No, it's new" → "How much?" (the done work's sum filled in) · how they paid · Done (paid today, "another
+  day?" link). Behind it a quiet invoice linked to the task: paid (in Money at once) or waiting (in Unpaid). With a
+  prepaid invoice: "Is it all paid?" Yes, all paid · They owe more → "Did they pay it now?" → same steps.
 - **Your business page + signature** (owner, 2026-12-02; built on the web): Settings → 👤 Your business opens a page
   with the business name, phone, email, address, how clients pay you, and ✍️ My signature (draw with a finger or
   the mouse, Clear, Save; Draw it again; Remove). The signature is printed at the bottom of every invoice and

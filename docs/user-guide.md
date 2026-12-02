@@ -295,6 +295,9 @@ Open it with **＋ → 📦 Product or service**, or **Settings → My products 
 - **Finishing a task with several jobs (web version):** **Job done** shows the work with ticks. All done → one tap.
   Not everything? Untick what wasn't done → the invoice gets only the done work, and **📅 Plan a visit for the rest**
   makes the next task filled in with what is left.
+- **Paid without an invoice (web version):** on a task tap **Finished, no invoice** → **Did the client pay?** →
+  Yes / Later / No payment → the amount → Done. The money goes to your income (or to Unpaid) once. If the client has
+  an invoice made on its own, the app asks whether the payment is already in it.
 - **Nothing is sent to the AI without your yes.** The first time, the app asks. Without the AI, the app's own reader
   makes lines from the numbers you typed.
 - **Required fields** turn red when something is missing. The screen scrolls to them.
