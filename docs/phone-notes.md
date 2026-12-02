@@ -40,6 +40,13 @@ and the convenience for the user. Only what the owner explicitly approves become
   Claude's notes: free cost guides already exist on the web (Angi, Thumbtack...), so the value is speed: per line,
   in the user's region, inside the invoice in one tap. At launch the base is empty: prefill the first region and
   trade, or the first check waits for a web search.
+- Owner (16:02): maybe not "check" but "Fill in prices" for the listed work: the app proposes prices, the person
+  edits them; clearly marked as a recommendation ("think before you decide"). Materials make it harder. Owner thinks
+  this could become the app's main idea.
+  Claude found (web search 2026-12-02) apps that already do exactly this for handymen: Clear Estimates (local prices
+  by ZIP, 400+ US price areas, updated quarterly, from 1.5M real estimates), SimplyWise, Handoff, Estimr, QuoteIQ
+  (confidence per line). So "AI fills in prices" alone is not unique. Possible own angle: the same in the worker's
+  own language (Russian / Spanish / Portuguese speaking solo workers), plus the simplicity and "who owes me".
 
 ## ⚠️ Read first: the owner's main principle (2026-11-20)
 - The owner now thinks most of today's ideas below (main-screen chat, operation picker, voice templates, etc.) are
