@@ -738,6 +738,9 @@ platform account.
   their data first; ask whether to delete their documents too or keep them (kept → the client's name stays in the
   documents); maybe an email confirmation for a big delete, so a worker can't wipe the owner's important data
   (ties in with teams, second stage). Until decided, the web deletes after one "Delete N clients?" and the jobs stay.
+  Owner's idea (2026-12-02): before deleting clients WITH records, always make an export of their data and send it to
+  the user (email or the phone), saying it is there to restore the data after a mistake — so nothing is lost by
+  accident and the app is covered. Needs the import back (step 9) to restore from that file.
 - iPhone app (later, owner 2026-12-01): both ways — "Add from contacts" (the phone's contacts with ticks, the
   easy way) and "From a contact file" kept as the backup "for a crazy case nobody thinks of".
 
