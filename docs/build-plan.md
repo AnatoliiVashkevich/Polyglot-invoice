@@ -156,6 +156,18 @@ A step is done only when its **"Test on iPhone"** works for the owner. Then mark
   screenshots; icon; TestFlight with 2–3 real contractors; fixes; submit for review.
 - **Test:** testers use it for real work for a week.
 
+## Strong sides vs. competitors — to make even stronger (owner, 2026-12-02: "weak ones pull up, strong ones push to the max")
+To discuss how to improve each:
+1. **Any language in, the document in the client's language** — the main difference: more languages (any, with the
+   right PDF fonts), mixed speech (trade word lists), choosing the client's language when sending, translations the
+   user can check in their own language.
+2. **Voice → invoice lines (AI)** — better prompts, cards suggested from what the AI hears, live words later,
+   the voice everywhere it saves typing.
+3. **Simplicity for one person** — fewer screens and buttons, clear names, hints and how-to pages (like the contact
+   file page), nothing to learn.
+4. **The audience: immigrant contractors** — speak to them in the App Store, ads and help pages in their languages.
+5. **A lower price** than Jobber / Housecall Pro — set it after the cost per user is known (step 10c).
+
 ## Weak spots vs. competitors — to strengthen (owner: "must plan this", 2026-12-02)
 Compared with Joist, Jobber, Housecall Pro, Invoice2go / Square / QuickBooks. Our strengths: any language in →
 the document in the client's language, voice → invoice lines, simplicity for one person, immigrant contractors as
