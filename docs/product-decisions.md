@@ -724,6 +724,9 @@ platform account.
 - The owner tried exporting a list on the iPhone (a Contacts list → Export): it took 11 minutes to find. Decided to
   build it anyway; the owner writes the how-to for users themselves, maybe with a video.
 - Works the same on Android and on a computer (icloud.com / Google Contacts → Export vCard).
+- **How do I make a contact file?** (link on the Clients tab and under the client step's row) opens a page with the
+  steps and the owner's own screenshots, personal data blurred (`web/public/help/contacts/`, page `help-contacts`,
+  open without signing in so the link can be sent). The last step: press and hold the list's name → Export.
 
 ## 13. Database (decided 2026-11-19)
 

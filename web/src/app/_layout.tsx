@@ -93,6 +93,8 @@ function Screens() {
       {/* web: the pages the letters' links and Google come back to, signed in or not (owner, 2026-11-30) */}
       <Stack.Screen name="auth-callback" />
       <Stack.Screen name="new-password" />
+      {/* web: how to save contacts as a file (owner, 2026-12-01): open to anyone the link is sent to */}
+      <Stack.Screen name="help-contacts" />
     </Stack>
   );
 }

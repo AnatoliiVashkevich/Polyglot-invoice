@@ -3,6 +3,7 @@
 // The contacts permission is asked only when the user taps "Search your phone contacts" (with the reason).
 // Once allowed, matching contacts simply appear while typing. Refused → a row that opens Settings;
 // only some contacts shared (iOS 18) → a row to choose more.
+import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -144,6 +145,11 @@ export function CustomerStep({
       {/* web: the browser's contact picker (Android's Chrome; the iPhone's Safari has none) */}
       {access === 'picker' && row('pick', t('Pick from phone contacts'), t('Name, phone, email and address from your phone.'), fromAllContacts, '📇')}
       {!q && row('file', t('From a contact file'), t('A contact you saved to Files (.vcf).'), fromFile, '📇')}
+      {!q && (
+        <Pressable onPress={() => router.push('/help-contacts')} accessibilityRole="link" style={{ alignSelf: 'flex-end', paddingVertical: 2 }}>
+          <Text style={{ color: colors.accent, fontSize: 14, fontWeight: '600' }}>{t('How do I make a contact file?')}</Text>
+        </Pressable>
+      )}
       {access === 'denied' &&
         row('settings', t('Allow contacts in Settings'), t('To find your clients faster.'), () => Linking.openSettings(), '📇')}
 

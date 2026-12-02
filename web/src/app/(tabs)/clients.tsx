@@ -73,6 +73,9 @@ export default function ClientsScreen() {
           <Text style={[styles.fileText, { color: colors.text }]}>📇 {t('From a contact file')}</Text>
         </Pressable>
       </View>
+      <Pressable onPress={() => router.push('/help-contacts')} accessibilityRole="link" style={styles.howLink}>
+        <Text style={[styles.howText, { color: colors.accent }]}>{t('How do I make a contact file?')}</Text>
+      </Pressable>
       {owesTotal > 0 && (
         <Text style={[styles.owesAll, { color: kindColors.unpaid }]}>{t('Clients owe you {amount}', { amount: money(owesTotal) })}</Text>
       )}
@@ -172,6 +175,8 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, gap: 10 },
   fileBtn: { paddingHorizontal: 12, height: 34, borderRadius: radius.pill, borderWidth: 1, justifyContent: 'center' },
   fileText: { fontSize: 14, fontWeight: '600' },
+  howLink: { alignSelf: 'flex-end', paddingHorizontal: 16, paddingVertical: 4 },
+  howText: { fontSize: 14, fontWeight: '600' },
   title: { fontSize: 32, fontWeight: '800', letterSpacing: -0.5 },
   owesAll: { paddingHorizontal: 16, marginTop: 2, fontSize: 15, fontWeight: '700' },
   search: { marginHorizontal: 16, marginTop: 12, height: 46, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: 14, fontSize: 17 },
