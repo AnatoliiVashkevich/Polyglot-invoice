@@ -27,9 +27,9 @@ test('the closed line: the main work from the smallest to the biggest', () => {
   assert.equal(jobRange(unknown), null);
 });
 
-test('to start: the most common option of each one-choice group', () => {
+test('to start: the most common option of each one-choice group, at its LOW price', () => {
   const p = startPicks([tv, unknown]);
-  assert.deepEqual(p, { [pickKey(0, 0, 0)]: '105', [pickKey(0, 1, 0)]: '0' });
+  assert.deepEqual(p, { [pickKey(0, 0, 0)]: '80', [pickKey(0, 1, 0)]: '0' });
 });
 
 test('a one-choice group keeps one option; related works add up', () => {
@@ -38,8 +38,8 @@ test('a one-choice group keeps one option; related works add up', () => {
   p = toggle(p, [tv], 0, 1, 1); // swivel
   p = toggle(p, [tv], 0, 2, 0); // wires
   assert.equal(pickKey(0, 0, 0) in p, false);
-  assert.equal(p[pickKey(0, 0, 1)], '140');
-  assert.equal(jobTotal(p, 0), 140 + 55 + 150);
+  assert.equal(p[pickKey(0, 0, 1)], '100'); // the low end; he raises it if he wants
+  assert.equal(jobTotal(p, 0), 100 + 30 + 100);
   assert.deepEqual(pickedExtras(tv, p, 0), ['Провода в стену']);
   p = toggle(p, [tv], 0, 2, 0); // wires again: off
   assert.deepEqual(pickedExtras(tv, p, 0), []);
@@ -57,11 +57,11 @@ test('apply: the job line names the picks, related works are their own lines', (
   p = toggle(p, [tv], 0, 2, 0);
   assert.deepEqual(linesFromPicks([tv, unknown], p), [
     { text: 'Повесить телевизор, 40–55"', qty: 1, price: 150, kind: 'work' }, // the fixed mount adds nothing: not named
-    { text: 'Провода в стену', qty: 1, price: 150, kind: 'work' },
+    { text: 'Провода в стену', qty: 1, price: 100, kind: 'work' },
   ]);
   p = toggle(p, [tv], 0, 1, 1); // swivel
   assert.equal(linesFromPicks([tv], p)[0].text, 'Повесить телевизор, 40–55", поворотный');
-  assert.equal(linesFromPicks([tv], p)[0].price, 150 + 55);
+  assert.equal(linesFromPicks([tv], p)[0].price, 150 + 30);
 });
 
 test('a job with nothing picked gives no line', () => {

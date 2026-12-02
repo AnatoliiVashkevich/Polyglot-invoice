@@ -806,14 +806,15 @@ platform account.
 - A **💲 Fill in prices** button under "Describe it in words" on the lines of an invoice, an estimate and a task.
   It sends the WORK lines and the job's address (else the user's address from Settings) to the AI.
 - The AI splits the work into jobs; each job has 2-5 groups of what changes its price, the first = the main work by
-  size / amount (TV: up to 32" … 85"+), then other one-choice groups (mount type, wall) and last the related works
+  size / amount (TV: up to 32" … 85"+) and ALL common types of the item (doors: interior pre-hung, slab, exterior,
+  double / French, bifold closet, sliding / barn, pocket, storm; owner 2026-12-02), then other one-choice groups (mount type, wall) and last the related works
   (many). Every option: a usual LABOR range "from - to" for the area, never parts or materials; ⚠️ when the work
   usually needs a license. First version: the model's own knowledge, no web search (owner test 2026-12-02 showed
   ranges close to the web cost guides). Later: a shared price base by region, refreshed every 3-4 months (phone notes).
 - The window: each job is ONE line: name · "Market $80–400" (the main work, smallest to biggest) · the sum of the
   picks · ▾. Under it the picked related works, and a small "Tap to choose: size, mount…" hint. Tap → chips by group
-  (one choice / any); each picked option shows its range and a box with the price: the middle of the range (to $5)
-  is written in, the person types his own over it. A job with no data says so ("check the price yourself").
+  (one choice / any); each picked option shows its range and a box with the price: the LOW end of the range is
+  written in (owner, 2026-12-02: "the middle looked a bit high"), the person types his own over it. A job with no data says so ("check the price yourself").
 - The top says for where and when, and that the prices can be wrong and the decision is his.
 - **Apply:** the sent work lines are replaced (in their place) by: "<job>, <picked options>" with the sum of those
   options, and one line per picked related work. Products / materials stay as they were.

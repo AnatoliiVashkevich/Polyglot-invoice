@@ -1,6 +1,6 @@
 // WEB VERSION (owner, 2026-12-02, product-decisions §20): 💲 Fill in prices. Each job is ONE line: its name, the
 // market range of the main work, and the sum of what is picked. Tap it to open the details: chips by group (one size,
-// one mount type…, any number of related works). Every picked option has a box with the price, the middle of its
+// one mount type…, any number of related works). Every picked option has a box with the price, the low end of its
 // range written in to start with; the person types his own over it. "Apply" puts the picks into the lines.
 // The logic is in lib/price-pick.ts.
 import { useState } from 'react';

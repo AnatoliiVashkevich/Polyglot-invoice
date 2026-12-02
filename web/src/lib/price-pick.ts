@@ -1,7 +1,8 @@
 // WEB VERSION (owner, 2026-12-02, product-decisions §20): 💲 Fill in prices. The AI splits the work into jobs; each
 // job has groups of what changes its price (size, mount type, wall, related works), each option a range "from - to".
-// The person taps his order (chips) and types his own price next to each picked option (the middle of the range is
-// there to start with). "Apply" turns the picks into lines:
+// The person taps his order (chips) and types his own price next to each picked option (the LOW end of the range is
+// there to start with: owner, 2026-12-02, "the middle looked a bit high; he raises it himself if he wants").
+// "Apply" turns the picks into lines:
 //   the job:          "<title>, <picked one-choice options>"   price = the sum of those options
 //   each related work: its own line                            price = its box
 // No "@/" imports: tested with plain Node.
@@ -16,7 +17,7 @@ export type PriceLine = { text: string; qty: number; price: number; kind: 'work'
 
 export const pickKey = (j: number, g: number, o: number) => `${j}:${g}:${o}`;
 
-/** The middle of a range, rounded to $5 (what goes into the box when the person types nothing). */
+/** The middle of a range, rounded to $5 (no longer the start price: the low end is, see startPrice). */
 export function middle(low: number, high: number): number {
   return Math.round((low + high) / 2 / 5) * 5;
 }
@@ -33,12 +34,15 @@ export function jobRange(job: PriceJob): { low: number; high: number } | null {
   return { low: Math.min(...main.map((o) => o.low)), high: Math.max(...main.map((o) => o.high)) };
 }
 
-/** To start: the first (most common) option of every one-choice group, with the middle price. */
+/** The price written in the box when an option is picked: the low end of its range (owner, 2026-12-02). */
+export const startPrice = (o: PriceOption) => o.low;
+
+/** To start: the first (most common) option of every one-choice group, with its low price. */
 export function startPicks(jobs: PriceJob[]): Picks {
   const picks: Picks = {};
   jobs.forEach((job, j) =>
     job.groups.forEach((g, gi) => {
-      if (g.pick === 'one' && g.options[0]) picks[pickKey(j, gi, 0)] = String(middle(g.options[0].low, g.options[0].high));
+      if (g.pick === 'one' && g.options[0]) picks[pickKey(j, gi, 0)] = String(startPrice(g.options[0]));
     }),
   );
   return picks;
@@ -55,7 +59,7 @@ export function toggle(picks: Picks, jobs: PriceJob[], j: number, g: number, o: 
   const group = jobs[j]?.groups[g];
   if (!group?.options[o]) return picks;
   if (group.pick === 'one') group.options.forEach((_, i) => delete next[pickKey(j, g, i)]);
-  next[key] = String(middle(group.options[o].low, group.options[o].high));
+  next[key] = String(startPrice(group.options[o]));
   return next;
 }
 

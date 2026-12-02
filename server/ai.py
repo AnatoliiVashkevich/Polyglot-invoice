@@ -354,6 +354,10 @@ language) and the area where the job is. For EACH job:
   split them. Never invent jobs he didn't mention.
 - groups: 2 to 5 groups of what changes the price, most important first. The FIRST group is always the main work
   itself in its variants by size / amount / complexity (e.g. TV size: up to 32", 40-55", 65-75", 85"+), pick "one".
+- Be COMPLETE about the TYPES of the thing: when the item comes in several kinds, list every common kind a worker
+  meets (up to 8), as the first group or a "type" group right after it. Doors, for example: interior pre-hung,
+  interior slab only, exterior / entry, double / French, bifold closet, sliding / barn, pocket, storm / screen.
+  Never stop at two broad kinds ("interior / exterior") when the price really differs between more.
   Then other "one" groups (mount type, wall type...) and LAST one "many" group of related works often done together
   (hide wires in the wall, wire cover, soundbar, remove the old mount and patch holes...), 3-7 options.
 - In every "one" group put the most common / standard option FIRST; an option that adds nothing costs 0 - 0.
