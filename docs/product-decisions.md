@@ -772,6 +772,9 @@ platform account.
   (accounting: numbers without gaps); a bulk delete or deleting the account → the data export by email + a confirm
   link in that email + a grace period to change one's mind; a deletion log for teams; server backups for our own
   failures. Real deletion within the time the law sets, stated in the privacy policy.
+  **Always say where it went** (owner): right when something is deleted, the message tells it plainly — e.g.
+  "Moved to the Trash. It is deleted for good in 30 days, or now: Settings → Trash → Delete forever" with a button
+  to go there. The owner didn't know iPhone photos must be deleted again in "Recently Deleted", and that is annoying.
 - iPhone app (later, owner 2026-12-01): both ways — "Add from contacts" (the phone's contacts with ticks, the
   easy way) and "From a contact file" kept as the backup "for a crazy case nobody thinks of".
 
