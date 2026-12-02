@@ -114,6 +114,12 @@ A step is done only when its **"Test on iPhone"** works for the owner. Then mark
   limits on tries), what goes to the AI (OpenAI) and what is kept, invoice links sent to clients, backups, deleting
   an account and its data, logs without private data. Then a security review of the code and fixes.
 
+- **Sign-in and sign-up:** more work expected (owner, 2026-12-01); details when we get there.
+- **Integrations:** Stripe (step 10b), maybe other services that make the app easier to use (to choose later).
+- **Cost per user** (owner, 2026-12-01; see also the phone note "AI costs, limits and subscription price"): estimate
+  for an average user per month — AI tokens (voice, text → lines, translations, receipts), database space (rows,
+  receipt photos, PDFs), server and email; then the limits and the subscription price that keep the app profitable.
+
 ### [ ] 11. Release
 - **First remind the owner:** the client's extra copy in their language is hidden (§6n); decide how to send two files.
 - Host the server online; privacy policy and terms (website); App Store listing that leads with languages;
