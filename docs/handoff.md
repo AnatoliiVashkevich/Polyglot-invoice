@@ -3,6 +3,27 @@
 Last updated: 2026-12-01. Update this file at the end of every session.
 
 ## Status
+- **Newest (2026-12-01, evening): the web version is ONLINE and the owner uses it on the iPhone away from home.**
+  Site https://polyglot-invoice.onrender.com, server https://polyglot-invoice-server.onrender.com (Render free,
+  `render.yaml`; a push to main redeploys both in ~2 min). Pushed today, all on the site:
+  - Calendar (web): only 3 months kept, rebuilt after each swipe (`lib/month-pages.ts`); it opened on 2022, blinked,
+    and once showed February 2022 under "November". **Owner to confirm** it no longer jumps.
+  - Call / Text (web) open Phone / Messages in the same tab (`openUrl` in `lib/web-links.ts`): Text did nothing.
+    **Owner to confirm** Text opens Messages.
+  - Clients from a contact file (.vcf), decisions §18: Clients → 📇 From a contact file (one or a whole list,
+    already-clients greyed) and in the client step; page **How do I make a contact file?** (`/help-contacts`,
+    open without signing in) with the owner's screenshots, personal data blurred (`web/public/help/contacts/`).
+    **Owner to test** loading the 4-contact file "Client contacts" saved on the iPhone.
+  - Earlier today: task lines with optional price, cards from every price (§16), web reminders (§17), new-client card
+    in the task flow, task page line editing.
+  - **Still on the owner (web reminders):** run the push tables SQL in Supabase (schema.sql: push_subscriptions,
+    reminders_sent) and add VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY on Render (values in server/.env). Test user:
+    add demo@polyglot.test to INVITED_EMAILS on Render and run server/demo_account.sql — not confirmed yet.
+  - **To bring to the iPhone app** (web-plan "To bring"): lines + Describe window, task lines with price, new-client
+    card in the task flow, task page editing.
+  - Remote Control from the phone works (Claude app → Code → the session with the green dot); the laptop stays awake
+    on power, lid closed = do nothing. To auto-connect: VS Code → `/` menu → Settings → Enable Remote Control for
+    all sessions (owner did not ask to set it yet).
 - **Latest (2026-11-24 → 12-01): the separate WEB VERSION in `web/` + sign-in.** Read `docs/web-plan.md` first
   (the parts, and the table of what differs between the iPhone app and the web). Built and tested by the owner in
   the PC's browser (http://localhost:8082, `cd web` → `npm run web`; the iPhone app's Expo uses 8081): computer look
