@@ -31,6 +31,15 @@ and the convenience for the user. Only what the owner explicitly approves become
   went up N% since then" = an adapted recommendation, not just a number.
   Claude's notes: history only starts when the base starts (no old data), until then the official inflation index
   (free US government data) can show the trend; offer it gently (e.g. once a quarter / on request), never nag.
+- Owner's correction (16:00): NO price-raise reminders. Only the button "Check prices" when making the document:
+  AI splits the text into separate items (even one long sentence), looks each up in the base and shows the price.
+  No data for an item → "no data for this service in our base, check it yourself", listed at the end; or
+  "looks like <work>, is it? If yes, the price is ..." (the answer also teaches the base new wording).
+- Owner sees this as THE reason to download and pay: a worker unsure of prices charges too little; one visit priced
+  right can pay for the subscription. Possibly the main selling point (compare with "languages" as the hook).
+  Claude's notes: free cost guides already exist on the web (Angi, Thumbtack...), so the value is speed: per line,
+  in the user's region, inside the invoice in one tap. At launch the base is empty: prefill the first region and
+  trade, or the first check waits for a web search.
 
 ## ⚠️ Read first: the owner's main principle (2026-11-20)
 - The owner now thinks most of today's ideas below (main-screen chat, operation picker, voice templates, etc.) are
