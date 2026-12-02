@@ -284,6 +284,9 @@ Open it with **＋ → 📦 Product or service**, or **Settings → My products 
 - **Select several clients (web version):** press and hold a client in the list → it gets a tick; tap others to add
   them (or Select all). Then **📤 Send** saves them as a contact file (on a phone: Contacts → Add all) or
   **🗑 Delete** removes them (their invoices and tasks stay).
+- **Your business and signature (web version):** Settings → 👤 Your business: name, phone, email, address, how
+  clients pay you. **✍️ Draw my signature** — sign with your finger, Save: it is printed at the bottom of every
+  invoice and estimate.
 - **Nothing is sent to the AI without your yes.** The first time, the app asks. Without the AI, the app's own reader
   makes lines from the numbers you typed.
 - **Required fields** turn red when something is missing. The screen scrolls to them.

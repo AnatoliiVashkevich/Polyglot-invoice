@@ -168,6 +168,13 @@ To discuss how to improve each:
 4. **The audience: immigrant contractors** — speak to them in the App Store, ads and help pages in their languages.
 5. **A lower price** than Jobber / Housecall Pro — set it after the cost per user is known (step 10c).
 
+## Planned, discuss before building: the client signs the estimate on their side (owner, 2026-12-02)
+- The estimate goes with a link to a page on our site (no sign-in): the client sees it, types the name and signs →
+  the estimate becomes Approved for the owner (+ a notification), the PDF gets the client's signature and the date.
+  Built in-house, no paid service: a long random link, one signature, the time and the device saved (US e-signature
+  law accepts this for ordinary estimates; not legal advice). The same page later gets "Pay online" for invoices
+  (Stripe) — it is the "page for the client" from the weak spots.
+
 ## Weak spots vs. competitors — to strengthen (owner: "must plan this", 2026-12-02)
 Compared with Joist, Jobber, Housecall Pro, Invoice2go / Square / QuickBooks. Our strengths: any language in →
 the document in the client's language, voice → invoice lines, simplicity for one person, immigrant contractors as

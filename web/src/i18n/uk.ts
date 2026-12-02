@@ -742,5 +742,16 @@ const uk: Record<string, string> = {
   "When did they pay?": "Коли заплатили?",
   "Yesterday": "Учора",
   "Another day": "Інший день",
+  "My signature": "Мій підпис",
+  "Printed at the bottom of your invoices and estimates.": "Ставиться внизу ваших інвойсів і кошторисів.",
+  "Draw it again": "Намалювати знову",
+  "Draw my signature": "Намалювати підпис",
+  "Remove the signature": "Прибрати підпис",
+  "Sign in the white box first.": "Спершу розпишіться в білому полі.",
+  "Sign with your finger": "Розпишіться пальцем",
+  "Save the signature": "Зберегти підпис",
+  "Name, phone, email, address, how clients pay you, signature.": "Ім'я, телефон, email, адреса, як вам платять, підпис.",
+  "Saved.": "Збережено.",
+  "The signature is removed.": "Підпис прибрано.",
 };
 export default uk;

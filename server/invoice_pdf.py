@@ -11,6 +11,7 @@ Every printed label is in the document language (doc_i18n.py). Cyrillic needs a 
 PDF_FONT_BOLD in .env, else the first one found among the usual Windows / Linux / macOS fonts, else Helvetica.
 Gets plain dicts, returns PDF bytes. Never touches the database.
 """
+import base64
 import logging
 import os
 from pathlib import Path
@@ -114,6 +115,33 @@ def load_logo(url: str, max_w=1.6 * inch, max_h=0.8 * inch):
         return None
 
 
+def load_signature(data_url: str, max_w=2.2 * inch, max_h=0.75 * inch):
+    """The signature drawn in the app (a PNG data URL) -> an Image for the PDF, or None."""
+    if not (data_url or "").startswith("data:image/png;base64,"):
+        return None
+    try:
+        raw = base64.b64decode(data_url.split(",", 1)[1])
+        w, h = ImageReader(BytesIO(raw)).getSize()
+        scale = min(max_w / w, max_h / h)
+        img = Image(BytesIO(raw), width=w * scale, height=h * scale)
+        img.hAlign = "LEFT"
+        return img
+    except Exception:
+        log.warning("the signature picture could not be read")
+        return None
+
+
+def signature_block(business: dict, L: dict, small) -> list:
+    """The owner's signature above a line, with "SIGNATURE · name" under it (owner, 2026-12-02)."""
+    img = load_signature(business.get("signature") or "")
+    if not img:
+        return []
+    line = Table([[""]], colWidths=[2.6 * inch], rowHeights=[2], hAlign="LEFT")
+    line.setStyle(TableStyle([("LINEABOVE", (0, 0), (-1, -1), 0.8, colors.HexColor("#555555"))]))
+    name = escape(business.get("name") or "")
+    return [Spacer(1, 6), img, line, Paragraph(f"{L['SIGNATURE']}{' · ' + name if name else ''}", small), Spacer(1, 12)]
+
+
 def file_name(item: dict, lang: str) -> str:
     """INV-0012-EN.pdf (product-decisions.md §9). Characters a file name can't hold are replaced."""
     number = "".join(ch if ch.isalnum() or ch in "-_" else "-" for ch in (item.get("number") or "invoice"))
@@ -214,6 +242,7 @@ def build_pdf(item: dict, client: dict, business: dict, lang: str = "en") -> byt
         story += [P(L["PAYMENT DETAILS"], small), P(business["payment_info"]), Spacer(1, 10)]
     if item.get("terms"):
         story += [P(L["TERMS"], small), P(item["terms"]), Spacer(1, 10)]
+    story += signature_block(business, L, small)
     story.append(P(L["not a bill"] if is_estimate else L["thanks"], small))
     doc.build(story)
     return buf.getvalue()

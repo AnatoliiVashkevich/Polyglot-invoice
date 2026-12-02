@@ -88,6 +88,7 @@ function Screens() {
         <Stack.Screen name="job/[id]" />
         <Stack.Screen name="client/[id]" />
         <Stack.Screen name="catalog" />
+        <Stack.Screen name="profile" />
         <Stack.Screen name="edit-client" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Screen name="translation/[id]" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
       </Stack.Protected>

@@ -65,6 +65,19 @@ export default function SettingsScreen() {
       <Text style={[styles.title, { color: colors.text }]}>{t('Settings')}</Text>
       {settings && (
         <View style={{ gap: 12, marginTop: 20 }}>
+          {/* web (owner, 2026-12-02): your business — name, contacts, how clients pay, the signature — a page of its own */}
+          <Pressable
+            onPress={() => router.push('/profile')}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.card, styles.linkRow, { backgroundColor: pressed ? colors.line : colors.card }]}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={[styles.cardTitle, { color: colors.text }]}>👤 {settings.name || t('Your business')}</Text>
+              <Text style={[styles.sub, { color: colors.muted }]} numberOfLines={1}>
+                {[settings.phone, settings.email].filter(Boolean).join(' · ') || t('Name, phone, email, address, how clients pay you, signature.')}
+              </Text>
+            </View>
+            <Text style={[styles.cardTitle, { color: colors.faint }]}>›</Text>
+          </Pressable>
           {(() => {
             const { chosen, other: savedOther } = splitTrade(settings.trade ?? '');
             const toggle = (trade: string) =>

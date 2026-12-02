@@ -168,3 +168,6 @@ create table if not exists client_errors (
 );
 create index if not exists client_errors_at_idx on client_errors (at desc);
 alter table client_errors enable row level security;
+
+-- ---------- the owner's signature on invoices / estimates (2026-12-02): a PNG picture as a data URL ----------
+alter table businesses add column if not exists signature text not null default '';

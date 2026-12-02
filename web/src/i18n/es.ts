@@ -743,5 +743,16 @@ const es: Record<string, string> = {
   "When did they pay?": "¿Cuándo pagaron?",
   "Yesterday": "Ayer",
   "Another day": "Otro día",
+  "My signature": "Mi firma",
+  "Printed at the bottom of your invoices and estimates.": "Se imprime al final de sus facturas y presupuestos.",
+  "Draw it again": "Dibujarla de nuevo",
+  "Draw my signature": "Dibujar mi firma",
+  "Remove the signature": "Quitar la firma",
+  "Sign in the white box first.": "Primero firme en el recuadro blanco.",
+  "Sign with your finger": "Firme con el dedo",
+  "Save the signature": "Guardar la firma",
+  "Name, phone, email, address, how clients pay you, signature.": "Nombre, teléfono, email, dirección, cómo le pagan, firma.",
+  "Saved.": "Guardado.",
+  "The signature is removed.": "Se quitó la firma.",
 };
 export default es;

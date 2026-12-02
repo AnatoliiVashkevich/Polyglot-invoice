@@ -104,6 +104,11 @@ Last updated: 2026-11-19.
 - Week and Month get a short line on top: "Invoices: 3 · $1,900 · Not sent: 1 · Waiting for money: 1 · Estimates: 2 ·
   Tasks: 4" (zeros left out; notes not counted). The filter chips (Tasks, Estimates, Invoices, Unpaid…) work in all three.
 - The filter chips moved from above the calendar to the top of the list, right above Day · Week · Month (owner).
+- **Your business page + signature** (owner, 2026-12-02; built on the web): Settings → 👤 Your business opens a page
+  with the business name, phone, email, address, how clients pay you, and ✍️ My signature (draw with a finger or
+  the mouse, Clear, Save; Draw it again; Remove). The signature is printed at the bottom of every invoice and
+  estimate PDF above "SIGNATURE · business name" (in the document's language). Needs the `signature` column
+  (schema.sql). The client signing an estimate on their side (a page by link) is PLANNED — discuss first.
 - **When it was paid must be chosen** (owner, 2026-12-02; built on the web): Mark Paid asks "When did they pay?" —
   Today · Yesterday · Another day (calendar), nothing chosen by default — because payments are often marked later
   (e.g. at the end of the week from the texts) and invoices paid yesterday were saved as paid today. A paid invoice's

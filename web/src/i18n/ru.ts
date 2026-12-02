@@ -742,5 +742,16 @@ const ru: Record<string, string> = {
   "When did they pay?": "Когда заплатили?",
   "Yesterday": "Вчера",
   "Another day": "Другой день",
+  "My signature": "Моя подпись",
+  "Printed at the bottom of your invoices and estimates.": "Ставится внизу ваших инвойсов и смет.",
+  "Draw it again": "Нарисовать заново",
+  "Draw my signature": "Нарисовать подпись",
+  "Remove the signature": "Убрать подпись",
+  "Sign in the white box first.": "Сначала распишитесь в белом поле.",
+  "Sign with your finger": "Распишитесь пальцем",
+  "Save the signature": "Сохранить подпись",
+  "Name, phone, email, address, how clients pay you, signature.": "Имя, телефон, email, адрес, как вам платят, подпись.",
+  "Saved.": "Сохранено.",
+  "The signature is removed.": "Подпись убрана.",
 };
 export default ru;

@@ -94,6 +94,15 @@ class SettingsPatch(BaseModel):
     invoice_terms: str | None = Field(None, max_length=2000)
     tax_setaside_pct: float | None = Field(None, ge=0, le=60)
     trade: str | None = Field(None, max_length=300)   # "What kind of work do you do?" -> the AI's context (§6m)
+    # the owner's signature drawn in the app, printed on invoices / estimates (owner, 2026-12-02); '' = none
+    signature: str | None = Field(None, max_length=400_000)
+
+    @field_validator("signature")
+    @classmethod
+    def _png_picture(cls, v):
+        if v and not v.startswith("data:image/png;base64,"):
+            raise ValueError("The signature must be a picture.")
+        return v
 
 
 def _business(uid: str) -> dict:
