@@ -794,5 +794,10 @@ const ru: Record<string, string> = {
   "Show the work": "Показать работы",
   "No, it’s new": "Нет, это новая",
   "Linked to this task. The money is counted once.": "Привязано к задаче. Деньги учтены один раз.",
+  // the task's status button (owner, 2026-12-02)
+  "Change status": "Сменить статус",
+  "Status": "Статус",
+  "Done → Create invoice": "Готово → Создать инвойс",
+  "Done, no invoice": "Готово, без инвойса",
 };
 export default ru;

@@ -794,5 +794,10 @@ const pt: Record<string, string> = {
   "Show the work": "Ver os trabalhos",
   "No, it’s new": "Não, é nova",
   "Linked to this task. The money is counted once.": "Vinculado a esta tarefa. O dinheiro é contado uma vez.",
+  // the task's status button (owner, 2026-12-02)
+  "Change status": "Mudar status",
+  "Status": "Status",
+  "Done → Create invoice": "Feito → Criar fatura",
+  "Done, no invoice": "Feito, sem fatura",
 };
 export default pt;

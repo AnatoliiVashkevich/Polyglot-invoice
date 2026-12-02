@@ -3,6 +3,10 @@
 Last updated: 2026-12-01. Update this file at the end of every session.
 
 ## Status
+- **Newest (2026-12-02, from the phone session, web only):** task status button + 🏠, finish "freeze" fix, "When?"
+  step with matching large fields and today's default time from now (product-decisions §19). Unit tests pass
+  (160); **tsc and expo lint were NOT run** (no packages in the phone session): run `npm run check` in `web/` first.
+  **Owner to test** on the iPhone: the status button choices, Done, no invoice on a slow server, the When? step.
 - **Newest (2026-12-01, evening): the web version is ONLINE and the owner uses it on the iPhone away from home.**
   Site https://polyglot-invoice.onrender.com, server https://polyglot-invoice-server.onrender.com (Render free,
   `render.yaml`; a push to main redeploys both in ~2 min). Pushed today, all on the site:

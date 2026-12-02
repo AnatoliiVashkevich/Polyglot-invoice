@@ -25,6 +25,8 @@ export const EXTRA = [
   'to read or print', 'for a spreadsheet', 'for an accountant’s program',
   // next steps on a job
   'Send estimate', 'Schedule the job', 'Make invoice', 'Job done → Create invoice', 'Show invoice', 'Send invoice', 'Mark Paid',
+  // the task's status button (lib/task-status.ts)
+  'Done → Create invoice', 'Done, no invoice', 'Did the client pay?', '✓ Done', '✓ Job finished', 'Not done',
   // invoice questionnaire
   'Check info', 'Work + prices', 'Date', 'Review', 'Now', '7 days', '15 days', '30 days',
   'English', 'Spanish', 'Portuguese', 'Russian', 'Ukrainian',

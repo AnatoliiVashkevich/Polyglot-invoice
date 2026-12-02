@@ -23,6 +23,7 @@ import { fetchClients, fetchSettings, type Client, type Settings } from '@/lib/c
 import { formatDay, formatTime, todayIso } from '@/lib/dates';
 import { deleteItem, fetchRelated, getItem, patchItem, sendInvoice, signEstimate, undoPayment, unsignEstimate, type ServerItem } from '@/lib/items';
 import { SignaturePad } from '@/components/signature-card';
+import { askChoice } from '@/components/choice-host';
 import { FinishSheet, type Candidate, type FinishMode, type FinishResult } from '@/components/finish-sheet';
 import { incomeLines, unlinkedInvoices } from '@/lib/task-income';
 import { api } from '@/lib/api';
@@ -31,6 +32,7 @@ import { Modal } from '@/components/web-modal';
 import { money } from '@/lib/money';
 import { NEXT_STEP_LABEL, nextSteps, type NextStep } from '@/lib/next-step';
 import { syncNotifications } from '@/lib/notifications';
+import { TASK_STATUS_CHOICE, taskStatusChoices, type TaskStatusChoice } from '@/lib/task-status';
 import { cleanOldPdfs, downloadPdf } from '@/lib/pdf';
 import { reminderLabel, reminderMessage, type ReminderMinutes } from '@/lib/reminders';
 import { repeatLabel } from '@/lib/repeat-rule';
@@ -70,13 +72,24 @@ export default function JobScreen() {
   const [finishing, setFinishing] = useState<FinishMode | null>(null);
   const [candidates, setCandidates] = useState<Candidate[]>([]); // the client's invoices not linked to a job yet
   // open the finish steps; for the money questions first fetch the client's unlinked invoices (no double income)
+  // owner (2026-12-02): the tap did nothing on a slow server, then Back "froze" the app: the sheet opened late over
+  // another page. Now the button shows it is working at once, a second tap is ignored, the list waits 6 s at most,
+  // and the sheet never opens once the page was left.
+  const [opening, setOpening] = useState(false);
+  const onPage = useRef(true);
   const startFinish = async (mode: FinishMode) => {
-    if (!item) return;
+    if (!item || opening) return;
     let found: Candidate[] = [];
     if (mode !== 'invoice' && item.client_id) {
-      const theirs = await api<ServerItem[]>(`/api/items?client_id=${encodeURIComponent(item.client_id)}`).catch(() => []);
+      setOpening(true);
+      const theirs = await Promise.race([
+        api<ServerItem[]>(`/api/items?client_id=${encodeURIComponent(item.client_id)}`).catch(() => [] as ServerItem[]),
+        new Promise<ServerItem[]>((resolve) => setTimeout(() => resolve([]), 6000)),
+      ]);
+      setOpening(false);
       found = unlinkedInvoices(theirs, todayIso(), item.id, related.map((r) => r.id));
     }
+    if (!onPage.current) return;
     setCandidates(found);
     setFinishing(mode);
   };
@@ -117,6 +130,18 @@ export default function JobScreen() {
     if (phone) return openUrl(sms); // same tab: the phone opens Messages
     if ((await shareWeb(text)) === 'copied') showToast({ text: t('Copied. Paste it where you need it.') });
   }, []);
+
+  // leaving the page closes the finish steps (a late answer must not cover another page)
+  useFocusEffect(
+    useCallback(() => {
+      onPage.current = true;
+      return () => {
+        onPage.current = false;
+        setFinishing(null);
+        setOpening(false);
+      };
+    }, []),
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -352,10 +377,8 @@ export default function JobScreen() {
         label: `✏️ ${t('{language} wording', { language: LANGUAGES[settings.doc_language] })}`,
         onPress: () => router.push({ pathname: '/translation/[id]', params: { id: item.id, lang: settings.doc_language } }),
       });
-    if (item.kind === 'task' && item.status !== 'done' && !item.series_id && !linkedInvoiceEarly)
-      // web (owner, 2026-12-03): finished without an invoice → "Did the client pay?" (the income is not lost)
-      small.push({ label: t('Finished, no invoice'), onPress: () => (item.client_id ? startFinish('no-invoice') : markDone()) }); // the big button finishes AND makes the invoice
-    if ((item.kind === 'task' || item.kind === 'note') && item.status === 'done')
+    // a task: "Finished, no invoice" and "Not done" are now in the status button's window (owner, 2026-12-02)
+    if (item.kind === 'note' && item.status === 'done')
       small.push({ label: t('Not done'), onPress: () => run(() => patchItem(item.id, { status: 'created' })) });
     if (item.status === 'paid') small.push({ label: t('Undo payment'), onPress: undo });
     if (item.kind === 'estimate' && !item.client_signature) small.push({ label: `✍️ ${t('Client signs')}`, onPress: () => setSigning(true) });
@@ -377,6 +400,21 @@ export default function JobScreen() {
     if (item.status !== 'paid') small.push({ label: t('Delete'), onPress: remove });
   }
   const linkedInvoice = related.find((r) => r.kind === 'invoice');
+  // a task: one status button; tapping it shows what can come next (owner, 2026-12-02)
+  const pickStatus = async () => {
+    if (!item || busy || opening) return;
+    const keys = taskStatusChoices(item, linkedInvoiceEarly);
+    const picked = (await askChoice(
+      t('Change status'),
+      keys.map((k) => ({ key: k, icon: TASK_STATUS_CHOICE[k].icon, title: t(TASK_STATUS_CHOICE[k].title), sub: TASK_STATUS_CHOICE[k].sub && t(TASK_STATUS_CHOICE[k].sub) })),
+    )) as TaskStatusChoice | null;
+    if (!picked || !onPage.current) return;
+    if (picked === 'done-invoice') return doStep('job-done');
+    if (picked === 'done-no-invoice') return item.client_id ? startFinish('no-invoice') : markDone();
+    if (picked === 'done' || picked === 'finish') return doStep('done');
+    if (picked === 'make-invoice') return doStep('invoice-from-task');
+    return run(() => patchItem(item.id, { status: 'created' }));
+  };
   const steps = item ? nextSteps(item, { hasInvoice: !!linkedInvoice, hasTask: related.some((r) => r.kind === 'task') }) : [];
 
   return (
@@ -616,7 +654,36 @@ export default function JobScreen() {
               />
             ) : null;
           })()}
-          {steps.map((s, i) => (
+          {item.kind === 'task' && (
+            <View style={styles.statusRow}>
+              {/* back to the main screen, next to the status (owner, 2026-12-02) */}
+              <Pressable
+                onPress={close}
+                accessibilityRole="button"
+                accessibilityLabel={t('Calendar')}
+                style={({ pressed }) => [styles.homeBtn, { borderColor: colors.line, backgroundColor: pressed ? colors.line : colors.card }]}>
+                <Text style={styles.homeIcon}>🏠</Text>
+              </Pressable>
+              <Pressable
+                onPress={pickStatus}
+                disabled={busy || opening}
+                accessibilityRole="button"
+                accessibilityHint={t('Change status')}
+                style={({ pressed }) => [styles.statusBtn, { backgroundColor: colors.accent, opacity: pressed || busy || opening ? 0.85 : 1 }]}>
+                {busy || opening ? (
+                  <ActivityIndicator color={colors.onAccent} />
+                ) : (
+                  <>
+                    <Text style={[styles.statusBtnSmall, { color: colors.onAccent }]}>{t('Status')}</Text>
+                    <Text style={[styles.statusBtnText, { color: colors.onAccent }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                      {statusText}  ▾ {t('Change')}
+                    </Text>
+                  </>
+                )}
+              </Pressable>
+            </View>
+          )}
+          {item.kind !== 'task' && steps.map((s, i) => (
             <BigButton key={s} title={s === 'done' && item.kind === 'task' ? t('✓ Job finished') : t(NEXT_STEP_LABEL[s])} onPress={() => doStep(s)} busy={busy && i === 0} kind={i === 0 ? 'main' : 'second'} />
           ))}
           {/* web (owner, 2026-12-03): the focus stays on sending, but a client who doesn't need the invoice is no dead end */}
@@ -708,6 +775,12 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   error: { fontSize: 15, fontWeight: '600', textAlign: 'center' },
   actions: { paddingHorizontal: 16, paddingTop: 12, gap: 10 },
+  statusRow: { flexDirection: 'row', gap: 10, alignItems: 'stretch' },
+  homeBtn: { width: 58, minHeight: 58, borderRadius: radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  homeIcon: { fontSize: 24 },
+  statusBtn: { flex: 1, minHeight: 58, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 6 },
+  statusBtnSmall: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, opacity: 0.85 },
+  statusBtnText: { fontSize: 19, fontWeight: '800' },
   smallRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   smallBtn: { flexGrow: 1, flexBasis: '30%', minHeight: 44, paddingVertical: 4, borderRadius: radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
   smallText: { fontSize: 15, fontWeight: '600', textAlign: 'center' },

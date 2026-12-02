@@ -785,6 +785,22 @@ platform account.
 - iPhone app (later, owner 2026-12-01): both ways — "Add from contacts" (the phone's contacts with ticks, the
   easy way) and "From a contact file" kept as the backup "for a crazy case nobody thinks of".
 
+## 19. Task status button, New task "When?" (owner, 2026-12-02, web first)
+
+- **One status button on a task** instead of "Job done → Create invoice" + "Finished, no invoice" (owner: "otherwise
+  you can't see what state the task is in and what to do next"). It shows the current status ("Scheduled ▾ Change")
+  and opens the choose-one window (§2b) with what can come next (`web/src/lib/task-status.ts`):
+  Scheduled → Done → Create invoice · Done, no invoice (→ Did the client pay?); repeating → ✓ Done · Done → Create
+  invoice; already invoiced → ✓ Job finished; Done → Make invoice · Not done. "Not done" left the small buttons.
+- A 🏠 button next to it goes back to the calendar.
+- Finishing never "freezes": the button shows it is working at once, a second tap is ignored, the client's invoice
+  list waits 6 s at most, and the finish steps never open after the page was left.
+- **"When?" step:** the day and the time are the same large standard fields (the iPhone's own picker opens on tap),
+  one under the other, the weekday written under the day.
+- **Default time for a new task:** today → the next half-hour from now (3:20 PM → 3:30 PM; never past 11:55 PM);
+  another day → 9:00 AM. Once the person picks a time, changing the day keeps it (`web/src/lib/default-time.ts`).
+  Half-hour was Claude's pick (the owner said "go ahead"); ask if he prefers the next full hour.
+
 ## 13. Database (decided 2026-11-19)
 
 - The new app **reuses the crm-solo Supabase project and its keys**. Its old tables hold only test data and are

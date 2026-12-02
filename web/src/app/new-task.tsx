@@ -10,7 +10,7 @@ import DateTimePicker from '@/components/date-field';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BigButton, Chip, Field } from '@/components/form';
@@ -20,11 +20,12 @@ import { CustomerStep } from '@/components/invoice/customer-step';
 import { RepeatPicker } from '@/components/repeat-picker';
 import { TaskLines } from '@/components/task-lines';
 import { showToast } from '@/components/toast';
-import { t } from '@/i18n';
+import { locale, t } from '@/i18n';
 import { restLines } from '@/lib/finish-work';
 import { api } from '@/lib/api';
 import { addClientAddress, fetchClients, saveClient, type Client, type ClientDraft } from '@/lib/clients';
-import { formatTime, isoDate, parseIso, todayIso } from '@/lib/dates';
+import { formatDay, isoDate, parseIso, todayIso } from '@/lib/dates';
+import { defaultTime } from '@/lib/default-time';
 import { getItem, patchItem, type ServerItem } from '@/lib/items';
 import type { RepeatRule } from '@/lib/repeat-rule';
 import { askForNotifications, syncNotifications } from '@/lib/notifications';
@@ -67,12 +68,11 @@ export default function NewTaskScreen() {
   const [cards, setCards] = useState<Card[]>([]);
   const what = titleFromRows(rows);
   const [date, setDate] = useState(todayIso());
-  const [time, setTime] = useState('09:00');
+  // owner (2026-12-02): a task for today starts from the next half-hour, not a past 9:00 AM
+  const [time, setTime] = useState(() => defaultTime(todayIso(), new Date()));
+  const timeTouched = useRef(false); // the person picked a time: changing the day keeps it
   const [reminder, setReminder] = useState<ReminderMinutes | null>(DEFAULT_REMINDER);
   const [repeat, setRepeat] = useState<RepeatRule | null>(null);
-  const scrollRef = useRef<ScrollViewInstance>(null); // "When?": after a day is picked, scroll to the time
-  const timeY = useRef(0);
-  const bodyY = useRef(0);
   const [fromId, setFromId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -103,6 +103,7 @@ export default function NewTaskScreen() {
           setEditing(it);
           setDate(it.date);
           setTime(it.time || '09:00');
+          timeTouched.current = true;
           setReminder((it.reminder_minutes as ReminderMinutes | null) ?? null);
           if (it.repeat) setRepeat({ every: it.repeat.every, unit: it.repeat.unit, until: it.repeat.until ?? null });
           setStep(1);
@@ -261,39 +262,34 @@ export default function NewTaskScreen() {
           </View>
         );
       case 2:
+        // owner (2026-12-02): the day and the time in the same big standard fields, one under the other
         return (
-          <View style={{ gap: 12 }}>
-            <View style={[styles.card, { backgroundColor: colors.card }]}>
-              <DateTimePicker
-                value={parseIso(date)}
-                mode="date"
-                display="inline"
-                accentColor={colors.accent}
-                style={{ alignSelf: 'stretch' }}
-                onValueChange={(_, d) => {
-                  setDate(isoDate(d));
-                  // owner: the time was easy to miss — after a day is picked, the screen goes to the time
-                  setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, bodyY.current + timeY.current - 8), animated: true }), 150);
-                }}
-              />
-            </View>
-            {/* the time: a clear block with the wheel always open (§6t) */}
-            <View
-              onLayout={(e) => (timeY.current = e.nativeEvent.layout.y)}
-              style={[styles.timeCard, { backgroundColor: colors.card, borderColor: colors.accent }]}>
-              <Text style={[styles.timeTitle, { color: colors.text }]}>
-                🕘 {t('What time?')} <Text style={{ color: colors.accent }}>{formatTime(time)}</Text>
-              </Text>
-              <DateTimePicker
-                value={timeToDate(date, time)}
-                mode="time"
-                display="spinner"
-                minuteInterval={5}
-                accentColor={colors.accent}
-                style={{ alignSelf: 'stretch', height: 150 }}
-                onValueChange={(_, d) => setTime(hhmm(d))}
-              />
-            </View>
+          <View style={[styles.whenCard, { backgroundColor: colors.card }]}>
+            <Text style={[styles.whenLabel, { color: colors.muted }]}>📅 {t('Day')}</Text>
+            <DateTimePicker
+              big
+              value={parseIso(date)}
+              mode="date"
+              accentColor={colors.accent}
+              onValueChange={(_, d) => {
+                const day = isoDate(d);
+                setDate(day);
+                if (!timeTouched.current) setTime(defaultTime(day, new Date()));
+              }}
+            />
+            <Text style={[styles.whenHint, { color: colors.text }]}>{formatDay(date, locale())}</Text>
+            <Text style={[styles.whenLabel, { color: colors.muted, marginTop: 14 }]}>🕘 {t('Time')}</Text>
+            <DateTimePicker
+              big
+              value={timeToDate(date, time)}
+              mode="time"
+              minuteInterval={5}
+              accentColor={colors.accent}
+              onValueChange={(_, d) => {
+                timeTouched.current = true;
+                setTime(hhmm(d));
+              }}
+            />
           </View>
         );
       case REPEAT_STEP:
@@ -330,10 +326,10 @@ export default function NewTaskScreen() {
       <View style={[styles.progress, { backgroundColor: colors.line }]}>
         <View style={[styles.progressFill, { backgroundColor: colors.accent, width: `${((step + 1) / STEPS) * 100}%` }]} />
       </View>
-      <ScrollView automaticallyAdjustKeyboardInsets ref={scrollRef} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+      <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
         {!!clients && <Text style={[styles.title, { color: colors.text }]}>{title}</Text>}
         {!!clients && !!subtitle && <Text style={[styles.subtitle, { color: colors.muted }]}>{subtitle}</Text>}
-        <View style={{ marginTop: 16 }} onLayout={(e) => (bodyY.current = e.nativeEvent.layout.y)}>
+        <View style={{ marginTop: 16 }}>
           {body()}
         </View>
       </ScrollView>
@@ -356,8 +352,9 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: 15, marginTop: 4 },
   card: { borderRadius: radius.md, padding: 8, alignItems: 'center' },
   timeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: radius.md, padding: 14 },
-  timeCard: { borderRadius: radius.md, borderWidth: 1.5, paddingTop: 12, paddingHorizontal: 12, alignItems: 'center' },
-  timeTitle: { fontSize: 18, fontWeight: '800', alignSelf: 'flex-start' },
+  whenCard: { borderRadius: radius.md, padding: 16, gap: 6 },
+  whenLabel: { fontSize: 15, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.4 },
+  whenHint: { fontSize: 15, fontWeight: '600' },
   label: { fontSize: 17, fontWeight: '600' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   bottom: { paddingHorizontal: 16, paddingTop: 10, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
