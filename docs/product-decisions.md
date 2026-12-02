@@ -728,6 +728,8 @@ platform account.
   steps and the owner's own screenshots, personal data blurred (`web/public/help/contacts/`, page `help-contacts`,
   open without signing in so the link can be sent). The last step: press and hold the list's name → Export.
   Step 2 has a tip (owner): to move ALL the contacts no list is needed — press and hold "All Contacts" → Export.
+- iPhone app (later, owner 2026-12-01): both ways — "Add from contacts" (the phone's contacts with ticks, the
+  easy way) and "From a contact file" kept as the backup "for a crazy case nobody thinks of".
 
 ## 13. Database (decided 2026-11-19)
 

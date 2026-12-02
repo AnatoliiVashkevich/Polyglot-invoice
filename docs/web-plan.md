@@ -118,7 +118,8 @@ manifest.json, sw.js, icons); `lib/notifications.ts` does nothing (the server se
 - Clients from a contact file (.vcf) + the "How do I make a contact file?" page with the screenshots (decisions §18;
   owner, 2026-12-01: "a great feature, especially with the instruction"): `web/src/lib/vcard.ts`,
   `components/import-contacts.tsx`, `app/help-contacts.tsx`, `public/help/contacts/`. On the iPhone app the file
-  comes through the Files picker (expo-document-picker).
+  comes through the Files picker (expo-document-picker). Owner: the iPhone app gets BOTH — "Add from contacts"
+  (all phone contacts with ticks, no file) as the easy way, and the file as the backup for any unusual case.
 
 ## To copy from mobile
 - (nothing yet)
