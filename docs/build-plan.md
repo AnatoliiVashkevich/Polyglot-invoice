@@ -156,6 +156,17 @@ A step is done only when its **"Test on iPhone"** works for the owner. Then mark
   screenshots; icon; TestFlight with 2–3 real contractors; fixes; submit for review.
 - **Test:** testers use it for real work for a week.
 
+## To discuss (owner thinking, 2026-12-02): one "Job" instead of task / estimate / invoice
+- Owner: the three are really one thing (work + prices); maybe everything should come from inside one job — send it
+  as an estimate, an invoice / bill, or a receipt after payment — with the same statuses. Nothing to build yet.
+- Claude's notes: in real life they are stages of one job (estimate = offer before the work, task = when / where,
+  invoice = asking for money with a number for taxes, receipt = proof of payment). Housecall Pro works this way (the
+  job in the center, estimate / invoice made inside it); Jobber keeps them apart with one-tap converting. Keep in
+  mind: a sent invoice is a snapshot (changing the job later must not change it); one job may need several invoices
+  (deposit + rest) and one invoice may cover several jobs; it is a big change to both apps with live data — much of
+  it can be done in the screens first (start from the job, its documents inside), since the chain
+  task → estimate → invoice already exists.
+
 ## Planned feature, stage not chosen yet: clients book a time (owner, 2026-12-02)
 - Send a client a link; they see only the free windows (no other clients' details), pick a time, write name, phone,
   address and what's needed → a request appears in the app + a notification; the owner confirms with one tap
