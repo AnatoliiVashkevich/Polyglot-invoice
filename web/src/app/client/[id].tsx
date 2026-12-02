@@ -22,6 +22,7 @@ import { fetchClientItems } from '@/lib/items';
 import { money } from '@/lib/money';
 import { kindColors, radius, useColors } from '@/theme';
 import type { Item } from '@/types';
+import { goBack } from '@/lib/go-back';
 
 const PAGE = 20;
 const FILTER_LABEL: Record<JobFilter, string> = { all: 'All', invoice: 'Invoices', estimate: 'Estimates', task: 'Tasks', owes: 'Owes' };
@@ -69,7 +70,7 @@ export default function ClientScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.bg, paddingTop: insets.top + 4 }]}>
       <View style={styles.top}>
-        <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button">
+        <Pressable onPress={() => goBack('/clients')} hitSlop={12} accessibilityRole="button">
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.topBtn, { color: colors.accent }]}>‹ {t('Clients')}</Text>
         </Pressable>
         {client && (

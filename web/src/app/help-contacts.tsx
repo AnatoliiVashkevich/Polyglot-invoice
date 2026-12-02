@@ -1,12 +1,12 @@
 // WEB VERSION (owner, 2026-12-01): "How do I make a contact file?" — the steps to save iPhone contacts as a file for
 // "📇 From a contact file", with the owner's own screenshots (personal data hidden: public/help/contacts/).
 // Open to everyone (signed in or not), so the link can be sent to a new user.
-import { router } from 'expo-router';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { t } from '@/i18n';
 import { radius, useColors } from '@/theme';
+import { goBack } from '@/lib/go-back';
 
 const SHOT = 600 / 1301; // the screenshots' width / height
 
@@ -34,7 +34,7 @@ const STEPS: { text: string; shots: number[]; tip?: string }[] = [
 export default function HelpContacts() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  const back = () => goBack();
   return (
     <View style={[styles.screen, { backgroundColor: colors.bg, paddingTop: insets.top + 6 }]}>
       <View style={styles.top}>

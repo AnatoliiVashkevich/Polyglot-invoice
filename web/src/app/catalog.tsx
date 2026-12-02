@@ -2,7 +2,7 @@
 // Product line, and work that repeats), plus ones added here by hand. Typing a line on an invoice suggests them.
 // Tap a card to change its name, price or kind, or to delete it. Opened from Settings.
 // At the top: the sales tax % for Product lines (moved here from Settings, owner 2026-11-22).
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,6 +19,7 @@ import { parseAmount } from '@/lib/invoice-math';
 import { money } from '@/lib/money';
 import { radius, useColors } from '@/theme';
 import { Alert } from '@/lib/alert-queue';
+import { goBack } from '@/lib/go-back';
 
 type Draft = {
   id?: string;
@@ -188,7 +189,7 @@ export default function CatalogScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <View style={[styles.top, { paddingTop: insets.top + 4 }]}>
-        <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button">
+        <Pressable onPress={() => goBack()} hitSlop={12} accessibilityRole="button">
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.topBtn, { color: colors.accent }]}>
             ‹ {t('Back')}
           </Text>

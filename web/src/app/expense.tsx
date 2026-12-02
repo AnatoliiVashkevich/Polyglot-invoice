@@ -8,7 +8,7 @@ import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -36,6 +36,7 @@ import {
 } from '@/lib/expenses';
 import { radius, useColors } from '@/theme';
 import { Alert } from '@/lib/alert-queue';
+import { goBack } from '@/lib/go-back';
 
 type Source = { uri: string; headers?: Record<string, string> };
 
@@ -162,10 +163,10 @@ export default function ExpenseScreen() {
     : !!(newPhoto || amount.trim() || store.trim() || description.trim());
 
   const close = () => {
-    if (!changed) return router.back();
+    if (!changed) return goBack();
     Alert.alert(editing ? t('Discard your changes?') : t('Discard this expense?'), t('What you entered will be lost.'), [
       { text: t('Keep editing'), style: 'cancel' },
-      { text: t('Discard'), style: 'destructive', onPress: () => router.back() },
+      { text: t('Discard'), style: 'destructive', onPress: () => goBack() },
     ]);
   };
 
@@ -190,7 +191,7 @@ export default function ExpenseScreen() {
         }
       }
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      router.back();
+      goBack();
     } catch (e) {
       setError(t(e instanceof Error ? e.message : 'Something went wrong.'));
     } finally {
@@ -208,7 +209,7 @@ export default function ExpenseScreen() {
         onPress: async () => {
           try {
             await deleteExpense(editing.id);
-            router.back();
+            goBack();
           } catch (e) {
             Alert.alert(t(e instanceof Error ? e.message : 'Something went wrong.'));
           }

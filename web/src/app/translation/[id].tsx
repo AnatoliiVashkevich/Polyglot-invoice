@@ -2,7 +2,7 @@
 // Each line: the user's own words, and its wording in the invoice language, which they can change. A fixed line is
 // kept as written ("✏️ yours"); the AI never replaces it. "Use the AI's" gives a line back to the AI.
 import * as Haptics from 'expo-haptics';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,6 +12,7 @@ import { LANGUAGES, t, type Lang } from '@/i18n';
 import { getTranslation, saveTranslation, type TranslatedLine } from '@/lib/items';
 import { radius, useColors } from '@/theme';
 import { Alert } from '@/lib/alert-queue';
+import { goBack } from '@/lib/go-back';
 
 export default function TranslationScreen() {
   const colors = useColors();
@@ -30,20 +31,20 @@ export default function TranslationScreen() {
 
   const changed = Object.keys(edits).length > 0;
   const close = () => {
-    if (!changed) return router.back();
+    if (!changed) return goBack();
     Alert.alert(t('Discard your changes?'), t('What you entered will be lost.'), [
       { text: t('Keep editing'), style: 'cancel' },
-      { text: t('Discard'), style: 'destructive', onPress: () => router.back() },
+      { text: t('Discard'), style: 'destructive', onPress: () => goBack() },
     ]);
   };
 
   const save = async () => {
-    if (!changed || busy) return router.back();
+    if (!changed || busy) return goBack();
     setBusy(true);
     try {
       await saveTranslation(id, lang, Object.entries(edits).map(([index, text]) => ({ index: Number(index), text })));
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      router.back();
+      goBack();
     } catch (e) {
       setError(t(e instanceof Error ? e.message : 'Something went wrong.'));
     } finally {

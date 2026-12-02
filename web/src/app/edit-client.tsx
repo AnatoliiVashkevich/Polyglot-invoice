@@ -16,6 +16,7 @@ import { CLIENT_COPY } from '@/lib/features';
 import { deleteClient, fetchClients, fetchSettings, getClient, storeClient, type Client, type ClientFields } from '@/lib/clients';
 import { kindColors, radius, useColors } from '@/theme';
 import { Alert } from '@/lib/alert-queue';
+import { goBack } from '@/lib/go-back';
 
 const EMPTY: ClientFields = { name: '', phone: '', email: '', address: '', notes: '', preferred_language: '', addresses: [] };
 
@@ -64,10 +65,10 @@ export default function EditClientScreen() {
     setFields((f) => (f ? { ...f, addresses: f.addresses.map((a, j) => (j === i ? { ...a, ...patch } : a)) } : f));
 
   const close = () => {
-    if (!fields || JSON.stringify(fields) === JSON.stringify(start)) return router.back();
+    if (!fields || JSON.stringify(fields) === JSON.stringify(start)) return goBack();
     Alert.alert(t('Discard your changes?'), t('What you entered will be lost.'), [
       { text: t('Keep editing'), style: 'cancel' },
-      { text: t('Discard'), style: 'destructive', onPress: () => router.back() },
+      { text: t('Discard'), style: 'destructive', onPress: () => goBack() },
     ]);
   };
 
@@ -94,7 +95,7 @@ export default function EditClientScreen() {
       // from the phone contacts: a client with the same phone or email is used, not duplicated
       const saved = await storeClient((fromContacts ? { ...body, use_existing: true } : body) as ClientFields, id);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      if (id) router.back();
+      if (id) goBack();
       else router.replace({ pathname: '/client/[id]', params: { id: saved.id } });
     } catch (e) {
       setError(t(e instanceof Error ? e.message : 'Something went wrong.'));

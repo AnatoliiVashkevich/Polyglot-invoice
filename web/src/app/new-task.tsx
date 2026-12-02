@@ -33,6 +33,7 @@ import { savedNote, type Card } from '@/lib/cards';
 import { badPrice, linesFromRows, rowsFromTask, titleFromRows, type TaskRow } from '@/lib/task-lines';
 import { radius, useColors } from '@/theme';
 import { Alert } from '@/lib/alert-queue';
+import { goBack } from '@/lib/go-back';
 
 const STEPS = 5;
 const REPEAT_STEP = 3;
@@ -117,10 +118,10 @@ export default function NewTaskScreen() {
   };
 
   const close = () => {
-    if (!client && !what.trim()) return router.back();
+    if (!client && !what.trim()) return goBack();
     Alert.alert(editing ? t('Discard your changes?') : t('Discard this task?'), t('What you entered will be lost.'), [
       { text: t('Keep editing'), style: 'cancel' },
-      { text: t('Discard'), style: 'destructive', onPress: () => router.back() },
+      { text: t('Discard'), style: 'destructive', onPress: () => goBack() },
     ]);
   };
 
@@ -206,7 +207,7 @@ export default function NewTaskScreen() {
           text: savedNote(added),
           action: { label: t('Undo'), onPress: () => void Promise.all(added.map((a) => deleteCard(a.id))).catch(() => {}) },
         });
-      if (editing) router.back();
+      if (editing) goBack();
       else router.replace({ pathname: '/job/[id]', params: { id: saved.id } });
     } catch (e) {
       setError(t(e instanceof Error ? e.message : 'Something went wrong.'));

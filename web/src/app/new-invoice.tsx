@@ -41,6 +41,7 @@ import { money } from '@/lib/money';
 import { mentionsAmount } from '@/lib/quick-lines';
 import { radius, useColors } from '@/theme';
 import { Alert } from '@/lib/alert-queue';
+import { goBack } from '@/lib/go-back';
 
 type WorkRow = {
   key: string;
@@ -341,10 +342,10 @@ export default function NewInvoiceScreen() {
 
   const close = () => {
     const started = !!client || work.some((w) => w.text || w.price);
-    if (!started) return router.back();
+    if (!started) return goBack();
     Alert.alert(editing ? t('Discard your changes?') : t('Discard this invoice?'), t('What you entered will be lost.'), [
       { text: t('Keep editing'), style: 'cancel' },
-      { text: t('Discard'), style: 'destructive', onPress: () => router.back() },
+      { text: t('Discard'), style: 'destructive', onPress: () => goBack() },
     ]);
   };
 
@@ -521,17 +522,17 @@ export default function NewInvoiceScreen() {
         tax_rate: taxRate,
       });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      if (updated.status !== 'requested' && updated.status !== 'sent') return router.back();
+      if (updated.status !== 'requested' && updated.status !== 'sent') return goBack();
       // already sent once: offer to send the corrected one (product-decisions.md §6)
       Alert.alert(isEstimate ? t('Send the updated estimate to the client?') : t('Send the updated invoice to the client?'), '', [
-        { text: t('Not now'), style: 'cancel', onPress: () => router.back() },
+        { text: t('Not now'), style: 'cancel', onPress: () => goBack() },
         {
           text: t('Send'),
           onPress: async () => {
             try {
               await sendInvoice(updated, settings?.doc_language ?? 'en');
             } finally {
-              router.back();
+              goBack();
             }
           },
         },

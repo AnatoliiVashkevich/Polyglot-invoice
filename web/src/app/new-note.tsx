@@ -22,6 +22,7 @@ import type { RepeatRule } from '@/lib/repeat-rule';
 import { addSaid } from '@/lib/said-text';
 import { radius, useColors } from '@/theme';
 import { Alert } from '@/lib/alert-queue';
+import { goBack } from '@/lib/go-back';
 
 const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 function timeToDate(date: string, time: string) {
@@ -66,10 +67,10 @@ export default function NewNoteScreen() {
   }, [editId]);
 
   const close = () => {
-    if (!text.trim() || (editing && text === editing.title)) return router.back();
+    if (!text.trim() || (editing && text === editing.title)) return goBack();
     Alert.alert(editing ? t('Discard your changes?') : t('Discard this note?'), t('What you entered will be lost.'), [
       { text: t('Keep editing'), style: 'cancel' },
-      { text: t('Discard'), style: 'destructive', onPress: () => router.back() },
+      { text: t('Discard'), style: 'destructive', onPress: () => goBack() },
     ]);
   };
 
@@ -98,7 +99,7 @@ export default function NewNoteScreen() {
         : await api<ServerItem>('/api/items', { method: 'POST', body: { kind: 'note', ...body } });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       syncNotifications();
-      if (editing) router.back();
+      if (editing) goBack();
       else router.dismissTo({ pathname: '/', params: { day: saved.date, at: String(Date.now()) } });
     } catch (e) {
       setError(t(e instanceof Error ? e.message : 'Something went wrong.'));
