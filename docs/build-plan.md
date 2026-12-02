@@ -104,6 +104,16 @@ A step is done only when its **"Test on iPhone"** works for the owner. Then mark
   a notification. Zelle / cash / check stay manual (no API). Details, costs, security: product-decisions §10c.
 - **Test:** pay a test invoice in Stripe's test mode; it turns Paid without touching the app.
 
+### [ ] 10c. Before release: long testing, wording and hints, security (owner, 2026-12-01)
+- **Testing:** once everything works, the owner tests hard for at least 2 weeks to find weak spots, then fixes.
+- **Wording:** rename many section names, field labels and descriptions; add instructions and hints everywhere
+  they help (like the "How do I make a contact file?" page).
+- **Security** (the owner: "very important — lots of data, including money"): make sure clients' data can't leak.
+  To go through together: each login sees only its own data (the server checks every request; add database rules in
+  Supabase as a second lock), secret keys only on the server, HTTPS everywhere, sign-in (passwords, Google, invites,
+  limits on tries), what goes to the AI (OpenAI) and what is kept, invoice links sent to clients, backups, deleting
+  an account and its data, logs without private data. Then a security review of the code and fixes.
+
 ### [ ] 11. Release
 - **First remind the owner:** the client's extra copy in their language is hidden (§6n); decide how to send two files.
 - Host the server online; privacy policy and terms (website); App Store listing that leads with languages;
