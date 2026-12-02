@@ -14,6 +14,10 @@ Last updated: 2026-12-01. Update this file at the end of every session.
     already-clients greyed) and in the client step; page **How do I make a contact file?** (`/help-contacts`,
     open without signing in) with the owner's screenshots, personal data blurred (`web/public/help/contacts/`).
     **Owner to test** loading the 4-contact file "Client contacts" saved on the iPhone.
+  - Voice (web): a live sound wave + "Your words appear when you stop…" while recording. **Owner to test.**
+  - Plans added to build-plan.md: step 10c (long testing, wording and hints, security, sign-in work, integrations,
+    cost per user, AI prompts, mixed-language word lists, cards suggested from what the AI hears, live words later)
+    and "Ideas for a second stage" (the app adapted to the user's line of work).
   - Earlier today: task lines with optional price, cards from every price (§16), web reminders (§17), new-client card
     in the task flow, task page line editing.
   - **Still on the owner (web reminders):** run the push tables SQL in Supabase (schema.sql: push_subscriptions,
