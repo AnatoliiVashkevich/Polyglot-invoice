@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BigButton, Chip, INVALID } from '@/components/form';
 import { VoiceButton } from '@/components/voice-button';
+import { GrowingInput } from '@/components/growing-input';
 import { Modal } from '@/components/web-modal';
 import { t } from '@/i18n';
 import { describeToLines } from '@/lib/ai';
@@ -144,15 +145,16 @@ export function TaskLines({ rows, onChange, cards, tried }: { rows: TaskRow[]; o
             </Pressable>
           </View>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 12 }}>
-            <TextInput
+            {/* grows with the text; the page scrolls (owner, 2026-12-02) */}
+            <GrowingInput
               value={words}
               onChangeText={setWords}
               maxLength={4000}
               placeholder={t('e.g. mount the TV 120, hide the cables, TV wall mount 49.99')}
               placeholderTextColor={colors.faint}
-              multiline
               autoFocus
-              style={[styles.text, { color: colors.text, borderColor: colors.fieldLine, backgroundColor: colors.field, minHeight: 120 }]}
+              minHeight={120}
+              style={[styles.text, { color: colors.text, borderColor: colors.fieldLine, backgroundColor: colors.field }]}
             />
             <VoiceButton onText={(said) => setWords((w) => (w.trim() ? `${w.trim()}, ${said}` : said))} />
             {!!note && <Text style={[styles.small, { color: colors.muted }]}>{note}</Text>}

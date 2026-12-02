@@ -9,6 +9,7 @@
 // FROM: /new-invoice?from=<task or estimate id> — "Job done → Create invoice" / "Make invoice", filled in: a task
 //   gives the customer and the work (prices still to add, starts at Work); an estimate gives everything (Review).
 // EDIT: /new-invoice?id=… opens the same screens filled in, on Review ("Tap anything to change it").
+import { GrowingInput } from '@/components/growing-input';
 import DateTimePicker from '@/components/date-field';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -1019,14 +1020,15 @@ export default function NewInvoiceScreen() {
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 12 }}>
             <View style={[styles.describeCard, { backgroundColor: colors.card, borderColor: colors.accent }]}>
               <Text style={[styles.describeTitle, { color: colors.text }]}>✨ {t('Describe it in one go')}</Text>
-              <TextInput
+              {/* grows with the text; the page scrolls (owner, 2026-12-02) */}
+              <GrowingInput
                 value={describe}
                 onChangeText={setDescribe}
                 maxLength={DESCRIBE_MAX}
                 placeholder={t('e.g. door installation 300, 2 double swing doors installation and adjustment 700, hinges 3 at 12 each')}
                 placeholderTextColor={colors.faint}
-                multiline
-                style={[styles.lineText, styles.lineBox, { color: colors.text, borderColor: colors.fieldLine, backgroundColor: colors.field, minHeight: 80 }]}
+                minHeight={120}
+                style={[styles.lineText, styles.lineBox, { color: colors.text, borderColor: colors.fieldLine, backgroundColor: colors.field }]}
               />
               {/* 🎤 say it: the words go into the box; read them, fix them, then Make lines */}
               <VoiceButton onText={(said) => setDescribe((d) => (d.trim() ? `${d.trim()}, ${said}` : said))} />

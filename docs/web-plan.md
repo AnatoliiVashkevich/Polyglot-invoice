@@ -123,6 +123,9 @@ manifest.json, sw.js, icons); `lib/notifications.ts` does nothing (the server se
 
 - Clients list: press and hold to select, Send (contact file) / Delete (decisions §18).
 
+- The "Describe it in words" text box grows with its text and the page scrolls (owner, 2026-12-02):
+  `web/src/components/growing-input.tsx`.
+
 - While recording: a live sound wave + "Your words appear when you stop…" (owner, 2026-12-01): no live words — the
   phone's recognizer hears one language and garbles mixed speech; the text still comes from the whole recording.
   `web/src/components/voice-button.tsx`, `web/src/lib/voice-level.ts`. Later goal: live words from our own model.
