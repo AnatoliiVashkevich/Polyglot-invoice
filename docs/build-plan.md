@@ -156,6 +156,18 @@ A step is done only when its **"Test on iPhone"** works for the owner. Then mark
   screenshots; icon; TestFlight with 2–3 real contractors; fixes; submit for review.
 - **Test:** testers use it for real work for a week.
 
+## Weak spots vs. competitors — to strengthen (owner: "must plan this", 2026-12-02)
+Compared with Joist, Jobber, Housecall Pro, Invoice2go / Square / QuickBooks. Our strengths: any language in →
+the document in the client's language, voice → invoice lines, simplicity for one person, immigrant contractors as
+the audience, a lower price. To think through and schedule each:
+1. **No online payments** — Stripe (step 10b): "Pay online" on every invoice, Paid by itself.
+2. **No team** — teams (second stage: owner + workers, roles, shared calendar).
+3. **No links to other services** — accounting (QuickBooks), online booking by clients (planned above), a page for
+   the client (their invoices / estimates, pay, approve).
+4. **Not proven on the market** — no reviews, not in the App Store yet: TestFlight with real contractors, reviews,
+   the App Store listing leading with languages (step 11).
+5. **AI costs grow with use** — cost per user, limits, the subscription price (step 10c).
+
 ## To discuss (owner thinking, 2026-12-02): one "Job" instead of task / estimate / invoice
 - Owner: the three are really one thing (work + prices); maybe everything should come from inside one job — send it
   as an estimate, an invoice / bill, or a receipt after payment — with the same statuses. Nothing to build yet.
