@@ -263,6 +263,7 @@ class Line(BaseModel):
     kind: Literal["work", "material", "product", "discount"] = "work"   # material = "Bought for the client" (§10b)
     cost: float | None = Field(None, ge=0, le=1000000)   # a Product line: its purchase price (from the card), for profit
     pct: float | None = Field(None, ge=0, le=100)   # a discount line: % of the subtotal (else price is the amount)
+    done: bool | None = None   # a task's line not done when the job was finished (owner, 2026-12-03): False; else empty
     # translations made for the PDFs: {"en": {"src": the text it was made from, "text": the translation}}
     tr: dict[str, dict[str, str | bool | int]] | None = None   # hand: True = fixed by the user, never replaced
 

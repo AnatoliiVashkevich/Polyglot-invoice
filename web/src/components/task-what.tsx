@@ -74,6 +74,7 @@ export function TaskWhat({ item, onSaved }: { item: ServerItem; onSaved: () => v
               <Text style={[styles.body, { color: colors.text, flex: 1 }]}>
                 {r.text}
                 {qty !== 1 ? ` × ${qty}` : ''}
+                {r.notDone ? <Text style={{ color: colors.muted, fontWeight: '600' }}> · {t('not done')}</Text> : null}
               </Text>
               {Number(r.price) > 0 && <Text style={[styles.body, { color: colors.text }]}>{money(qty * Number(r.price))}</Text>}
               <Text style={[styles.pen, { color: colors.faint }]}>✎</Text>

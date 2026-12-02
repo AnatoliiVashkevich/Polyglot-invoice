@@ -3,7 +3,7 @@
 // starts with these lines. No "@/" imports: tested with plain Node.
 import { parseAmount, type Line, type LineKind } from './invoice-math.ts';
 
-export type TaskRow = { key: string; text: string; qty: string; price: string; kind: LineKind; cost?: number };
+export type TaskRow = { key: string; text: string; qty: string; price: string; kind: LineKind; cost?: number; notDone?: boolean };
 
 let n = 0;
 export const newRowKey = () => `r${Date.now()}-${n++}`;
@@ -20,6 +20,7 @@ export function rowsFromTask(lines: Line[] | undefined, title: string): TaskRow[
       price: Number(l.price) > 0 ? String(l.price) : '',
       kind: l.kind ?? 'work',
       cost: l.cost,
+      ...(l.done === false ? { notDone: true } : {}), // not done when the job was finished (owner, 2026-12-03)
     }));
   if (rows.length) return rows;
   return title.trim() ? [{ ...emptyRow(), text: title.trim() }] : [emptyRow()];
@@ -38,6 +39,7 @@ export function linesFromRows(rows: TaskRow[]): Line[] {
         price: Number.isNaN(price) ? 0 : price,
         kind: r.kind,
         ...(r.kind === 'product' && r.cost ? { cost: r.cost } : {}),
+        ...(r.notDone ? { done: false } : {}), // kept when another line is changed
       };
     });
 }

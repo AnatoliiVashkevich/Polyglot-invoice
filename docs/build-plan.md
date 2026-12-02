@@ -171,6 +171,10 @@ To discuss how to improve each:
 5. **A lower price** than Jobber / Housecall Pro — set it after the cost per user is known (step 10c).
 
 ## Decided direction, to build (owner, 2026-12-03): one job = linked documents, no new screen entity
+- **Step 1 BUILT on the web (2026-12-03):** the finish checklist (task with 2+ lines), "done: false" kept on the
+  lines, the invoice from the task gets only the done work, "📅 Plan a visit for the rest (N)" on the task until its
+  next visit exists (a new task filled with the undone lines, linked to this one), "· not done" on those lines.
+  Next steps: second invoice / task per job, the hidden job id, the job tree.
 - **Finishing a task = a short checklist** of its work lines: big "All done ✓" (one tap, the usual case) or "Not
   everything" (untick, change qty, add extra work). Not done → "Plan a visit for the rest?" — a new task filled in
   with the client, address and the undone lines. More work than planned and an invoice already made (prepaid) →

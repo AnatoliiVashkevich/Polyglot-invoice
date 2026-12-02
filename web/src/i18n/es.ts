@@ -766,5 +766,13 @@ const es: Record<string, string> = {
   "The client signed this estimate": "El cliente firmó este presupuesto",
   "Changing the work or the prices removes the client’s signature. Save anyway?": "Cambiar los trabajos o los precios quita la firma del cliente. ¿Guardar de todos modos?",
   "Client doesn’t need it? Mark as paid": "¿El cliente no lo necesita? Marcar como pagada",
+  "Untick the work that wasn’t done: it can be the next visit.": "Desmarque lo que no se hizo: puede ser la próxima visita.",
+  "All done ✓": "Todo hecho ✓",
+  "Finish: {done} of {all} done": "Terminar: {done} de {all} hechos",
+  "Plan a visit for the rest?": "¿Planear una visita para lo que falta?",
+  "{n} of the work wasn’t done. A new task is filled in with it.": "Quedaron {n} trabajos sin hacer. Se llena una nueva tarea con ellos.",
+  "Plan it": "Planearla",
+  "Plan a visit for the rest ({n})": "Planear lo que falta ({n})",
+  "not done": "sin hacer",
 };
 export default es;

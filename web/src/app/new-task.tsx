@@ -21,6 +21,7 @@ import { RepeatPicker } from '@/components/repeat-picker';
 import { TaskLines } from '@/components/task-lines';
 import { showToast } from '@/components/toast';
 import { t } from '@/i18n';
+import { restLines } from '@/lib/finish-work';
 import { api } from '@/lib/api';
 import { addClientAddress, fetchClients, saveClient, type Client, type ClientDraft } from '@/lib/clients';
 import { formatTime, isoDate, parseIso, todayIso } from '@/lib/dates';
@@ -51,7 +52,8 @@ const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.g
 export default function NewTaskScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { id: editId, from, client: clientParam } = useLocalSearchParams<{ id?: string; from?: string; client?: string }>();
+  // rest=1 (web, owner 2026-12-03): the next visit of a finished task — only its work not done
+  const { id: editId, from, client: clientParam, rest } = useLocalSearchParams<{ id?: string; from?: string; client?: string; rest?: string }>();
 
   const [clients, setClients] = useState<Client[] | null>(null);
   const [loadError, setLoadError] = useState('');
@@ -96,7 +98,7 @@ export default function NewTaskScreen() {
           setClient(cl);
           if (it.address && it.address.trim().toLowerCase() !== cl.address.trim().toLowerCase()) setJobAddress(it.address);
         }
-        setRows(rowsFromTask(it.lines, it.title || ''));
+        setRows(rest ? rowsFromTask(restLines(it.lines), '') : rowsFromTask(it.lines, it.title || ''));
         if (editId) {
           setEditing(it);
           setDate(it.date);
@@ -110,7 +112,7 @@ export default function NewTaskScreen() {
         }
       })
       .catch((e) => setLoadError(e instanceof Error ? e.message : 'Could not load.'));
-  }, [editId, from, clientParam]);
+  }, [editId, from, clientParam, rest]);
 
   const go = (to: number) => {
     setError('');

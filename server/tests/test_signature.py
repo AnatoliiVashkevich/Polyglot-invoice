@@ -83,3 +83,15 @@ def test_an_unsent_invoice_can_be_marked_paid_right_away(api):
     paid = api.patch(f"/api/items/{inv['id']}", json={"status": "paid", "payment_method": "Cash", "paid_date": "2026-12-01"})
     assert paid.status_code == 200, paid.text
     assert paid.json()["status"] == "paid" and paid.json()["paid_date"] == "2026-12-01"
+
+
+def test_a_task_keeps_which_work_was_not_done(api):
+    """Owner, 2026-12-03: finishing a task with a checklist — the line not done keeps done: False."""
+    from tests.test_api import new_client
+    c = new_client(api, "Checklist")
+    task = api.post("/api/items", json={"kind": "task", "client_id": c["id"], "date": "2026-12-03", "title": "Bathroom",
+                                        "lines": [{"text": "Tile", "qty": 1, "price": 800}, {"text": "Vanity", "qty": 1, "price": 300}]}).json()
+    done = api.patch(f"/api/items/{task['id']}", json={"status": "done", "lines": [
+        {"text": "Tile", "qty": 1, "price": 800}, {"text": "Vanity", "qty": 1, "price": 300, "done": False}]}).json()
+    assert done["status"] == "done"
+    assert [line.get("done") for line in done["lines"]] == [None, False]

@@ -37,3 +37,12 @@ test('web task: the kinds are worded for a job to do: "to buy", and no sales tax
   assert.equal(TASK_KINDS[1].label, 'To buy for the job');
   assert.ok(TASK_KINDS.every((k) => !/tax/i.test(k.hint)));
 });
+
+test('task lines: a line not done when the job was finished stays not done after editing other lines', () => {
+  const rows = rowsFromTask([{ text: 'Tile', qty: 1, price: 800, kind: 'work' }, { text: 'Vanity', qty: 1, price: 300, kind: 'work', done: false }], '');
+  assert.equal(rows[1].notDone, true);
+  assert.equal(rows[0].notDone, undefined);
+  const back = linesFromRows(rows);
+  assert.equal(back[1].done, false);
+  assert.equal('done' in back[0], false);
+});

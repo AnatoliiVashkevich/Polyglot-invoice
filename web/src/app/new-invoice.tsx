@@ -26,6 +26,7 @@ import { VoiceButton } from '@/components/voice-button';
 import { MaterialsExpenseSheet, type PaidExpense } from '@/components/materials-expense-sheet';
 import { showToast } from '@/components/toast';
 import { ChoiceSheet } from '@/components/choice-sheet';
+import { doneLines } from '@/lib/finish-work';
 import { changesSigned } from '@/lib/signed-content';
 import { deleteCard, fetchCards } from '@/lib/catalog';
 import { askTaxDefault, cardLine, LINE_KINDS, savedNote, suggestCards, type Card } from '@/lib/cards';
@@ -239,7 +240,9 @@ export default function NewInvoiceScreen() {
           if (source.lines.length) {
             // an estimate, or a task with its lines: everything is known, straight to Review. A task line without a
             // price (a task's price is optional, owner 2026-12-01) opens the lines instead, to add the prices.
-            const rows = rowsFrom(source.lines).map((r) => (source.kind === 'task' && !(parseAmount(r.price) > 0) ? { ...r, price: '' } : r));
+            // web (owner, 2026-12-03): from a finished task, only the work done (not done = the next visit)
+            const fromLines = source.kind === 'task' ? doneLines(source.lines) : source.lines;
+            const rows = rowsFrom(fromLines).map((r) => (source.kind === 'task' && !(parseAmount(r.price) > 0) ? { ...r, price: '' } : r));
             setWork(rows);
             setDiscount(discountFrom(source.lines));
             setTaxText(pct(Number(source.tax_rate) > 0 ? source.tax_rate : s.tax_rate));

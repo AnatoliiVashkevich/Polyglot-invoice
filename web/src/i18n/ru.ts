@@ -765,5 +765,13 @@ const ru: Record<string, string> = {
   "The client signed this estimate": "Клиент подписал эту смету",
   "Changing the work or the prices removes the client’s signature. Save anyway?": "Если изменить работы или цены, подпись клиента снимется. Всё равно сохранить?",
   "Client doesn’t need it? Mark as paid": "Клиенту не нужен? Отметить оплаченным",
+  "Untick the work that wasn’t done: it can be the next visit.": "Снимите галочку с того, что не сделано: это можно будет запланировать следующим визитом.",
+  "All done ✓": "Всё сделано ✓",
+  "Finish: {done} of {all} done": "Завершить: сделано {done} из {all}",
+  "Plan a visit for the rest?": "Запланировать визит на оставшееся?",
+  "{n} of the work wasn’t done. A new task is filled in with it.": "Не сделано работ: {n}. Новая задача будет заполнена ими.",
+  "Plan it": "Запланировать",
+  "Plan a visit for the rest ({n})": "Запланировать оставшееся ({n})",
+  "not done": "не сделано",
 };
 export default ru;

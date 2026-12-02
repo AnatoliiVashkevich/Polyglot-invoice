@@ -23,6 +23,8 @@ import { fetchClients, fetchSettings, type Client, type Settings } from '@/lib/c
 import { formatDay, formatTime } from '@/lib/dates';
 import { deleteItem, fetchRelated, getItem, patchItem, sendInvoice, signEstimate, undoPayment, unsignEstimate, type ServerItem } from '@/lib/items';
 import { SignaturePad } from '@/components/signature-card';
+import { FinishSheet } from '@/components/finish-sheet';
+import { markDone as markLinesDone, needsChecklist, restToPlan } from '@/lib/finish-work';
 import { Modal } from '@/components/web-modal';
 import { money } from '@/lib/money';
 import { NEXT_STEP_LABEL, nextSteps, type NextStep } from '@/lib/next-step';
@@ -60,6 +62,8 @@ export default function JobScreen() {
   const [busy, setBusy] = useState(false);
   const [paying, setPaying] = useState(false);
   const [signing, setSigning] = useState(false); // web: the client signs the estimate here (owner, 2026-12-02)
+  // web (owner, 2026-12-03): finishing a task with several lines = a checklist; 'job-done' then makes the invoice
+  const [finishing, setFinishing] = useState<'job-done' | 'done' | null>(null);
   const reminded = useRef(false);
   const [related, setRelated] = useState<ServerItem[]>([]);
   const [showLinked, setShowLinked] = useState(false);
@@ -154,6 +158,8 @@ export default function JobScreen() {
     if (step === 'send-estimate' || step === 'send-invoice') return send();
     if (step === 'mark-paid') return setPaying(true);
     if (step === 'schedule') return router.push({ pathname: '/new-task', params: { from: item.id } });
+    if ((step === 'done' || step === 'job-done') && item.kind === 'task' && !item.series_id && needsChecklist(item.lines))
+      return setFinishing(step);
     if (step === 'done') return markDone();
     if (step === 'open-invoice') return linkedInvoice && router.push({ pathname: '/job/[id]', params: { id: linkedInvoice.id } });
     // make-invoice (from an estimate) or job-done (from a task): the questionnaire, filled in
@@ -180,6 +186,29 @@ export default function JobScreen() {
         },
       },
     ]);
+  };
+
+  // the checklist answered: save which work was done; then the invoice (only the done work) or the next visit
+  const finishWith = async (doneIdx: number[]) => {
+    if (!item || !finishing) return;
+    const how = finishing;
+    setFinishing(null);
+    const lines = markLinesDone(item.lines, doneIdx);
+    let saved = false;
+    await run(async () => {
+      await patchItem(item.id, { status: 'done', lines });
+      saved = true;
+    });
+    if (!saved) return;
+    if (how === 'job-done') return router.push({ pathname: '/new-invoice', params: { from: item.id } });
+    const rest = lines.filter((l) => l.done === false).length;
+    const unsent = related.find((r) => r.kind === 'invoice' && r.status === 'created');
+    if (rest)
+      Alert.alert(t('Plan a visit for the rest?'), t('{n} of the work wasn’t done. A new task is filled in with it.', { n: rest }), [
+        { text: t('Later'), style: 'cancel', onPress: () => unsent && askToSend(unsent) },
+        { text: t('Plan it'), onPress: () => router.push({ pathname: '/new-task', params: { from: item.id, rest: '1' } }) },
+      ]);
+    else if (unsent) askToSend(unsent);
   };
 
   // "Send now?" for the job's invoice that isn't sent yet (from the task page)
@@ -534,6 +563,17 @@ export default function JobScreen() {
 
       {item && (
         <View style={[styles.actions, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+          {(() => {
+            // the work not done when the job was finished, until its next visit is made (owner, 2026-12-03)
+            const rest = item.kind === 'task' ? restToPlan(item, related.some((r) => r.kind === 'task' && r.from_item_id === item.id)) : 0;
+            return rest > 0 ? (
+              <BigButton
+                kind="second"
+                title={`📅 ${t('Plan a visit for the rest ({n})', { n: rest })}`}
+                onPress={() => router.push({ pathname: '/new-task', params: { from: item.id, rest: '1' } })}
+              />
+            ) : null;
+          })()}
           {steps.map((s, i) => (
             <BigButton key={s} title={s === 'done' && item.kind === 'task' ? t('✓ Job finished') : t(NEXT_STEP_LABEL[s])} onPress={() => doStep(s)} busy={busy && i === 0} kind={i === 0 ? 'main' : 'second'} />
           ))}
@@ -560,6 +600,8 @@ export default function JobScreen() {
       )}
 
       <ShareTaskSheet message={shareText} onClose={() => setShareText(null)} />
+
+      <FinishSheet lines={item?.lines ?? []} visible={!!finishing} onClose={() => setFinishing(null)} onFinish={finishWith} />
 
       <Modal visible={signing} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setSigning(false)}>
         {signing && item && (

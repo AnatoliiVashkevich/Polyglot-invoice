@@ -292,6 +292,9 @@ Open it with **＋ → 📦 Product or service**, or **Settings → My products 
 - **The client signs the estimate (web version):** on the estimate's page tap **✍️ Client signs**, give the phone to
   the client: name + signature. The estimate shows **Signed by …** and its PDF carries the signature. Changing the
   work or prices later removes the signature (the app asks first).
+- **Finishing a task with several jobs (web version):** **Job done** shows the work with ticks. All done → one tap.
+  Not everything? Untick what wasn't done → the invoice gets only the done work, and **📅 Plan a visit for the rest**
+  makes the next task filled in with what is left.
 - **Nothing is sent to the AI without your yes.** The first time, the app asks. Without the AI, the app's own reader
   makes lines from the numbers you typed.
 - **Required fields** turn red when something is missing. The screen scrolls to them.

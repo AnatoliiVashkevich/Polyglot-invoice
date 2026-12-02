@@ -765,5 +765,13 @@ const uk: Record<string, string> = {
   "The client signed this estimate": "Клієнт підписав цей кошторис",
   "Changing the work or the prices removes the client’s signature. Save anyway?": "Якщо змінити роботи або ціни, підпис клієнта зніметься. Все одно зберегти?",
   "Client doesn’t need it? Mark as paid": "Клієнту не потрібен? Позначити оплаченим",
+  "Untick the work that wasn’t done: it can be the next visit.": "Зніміть позначку з того, що не зроблено: це можна буде запланувати наступним візитом.",
+  "All done ✓": "Усе зроблено ✓",
+  "Finish: {done} of {all} done": "Завершити: зроблено {done} з {all}",
+  "Plan a visit for the rest?": "Запланувати візит на решту?",
+  "{n} of the work wasn’t done. A new task is filled in with it.": "Не зроблено робіт: {n}. Нове завдання буде ними заповнене.",
+  "Plan it": "Запланувати",
+  "Plan a visit for the rest ({n})": "Запланувати решту ({n})",
+  "not done": "не зроблено",
 };
 export default uk;

@@ -16,6 +16,8 @@ export type Line = {
   cost?: number;
   /** translations for the PDFs; hand = the user's own wording (§6w) */
   tr?: Record<string, { src: string; text: string; v?: number; hand?: boolean }>;
+  /** a task's line not done when the job was finished (web, owner 2026-12-03): false; else not set */
+  done?: boolean | null;
 };
 /** Old setting, no longer used: the tax is on Product lines only (§10b). */
 export type TaxAppliesTo = 'materials' | 'everything';
