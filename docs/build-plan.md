@@ -93,6 +93,13 @@ A step is done only when its **"Test on iPhone"** works for the owner. Then mark
   (clients, jobs, invoices with lines and statuses, payments, expenses with receipts, cards, settings) in a format the
   app can import without losing anything. The Money reports stay for reading / the accountant; they are not the
   import format.
+  - **Size** (owner): after years of use with many photos it must still work. The data file (small, megabytes) is
+    separate from the photos (receipts); photos go in their own archive, in parts if big (e.g. by year), so the
+    important data never gets stuck behind heavy photos.
+  - **By section and all at once:** clients, products, services, invoices, expenses each on their own, or
+    everything with one button.
+  - **Clients back to the phone's contacts:** export clients as a contact file (.vcf, the same format we read in
+    "From a contact file"); the iPhone opens it and offers "Add all contacts".
 - **Done early (2026-11-22, owner asked):** the screen language: es / pt / ru / uk translations, switching in
   Settings, the iPhone's language for a new account (product-decisions §9).
 - **Test on iPhone:** a fresh account set up in 2 minutes; switch the app to Russian; delete a test account.
