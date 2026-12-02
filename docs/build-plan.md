@@ -121,6 +121,10 @@ A step is done only when its **"Test on iPhone"** works for the owner. Then mark
   receipt photos, PDFs), server and email; then the limits and the subscription price that keep the app profitable.
 - **AI prompts** (owner, 2026-12-01): at the end, tune the prompts — what the AI writes in invoices (lines, wording)
   and how it translates.
+- **Mixed languages** (owner, 2026-12-01): people in the US often speak half Russian, half English trade words
+  ("поставил drywall, сделал trim, купил в Home Depot"); the AI often gets confused. Work out word lists
+  (dictionaries) per trade and per language pair, so both the voice recognition and the AI read such words right;
+  maybe also learn the user's own words from their cards and past invoices.
 - **Cards suggested from what the AI hears** (owner wants it, 2026-12-01; details to discuss): when the spoken or
   typed words sound like an existing product or service card, the app offers the matching cards with their prices,
   and the person picks the one that fits. (Today cards are suggested only while typing a line: decisions §10b.)
