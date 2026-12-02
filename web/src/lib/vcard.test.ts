@@ -2,7 +2,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { alreadyClient, parseVCards } from './vcard.ts';
+import { alreadyClient, parseVCards, toVCards } from './vcard.ts';
+
+test('contact file out: clients → a .vcf the phone adds, and it reads back the same (commas, ; and new lines too)', () => {
+  const people = [
+    { name: 'Smith, John', phone: '+1 561 555 0101', email: 'john@example.com', address: '12 Palm Ave; Apt 3, Boca Raton, FL 33431' },
+    { name: 'Анна', phone: '', email: '', address: '' },
+  ];
+  const text = toVCards(people);
+  assert.match(text, /^BEGIN:VCARD\r\nVERSION:3\.0\r\nFN:Smith\\, John\r\n/);
+  assert.deepEqual(parseVCards(text), people);
+});
 
 // what an iPhone saves with Contacts → Share Contact → Save to Files
 const IPHONE = [

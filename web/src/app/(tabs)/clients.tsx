@@ -3,6 +3,8 @@
 // Owes you (biggest debt first), Late payment, Not sent, Upcoming job; several at once = any of them; all visible. The ＋ here offers "New client" first.
 // Clients are also added on the way, when an invoice / estimate / task picks a new name or a phone contact.
 // WEB VERSION (owner, 2026-12-01): "📇 From a contact file" adds clients from a .vcf the phone saved (components/import-contacts).
+// Press and hold a client → select mode: ticks, tap more clients, then 📤 Send (a contact file: the phone's Contacts
+// can add them all) or 🗑 Delete (their jobs stay). To tidy the list after a big import (owner, 2026-12-02).
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -13,10 +15,12 @@ import { ImportContacts } from '@/components/import-contacts';
 import { showToast, whileBusy } from '@/components/toast';
 import { t } from '@/i18n';
 import { CLIENT_FILTERS, filterClients, hasFilter, matches, type ClientFilter } from '@/lib/client-tools';
-import { fetchClients, type Client } from '@/lib/clients';
+import { Alert } from '@/lib/alert-queue';
+import { deleteClient, fetchClients, type Client } from '@/lib/clients';
 import { money } from '@/lib/money';
 import { CONTACT_FILE, pickTextFile } from '@/lib/pick-file';
-import { parseVCards, type FileContact } from '@/lib/vcard';
+import { parseVCards, toVCards, type FileContact } from '@/lib/vcard';
+import { shareFile } from '@/lib/web-share';
 import { kindColors, radius, useColors } from '@/theme';
 
 export default function ClientsScreen() {
@@ -27,6 +31,8 @@ export default function ClientsScreen() {
   const [query, setQuery] = useState('');
   const [on, setOn] = useState<ClientFilter[]>([]);
   const [fromFile, setFromFile] = useState<FileContact[] | null>(null); // the contacts read from a file
+  const [picked, setPicked] = useState<Set<string> | null>(null); // select mode: the ticked clients (null = off)
+  const [working, setWorking] = useState(false);
 
   // the loader card only the first time; coming back to the tab updates the list quietly
   const loaded = useRef(false);
@@ -61,18 +67,72 @@ export default function ClientsScreen() {
   };
 
   const open = (c: Client) => router.push({ pathname: '/client/[id]', params: { id: c.id } });
+  const tick = (c: Client) =>
+    setPicked((now) => {
+      const next = new Set(now ?? []);
+      if (next.has(c.id)) next.delete(c.id);
+      else next.add(c.id);
+      return next.size ? next : null; // the last tick off ends select mode
+    });
+  const chosen = (clients ?? []).filter((c) => picked?.has(c.id));
+  const allShown = shown.length > 0 && shown.every((c) => picked?.has(c.id));
+  const sendPicked = async () => {
+    const file = new Blob([toVCards(chosen)], { type: 'text/vcard' });
+    const how = await shareFile(file, chosen.length === 1 ? `${chosen[0].name || 'client'}.vcf` : 'clients.vcf', 'text/vcard');
+    if (how === 'saved') showToast({ text: t('Saved as a contact file in your Downloads.') });
+  };
+  const deletePicked = () =>
+    Alert.alert(
+      t('Delete {n} clients?', { n: chosen.length }),
+      t('Their invoices, estimates and tasks stay, without the client’s name.'),
+      [
+        { text: t('Cancel'), style: 'cancel' },
+        {
+          text: t('Delete'),
+          style: 'destructive',
+          onPress: async () => {
+            setWorking(true);
+            try {
+              for (const c of chosen) await deleteClient(c.id);
+              showToast({ text: t('Deleted {n} clients.', { n: chosen.length }) });
+              setPicked(null);
+            } catch (e) {
+              showToast({ text: t(e instanceof Error ? e.message : 'Something went wrong.') });
+            } finally {
+              setWorking(false);
+              reload();
+            }
+          },
+        },
+      ],
+    );
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.bg, paddingTop: insets.top + 6 }]}>
-      <View style={styles.header}>
-        <Text style={[styles.title, { color: colors.text }]}>{t('Clients')}</Text>
-        <Pressable
-          onPress={importFile}
-          accessibilityRole="button"
-          style={({ pressed }) => [styles.fileBtn, { borderColor: colors.line, backgroundColor: pressed ? colors.line : colors.card }]}>
-          <Text style={[styles.fileText, { color: colors.text }]}>📇 {t('From a contact file')}</Text>
-        </Pressable>
-      </View>
+      {picked ? (
+        <View style={styles.header}>
+          <Pressable onPress={() => setPicked(null)} hitSlop={12} accessibilityRole="button">
+            <Text style={[styles.selBtn, { color: colors.accent }]}>{t('Cancel')}</Text>
+          </Pressable>
+          <Text style={[styles.selTitle, { color: colors.text }]}>{t('{n} selected', { n: picked.size })}</Text>
+          <Pressable
+            onPress={() => setPicked(allShown ? null : new Set([...(picked ?? []), ...shown.map((c) => c.id)]))}
+            hitSlop={12}
+            accessibilityRole="button">
+            <Text style={[styles.selBtn, { color: colors.accent }]}>{allShown ? t('Clear') : t('Select all')}</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <View style={styles.header}>
+          <Text style={[styles.title, { color: colors.text }]}>{t('Clients')}</Text>
+          <Pressable
+            onPress={importFile}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.fileBtn, { borderColor: colors.line, backgroundColor: pressed ? colors.line : colors.card }]}>
+            <Text style={[styles.fileText, { color: colors.text }]}>📇 {t('From a contact file')}</Text>
+          </Pressable>
+        </View>
+      )}
       <Pressable onPress={() => router.push('/help-contacts')} accessibilityRole="link" style={styles.howLink}>
         <Text style={[styles.howText, { color: colors.accent }]}>{t('How do I make a contact file?')}</Text>
       </Pressable>
@@ -129,12 +189,25 @@ export default function ClientsScreen() {
         contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 10, gap: 8, paddingBottom: insets.bottom + 140 }}
         renderItem={({ item: c }) => (
           <Pressable
-            onPress={() => open(c)}
-            accessibilityRole="button"
-            style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.line : colors.card, borderColor: colors.line }]}>
-            <View style={[styles.avatar, { backgroundColor: colors.line }]}>
-              <Text style={[styles.avatarText, { color: colors.text }]}>{(c.name.trim()[0] ?? '?').toUpperCase()}</Text>
-            </View>
+            onPress={() => (picked ? tick(c) : open(c))}
+            onLongPress={() => tick(c)}
+            delayLongPress={450}
+            accessibilityRole={picked ? 'checkbox' : 'button'}
+            accessibilityState={picked ? { checked: picked.has(c.id) } : undefined}
+            style={({ pressed }) => [
+              styles.row,
+              styles.noSelect,
+              { backgroundColor: pressed ? colors.line : colors.card, borderColor: picked?.has(c.id) ? colors.accent : colors.line },
+            ]}>
+            {picked ? (
+              <View style={[styles.avatar, styles.tickBox, { borderColor: picked.has(c.id) ? colors.accent : colors.fieldLine, backgroundColor: picked.has(c.id) ? colors.accent : 'transparent' }]}>
+                {picked.has(c.id) && <Text style={[styles.avatarText, { color: colors.onAccent }]}>✓</Text>}
+              </View>
+            ) : (
+              <View style={[styles.avatar, { backgroundColor: colors.line }]}>
+                <Text style={[styles.avatarText, { color: colors.text }]}>{(c.name.trim()[0] ?? '?').toUpperCase()}</Text>
+              </View>
+            )}
             <View style={{ flex: 1 }}>
               <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
                 {c.name}
@@ -148,7 +221,7 @@ export default function ClientsScreen() {
             {(c.owes ?? 0) > 0 && (
               <Text style={[styles.owes, { color: kindColors.unpaid }]}>{t('owes {amount}', { amount: money(c.owes ?? 0) })}</Text>
             )}
-            <Text style={[styles.chevron, { color: colors.faint }]}>›</Text>
+            {!picked && <Text style={[styles.chevron, { color: colors.faint }]}>›</Text>}
           </Pressable>
         )}
         ListEmptyComponent={
@@ -165,7 +238,18 @@ export default function ClientsScreen() {
       />
 
       <ImportContacts contacts={fromFile} clients={clients ?? []} onClose={() => setFromFile(null)} onAdded={reload} />
-      <CreateButton main="client" />
+      {picked ? (
+        <View style={[styles.selBar, { backgroundColor: colors.card, borderColor: colors.line, paddingBottom: insets.bottom + 10 }]}>
+          <Pressable onPress={sendPicked} disabled={working} accessibilityRole="button" style={[styles.selAction, { borderColor: colors.line }]}>
+            <Text style={[styles.selActionText, { color: colors.text }]}>📤 {t('Send')}</Text>
+          </Pressable>
+          <Pressable onPress={deletePicked} disabled={working} accessibilityRole="button" style={[styles.selAction, { borderColor: kindColors.unpaid }]}>
+            <Text style={[styles.selActionText, { color: kindColors.unpaid }]}>🗑 {t('Delete')}</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <CreateButton main="client" />
+      )}
     </View>
   );
 }
@@ -190,6 +274,13 @@ const styles = StyleSheet.create({
   sub: { fontSize: 14, marginTop: 2 },
   owes: { fontSize: 14, fontWeight: '700' },
   chevron: { fontSize: 24, marginLeft: 2 },
+  noSelect: { userSelect: 'none' } as object, // web: holding a row selects it, not its text
+  tickBox: { borderWidth: 2 },
+  selTitle: { fontSize: 20, fontWeight: '800' },
+  selBtn: { fontSize: 17, fontWeight: '600' },
+  selBar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 10, borderTopWidth: 1 },
+  selAction: { flex: 1, height: 50, borderRadius: radius.md, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  selActionText: { fontSize: 17, fontWeight: '700' },
   empty: { borderRadius: radius.md, padding: 16 },
   emptyText: { fontSize: 15, textAlign: 'center' },
 });

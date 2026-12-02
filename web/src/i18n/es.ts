@@ -729,5 +729,11 @@ const es: Record<string, string> = {
   "Want all your contacts as clients? No list needed: skip to step 8 and press and hold “All Contacts” instead.": "¿Quiere todos sus contactos como clientes? No hace falta una lista: vaya al paso 8 y mantenga pulsado «Todos los contactos» (All Contacts).",
   "Recording": "Grabando",
   "Your words appear when you stop. The app listens to the whole recording at once, so it understands you better, even when you mix languages.": "Sus palabras aparecen cuando se detiene. La app escucha toda la grabación de una vez, así le entiende mejor, incluso si mezcla idiomas.",
+  "Saved as a contact file in your Downloads.": "Guardado como archivo de contactos en Descargas.",
+  "Delete {n} clients?": "¿Eliminar {n} clientes?",
+  "Deleted {n} clients.": "Clientes eliminados: {n}.",
+  "{n} selected": "{n} seleccionados",
+  "Select all": "Seleccionar todo",
+  "Clear": "Quitar todo",
 };
 export default es;

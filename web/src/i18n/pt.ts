@@ -728,5 +728,11 @@ const pt: Record<string, string> = {
   "Want all your contacts as clients? No list needed: skip to step 8 and press and hold “All Contacts” instead.": "Quer todos os seus contatos como clientes? Não precisa de lista: vá para o passo 8 e toque e segure «Todos os contatos» (All Contacts).",
   "Recording": "Gravando",
   "Your words appear when you stop. The app listens to the whole recording at once, so it understands you better, even when you mix languages.": "Suas palavras aparecem quando você para. O app ouve a gravação inteira de uma vez, assim entende você melhor, mesmo misturando idiomas.",
+  "Saved as a contact file in your Downloads.": "Salvo como arquivo de contatos em Downloads.",
+  "Delete {n} clients?": "Excluir {n} clientes?",
+  "Deleted {n} clients.": "Clientes excluídos: {n}.",
+  "{n} selected": "{n} selecionados",
+  "Select all": "Selecionar tudo",
+  "Clear": "Limpar",
 };
 export default pt;

@@ -728,6 +728,10 @@ platform account.
   steps and the owner's own screenshots, personal data blurred (`web/public/help/contacts/`, page `help-contacts`,
   open without signing in so the link can be sent). The last step: press and hold the list's name → Export.
   Step 2 has a tip (owner): to move ALL the contacts no list is needed — press and hold "All Contacts" → Export.
+- **Select clients** (owner, 2026-12-02; built on the web): press and hold a client → a tick, select mode; tap more
+  clients (or Select all); the bottom bar has 📤 Send (the chosen clients as a contact file: the phone's share
+  window, e.g. Contacts → Add all, or Downloads on a computer) and 🗑 Delete (asks first; their jobs stay without the
+  name). Cancel or the last tick off ends it. For tidying the list after a big import.
 - iPhone app (later, owner 2026-12-01): both ways — "Add from contacts" (the phone's contacts with ticks, the
   easy way) and "From a contact file" kept as the backup "for a crazy case nobody thinks of".
 

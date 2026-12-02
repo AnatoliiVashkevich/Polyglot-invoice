@@ -728,5 +728,11 @@ const uk: Record<string, string> = {
   "Want all your contacts as clients? No list needed: skip to step 8 and press and hold “All Contacts” instead.": "Хочете додати в клієнти всі контакти? Список не потрібен: перейдіть до кроку 8 і натисніть та потримайте «Усі контакти» (All Contacts).",
   "Recording": "Іде запис",
   "Your words appear when you stop. The app listens to the whole recording at once, so it understands you better, even when you mix languages.": "Текст з'явиться, коли ви зупините запис. Застосунок слухає весь запис цілком — так він краще розуміє вас, навіть якщо ви змішуєте мови.",
+  "Saved as a contact file in your Downloads.": "Збережено як файл контактів у «Завантаженнях».",
+  "Delete {n} clients?": "Видалити клієнтів: {n}?",
+  "Deleted {n} clients.": "Видалено клієнтів: {n}.",
+  "{n} selected": "Вибрано: {n}",
+  "Select all": "Вибрати всі",
+  "Clear": "Зняти всі",
 };
 export default uk;

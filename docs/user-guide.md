@@ -280,6 +280,9 @@ Open it with **＋ → 📦 Product or service**, or **Settings → My products 
   then hold the list → Export). Then **Clients → 📇 From a contact file**: tick who to add (people you already have
   are greyed) → **Add**. When choosing the client for an invoice or a task, **📇 From a contact file** picks one.
   **How do I make a contact file?** next to the button shows every step with pictures.
+- **Select several clients (web version):** press and hold a client in the list → it gets a tick; tap others to add
+  them (or Select all). Then **📤 Send** saves them as a contact file (on a phone: Contacts → Add all) or
+  **🗑 Delete** removes them (their invoices and tasks stay).
 - **Nothing is sent to the AI without your yes.** The first time, the app asks. Without the AI, the app's own reader
   makes lines from the numbers you typed.
 - **Required fields** turn red when something is missing. The screen scrolls to them.

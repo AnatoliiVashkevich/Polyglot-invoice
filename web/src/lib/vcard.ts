@@ -83,3 +83,18 @@ function quotedPrintable(v: string): string {
   }
   return new TextDecoder().decode(Uint8Array.from(bytes));
 }
+
+/** Clients → a contact file (.vcf) the phone's Contacts can add ("Add all contacts"), and our reader reads back. */
+export function toVCards(people: { name: string; phone?: string; email?: string; address?: string }[]): string {
+  const esc = (v: string) => v.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1');
+  return people
+    .map((p) => {
+      const lines = ['BEGIN:VCARD', 'VERSION:3.0', `FN:${esc(p.name.trim())}`, `N:;${esc(p.name.trim())};;;`];
+      if (p.phone?.trim()) lines.push(`TEL;TYPE=CELL:${esc(p.phone.trim())}`);
+      if (p.email?.trim()) lines.push(`EMAIL;TYPE=INTERNET:${esc(p.email.trim())}`);
+      if (p.address?.trim()) lines.push(`ADR;TYPE=WORK:;;${esc(p.address.trim())};;;;`);
+      lines.push('END:VCARD');
+      return lines.join('\r\n');
+    })
+    .join('\r\n');
+}
