@@ -738,5 +738,6 @@ const pt: Record<string, string> = {
   "Try again": "Tentar de novo",
   "Go to the main screen": "Ir para a tela principal",
   "Something went wrong.": "Algo deu errado.",
+  "All clients": "Todos os clientes",
 };
 export default pt;

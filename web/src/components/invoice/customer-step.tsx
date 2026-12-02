@@ -1,4 +1,5 @@
-// Step 1 · Client: ONE search box. Before typing: recent clients. While typing:
+// Step 1 · Client: ONE search box. Before typing: recent clients, then ALL clients A–Z (web, owner 2026-12-02: the
+// list showed only the recent ones until a name was typed). While typing:
 //   Your clients → ＋ New client "typed name" → From your phone contacts (owner: "New client" must be easy to see)
 // The contacts permission is asked only when the user taps "Search your phone contacts" (with the reason).
 // Once allowed, matching contacts simply appear while typing. Refused → a row that opens Settings;
@@ -17,7 +18,8 @@ import { parseVCards } from '@/lib/vcard';
 import { radius, useColors } from '@/theme';
 import { Alert } from '@/lib/alert-queue';
 
-const MAX_ROWS = 8;
+const MAX_ROWS = 8; // phone contacts while typing
+const RECENT_ROWS = 5;
 
 
 export function CustomerStep({
@@ -86,11 +88,12 @@ export function CustomerStep({
   };
 
   const q = query.trim();
-  const recent = useMemo(() => {
-    const used = clients.filter((c) => c.last_used).sort((a, b) => (b.last_used ?? '').localeCompare(a.last_used ?? ''));
-    return (used.length ? used : clients).slice(0, MAX_ROWS);
-  }, [clients]);
-  const yourClients = useMemo(() => (q ? clients.filter((c) => matches(q, c.name, c.phone, c.email)).slice(0, MAX_ROWS) : []), [q, clients]);
+  const recent = useMemo(
+    () => clients.filter((c) => c.last_used).sort((a, b) => (b.last_used ?? '').localeCompare(a.last_used ?? '')).slice(0, RECENT_ROWS),
+    [clients],
+  );
+  const everyone = useMemo(() => [...clients].sort((a, b) => a.name.localeCompare(b.name)), [clients]);
+  const yourClients = useMemo(() => (q ? clients.filter((c) => matches(q, c.name, c.phone, c.email)) : []), [q, clients]);
   const fromPhone = useMemo(() => {
     if (!q) return [];
     const known = new Set(clients.map((c) => phoneKey(c.phone)).filter(Boolean));
@@ -155,8 +158,14 @@ export function CustomerStep({
 
       {!q && recent.length > 0 && (
         <>
-          {heading(clients.some((c) => c.last_used) ? t('Recent') : t('Your clients'))}
-          {recent.map((c) => row(c.id, c.name, c.phone || c.email, () => pickClient(c)))}
+          {heading(t('Recent'))}
+          {recent.map((c) => row(`recent-${c.id}`, c.name, c.phone || c.email, () => pickClient(c)))}
+        </>
+      )}
+      {!q && everyone.length > 0 && (
+        <>
+          {heading(`${t('All clients')} · ${everyone.length}`)}
+          {everyone.map((c) => row(c.id, c.name, c.phone || c.email, () => pickClient(c)))}
         </>
       )}
       {!q && clients.length === 0 && (

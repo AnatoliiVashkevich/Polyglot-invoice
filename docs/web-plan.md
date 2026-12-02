@@ -125,6 +125,9 @@ manifest.json, sw.js, icons); `lib/notifications.ts` does nothing (the server se
 
 - Calendar filters: Unpaid narrows Invoices (`lib/calendar-range.ts` passesFilters; decisions §5c).
 
+- Choosing the client: before typing, Recent (5) and then All clients A–Z (owner, 2026-12-02: only the recent ones
+  showed until a name was typed); while typing, every matching client. `components/invoice/customer-step.tsx`.
+
 - The "Describe it in words" text box grows with its text and the page scrolls (owner, 2026-12-02):
   `web/src/components/growing-input.tsx`.
 

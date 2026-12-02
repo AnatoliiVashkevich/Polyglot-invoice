@@ -738,5 +738,6 @@ const uk: Record<string, string> = {
   "Try again": "Спробувати знову",
   "Go to the main screen": "На головний екран",
   "Something went wrong.": "Щось пішло не так.",
+  "All clients": "Усі клієнти",
 };
 export default uk;

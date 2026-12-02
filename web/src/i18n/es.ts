@@ -739,5 +739,6 @@ const es: Record<string, string> = {
   "Try again": "Intentar de nuevo",
   "Go to the main screen": "Ir a la pantalla principal",
   "Something went wrong.": "Algo salió mal.",
+  "All clients": "Todos los clientes",
 };
 export default es;

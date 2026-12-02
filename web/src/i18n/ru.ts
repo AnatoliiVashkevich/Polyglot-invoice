@@ -738,5 +738,6 @@ const ru: Record<string, string> = {
   "Try again": "Попробовать снова",
   "Go to the main screen": "На главный экран",
   "Something went wrong.": "Что-то пошло не так.",
+  "All clients": "Все клиенты",
 };
 export default ru;
