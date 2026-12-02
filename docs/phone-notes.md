@@ -18,6 +18,13 @@ and the convenience for the user. Only what the owner explicitly approves become
   $10 / 1k searches), ~$0.003 without search; cache by area + kind of work; show a RANGE + sources, never one "right"
   price; the user's own past prices (cards) as the first, free hint; needs the area (ZIP) in settings;
   one optional button, so it doesn't add steps for people who know their prices.
+- Owner's addition (15:53): no search per check. ONE shared price base: kind of work × region (not exact: blocks like
+  "South Florida", big city / small town), filled from the web the first time a combination is needed (the user's
+  trades picked at sign-up), refreshed every 3–4 months, growing as the app is used.
+  Claude's notes: much cheaper (search only when a region × work pair is new or stale); the hard part is matching the
+  person's free text ("повесить ТВ 65 на бетон") to a work type in the base (a cheap AI call, no search) and
+  sizes / materials changing the price (store a range + per-unit price); the base is small (thousands of rows);
+  later the users' own prices (anonymous, only with consent, shown only when there are enough) can be the best data.
 
 ## ⚠️ Read first: the owner's main principle (2026-11-20)
 - The owner now thinks most of today's ideas below (main-screen chat, operation picker, voice templates, etc.) are
