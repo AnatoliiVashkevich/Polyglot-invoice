@@ -168,6 +168,27 @@ To discuss how to improve each:
 4. **The audience: immigrant contractors** — speak to them in the App Store, ads and help pages in their languages.
 5. **A lower price** than Jobber / Housecall Pro — set it after the cost per user is known (step 10c).
 
+## Decided direction, to build (owner, 2026-12-03): one job = linked documents, no new screen entity
+- **Finishing a task = a short checklist** of its work lines: big "All done ✓" (one tap, the usual case) or "Not
+  everything" (untick, change qty, add extra work). Not done → "Plan a visit for the rest?" — a new task filled in
+  with the client, address and the undone lines. More work than planned and an invoice already made (prepaid) →
+  "Bill the extra work?" — an invoice with only the added lines (ideally an add-on to the estimate the client signs:
+  a "change order"). No invoice yet → the invoice gets only the work actually done.
+- **Any document can start a job, any later one can be linked to it** (a new invoice to a past invoice of the same
+  client, a task to an estimate…). Linking is offered, never required: one line "Continue the job "Bathroom" (Ann)?
+  Yes / No" when the client has recent documents. Wrong link → Unlink / Link to another job.
+- **A hidden job id on every document** (the first document's id): one invoice for several visits = same id; the job
+  survives deleting its first document; money, profit and status per job are computed from it (all paid and no open
+  task = finished). Linking documents of two jobs merges them (all get one id) — the one place needing care.
+- **The job tree** on a document's page when the job has more than one document: progress, invoiced / paid / spent /
+  profit, the branches (tasks, estimates, invoices). Expenses can carry the job id too (profit per job).
+- **Matches the industry** (Jobber / Housecall Pro: several visits per job, follow-up visits, progress invoicing;
+  construction apps: change orders) but without making the user create a "Job" first. Future: teams / accounting can
+  get a visible Job or Request built on the same hidden id (a worker makes any document, the system makes the linked
+  drafts behind it, a manager finishes them).
+- Server today: any number of children per document and the whole tree from its root already work; what blocks is
+  the app (one invoice per task, only the first linked invoice shown, a list instead of a tree).
+
 ## Planned, discuss before building: the client signs the estimate on their side (owner, 2026-12-02)
 - The estimate goes with a link to a page on our site (no sign-in): the client sees it, types the name and signs →
   the estimate becomes Approved for the owner (+ a notification), the PDF gets the client's signature and the date.
