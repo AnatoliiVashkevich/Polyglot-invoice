@@ -725,5 +725,6 @@ const pt: Record<string, string> = {
   "Tap Save to Files.": "Toque Salvar em Arquivos (Save to Files).",
   "Choose On My iPhone and tap Save.": "Escolha No meu iPhone (On My iPhone) e toque Salvar.",
   "Here in Polyglot: Clients → 📇 From a contact file → Browse → On My iPhone → your file.": "Aqui no Polyglot: Clientes → 📇 De um arquivo de contato → Procurar → No meu iPhone → seu arquivo.",
+  "Want all your contacts as clients? No list needed: skip to step 8 and press and hold “All Contacts” instead.": "Quer todos os seus contatos como clientes? Não precisa de lista: vá para o passo 8 e toque e segure «Todos os contatos» (All Contacts).",
 };
 export default pt;

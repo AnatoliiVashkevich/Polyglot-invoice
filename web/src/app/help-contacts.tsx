@@ -11,9 +11,14 @@ import { radius, useColors } from '@/theme';
 const SHOT = 600 / 1301; // the screenshots' width / height
 
 // each step: what to do, and its screenshots (public/help/contacts/step-NN.jpg)
-const STEPS: { text: string; shots: number[] }[] = [
+const STEPS: { text: string; shots: number[]; tip?: string }[] = [
   { text: 'Open Contacts and tap ‹ at the top left: your lists open.', shots: [1] },
-  { text: 'Tap Add List.', shots: [2] },
+  {
+    text: 'Tap Add List.',
+    shots: [2],
+    // owner, 2026-12-01: a list is not needed to move ALL the contacts
+    tip: 'Want all your contacts as clients? No list needed: skip to step 8 and press and hold “All Contacts” instead.',
+  },
   { text: 'Type a name, for example “Clients”, and tap ✓.', shots: [3] },
   { text: 'Open the new list.', shots: [4] },
   { text: 'Tap Add Contacts.', shots: [5] },
@@ -53,6 +58,11 @@ export default function HelpContacts() {
               </View>
               <Text style={[styles.text, { color: colors.text, flex: 1 }]}>{t(s.text)}</Text>
             </View>
+            {!!s.tip && (
+              <View style={[styles.tip, { borderColor: colors.accent }]}>
+                <Text style={[styles.text, { color: colors.text }]}>💡 {t(s.tip)}</Text>
+              </View>
+            )}
             {s.shots.length > 0 && (
               <View style={styles.shots}>
                 {s.shots.map((n) => (
@@ -84,6 +94,7 @@ const styles = StyleSheet.create({
   num: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   numText: { fontSize: 15, fontWeight: '800' },
   text: { fontSize: 16, lineHeight: 22 },
+  tip: { borderWidth: 1.5, borderRadius: radius.md, padding: 12 },
   shots: { flexDirection: 'row', gap: 10, justifyContent: 'center' },
   shot: { flex: 1, maxWidth: 300, aspectRatio: SHOT, borderRadius: radius.md, borderWidth: 1 },
 });
