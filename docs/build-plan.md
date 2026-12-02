@@ -119,6 +119,11 @@ A step is done only when its **"Test on iPhone"** works for the owner. Then mark
 - **Cost per user** (owner, 2026-12-01; see also the phone note "AI costs, limits and subscription price"): estimate
   for an average user per month — AI tokens (voice, text → lines, translations, receipts), database space (rows,
   receipt photos, PDFs), server and email; then the limits and the subscription price that keep the app profitable.
+- **AI prompts** (owner, 2026-12-01): at the end, tune the prompts — what the AI writes in invoices (lines, wording)
+  and how it translates.
+- **Cards suggested from what the AI hears** (owner wants it, 2026-12-01; details to discuss): when the spoken or
+  typed words sound like an existing product or service card, the app offers the matching cards with their prices,
+  and the person picks the one that fits. (Today cards are suggested only while typing a line: decisions §10b.)
 
 ### [ ] 11. Release
 - **First remind the owner:** the client's extra copy in their language is hidden (§6n); decide how to send two files.
