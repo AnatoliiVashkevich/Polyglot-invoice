@@ -753,5 +753,16 @@ const pt: Record<string, string> = {
   "Name, phone, email, address, how clients pay you, signature.": "Nome, telefone, email, endereço, como pagam você, assinatura.",
   "Saved.": "Salvo.",
   "The signature is removed.": "A assinatura foi removida.",
+  "Please write the name of the person signing.": "Escreva o nome de quem assina.",
+  "Name of the person signing": "Nome de quem assina",
+  "Client signs": "Assinatura do cliente",
+  "Remove the client’s signature?": "Remover a assinatura do cliente?",
+  "Signed by {name}": "Assinado por {name}",
+  "the client": "o cliente",
+  "Client’s signature": "Assinatura do cliente",
+  "By signing, the client agrees to this estimate: {total}.": "Ao assinar, o cliente concorda com este orçamento: {total}.",
+  "Signed. The signature is on the estimate’s PDF.": "Assinado. A assinatura está no PDF do orçamento.",
+  "The client signed this estimate": "O cliente assinou este orçamento",
+  "Changing the work or the prices removes the client’s signature. Save anyway?": "Mudar os trabalhos ou os preços remove a assinatura do cliente. Salvar mesmo assim?",
 };
 export default pt;

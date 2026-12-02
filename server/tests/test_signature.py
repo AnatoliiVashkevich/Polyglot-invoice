@@ -33,3 +33,43 @@ def test_settings_keep_a_picture_only_and_it_can_be_removed(api):
     assert api.patch("/api/settings", json={"signature": pic}).json()["signature"] == pic
     assert api.patch("/api/settings", json={"signature": "<script>"}).status_code == 422
     assert api.patch("/api/settings", json={"signature": ""}).json()["signature"] == ""
+
+
+def new_estimate(api):
+    from tests.test_api import new_client
+    c = new_client(api)
+    r = api.post("/api/items", json={"kind": "estimate", "client_id": c["id"], "date": "2026-12-02",
+                                     "lines": [{"text": "Install door", "qty": 1, "price": 300, "kind": "work"}]})
+    assert r.status_code in (200, 201), r.text
+    return r.json()
+
+
+def test_the_client_signs_an_estimate_and_it_shows_on_its_pdf(api):
+    est = new_estimate(api)
+    signed = api.post(f"/api/items/{est['id']}/client-signature", json={"name": "Ann Lee", "signature": png_data_url()}).json()
+    assert signed["client_signed_name"] == "Ann Lee" and signed["client_signed_at"] and signed["status"] == "sent"
+    pdf = build_pdf(signed, {}, {}, "en")
+    assert "APPROVED BY THE CLIENT · Ann Lee" in text(pdf)
+    assert api.post(f"/api/items/{est['id']}/client-signature", json={"name": "", "signature": png_data_url()}).status_code == 422
+    assert api.post(f"/api/items/{est['id']}/client-signature", json={"name": "Ann", "signature": "x"}).status_code == 422
+
+
+def test_changing_the_prices_removes_the_signature_but_other_changes_keep_it(api):
+    est = new_estimate(api)
+    api.post(f"/api/items/{est['id']}/client-signature", json={"name": "Ann Lee", "signature": png_data_url()})
+    kept = api.patch(f"/api/items/{est['id']}", json={"date": "2026-12-03"}).json()
+    assert kept["client_signature"]   # the date is not what the client signed for
+    same_lines = api.patch(f"/api/items/{est['id']}", json={"lines": kept["lines"]}).json()
+    assert same_lines["client_signature"]   # saved again unchanged: still signed
+    changed = api.patch(f"/api/items/{est['id']}", json={"lines": [{"text": "Install door", "qty": 1, "price": 350, "kind": "work"}]}).json()
+    assert changed["client_signature"] == "" and changed["client_signed_name"] == ""
+    assert "APPROVED BY THE CLIENT" not in text(build_pdf(changed, {}, {}, "en"))
+
+
+def test_only_an_estimate_is_signed_and_the_signature_can_be_removed(api):
+    from tests.test_api import new_client, new_invoice
+    inv = new_invoice(api, new_client(api, "Bob")["id"])
+    assert api.post(f"/api/items/{inv['id']}/client-signature", json={"name": "Bob", "signature": png_data_url()}).status_code == 400
+    est = new_estimate(api)
+    api.post(f"/api/items/{est['id']}/client-signature", json={"name": "Ann Lee", "signature": png_data_url()})
+    assert api.delete(f"/api/items/{est['id']}/client-signature").json()["client_signature"] == ""

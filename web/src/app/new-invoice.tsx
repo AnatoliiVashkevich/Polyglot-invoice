@@ -26,6 +26,7 @@ import { VoiceButton } from '@/components/voice-button';
 import { MaterialsExpenseSheet, type PaidExpense } from '@/components/materials-expense-sheet';
 import { showToast } from '@/components/toast';
 import { ChoiceSheet } from '@/components/choice-sheet';
+import { changesSigned } from '@/lib/signed-content';
 import { deleteCard, fetchCards } from '@/lib/catalog';
 import { askTaxDefault, cardLine, LINE_KINDS, savedNote, suggestCards, type Card } from '@/lib/cards';
 import { savePhoto } from '@/lib/expenses';
@@ -484,6 +485,16 @@ export default function NewInvoiceScreen() {
     if (!discountOk) return setError(t('Please check the discount: a percent from 0 to 100, or an amount in dollars.'));
     if (workLines.length === 0) return setError(t('Please add the work and its price.'));
     if (!taxOk) return setError(t('Please check the sales tax: a percent from 0 to 30.'));
+    // web (owner, 2026-12-02): the client signed this estimate — a new price / line / tax / client removes the signature
+    if (editing.client_signature && changesSigned(editing, { lines: invoiceLines, tax_rate: taxRate, client_id: client.id })) {
+      const go = await new Promise<boolean>((resolve) =>
+        Alert.alert(t('The client signed this estimate'), t('Changing the work or the prices removes the client’s signature. Save anyway?'), [
+          { text: t('Cancel'), style: 'cancel', onPress: () => resolve(false) },
+          { text: t('Save'), style: 'destructive', onPress: () => resolve(true) },
+        ]),
+      );
+      if (!go) return;
+    }
     // lines whose wording the user fixed by hand, and whose own text changed since: keep the fix, or translate again?
     const lang = settings?.doc_language ?? 'en';
     const before = editing.lines.filter((l) => l.kind !== 'discount');

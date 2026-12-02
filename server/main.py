@@ -674,9 +674,52 @@ def patch_item(item_id: str, body: ItemFields, scope: Literal["one", "following"
         data.update(paid_date=None, payment_method="")
     if {"lines", "tax_rate"} & set(data):
         data = {k: v for k, v in _apply_totals({**old, **data}).items() if k in data or k in ("subtotal", "tax", "total")}
+    if old.get("client_signature") and _signed_content(old) != _signed_content({**old, **data}):
+        data.update(UNSIGNED)   # the client signed what it was before; the change needs a new signature
     data["updated_at"] = datetime.now(timezone.utc).isoformat()
     row = db.update_row("items", item_id, data, uid)
     return _with_client_names([row], uid)[0]
+
+
+# ---------- the client signs the estimate on the owner's phone (owner, 2026-12-02) ----------
+UNSIGNED = {"client_signature": "", "client_signed_name": "", "client_signed_at": None}
+
+
+def _signed_content(item: dict) -> tuple:
+    """What the client's signature covers: the work and prices, the tax, the terms, the client."""
+    lines = tuple((str(line.get("text") or ""), float(line.get("qty") or 0), float(line.get("price") or 0),
+                   line.get("kind") or "work", line.get("pct")) for line in item.get("lines") or [])
+    return lines, float(item.get("tax_rate") or 0), item.get("terms") or "", item.get("client_id")
+
+
+class ClientSignature(BaseModel):
+    name: str = Field(..., min_length=1, max_length=200)
+    signature: str = Field(..., max_length=400_000)
+
+    @field_validator("signature")
+    @classmethod
+    def _png(cls, v):
+        if not v.startswith("data:image/png;base64,"):
+            raise ValueError("The signature must be a picture.")
+        return v
+
+
+@app.post("/api/items/{item_id}/client-signature")
+def sign_estimate(item_id: str, body: ClientSignature, uid: str = Depends(auth.current_user)):
+    """The client approves the estimate by signing it (name + signature + when). Shown on the estimate's PDF."""
+    item = _item_or_404(item_id, uid)
+    if item["kind"] != "estimate":
+        raise HTTPException(400, "Only an estimate is signed by the client.")
+    data = {"client_signature": body.signature, "client_signed_name": body.name.strip(),
+            "client_signed_at": datetime.now(timezone.utc).isoformat(),
+            "status": "sent", "updated_at": datetime.now(timezone.utc).isoformat()}   # the client has seen it
+    return _with_client_names([db.update_row("items", item_id, data, uid)], uid)[0]
+
+
+@app.delete("/api/items/{item_id}/client-signature")
+def unsign_estimate(item_id: str, uid: str = Depends(auth.current_user)):
+    _item_or_404(item_id, uid)
+    return _with_client_names([db.update_row("items", item_id, dict(UNSIGNED), uid)], uid)[0]
 
 
 def _carry_translations(old_lines: list[dict], new_lines: list[dict]) -> list[dict]:

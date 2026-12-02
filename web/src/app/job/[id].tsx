@@ -21,7 +21,9 @@ import { ShareTaskSheet } from '@/components/share-task-sheet';
 import { type Lang, LANGUAGES, locale, t } from '@/i18n';
 import { fetchClients, fetchSettings, type Client, type Settings } from '@/lib/clients';
 import { formatDay, formatTime } from '@/lib/dates';
-import { deleteItem, fetchRelated, getItem, patchItem, sendInvoice, undoPayment, type ServerItem } from '@/lib/items';
+import { deleteItem, fetchRelated, getItem, patchItem, sendInvoice, signEstimate, undoPayment, unsignEstimate, type ServerItem } from '@/lib/items';
+import { SignaturePad } from '@/components/signature-card';
+import { Modal } from '@/components/web-modal';
 import { money } from '@/lib/money';
 import { NEXT_STEP_LABEL, nextSteps, type NextStep } from '@/lib/next-step';
 import { syncNotifications } from '@/lib/notifications';
@@ -57,6 +59,7 @@ export default function JobScreen() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [paying, setPaying] = useState(false);
+  const [signing, setSigning] = useState(false); // web: the client signs the estimate here (owner, 2026-12-02)
   const reminded = useRef(false);
   const [related, setRelated] = useState<ServerItem[]>([]);
   const [showLinked, setShowLinked] = useState(false);
@@ -284,6 +287,7 @@ export default function JobScreen() {
     if ((item.kind === 'task' || item.kind === 'note') && item.status === 'done')
       small.push({ label: t('Not done'), onPress: () => run(() => patchItem(item.id, { status: 'created' })) });
     if (item.status === 'paid') small.push({ label: t('Undo payment'), onPress: undo });
+    if (item.kind === 'estimate' && !item.client_signature) small.push({ label: `✍️ ${t('Client signs')}`, onPress: () => setSigning(true) });
     // 📤 a task for a helper: a ready message, editable before sending (§6x)
     if (item.kind === 'task')
       small.push({
@@ -338,6 +342,22 @@ export default function JobScreen() {
             </Pressable>
           ) : (
             <Text style={[styles.status, { color: statusColor }]}>{statusText}</Text>
+          )}
+          {item.kind === 'estimate' && !!item.client_signature && (
+            // web: approved by the client's signature; tap to remove it
+            <Pressable
+              onPress={() =>
+                Alert.alert(t('Remove the client’s signature?'), '', [
+                  { text: t('Cancel'), style: 'cancel' },
+                  { text: t('Remove'), style: 'destructive', onPress: () => run(() => unsignEstimate(item.id)) },
+                ])
+              }
+              accessibilityRole="button">
+              <Text style={[styles.status, { color: kindColors.invoice }]}>
+                ✍️ {t('Signed by {name}', { name: item.client_signed_name || t('the client') })}
+                {item.client_signed_at ? ` · ${formatDay(item.client_signed_at.slice(0, 10), locale())}` : ''}
+              </Text>
+            </Pressable>
           )}
           {/* what this status means and what happens next (§6j) */}
           <Text style={[styles.help, { color: colors.muted }]}>
@@ -534,6 +554,23 @@ export default function JobScreen() {
       )}
 
       <ShareTaskSheet message={shareText} onClose={() => setShareText(null)} />
+
+      <Modal visible={signing} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setSigning(false)}>
+        {signing && item && (
+          <SignaturePad
+            title={t('Client’s signature')}
+            hint={t('By signing, the client agrees to this estimate: {total}.', { total: money(Number(item.total)) })}
+            askName={item.client_name || ''}
+            onCancel={() => setSigning(false)}
+            onDone={async (signature, name) => {
+              await signEstimate(item.id, name, signature);
+              setSigning(false);
+              showToast({ text: t('Signed. The signature is on the estimate’s PDF.') });
+              load();
+            }}
+          />
+        )}
+      </Modal>
 
       <MarkPaidSheet
         item={paying ? item : null}

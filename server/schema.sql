@@ -171,3 +171,7 @@ alter table client_errors enable row level security;
 
 -- ---------- the owner's signature on invoices / estimates (2026-12-02): a PNG picture as a data URL ----------
 alter table businesses add column if not exists signature text not null default '';
+-- the client's signature on an estimate (2026-12-02): cleared when the work, prices, tax, terms or client change
+alter table items add column if not exists client_signature text not null default '';
+alter table items add column if not exists client_signed_name text not null default '';
+alter table items add column if not exists client_signed_at timestamptz;

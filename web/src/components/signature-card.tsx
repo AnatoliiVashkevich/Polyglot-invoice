@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BigButton } from '@/components/form';
+import { BigButton, Field } from '@/components/form';
 import { Modal } from '@/components/web-modal';
 import { t } from '@/i18n';
 import { enoughInk, inkBox, type Point } from '@/lib/signature-path';
@@ -42,7 +42,21 @@ export function SignatureCard({ signature, onSave }: { signature: string; onSave
   );
 }
 
-function SignaturePad({ onCancel, onDone }: { onCancel: () => void; onDone: (dataUrl: string) => Promise<void> }) {
+/** The white box to sign in. For the client: a title, what they agree to, and their name (askName = the name to start with). */
+export function SignaturePad({
+  onCancel,
+  onDone,
+  title,
+  hint,
+  askName,
+}: {
+  onCancel: () => void;
+  onDone: (dataUrl: string, name: string) => Promise<void>;
+  title?: string;
+  hint?: string;
+  askName?: string;
+}) {
+  const [name, setName] = useState(askName ?? '');
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const canvas = useRef<HTMLCanvasElement | null>(null);
@@ -99,6 +113,7 @@ function SignaturePad({ onCancel, onDone }: { onCancel: () => void; onDone: (dat
   const save = async () => {
     const c = canvas.current;
     const box = c && inkBox(strokes.current, c.width, c.height, 10 * ratio);
+    if (askName !== undefined && !name.trim()) return setError(t('Please write the name of the person signing.'));
     if (!c || !box || !enoughInk(strokes.current)) return setError(t('Sign in the white box first.'));
     // only the inked part, so the PDF shows it at a good size
     const cut = (globalThis as { document: Document }).document.createElement('canvas');
@@ -107,7 +122,7 @@ function SignaturePad({ onCancel, onDone }: { onCancel: () => void; onDone: (dat
     cut.getContext('2d')?.drawImage(c, box.x, box.y, box.w, box.h, 0, 0, box.w, box.h);
     setBusy(true);
     try {
-      await onDone(cut.toDataURL('image/png'));
+      await onDone(cut.toDataURL('image/png'), name.trim());
     } catch (e) {
       setError(t(e instanceof Error ? e.message : 'Something went wrong.'));
     } finally {
@@ -125,7 +140,13 @@ function SignaturePad({ onCancel, onDone }: { onCancel: () => void; onDone: (dat
           <Text style={[styles.topBtn, { color: colors.accent }]}>{t('Clear')}</Text>
         </Pressable>
       </View>
-      <Text style={[styles.padTitle, { color: colors.text }]}>{t('Sign with your finger')}</Text>
+      <Text style={[styles.padTitle, { color: colors.text }]}>{title ?? t('Sign with your finger')}</Text>
+      {!!hint && <Text style={[styles.hint, { color: colors.muted }]}>{hint}</Text>}
+      {askName !== undefined && (
+        <View style={{ paddingHorizontal: 16 }}>
+          <Field label={t('Name of the person signing')} value={name} onChangeText={setName} autoCapitalize="words" />
+        </View>
+      )}
       <View
         style={[styles.pad, { borderColor: colors.fieldLine }]}
         onLayout={(e) => setWidth(Math.floor(e.nativeEvent.layout.width))}>
@@ -161,4 +182,5 @@ const styles = StyleSheet.create({
   pad: { marginHorizontal: 16, height: PAD_HEIGHT + 2, borderWidth: 1.5, borderRadius: radius.md, backgroundColor: '#FFFFFF', overflow: 'hidden' },
   signLine: { position: 'absolute', left: 24, right: 24, bottom: 48, height: 1.5 },
   error: { color: '#E5484D', fontSize: 15, paddingHorizontal: 16 },
+  hint: { fontSize: 15, lineHeight: 21, paddingHorizontal: 16 },
 });

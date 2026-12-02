@@ -287,6 +287,9 @@ Open it with **＋ → 📦 Product or service**, or **Settings → My products 
 - **Your business and signature (web version):** Settings → 👤 Your business: name, phone, email, address, how
   clients pay you. **✍️ Draw my signature** — sign with your finger, Save: it is printed at the bottom of every
   invoice and estimate.
+- **The client signs the estimate (web version):** on the estimate's page tap **✍️ Client signs**, give the phone to
+  the client: name + signature. The estimate shows **Signed by …** and its PDF carries the signature. Changing the
+  work or prices later removes the signature (the app asks first).
 - **Nothing is sent to the AI without your yes.** The first time, the app asks. Without the AI, the app's own reader
   makes lines from the numbers you typed.
 - **Required fields** turn red when something is missing. The screen scrolls to them.

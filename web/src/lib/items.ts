@@ -31,7 +31,16 @@ export type ServerItem = {
   from_item_id: string | null;
   series_id?: string | null; // repeating tasks / notes: every visit of one series
   repeat?: (RepeatRule & { start?: string }) | null;
+  // web (owner, 2026-12-02): the client approved the estimate by signing it on the owner's phone
+  client_signature?: string;
+  client_signed_name?: string;
+  client_signed_at?: string | null;
 };
+
+/** The client signs the estimate (their name + the signature picture); removed again with unsignEstimate. */
+export const signEstimate = (id: string, name: string, signature: string) =>
+  api<ServerItem>(`/api/items/${id}/client-signature`, { method: 'POST', body: { name, signature } });
+export const unsignEstimate = (id: string) => api<ServerItem>(`/api/items/${id}/client-signature`, { method: 'DELETE' });
 
 /** Repeating tasks and notes: change or delete only this visit, or this and all next ones. */
 export type Scope = 'one' | 'following';

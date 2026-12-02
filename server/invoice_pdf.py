@@ -142,6 +142,18 @@ def signature_block(business: dict, L: dict, small) -> list:
     return [Spacer(1, 6), img, line, Paragraph(f"{L['SIGNATURE']}{' · ' + name if name else ''}", small), Spacer(1, 12)]
 
 
+def client_signature_block(item: dict, L: dict, small, lang: str) -> list:
+    """The client's signature on an estimate: "APPROVED BY THE CLIENT · name · date" (owner, 2026-12-02)."""
+    img = load_signature(item.get("client_signature") or "")
+    if not img:
+        return []
+    line = Table([[""]], colWidths=[2.6 * inch], rowHeights=[2], hAlign="LEFT")
+    line.setStyle(TableStyle([("LINEABOVE", (0, 0), (-1, -1), 0.8, colors.HexColor("#555555"))]))
+    when = date_text((item.get("client_signed_at") or "")[:10], lang) if item.get("client_signed_at") else ""
+    who = " · ".join(x for x in (escape(item.get("client_signed_name") or ""), when) if x)
+    return [Spacer(1, 4), img, line, Paragraph(f"{L['CLIENT SIGNATURE']}{' · ' + who if who else ''}", small), Spacer(1, 12)]
+
+
 def file_name(item: dict, lang: str) -> str:
     """INV-0012-EN.pdf (product-decisions.md §9). Characters a file name can't hold are replaced."""
     number = "".join(ch if ch.isalnum() or ch in "-_" else "-" for ch in (item.get("number") or "invoice"))
@@ -243,6 +255,8 @@ def build_pdf(item: dict, client: dict, business: dict, lang: str = "en") -> byt
     if item.get("terms"):
         story += [P(L["TERMS"], small), P(item["terms"]), Spacer(1, 10)]
     story += signature_block(business, L, small)
+    if is_estimate:
+        story += client_signature_block(item, L, small, lang)
     story.append(P(L["not a bill"] if is_estimate else L["thanks"], small))
     doc.build(story)
     return buf.getvalue()

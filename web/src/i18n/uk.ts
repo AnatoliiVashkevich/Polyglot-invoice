@@ -753,5 +753,16 @@ const uk: Record<string, string> = {
   "Name, phone, email, address, how clients pay you, signature.": "Ім'я, телефон, email, адреса, як вам платять, підпис.",
   "Saved.": "Збережено.",
   "The signature is removed.": "Підпис прибрано.",
+  "Please write the name of the person signing.": "Впишіть ім'я того, хто підписує.",
+  "Name of the person signing": "Ім'я того, хто підписує",
+  "Client signs": "Підпис клієнта",
+  "Remove the client’s signature?": "Прибрати підпис клієнта?",
+  "Signed by {name}": "Підписано: {name}",
+  "the client": "клієнт",
+  "Client’s signature": "Підпис клієнта",
+  "By signing, the client agrees to this estimate: {total}.": "Підписуючи, клієнт погоджується з цим кошторисом: {total}.",
+  "Signed. The signature is on the estimate’s PDF.": "Підписано. Підпис є в PDF кошторису.",
+  "The client signed this estimate": "Клієнт підписав цей кошторис",
+  "Changing the work or the prices removes the client’s signature. Save anyway?": "Якщо змінити роботи або ціни, підпис клієнта зніметься. Все одно зберегти?",
 };
 export default uk;

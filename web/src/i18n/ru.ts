@@ -753,5 +753,16 @@ const ru: Record<string, string> = {
   "Name, phone, email, address, how clients pay you, signature.": "Имя, телефон, email, адрес, как вам платят, подпись.",
   "Saved.": "Сохранено.",
   "The signature is removed.": "Подпись убрана.",
+  "Please write the name of the person signing.": "Впишите имя того, кто подписывает.",
+  "Name of the person signing": "Имя того, кто подписывает",
+  "Client signs": "Подпись клиента",
+  "Remove the client’s signature?": "Убрать подпись клиента?",
+  "Signed by {name}": "Подписано: {name}",
+  "the client": "клиент",
+  "Client’s signature": "Подпись клиента",
+  "By signing, the client agrees to this estimate: {total}.": "Подписывая, клиент соглашается с этой сметой: {total}.",
+  "Signed. The signature is on the estimate’s PDF.": "Подписано. Подпись есть в PDF сметы.",
+  "The client signed this estimate": "Клиент подписал эту смету",
+  "Changing the work or the prices removes the client’s signature. Save anyway?": "Если изменить работы или цены, подпись клиента снимется. Всё равно сохранить?",
 };
 export default ru;

@@ -109,6 +109,12 @@ Last updated: 2026-11-19.
   the mouse, Clear, Save; Draw it again; Remove). The signature is printed at the bottom of every invoice and
   estimate PDF above "SIGNATURE · business name" (in the document's language). Needs the `signature` column
   (schema.sql). The client signing an estimate on their side (a page by link) is PLANNED — discuss first.
+- **The client signs the estimate on the owner's phone** (owner, 2026-12-02: "as simple as ours — do it now"; built on
+  the web): an estimate's page → ✍️ Client signs → the client's name (filled with the client's) + the signature, "By
+  signing, the client agrees to this estimate: $X". The estimate shows "✍️ Signed by Ann · date" (tap → remove) and
+  becomes Sent; its PDF gets "APPROVED BY THE CLIENT · name · date" with the signature. **A signature covers the
+  work, prices, tax, terms and client: changing any of them removes it** (the app asks first: "The client signed
+  this estimate…"); the date or the address don't. Needs 3 columns on items (schema.sql).
 - **When it was paid must be chosen** (owner, 2026-12-02; built on the web): Mark Paid asks "When did they pay?" —
   Today · Yesterday · Another day (calendar), nothing chosen by default — because payments are often marked later
   (e.g. at the end of the week from the texts) and invoices paid yesterday were saved as paid today. A paid invoice's
