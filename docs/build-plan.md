@@ -87,6 +87,12 @@ A step is done only when its **"Test on iPhone"** works for the owner. Then mark
 ### [ ] 9. First launch, settings, translations
 - Onboarding (6 screens with "why" lines and the live preview); Settings (Business, Invoices, App, Account, About with
   feedback); export all data; delete account; all 5 languages complete.
+- **Export and import of everything** (owner, 2026-12-01): all data in the app can be saved as a file and read back
+  into another copy or version of the app (e.g. a future business version). Separate exports for client cards,
+  product cards and service cards (spreadsheet-friendly, CSV / Excel), plus one full file with everything
+  (clients, jobs, invoices with lines and statuses, payments, expenses with receipts, cards, settings) in a format the
+  app can import without losing anything. The Money reports stay for reading / the accountant; they are not the
+  import format.
 - **Done early (2026-11-22, owner asked):** the screen language: es / pt / ru / uk translations, switching in
   Settings, the iPhone's language for a new account (product-decisions §9).
 - **Test on iPhone:** a fresh account set up in 2 minutes; switch the app to Russian; delete a test account.
@@ -149,3 +155,5 @@ A step is done only when its **"Test on iPhone"** works for the owner. Then mark
   change — cheaper to prepare early, while there is little data), roles (a worker doesn't see profit / expenses),
   "Who does it" on a task + notification, live updates, price per worker. Claude's advice: build in the second stage
   (keep the one-person app simple first), but decide early whether to prepare the database for it.
+- **A separate business version** (owner, 2026-12-01): if the app finds its users, the teams features could be a
+  separate business app; people move over with the full export → import (step 9).
