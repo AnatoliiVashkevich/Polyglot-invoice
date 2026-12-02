@@ -739,5 +739,8 @@ const ru: Record<string, string> = {
   "Go to the main screen": "На главный экран",
   "Something went wrong.": "Что-то пошло не так.",
   "All clients": "Все клиенты",
+  "When did they pay?": "Когда заплатили?",
+  "Yesterday": "Вчера",
+  "Another day": "Другой день",
 };
 export default ru;

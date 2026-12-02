@@ -1,7 +1,11 @@
-// "Mark Paid": how the customer paid (Zelle, Cash…) and when (today by default). Used on the invoice screen and
+// "Mark Paid": how the customer paid (Zelle, Cash…) and when.
+// WEB VERSION (owner, 2026-12-02): "when" must be chosen — Today · Yesterday · Another day — never silently today
+// (payments are often marked later; invoices paid yesterday were saved as paid today). A paid invoice opens it again
+// to fix the method or the date ("Payment" · Save).
+// Used on the invoice screen and
 // from the swipe action in the day list.
 import { Modal } from '@/components/web-modal';
-import DateTimePicker from '@/components/date-field';
+import { DayButtons } from '@/components/day-buttons';
 import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -11,13 +15,13 @@ import { SheetHandle, useSheetDrag } from '@/components/sheet-drag';
 
 import { BigButton, Chip, INVALID } from '@/components/form';
 import { t } from '@/i18n';
-import { isoDate, parseIso, todayIso } from '@/lib/dates';
+
 import { markPaid, PAYMENT_METHODS, type ServerItem } from '@/lib/items';
 import { money } from '@/lib/money';
 import { radius, useColors } from '@/theme';
 
 type Props = {
-  item: { id: string; total: number | string; number?: string; client_name?: string } | null;
+  item: { id: string; total: number | string; number?: string; client_name?: string; status?: string; paid_date?: string | null; payment_method?: string | null } | null;
   onClose: () => void;
   onPaid: (item: ServerItem) => void;
 };
@@ -35,16 +39,17 @@ function SheetBody({ item, onClose, onPaid }: Props & { item: NonNullable<Props[
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const drag = useSheetDrag(onClose);
-  const [method, setMethod] = useState<string>('');
-  const [date, setDate] = useState(todayIso());
+  const fixing = item.status === 'paid'; // already paid: fix the method or the date
+  const [method, setMethod] = useState<string>(fixing ? item.payment_method || '' : '');
+  const [date, setDate] = useState(fixing ? item.paid_date || '' : ''); // '' = still to choose
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [tried, setTried] = useState(false); // Mark Paid without a method (§6q)
 
   const save = async () => {
-    if (!method) {
+    if (!method || !date) {
       setTried(true);
-      return setError(t('How did the client pay?'));
+      return setError(!method ? t('How did the client pay?') : t('When did they pay?'));
     }
     setBusy(true);
     setError('');
@@ -65,7 +70,7 @@ function SheetBody({ item, onClose, onPaid }: Props & { item: NonNullable<Props[
       <Animated.View style={[styles.sheet, { backgroundColor: colors.card, paddingBottom: insets.bottom + 16 }, drag.style]}>
         <SheetHandle drag={drag} />
         <Text style={[styles.title, { color: colors.text }]}>
-          {t('Mark Paid')} · {money(Number(item.total))}
+          {fixing ? t('Payment') : t('Mark Paid')} · {money(Number(item.total))}
         </Text>
         {!!(item.client_name || item.number) && (
           <Text style={[styles.sub, { color: colors.muted }]}>{[item.client_name, item.number].filter(Boolean).join(' · ')}</Text>
@@ -78,20 +83,11 @@ function SheetBody({ item, onClose, onPaid }: Props & { item: NonNullable<Props[
           ))}
         </View>
 
-        <View style={styles.dateRow}>
-          <Text style={[styles.label, { color: colors.muted, marginTop: 0 }]}>{t('Paid on')}</Text>
-          <DateTimePicker
-            value={parseIso(date)}
-            mode="date"
-            display="compact"
-            accentColor={colors.accent}
-            maximumDate={new Date()}
-            onValueChange={(_, d) => setDate(isoDate(d))}
-          />
-        </View>
+        <Text style={[styles.label, { color: tried && !date ? '#E5484D' : colors.muted }]}>{t('When did they pay?')}</Text>
+        <DayButtons value={date} onChange={setDate} noFuture invalid={tried && !date} />
 
         {!!error && <Text style={styles.error}>{error}</Text>}
-        <BigButton title={t('Mark Paid')} onPress={save} busy={busy} />
+        <BigButton title={fixing ? t('Save') : t('Mark Paid')} onPress={save} busy={busy} />
         <BigButton kind="quiet" title={t('Cancel')} onPress={onClose} />
       </Animated.View>
     </View>

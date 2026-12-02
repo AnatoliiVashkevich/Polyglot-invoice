@@ -10,7 +10,7 @@
 //   gives the customer and the work (prices still to add, starts at Work); an estimate gives everything (Review).
 // EDIT: /new-invoice?id=… opens the same screens filled in, on Review ("Tap anything to change it").
 import { GrowingInput } from '@/components/growing-input';
-import DateTimePicker from '@/components/date-field';
+import { DayButtons } from '@/components/day-buttons';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -34,7 +34,7 @@ import { checkLines, describeToLines, type AiLine } from '@/lib/ai';
 import { CLIENT_COPY } from '@/lib/features';
 import { api, ApiError } from '@/lib/api';
 import { addClientAddress, fetchClients, fetchNextNumber, fetchSettings, saveClient, type Client, type ClientDraft, type Settings } from '@/lib/clients';
-import { formatDay, isoDate, parseIso, todayIso } from '@/lib/dates';
+import { formatDay, todayIso } from '@/lib/dates';
 import { dueDate, lineCents, overLimit, parseAmount, totals, type Line, type LineKind } from '@/lib/invoice-math';
 import { getItem, patchItem, sendInvoice, type ServerItem } from '@/lib/items';
 import { money } from '@/lib/money';
@@ -802,15 +802,10 @@ export default function NewInvoiceScreen() {
       case DATE:
         return (
           <View style={styles.gap}>
+            {/* web (owner, 2026-12-02): Today · Yesterday · Another day + the day in full — the small date field went
+                unnoticed and invoices done yesterday were saved for today */}
             <View style={[styles.calendarCard, { backgroundColor: colors.card }]}>
-              <DateTimePicker
-                value={parseIso(date)}
-                mode="date"
-                display="inline"
-                style={{ alignSelf: 'stretch' }}
-                accentColor={colors.accent}
-                onValueChange={(_, d) => setDate(isoDate(d))}
-              />
+              <DayButtons value={date} onChange={setDate} />
             </View>
             {!isEstimate && (
               <>

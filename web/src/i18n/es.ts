@@ -740,5 +740,8 @@ const es: Record<string, string> = {
   "Go to the main screen": "Ir a la pantalla principal",
   "Something went wrong.": "Algo salió mal.",
   "All clients": "Todos los clientes",
+  "When did they pay?": "¿Cuándo pagaron?",
+  "Yesterday": "Ayer",
+  "Another day": "Otro día",
 };
 export default es;

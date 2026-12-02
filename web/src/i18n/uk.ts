@@ -739,5 +739,8 @@ const uk: Record<string, string> = {
   "Go to the main screen": "На головний екран",
   "Something went wrong.": "Щось пішло не так.",
   "All clients": "Усі клієнти",
+  "When did they pay?": "Коли заплатили?",
+  "Yesterday": "Учора",
+  "Another day": "Інший день",
 };
 export default uk;

@@ -123,6 +123,9 @@ manifest.json, sw.js, icons); `lib/notifications.ts` does nothing (the server se
 
 - Clients list: press and hold to select, Send (contact file) / Delete (decisions §18).
 
+- Mark Paid: "When did they pay?" Today · Yesterday · Another day, required; fix it later on a paid invoice; the same
+  buttons on the invoice's Date step (`components/day-buttons.tsx`, `lib/day-choice.ts`; decisions §5c).
+
 - Calendar filters: Unpaid narrows Invoices (`lib/calendar-range.ts` passesFilters; decisions §5c).
 
 - Choosing the client: before typing, Recent (5) and then All clients A–Z (owner, 2026-12-02: only the recent ones

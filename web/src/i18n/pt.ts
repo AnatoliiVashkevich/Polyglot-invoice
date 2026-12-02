@@ -739,5 +739,8 @@ const pt: Record<string, string> = {
   "Go to the main screen": "Ir para a tela principal",
   "Something went wrong.": "Algo deu errado.",
   "All clients": "Todos os clientes",
+  "When did they pay?": "Quando pagaram?",
+  "Yesterday": "Ontem",
+  "Another day": "Outro dia",
 };
 export default pt;

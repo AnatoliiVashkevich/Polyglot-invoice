@@ -329,7 +329,16 @@ export default function JobScreen() {
               {client ? <Text style={{ color: colors.faint }}> ›</Text> : null}
             </Text>
           </Pressable>
-          <Text style={[styles.status, { color: statusColor }]}>{statusText}</Text>
+          {item.status === 'paid' && item.kind === 'invoice' ? (
+            // web (owner, 2026-12-02): tap to fix when / how it was paid
+            <Pressable onPress={() => setPaying(true)} accessibilityRole="button">
+              <Text style={[styles.status, { color: statusColor }]}>
+                {statusText} <Text style={{ color: colors.accent }}>· {t('Change')}</Text>
+              </Text>
+            </Pressable>
+          ) : (
+            <Text style={[styles.status, { color: statusColor }]}>{statusText}</Text>
+          )}
           {/* what this status means and what happens next (§6j) */}
           <Text style={[styles.help, { color: colors.muted }]}>
             {t(statusHelp({ kind: item.kind, status: item.status, date: item.date, time: item.time, reminderMinutes: item.reminder_minutes }))}

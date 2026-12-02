@@ -103,7 +103,8 @@ send the updated one.
 - **Send:** choose Messages, Mail, WhatsApp… The invoice becomes "Sent" only when it was really sent. A note says
   **Marked as sent via Messages · Undo**. Closing the window, saving to Files or printing leaves it "Not sent yet".
 - **Leaving an unsent invoice** asks: **This invoice is not sent yet. Send it now?** → Later / Send now.
-- **Mark Paid:** choose how they paid (Zelle, Cash, Check, Venmo, Card, Other) and the date.
+- **Mark Paid:** choose how they paid (Zelle, Cash, Check, Venmo, Card, Other) and when: **Today**, **Yesterday** or
+  **Another day** (web version: you must pick one). Wrong date? On a paid invoice tap **✓ Paid … · Change**.
 - **Undo payment** makes the invoice editable again.
 - **Late invoices:** a red mark on the calendar, and one phone notification. Tapping it opens a ready, polite reminder
   message for the client.

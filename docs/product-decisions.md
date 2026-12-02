@@ -104,6 +104,11 @@ Last updated: 2026-11-19.
 - Week and Month get a short line on top: "Invoices: 3 · $1,900 · Not sent: 1 · Waiting for money: 1 · Estimates: 2 ·
   Tasks: 4" (zeros left out; notes not counted). The filter chips (Tasks, Estimates, Invoices, Unpaid…) work in all three.
 - The filter chips moved from above the calendar to the top of the list, right above Day · Week · Month (owner).
+- **When it was paid must be chosen** (owner, 2026-12-02; built on the web): Mark Paid asks "When did they pay?" —
+  Today · Yesterday · Another day (calendar), nothing chosen by default — because payments are often marked later
+  (e.g. at the end of the week from the texts) and invoices paid yesterday were saved as paid today. A paid invoice's
+  "✓ Paid … · Change" opens the same window to fix the method or the date. The invoice's Date step has the same
+  buttons and the day written out in full (the small date field went unnoticed).
 - **Unpaid narrows Invoices** (owner, 2026-12-02; built on the web): "Invoices + Unpaid" = only the unpaid invoices
   (it showed paid ones too, because chips added up); "Tasks + Unpaid" = tasks and the unpaid invoices; other chips
   still add up.
