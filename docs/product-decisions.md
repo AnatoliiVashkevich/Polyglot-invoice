@@ -732,6 +732,12 @@ platform account.
   clients (or Select all); the bottom bar has 📤 Send (the chosen clients as a contact file: the phone's share
   window, e.g. Contacts → Add all, or Downloads on a computer) and 🗑 Delete (asks first; their jobs stay without the
   name). Cancel or the last tick off ends it. For tidying the list after a big import.
+- **Deleting clients — TO THINK THROUGH** (owner, 2026-12-02; many scenarios): the delete is meant for empty, unused
+  clients (made by mistake or as a test), so asking more when a client has records is fine. Ideas: never forbid,
+  but ask more than once; mark which of the chosen clients have tasks / invoices / other documents; offer to export
+  their data first; ask whether to delete their documents too or keep them (kept → the client's name stays in the
+  documents); maybe an email confirmation for a big delete, so a worker can't wipe the owner's important data
+  (ties in with teams, second stage). Until decided, the web deletes after one "Delete N clients?" and the jobs stay.
 - iPhone app (later, owner 2026-12-01): both ways — "Add from contacts" (the phone's contacts with ticks, the
   easy way) and "From a contact file" kept as the backup "for a crazy case nobody thinks of".
 

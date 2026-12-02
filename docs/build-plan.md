@@ -127,6 +127,8 @@ A step is done only when its **"Test on iPhone"** works for the owner. Then mark
   limits on tries), what goes to the AI (OpenAI) and what is kept, invoice links sent to clients, backups, deleting
   an account and its data, logs without private data. Then a security review of the code and fixes.
 
+- **Deleting clients:** think through the scenarios (decisions §18: ask more, mark clients with records, export
+  first, keep or delete their documents, email confirmation).
 - **Sign-in and sign-up:** more work expected (owner, 2026-12-01); details when we get there.
 - **Integrations:** Stripe (step 10b), maybe other services that make the app easier to use (to choose later).
 - **Cost per user** (owner, 2026-12-01; see also the phone note "AI costs, limits and subscription price"): estimate
