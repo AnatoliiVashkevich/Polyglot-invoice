@@ -196,6 +196,9 @@ the audience, a lower price. To think through and schedule each:
   idea — it answers "several invoices / tasks per job", gives profit per job (received − spent on it), keeps the
   history in one place. Keep it simple: a small one-off job needs no "create an order" step — making an invoice
   makes its order quietly; the folder shows only when it holds more than one thing.
+  Owner's correction: the calendar keeps showing every task / invoice on its own day, as now (that spread is needed);
+  the order is a link between them, not a replacement — for analysis later (conversion: how many requests became
+  estimates, jobs, paid invoices; profit per order).
 
 ## Planned feature, stage not chosen yet: clients book a time (owner, 2026-12-02)
 - Send a client a link; they see only the free windows (no other clients' details), pick a time, write name, phone,
