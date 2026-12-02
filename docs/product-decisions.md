@@ -821,7 +821,13 @@ platform account.
 - The top says for where and when, and that the prices can be wrong and the decision is his.
 - **Apply:** the sent work lines are replaced (in their place) by "<job>, <answers>" with the sum of base + addons,
   and one line per picked related work. Products / materials stay as they were.
-- Later (owner, to decide): a shared base of the trees by region, so the next user gets them at once.
+- **His own prices remembered (owner, 17:15-17:17):** on Apply each picked priced option's price is saved (job +
+  answers before + option; a shorter job + option key as a fallback). Next time, any client, his price is in the box
+  instead of the market's low end, in GREEN with "✓ your price from before", and the chip shows "✓ yours $180"; a
+  green note at the top explains it. Same work = same price from client to client. Kept on the device for now
+  (browser storage, `web/src/lib/my-prices.ts`, newest 500); later on the server so every device has it.
+- Later (owner, to decide): a shared base of the trees by region, so the next user gets them at once (size is no
+  problem for the database; the hard part is matching different wordings of the same work).
 - Built in `server/ai.py` (price_jobs, price_step, clean_step), `/api/ai/prices`, `/api/ai/price-step`,
   `web/src/lib/price-pick.ts`, `web/src/components/price-sheet.tsx`. Not in the iPhone app yet.
 

@@ -820,5 +820,8 @@ const ru: Record<string, string> = {
   "Market prices for your work; pick the details, type your own.": "Рыночные цены на ваши работы; выберите детали, впишите свою цену.",
   "Tap to choose the details, step by step": "Нажмите, чтобы выбрать детали по шагам",
   "Next question…": "Следующий вопрос…",
+  "Green = the price you used before for this work.": "Зелёным — цена, которую вы уже брали за эту работу.",
+  "yours": "ваша",
+  "your price from before": "ваша прошлая цена",
 };
 export default ru;

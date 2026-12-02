@@ -820,5 +820,8 @@ const uk: Record<string, string> = {
   "Market prices for your work; pick the details, type your own.": "Ринкові ціни на ваші роботи; виберіть деталі, впишіть свою ціну.",
   "Tap to choose the details, step by step": "Натисніть, щоб вибрати деталі крок за кроком",
   "Next question…": "Наступне питання…",
+  "Green = the price you used before for this work.": "Зеленим — ціна, яку ви вже брали за цю роботу.",
+  "yours": "ваша",
+  "your price from before": "ваша минула ціна",
 };
 export default uk;

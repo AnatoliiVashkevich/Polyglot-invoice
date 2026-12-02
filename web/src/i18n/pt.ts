@@ -820,5 +820,8 @@ const pt: Record<string, string> = {
   "Market prices for your work; pick the details, type your own.": "Preços de mercado para o seu trabalho; escolha os detalhes, digite o seu.",
   "Tap to choose the details, step by step": "Toque para escolher os detalhes passo a passo",
   "Next question…": "Próxima pergunta…",
+  "Green = the price you used before for this work.": "Em verde: o preço que você já usou para este trabalho.",
+  "yours": "seu",
+  "your price from before": "seu preço anterior",
 };
 export default pt;

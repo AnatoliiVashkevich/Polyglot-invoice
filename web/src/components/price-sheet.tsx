@@ -15,6 +15,8 @@ import { locale, t } from '@/i18n';
 import { askAiConsent, fillPrices, priceStep } from '@/lib/ai';
 import { Alert } from '@/lib/alert-queue';
 import { formatDay } from '@/lib/dates';
+import { lookupMyPrice, MY_PRICES_KEY, myPriceKeys, readMyPrices, rememberMyPrices, type MyPrices } from '@/lib/my-prices';
+import * as Store from '@/lib/storage';
 import { money } from '@/lib/money';
 import {
   cutAfter,
@@ -33,7 +35,7 @@ import {
   type PriceJob,
   type PriceLine,
 } from '@/lib/price-pick';
-import { radius, useColors } from '@/theme';
+import { kindColors, radius, useColors } from '@/theme';
 
 export type PriceAnswer = { jobs: PriceJob[]; asOf: string; area: string };
 
@@ -104,6 +106,27 @@ function Body({ answer, onClose, onApply }: { answer: PriceAnswer; onClose: () =
   // the next questions, asked in advance: key = job + the answers so far (owner: "while he looks at the screen,
   // the answer for his next step is already here")
   const cache = useRef(new Map<string, Promise<PriceGroup | null>>());
+  // his own prices from before (owner): in the box instead of the market's low end, marked "your price"
+  const [mine, setMine] = useState<MyPrices>({});
+  useEffect(() => {
+    Store.getItemAsync(MY_PRICES_KEY).then((v) => setMine(readMyPrices(v)));
+  }, []);
+  const keysOf = (job: PriceJob, p: Picks, j: number, s: number, o: number) =>
+    myPriceKeys(job.title, pathFor(job, p, j, s) ?? [], job.groups[s].options[o].label);
+  const myPrice = (job: PriceJob, p: Picks, j: number, s: number, o: number) => lookupMyPrice(mine, keysOf(job, p, j, s, o));
+  const apply = () => {
+    const entries: { keys: [string, string]; price: number }[] = [];
+    jobs.forEach((job, j) =>
+      job.groups.forEach((g, s) =>
+        g.options.forEach((_, o) => {
+          const key = pickKey(j, s, o);
+          if (g.role !== 'narrow' && key in picks) entries.push({ keys: keysOf(job, picks, j, s, o), price: Number(picks[key]) });
+        }),
+      ),
+    );
+    Store.setItemAsync(MY_PRICES_KEY, JSON.stringify(rememberMyPrices(mine, entries)));
+    onApply(lines);
+  };
   const version = useRef<Record<number, number>>({});
   const lines = linesFromPicks(jobs, picks);
   const total = lines.reduce((s, l) => s + l.price, 0);
@@ -138,6 +161,9 @@ function Body({ answer, onClose, onApply }: { answer: PriceAnswer; onClose: () =
   const choose = async (j: number, s: number, o: number) => {
     const g = jobs[j].groups[s];
     let next = toggle(picks, jobs, j, s, o);
+    const key = pickKey(j, s, o);
+    const own = key in next && g.role !== 'narrow' ? myPrice(jobs[j], next, j, s, o) : undefined;
+    if (own) next = { ...next, [key]: String(own) };
     if (g.pick === 'many') return setPicks(next);
     // a one-choice answer: the questions after it change
     next = cutAfter(next, j, s);
@@ -177,6 +203,9 @@ function Body({ answer, onClose, onApply }: { answer: PriceAnswer; onClose: () =
             date: formatDay(answer.asOf, locale()),
           })}
         </Text>
+        {Object.keys(mine).length > 0 && (
+          <Text style={[styles.small, { color: kindColors.invoice, fontWeight: '700' }]}>✓ {t('Green = the price you used before for this work.')}</Text>
+        )}
 
         {jobs.map((job, j) => {
           const range = jobRange(job);
@@ -241,6 +270,11 @@ function Body({ answer, onClose, onApply }: { answer: PriceAnswer; onClose: () =
                                 {rangeText(o.low, o.high)}
                               </Text>
                             )}
+                            {priced && !!myPrice(job, picks, j, gi, oi) && (
+                              <Text style={[styles.chipRange, { color: on ? colors.onAccent : kindColors.invoice, fontWeight: '700' }]}>
+                                ✓ {t('yours')} {money(myPrice(job, picks, j, gi, oi) ?? 0)}
+                              </Text>
+                            )}
                           </Pressable>
                         );
                       })}
@@ -250,6 +284,8 @@ function Body({ answer, onClose, onApply }: { answer: PriceAnswer; onClose: () =
                       g.options.map((o, oi) => {
                         const key = pickKey(j, gi, oi);
                         if (!(key in picks) || (g.role === 'addon' && o.high === 0)) return null;
+                        const own = myPrice(job, picks, j, gi, oi);
+                        const isMine = !!own && Number(picks[key]) === own;
                         return (
                           <View key={`p${oi}`} style={{ gap: 2 }}>
                             <View style={styles.priceRow}>
@@ -257,7 +293,7 @@ function Body({ answer, onClose, onApply }: { answer: PriceAnswer; onClose: () =
                                 {o.label}
                               </Text>
                               <Text style={[styles.small, { color: colors.muted }]}>{rangeText(o.low, o.high)}</Text>
-                              <View style={[styles.box, { borderColor: colors.fieldLine, backgroundColor: colors.field }]}>
+                              <View style={[styles.box, { borderColor: isMine ? kindColors.invoice : colors.fieldLine, backgroundColor: colors.field }]}>
                                 <Text style={[styles.boxSign, { color: colors.muted }]}>$</Text>
                                 <TextInput
                                   value={picks[key]}
@@ -270,6 +306,7 @@ function Body({ answer, onClose, onApply }: { answer: PriceAnswer; onClose: () =
                                 <Text style={{ color: colors.faint }}>✎</Text>
                               </View>
                             </View>
+                            {isMine && <Text style={[styles.hint, { color: kindColors.invoice, textAlign: 'right' }]}>✓ {t('your price from before')}</Text>}
                             {o.license && <Text style={[styles.small, { color: colors.muted }]}>⚠️ {t('This work may need a license in your state.')}</Text>}
                           </View>
                         );
@@ -292,7 +329,7 @@ function Body({ answer, onClose, onApply }: { answer: PriceAnswer; onClose: () =
             {t('{n} line(s) · {total}', { n: lines.length, total: money(total) })}
           </Text>
         )}
-        <BigButton title={t('Apply')} onPress={() => onApply(lines)} disabled={!lines.length} />
+        <BigButton title={t('Apply')} onPress={apply} disabled={!lines.length} />
       </View>
     </View>
   );

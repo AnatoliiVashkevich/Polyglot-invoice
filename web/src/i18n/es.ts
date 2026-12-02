@@ -821,5 +821,8 @@ const es: Record<string, string> = {
   "Market prices for your work; pick the details, type your own.": "Precios del mercado para tu trabajo; elige los detalles, escribe el tuyo.",
   "Tap to choose the details, step by step": "Toca para elegir los detalles paso a paso",
   "Next question…": "Siguiente pregunta…",
+  "Green = the price you used before for this work.": "En verde: el precio que ya usaste para este trabajo.",
+  "yours": "tuyo",
+  "your price from before": "tu precio anterior",
 };
 export default es;
