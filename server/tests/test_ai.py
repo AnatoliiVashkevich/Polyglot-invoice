@@ -372,3 +372,14 @@ def test_prices_use_the_job_address_or_the_users_own(api, monkeypatch):
     assert api.post("/api/ai/prices", json={"texts": ["x"]}).status_code == 503
     assert api.post("/api/ai/price-step", json={"title": "x"}).status_code == 503
     assert api.post("/api/ai/prices", json={"texts": []}).status_code == 422
+
+
+def test_my_prices_are_kept_on_the_server_per_user(api):
+    assert api.get("/api/my-prices").json() == {"prices": {}}
+    r = api.put("/api/my-prices", json={"prices": {"дверь||распашная": 180, "x||y": 0, " ": 5}})
+    assert r.json() == {"prices": {"дверь||распашная": 180}}
+    assert api.get("/api/my-prices").json() == {"prices": {"дверь||распашная": 180}}
+    assert "my_prices" not in api.get("/api/settings").json()
+    assert client_as(OTHER).get("/api/my-prices").json() == {"prices": {}}
+    too_many = {f"k{i}": 1 for i in range(501)}
+    assert api.put("/api/my-prices", json={"prices": too_many}).status_code == 422

@@ -111,7 +111,24 @@ def _business(uid: str) -> dict:
 
 @app.get("/api/settings")
 def get_settings(uid: str = Depends(auth.current_user)):
-    return _business(uid)
+    return {k: v for k, v in _business(uid).items() if k != "my_prices"}   # 💲 its own address below
+
+
+class MyPrices(BaseModel):
+    prices: dict[str, float] = Field(..., max_length=500)
+
+
+@app.get("/api/my-prices")
+def get_my_prices(uid: str = Depends(auth.current_user)):
+    """💲 The person's own prices from Fill in prices (§20), so every device shows them in green."""
+    return {"prices": _business(uid).get("my_prices") or {}}
+
+
+@app.put("/api/my-prices")
+def put_my_prices(body: MyPrices, uid: str = Depends(auth.current_user)):
+    clean = {k[:400]: round(min(max(v, 0), 1_000_000), 2) for k, v in body.prices.items() if k.strip() and v > 0}
+    _business(uid)
+    return {"prices": (db.update_business(uid, {"my_prices": clean}) or {}).get("my_prices") or clean}
 
 
 @app.patch("/api/settings")

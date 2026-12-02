@@ -175,3 +175,5 @@ alter table businesses add column if not exists signature text not null default 
 alter table items add column if not exists client_signature text not null default '';
 alter table items add column if not exists client_signed_name text not null default '';
 alter table items add column if not exists client_signed_at timestamptz;
+-- 💲 the person's own prices from "Fill in prices" (2026-12-02, §20): {"job|answers|option": price}, newest 500
+alter table businesses add column if not exists my_prices jsonb not null default '{}'::jsonb;

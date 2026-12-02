@@ -13,6 +13,7 @@ import { showToast, whileBusy } from '@/components/toast';
 import { Modal } from '@/components/web-modal';
 import { locale, t } from '@/i18n';
 import { askAiConsent, fillPrices, priceStep } from '@/lib/ai';
+import { api } from '@/lib/api';
 import { Alert } from '@/lib/alert-queue';
 import { formatDay } from '@/lib/dates';
 import { lookupMyPrice, MY_PRICES_KEY, myPriceKeys, readMyPrices, rememberMyPrices, type MyPrices } from '@/lib/my-prices';
@@ -108,8 +109,16 @@ function Body({ answer, onClose, onApply }: { answer: PriceAnswer; onClose: () =
   const cache = useRef(new Map<string, Promise<PriceGroup | null>>());
   // his own prices from before (owner): in the box instead of the market's low end, marked "your price"
   const [mine, setMine] = useState<MyPrices>({});
+  // kept on the server (every device) and on this device (works even when the server can't keep them)
   useEffect(() => {
-    Store.getItemAsync(MY_PRICES_KEY).then((v) => setMine(readMyPrices(v)));
+    let alive = true;
+    Promise.all([
+      Store.getItemAsync(MY_PRICES_KEY).then(readMyPrices),
+      api<{ prices: MyPrices }>('/api/my-prices').then((r) => r.prices || {}).catch(() => ({}) as MyPrices),
+    ]).then(([local, server]) => alive && setMine({ ...local, ...server }));
+    return () => {
+      alive = false;
+    };
   }, []);
   const keysOf = (job: PriceJob, p: Picks, j: number, s: number, o: number) =>
     myPriceKeys(job.title, pathFor(job, p, j, s) ?? [], job.groups[s].options[o].label);
@@ -124,7 +133,9 @@ function Body({ answer, onClose, onApply }: { answer: PriceAnswer; onClose: () =
         }),
       ),
     );
-    Store.setItemAsync(MY_PRICES_KEY, JSON.stringify(rememberMyPrices(mine, entries)));
+    const kept = rememberMyPrices(mine, entries);
+    Store.setItemAsync(MY_PRICES_KEY, JSON.stringify(kept));
+    api('/api/my-prices', { method: 'PUT', body: { prices: kept } }).catch(() => {}); // no server column yet: device only
     onApply(lines);
   };
   const version = useRef<Record<number, number>>({});
