@@ -7,7 +7,7 @@ import { t } from '@/i18n';
 import { accessToken, api, API_URL } from '@/lib/api';
 import type { Line } from '@/lib/invoice-math';
 import { quickLines } from '@/lib/quick-lines';
-import type { PriceJob } from '@/lib/price-pick';
+import type { PriceAnswer, PriceGroup, PriceJob, PriceOption, PriceRole } from '@/lib/price-pick';
 import { Alert } from '@/lib/alert-queue';
 import { audioFileName } from '@/lib/web-download';
 
@@ -82,8 +82,25 @@ export async function describeToLines(text: string): Promise<{ lines: AiLine[]; 
   return { lines: quickLines(text), by: 'quick' };
 }
 
-/** 💲 Fill in prices (§20): the work lines → jobs with price groups and market ranges for the job's area.
- *  Ask askAiConsent() first. Throws when the AI is not available. */
+/** 💲 Fill in prices (§20): one question of a job's price tree, as the server sends it. */
+export type PriceStep = { question: string; role: PriceRole; pick: 'one' | 'many'; options: PriceOption[]; last: boolean };
+const toGroup = (st: PriceStep): PriceGroup => ({ name: st.question, role: st.role, pick: st.pick, options: st.options, last: st.last });
+
+/** The work lines → jobs (title, the main work's range, the first question). Ask askAiConsent() first.
+ *  Throws when the AI is not available. */
 export async function fillPrices(texts: string[], address: string): Promise<{ jobs: PriceJob[]; as_of: string; area: string }> {
-  return api<{ jobs: PriceJob[]; as_of: string; area: string }>('/api/ai/prices', { method: 'POST', body: { texts, address } });
+  const r = await api<{ jobs: { title: string; low: number; high: number; first: PriceStep | null }[]; as_of: string; area: string }>(
+    '/api/ai/prices',
+    { method: 'POST', body: { texts, address } },
+  );
+  return {
+    ...r,
+    jobs: r.jobs.map((j) => ({ title: j.title, low: j.low, high: j.high, groups: j.first ? [toGroup(j.first)] : [], done: !j.first })),
+  };
+}
+
+/** The next question after the answers so far; null = the tree is done. Throws when the AI is not available. */
+export async function priceStep(title: string, path: PriceAnswer[], address: string): Promise<PriceGroup | null> {
+  const r = await api<{ step: PriceStep | null }>('/api/ai/price-step', { method: 'POST', body: { title, path, address } });
+  return r.step ? toGroup(r.step) : null;
 }

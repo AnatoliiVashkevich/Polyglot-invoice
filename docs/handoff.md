@@ -3,8 +3,9 @@
 Last updated: 2026-12-01. Update this file at the end of every session.
 
 ## Status
-- **Newest (2026-12-02, later, phone session, web + server):** 💲 Fill in prices (product-decisions §20). Pure tests
-  pass (web 168, server tests/test_prices.py 5); **NOT run here: full server pytest (incl. the new API test in
+- **Newest (2026-12-02, later, phone session, web + server):** 💲 Fill in prices (product-decisions §20), now a
+  question tree with one-step-ahead requests (`/api/ai/price-step`). Pure tests
+  pass (web 172, server tests/test_prices.py 6); **NOT run here: full server pytest (incl. the new API test in
   test_ai.py), tsc, expo lint** (no packages in the phone session): run them first. The AI prompt (ai.PRICE_RULES)
   was never run against the real model: check the answers on the owner's real jobs.
 - **Newest (2026-12-02, from the phone session, web only):** task status button + 🏠, finish "freeze" fix, "When?"

@@ -343,31 +343,46 @@ def check_lines(texts: list[str], trade: str = "") -> list[dict]:
 
 
 # ---------- 💲 Fill in prices (owner, 2026-12-02, web first; product-decisions §20) ----------
-# The work the person wrote -> each job split into what changes its price (size, mount type, wall, related works),
-# every option with a market range "from - to". From the model's own knowledge (no web search yet), for the area of
-# the job. The person picks his order with chips and types his own prices; the app makes the lines.
+# A TREE, one question at a time (owner): the job first ("Hang a TV"), then the questions that change its price, each
+# one depending on the answers so far (door: interior / exterior → swing / double / bifold / sliding / pocket →
+# height …), and last the related works for exactly that choice. The app asks the next step for every option of the
+# current question in advance (one step ahead), so a tap rarely waits. Prices: the model's own knowledge (no web
+# search yet), for the area of the job, LABOR only.
 
-PRICE_RULES = """You help a solo worker in the USA price a job. You get the work he listed (one item per line, in his
-language) and the area where the job is. For EACH job:
-- title: the job as the worker would write it on an invoice, short, in HIS language ("Повесить телевизор",
-  "TV mounting", "Montaje de TV"). One listed line can hold several jobs ("повесить ТВ и собрать диван" = 2 jobs);
-  split them. Never invent jobs he didn't mention.
-- groups: 2 to 5 groups of what changes the price, most important first. The FIRST group is always the main work
-  itself in its variants by size / amount / complexity (e.g. TV size: up to 32", 40-55", 65-75", 85"+), pick "one".
-- Be COMPLETE about the TYPES of the thing: when the item comes in several kinds, list every common kind a worker
-  meets (up to 8), as the first group or a "type" group right after it. Doors, for example: interior pre-hung,
-  interior slab only, exterior / entry, double / French, bifold closet, sliding / barn, pocket, storm / screen.
-  Never stop at two broad kinds ("interior / exterior") when the price really differs between more.
-  Then other "one" groups (mount type, wall type...) and LAST one "many" group of related works often done together
-  (hide wires in the wall, wire cover, soundbar, remove the old mount and patch holes...), 3-7 options.
-- In every "one" group put the most common / standard option FIRST; an option that adds nothing costs 0 - 0.
-- options: label short in HIS language; low / high = the usual LABOR price range in US dollars for that area (for an
-  add-on: what it adds). Labor only: never the price of a bracket, a part or a material.
-- license: true when the work usually needs a licensed trade in the USA (new electrical outlet or circuit, gas,
-  plumbing that changes pipes), so the worker is warned.
-- Realistic ranges that real workers charge (not the lowest ads, not luxury). If you really don't know a job, still
-  return it with groups = [] (the app then says there is no data).
-LANGUAGE: titles, group names and labels in exactly the language of the worker's lines."""
+PRICE_BASICS = """You help a solo worker in the USA price a job. Prices are the usual LABOR price ranges in US dollars
+that real workers charge in the given area (not the lowest ads, not luxury). Labor only: never the price of a part, a
+bracket or a material. license = true when the work usually needs a licensed trade in the USA (new electrical
+outlet or circuit, gas, plumbing that changes pipes). LANGUAGE: every title, question and label in exactly the
+language of the worker's text."""
+
+STEP_RULES = """STEP RULES (one question of the tree):
+- Before asking, think which things really change the labor price of this job, and ask them from the most general
+  to the most specific (where / which kind / variant / size or amount / installation details), each question
+  depending on the answers so far. Be COMPLETE: list every common option a worker meets (up to 8), never only two
+  broad kinds when the price differs between more. Doors, for example: interior or exterior first; then for
+  interior: swing (pre-hung), slab only, double / French, bifold, sliding / barn, pocket; then height / width…
+- role "narrow": the answer only narrows the job, no price yet (low = high = 0).
+- role "base": the options ARE the price of the main work (exactly one base question per job, as soon as the
+  answers so far are enough to price it).
+- role "addon": what each option ADDS to the base; the standard option first with 0 - 0.
+- role "extras": the LAST question: related works often done together for exactly this choice (hide wires,
+  remove the old door and haul away, new hardware, trim / casing, paint…), 3-7 options, pick "many", last = true.
+- pick "one" for every role except extras. At most 6 questions per job in total. Never repeat a question."""
+
+PRICE_JOBS_RULES = PRICE_BASICS + """
+
+You get the work he listed (one item per line). Split it into jobs ("повесить ТВ и собрать диван" = 2 jobs); never
+invent jobs. For each job give:
+- title: short, as on an invoice, in his language ("Установка двери", "TV mounting").
+- low / high: the whole range of the main work, from its simplest to its biggest variant (no related works).
+- first: the FIRST question of the job's price tree (see the step rules below).
+""" + "\n" + STEP_RULES
+
+PRICE_STEP_RULES = PRICE_BASICS + """
+
+You give the NEXT question of a job's price tree, after the answers so far. If nothing else changes the price and
+the related works were already asked, answer done = true (the step is then ignored).
+""" + STEP_RULES
 
 
 class AiPriceOption(BaseModel):
@@ -377,19 +392,28 @@ class AiPriceOption(BaseModel):
     license: bool
 
 
-class AiPriceGroup(BaseModel):
-    name: str = Field(max_length=80)
+class AiPriceStep(BaseModel):
+    question: str = Field(max_length=120)
+    role: Literal["narrow", "base", "addon", "extras"]
     pick: Literal["one", "many"]
     options: list[AiPriceOption]
+    last: bool
 
 
 class AiPriceJob(BaseModel):
     title: str = Field(max_length=200)
-    groups: list[AiPriceGroup]
+    low: float
+    high: float
+    first: AiPriceStep
 
 
-class AiPrices(BaseModel):
+class AiPriceJobs(BaseModel):
     jobs: list[AiPriceJob]
+
+
+class AiNextStep(BaseModel):
+    done: bool          # nothing more changes the price: no step
+    step: AiPriceStep
 
 
 def _dollars(x) -> int:
@@ -400,9 +424,38 @@ def _dollars(x) -> int:
         return 0
 
 
-def clean_prices(jobs: list[dict]) -> list[dict]:
-    """Keeps the AI's answer small and sane: at most 10 jobs, 5 groups, 8 options; low <= high; the first group is
-    the main work (one choice); empty labels and groups dropped."""
+MAX_STEPS = 6
+
+
+def clean_step(step: dict | None, path: list[dict] | None = None) -> dict | None:
+    """One question of the tree, kept small and consistent: at most 8 options; low <= high; "narrow" has no prices;
+    a second "base" becomes an "addon"; "extras" is a many-choice and the last step; the 6th step is the last.
+    None = no question (the tree is done)."""
+    if not step:
+        return None
+    path = path or []
+    question = (step.get("question") or "").strip()[:120]
+    role = step.get("role") if step.get("role") in ("narrow", "base", "addon", "extras") else "narrow"
+    if role == "base" and any(p.get("role") == "base" for p in path):
+        role = "addon"
+    options = []
+    for o in (step.get("options") or [])[:8]:
+        label = (o.get("label") or "").strip()[:120]
+        if not label:
+            continue
+        low, high = sorted((_dollars(o.get("low")), _dollars(o.get("high"))))
+        if role == "narrow":
+            low = high = 0
+        options.append({"label": label, "low": low, "high": high, "license": bool(o.get("license"))})
+    if not question or not options:
+        return None
+    last = role == "extras" or bool(step.get("last")) or len(path) + 1 >= MAX_STEPS
+    return {"question": question, "role": role, "pick": "many" if role == "extras" else "one", "options": options,
+            "last": last}
+
+
+def clean_jobs(jobs: list[dict]) -> list[dict]:
+    """At most 10 jobs with a title; the range low <= high; the first question cleaned (None = no data)."""
     out = []
     for job in jobs:
         title = (job.get("title") or "").strip()[:200]
@@ -410,33 +463,15 @@ def clean_prices(jobs: list[dict]) -> list[dict]:
             continue
         if len(out) == 10:
             break
-        groups = []
-        for g in (job.get("groups") or [])[:5]:
-            options = []
-            for o in (g.get("options") or [])[:8]:
-                label = (o.get("label") or "").strip()[:120]
-                if not label:
-                    continue
-                low, high = sorted((_dollars(o.get("low")), _dollars(o.get("high"))))
-                options.append({"label": label, "low": low, "high": high, "license": bool(o.get("license"))})
-            if options:
-                pick = "many" if g.get("pick") == "many" and groups else "one"   # the main work: always one choice
-                groups.append({"name": (g.get("name") or "").strip()[:80], "pick": pick, "options": options})
-        out.append({"title": title, "groups": groups})
+        low, high = sorted((_dollars(job.get("low")), _dollars(job.get("high"))))
+        out.append({"title": title, "low": low, "high": high, "first": clean_step(job.get("first"))})
     return out
 
 
-def price_breakdown(texts: list[str], area: str = "", trade: str = "") -> list[dict]:
-    """The listed work -> [{title, groups: [{name, pick, options: [{label, low, high, license}]}]}]."""
-    texts = [t.strip()[:500] for t in texts if t and t.strip()][:30]
-    if not texts:
-        return []
-    where = (area or "").strip()[:300] or "the USA (no area given: use typical US prices)"
-    numbered = "\n".join(f"{i + 1}. {t}" for i, t in enumerate(texts))
+def _ask(text_format, instructions: str, text: str):
     try:
-        res = _client().responses.parse(model=TEXT_MODEL, instructions=context(trade) + "\n\n" + PRICE_RULES,
-                                        input=f"AREA OF THE JOB: {where}\n\nWORK:\n{numbered}"[:12000],
-                                        text_format=AiPrices)
+        res = _client().responses.parse(model=TEXT_MODEL, instructions=instructions, input=text[:12000],
+                                        text_format=text_format)
         parsed = res.output_parsed
     except AiUnavailable:
         raise
@@ -445,7 +480,34 @@ def price_breakdown(texts: list[str], area: str = "", trade: str = "") -> list[d
         raise AiUnavailable("The AI is not available right now.") from e
     if not parsed:
         raise AiUnavailable("The AI could not read it.")
-    return clean_prices([j.model_dump() for j in parsed.jobs])
+    return parsed
+
+
+def _where(area: str) -> str:
+    return (area or "").strip()[:300] or "the USA (no area given: use typical US prices)"
+
+
+def price_jobs(texts: list[str], area: str = "", trade: str = "") -> list[dict]:
+    """The listed work -> [{title, low, high, first: step | None}]."""
+    texts = [t.strip()[:500] for t in texts if t and t.strip()][:30]
+    if not texts:
+        return []
+    numbered = "\n".join(f"{i + 1}. {t}" for i, t in enumerate(texts))
+    parsed = _ask(AiPriceJobs, context(trade) + "\n\n" + PRICE_JOBS_RULES,
+                  f"AREA OF THE JOB: {_where(area)}\n\nWORK:\n{numbered}")
+    return clean_jobs([j.model_dump() for j in parsed.jobs])
+
+
+def price_step(title: str, path: list[dict], area: str = "", trade: str = "") -> dict | None:
+    """The next question after the answers so far (path: [{question, role, answer}]), or None when done."""
+    path = [p for p in path if (p.get("question") or "").strip()][:MAX_STEPS]
+    if len(path) >= MAX_STEPS or any(p.get("role") == "extras" for p in path):
+        return None
+    answers = "\n".join(f"- {p['question'].strip()[:120]} ({p.get('role') or 'narrow'}): {(p.get('answer') or '').strip()[:120]}"
+                         for p in path) or "(none yet)"
+    parsed = _ask(AiNextStep, context(trade) + "\n\n" + PRICE_STEP_RULES,
+                  f"AREA OF THE JOB: {_where(area)}\nJOB: {title.strip()[:200]}\nANSWERS SO FAR:\n{answers}")
+    return None if parsed.done else clean_step(parsed.step.model_dump(), path)
 
 
 def voice_to_text(audio: bytes, filename: str, trade: str = "") -> str:

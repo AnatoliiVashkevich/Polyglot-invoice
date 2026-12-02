@@ -1,5 +1,7 @@
 // WEB VERSION (owner, 2026-12-02, product-decisions §20): 💲 Fill in prices. The AI splits the work into jobs; each
-// job has groups of what changes its price (size, mount type, wall, related works), each option a range "from - to".
+// job is a TREE of questions asked one at a time (door: interior / exterior → swing / bifold / … → height → related
+// works), each depending on the answers so far. A job's "groups" are the questions loaded so far, in order; each
+// option has a range "from - to" (a "narrow" question has no price, an "addon" adds to the base).
 // The person taps his order (chips) and types his own price next to each picked option (the LOW end of the range is
 // there to start with: owner, 2026-12-02, "the middle looked a bit high; he raises it himself if he wants").
 // "Apply" turns the picks into lines:
@@ -9,8 +11,12 @@
 import { parseAmount } from './invoice-math.ts';
 
 export type PriceOption = { label: string; low: number; high: number; license?: boolean };
-export type PriceGroup = { name: string; pick: 'one' | 'many'; options: PriceOption[] };
-export type PriceJob = { title: string; groups: PriceGroup[] };
+export type PriceRole = 'narrow' | 'base' | 'addon' | 'extras';
+export type PriceGroup = { name: string; pick: 'one' | 'many'; options: PriceOption[]; role?: PriceRole; last?: boolean };
+/** low / high: the whole range of the main work (from the AI); done: no more questions */
+export type PriceJob = { title: string; groups: PriceGroup[]; low?: number; high?: number; done?: boolean };
+/** one answer on the way down the tree, sent to ask the next question */
+export type PriceAnswer = { question: string; role: PriceRole; answer: string };
 /** picked options → the price typed in its box: key "job:group:option" */
 export type Picks = Record<string, string>;
 export type PriceLine = { text: string; qty: number; price: number; kind: 'work' };
@@ -29,6 +35,7 @@ export function rangeText(low: number, high: number): string {
 
 /** The job's range on its closed line: the main work only, from its smallest to its biggest option. */
 export function jobRange(job: PriceJob): { low: number; high: number } | null {
+  if (Number(job.high) > 0) return { low: Number(job.low) || 0, high: Number(job.high) };
   const main = job.groups[0]?.options ?? [];
   if (!main.length) return null;
   return { low: Math.min(...main.map((o) => o.low)), high: Math.max(...main.map((o) => o.high)) };
@@ -105,7 +112,7 @@ export function linesFromPicks(jobs: PriceJob[], picks: Picks): PriceLine[] {
         }
         any = true;
         price += amount(picks[key]);
-        if (gi === 0 || o.high > 0) named.push(o.label);
+        if (g.role ? g.role !== 'addon' || o.high > 0 : gi === 0 || o.high > 0) named.push(o.label);
       }),
     );
     if (any) lines.push({ text: [job.title, ...named].join(', '), qty: 1, price, kind: 'work' });
@@ -122,4 +129,38 @@ export function replaceRows<R extends { key: string; text: string; price: string
   const before = (at < 0 ? rows : rows.slice(0, at)).filter((r) => !sent.has(r.key));
   const after = (at < 0 ? [] : rows.slice(at)).filter((r) => !sent.has(r.key));
   return [...before, ...made, ...after].filter((r) => r.text.trim() || r.price.trim());
+}
+
+/** A one-choice answer changed: the questions after it no longer apply, so their picks go. */
+export function cutAfter(picks: Picks, j: number, s: number): Picks {
+  return Object.fromEntries(
+    Object.entries(picks).filter(([k]) => {
+      const [kj, ks] = k.split(':').map(Number);
+      return kj !== j || ks <= s;
+    }),
+  );
+}
+
+/** The answers of job j's first `upTo` questions (to ask the next one); null while one of them has no answer. */
+export function pathFor(job: PriceJob, picks: Picks, j: number, upTo: number): PriceAnswer[] | null {
+  const out: PriceAnswer[] = [];
+  for (let s = 0; s < upTo && s < job.groups.length; s++) {
+    const g = job.groups[s];
+    const o = g.options.findIndex((_, i) => pickKey(j, s, i) in picks);
+    if (o < 0) return null;
+    out.push({ question: g.name, role: g.role ?? 'narrow', answer: g.options[o].label });
+  }
+  return out;
+}
+
+/** The one-choice answers so far ("Interior · Swing · 80\""), shown on the closed line. */
+export function pickedOnes(job: PriceJob, picks: Picks, j: number): string[] {
+  const out: string[] = [];
+  job.groups.forEach((g, s) => {
+    if (g.pick !== 'one') return;
+    g.options.forEach((o, i) => {
+      if (pickKey(j, s, i) in picks) out.push(o.label);
+    });
+  });
+  return out;
 }

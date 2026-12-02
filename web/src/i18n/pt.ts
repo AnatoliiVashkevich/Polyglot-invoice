@@ -818,5 +818,7 @@ const pt: Record<string, string> = {
   "Prices are not available right now. Please try again later.": "Os preços não estão disponíveis agora. Tente mais tarde.",
   "Fill in prices": "Sugerir preços",
   "Market prices for your work; pick the details, type your own.": "Preços de mercado para o seu trabalho; escolha os detalhes, digite o seu.",
+  "Tap to choose the details, step by step": "Toque para escolher os detalhes passo a passo",
+  "Next question…": "Próxima pergunta…",
 };
 export default pt;

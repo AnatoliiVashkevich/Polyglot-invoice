@@ -805,21 +805,25 @@ platform account.
 
 - A **💲 Fill in prices** button under "Describe it in words" on the lines of an invoice, an estimate and a task.
   It sends the WORK lines and the job's address (else the user's address from Settings) to the AI.
-- The AI splits the work into jobs; each job has 2-5 groups of what changes its price, the first = the main work by
-  size / amount (TV: up to 32" … 85"+) and ALL common types of the item (doors: interior pre-hung, slab, exterior,
-  double / French, bifold closet, sliding / barn, pocket, storm; owner 2026-12-02), then other one-choice groups (mount type, wall) and last the related works
-  (many). Every option: a usual LABOR range "from - to" for the area, never parts or materials; ⚠️ when the work
-  usually needs a license. First version: the model's own knowledge, no web search (owner test 2026-12-02 showed
-  ranges close to the web cost guides). Later: a shared price base by region, refreshed every 3-4 months (phone notes).
-- The window: each job is ONE line: name · "Market $80–400" (the main work, smallest to biggest) · the sum of the
-  picks · ▾. Under it the picked related works, and a small "Tap to choose: size, mount…" hint. Tap → chips by group
-  (one choice / any); each picked option shows its range and a box with the price: the LOW end of the range is
-  written in (owner, 2026-12-02: "the middle looked a bit high"), the person types his own over it. A job with no data says so ("check the price yourself").
+- The AI splits the work into jobs: title + the range of the main work (smallest to biggest variant).
+- **A tree, one question at a time (owner, 17:08):** each job's questions go from general to specific, each one
+  depending on the answers before (door: interior / exterior → swing / slab / double / bifold / sliding / pocket →
+  height… → related works for exactly that choice). Roles: "narrow" (no price yet), ONE "base" (the price of the
+  main work), "addon" (what an option adds, the standard one 0), "extras" (the last question, any number). At most
+  6 questions. Changing an earlier answer drops the questions after it.
+- **No waiting (owner, 17:10):** while a question is on screen, the app already asks the NEXT question for each of
+  its options (one step ahead), so a tap usually opens the next question at once.
+- All common types must be listed (up to 8 per question), never only two broad kinds. ⚠️ marks work that usually
+  needs a license. Prices: usual LABOR ranges for the area from the model's own knowledge (no web search yet).
+- The window: each job is ONE line: name · "Market $90–500" · the sum of the picks · ▾; closed, it shows the answers
+  so far and the picked related works. Each picked priced option has a box with the price: the LOW end of its range
+  is written in (owner: "the middle looked a bit high"), the person types his own over it.
 - The top says for where and when, and that the prices can be wrong and the decision is his.
-- **Apply:** the sent work lines are replaced (in their place) by: "<job>, <picked options>" with the sum of those
-  options, and one line per picked related work. Products / materials stay as they were.
-- Built in `server/ai.py` (price_breakdown, clean_prices), `/api/ai/prices`, `web/src/lib/price-pick.ts`,
-  `web/src/components/price-sheet.tsx`. Not in the iPhone app yet.
+- **Apply:** the sent work lines are replaced (in their place) by "<job>, <answers>" with the sum of base + addons,
+  and one line per picked related work. Products / materials stay as they were.
+- Later (owner, to decide): a shared base of the trees by region, so the next user gets them at once.
+- Built in `server/ai.py` (price_jobs, price_step, clean_step), `/api/ai/prices`, `/api/ai/price-step`,
+  `web/src/lib/price-pick.ts`, `web/src/components/price-sheet.tsx`. Not in the iPhone app yet.
 
 ## 13. Database (decided 2026-11-19)
 

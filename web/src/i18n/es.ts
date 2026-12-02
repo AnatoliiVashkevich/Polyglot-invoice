@@ -819,5 +819,7 @@ const es: Record<string, string> = {
   "Prices are not available right now. Please try again later.": "Los precios no están disponibles ahora. Inténtalo más tarde.",
   "Fill in prices": "Poner precios",
   "Market prices for your work; pick the details, type your own.": "Precios del mercado para tu trabajo; elige los detalles, escribe el tuyo.",
+  "Tap to choose the details, step by step": "Toca para elegir los detalles paso a paso",
+  "Next question…": "Siguiente pregunta…",
 };
 export default es;

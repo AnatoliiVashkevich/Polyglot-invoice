@@ -818,5 +818,7 @@ const uk: Record<string, string> = {
   "Prices are not available right now. Please try again later.": "Ціни зараз недоступні. Спробуйте пізніше.",
   "Fill in prices": "Підібрати ціни",
   "Market prices for your work; pick the details, type your own.": "Ринкові ціни на ваші роботи; виберіть деталі, впишіть свою ціну.",
+  "Tap to choose the details, step by step": "Натисніть, щоб вибрати деталі крок за кроком",
+  "Next question…": "Наступне питання…",
 };
 export default uk;

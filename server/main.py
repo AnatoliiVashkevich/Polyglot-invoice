@@ -617,15 +617,41 @@ class PricesAsk(BaseModel):
     address: str = Field("", max_length=300)   # where the job is; "" = the user's own address from Settings
 
 
+class PriceAnswer(BaseModel):
+    question: str = Field(..., max_length=200)
+    role: str = Field("narrow", max_length=20)
+    answer: str = Field(..., max_length=200)
+
+
+class PriceStepAsk(BaseModel):
+    title: str = Field(..., min_length=1, max_length=200)
+    path: list[PriceAnswer] = Field(default_factory=list, max_length=10)
+    address: str = Field("", max_length=300)
+
+
+def _price_area(uid: str, address: str) -> tuple[str, str]:
+    biz = _business(uid)
+    return address.strip() or (biz.get("address") or "").strip(), biz.get("trade") or ""
+
+
 @app.post("/api/ai/prices")
 def ai_prices(body: PricesAsk, uid: str = Depends(auth.current_user)):
-    """💲 Fill in prices (§20): the listed work -> jobs with price groups and "from - to" ranges for the area.
+    """💲 Fill in prices (§20): the listed work -> jobs {title, low, high, first question of its price tree}.
     503 when the AI isn't available (the app says so and the lines stay as they are)."""
-    biz = _business(uid)
-    area = body.address.strip() or (biz.get("address") or "")
+    area, trade = _price_area(uid, body.address)
     try:
-        return {"jobs": ai.price_breakdown(body.texts, area, biz.get("trade") or ""), "as_of": db.today_local(),
-                "area": area.strip()}
+        return {"jobs": ai.price_jobs(body.texts, area, trade), "as_of": db.today_local(), "area": area}
+    except ai.AiUnavailable as e:
+        raise HTTPException(503, str(e))
+
+
+@app.post("/api/ai/price-step")
+def ai_price_step(body: PriceStepAsk, uid: str = Depends(auth.current_user)):
+    """The next question of a job's price tree after the answers so far ({step: null} = done). The app asks this in
+    advance for every option of the question on screen, so a tap rarely waits."""
+    area, trade = _price_area(uid, body.address)
+    try:
+        return {"step": ai.price_step(body.title, [p.model_dump() for p in body.path], area, trade)}
     except ai.AiUnavailable as e:
         raise HTTPException(503, str(e))
 

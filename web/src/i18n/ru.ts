@@ -818,5 +818,7 @@ const ru: Record<string, string> = {
   "Prices are not available right now. Please try again later.": "Цены сейчас недоступны. Попробуйте позже.",
   "Fill in prices": "Подобрать цены",
   "Market prices for your work; pick the details, type your own.": "Рыночные цены на ваши работы; выберите детали, впишите свою цену.",
+  "Tap to choose the details, step by step": "Нажмите, чтобы выбрать детали по шагам",
+  "Next question…": "Следующий вопрос…",
 };
 export default ru;
