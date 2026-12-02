@@ -57,6 +57,13 @@ and the convenience for the user. Only what the owner explicitly approves become
   about the same national ranges. So a model may be enough for a first version on common jobs (national level,
   ~0.3 cent per check); weak spots: region, fresh prices, rare jobs. TO DO with the owner in VS Code: a small script
   that asks OUR model (gpt-5.4-mini, server/.env key) for 10–20 of his real jobs, compared with what he charged.
+- Owner (16:13): ALWAYS break a job into small related works, not one line. "Hang a TV" → the TV by size + hide the
+  wire in the wall, run it to the outlet, add an outlet behind the TV, etc., each with its own price range, so the
+  person sees everything that may come with the job. Test from the phone (Claude, no search) gave a list of ~10
+  items (sizes, wall surface, wire cover / in-wall, new outlet, soundbar, old mount removal + patch, device setup).
+  Claude's notes: main work ticked, the related works unticked (only what he picks goes into the lines), keep the
+  list short (top 5–8); mark work that may need a license (a new outlet = electrical work; in Florida usually a
+  licensed electrician, check) so the app doesn't push a handyman into it.
 
 ## ⚠️ Read first: the owner's main principle (2026-11-20)
 - The owner now thinks most of today's ideas below (main-screen chat, operation picker, voice templates, etc.) are
