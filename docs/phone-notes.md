@@ -75,6 +75,9 @@ and the convenience for the user. Only what the owner explicitly approves become
   → the picked items become lines in his task / invoice / estimate. Claude: one choice per group where only one fits
   (size, mount type, wall), several for extras (wires, soundbar...); open question: which price goes into a line on
   Apply (his own past price if any, else the middle of the range? always editable).
+  Owner (16:21): each item row = recommended range + a box for his own price right next to it. Box empty → on Apply
+  the middle of the range goes into the line; box filled → his number. Claude: the box could show the middle as a
+  grey hint (and his own past price, when there is one, already typed in).
 
 ## ⚠️ Read first: the owner's main principle (2026-11-20)
 - The owner now thinks most of today's ideas below (main-screen chat, operation picker, voice templates, etc.) are
