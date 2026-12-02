@@ -10,6 +10,15 @@ and the convenience for the user. Only what the owner explicitly approves become
 
 ## New
 
+### 2026-12-02: Idea: "Check prices against the market" (owner, to DISCUSS, not decided)
+- A button on the lines (invoice / estimate / task): AI reads the work the person wrote, looks up average prices for
+  this kind of work in the user's area, and shows a table: work · market range · "your price" box (prefilled with what
+  the person already typed, empty is fine). After the person fills / keeps his prices, the lines are rebuilt.
+- Claude's notes from the phone chat (not decided): cost about $0.01–0.05 per check with web search (gpt-5.4-mini +
+  $10 / 1k searches), ~$0.003 without search; cache by area + kind of work; show a RANGE + sources, never one "right"
+  price; the user's own past prices (cards) as the first, free hint; needs the area (ZIP) in settings;
+  one optional button, so it doesn't add steps for people who know their prices.
+
 ## ⚠️ Read first: the owner's main principle (2026-11-20)
 - The owner now thinks most of today's ideas below (main-screen chat, operation picker, voice templates, etc.) are
   probably extra complexity and may NOT be needed. Treat them as raw ideas, not plans.
