@@ -190,6 +190,12 @@ the audience, a lower price. To think through and schedule each:
   (deposit + rest) and one invoice may cover several jobs; it is a big change to both apps with live data — much of
   it can be done in the screens first (start from the job, its documents inside), since the chain
   task → estimate → invoice already exists.
+- **Owner likes "a request / order" as the container** (2026-12-02): one client's job = one folder holding its tasks
+  (visits), estimates (even several options), invoices (deposit + rest), receipts, expenses, photos, notes.
+  (In Jobber a Request is the first step — the client asks — and the Job holds visits and invoices.) Claude: strong
+  idea — it answers "several invoices / tasks per job", gives profit per job (received − spent on it), keeps the
+  history in one place. Keep it simple: a small one-off job needs no "create an order" step — making an invoice
+  makes its order quietly; the folder shows only when it holds more than one thing.
 
 ## Planned feature, stage not chosen yet: clients book a time (owner, 2026-12-02)
 - Send a client a link; they see only the free windows (no other clients' details), pick a time, write name, phone,
