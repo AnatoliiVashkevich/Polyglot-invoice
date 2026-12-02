@@ -131,6 +131,8 @@ A step is done only when its **"Test on iPhone"** works for the owner. Then mark
   emails / phone numbers blanked out); a crashed screen shows "Something went wrong" + Try again. Claude reads them:
   `cd server` → `venv\Scripts\python errors.py recent`. The iPhone app needs the same later.
 
+- **Deleting anything** (decisions §18): Undo, a 30-day Trash with Delete forever, Void for sent / paid invoices,
+  email export + confirm + grace period for big deletes; follow the privacy laws; deleting for real stays easy.
 - **Deleting clients:** think through the scenarios (decisions §18: ask more, mark clients with records, export
   first, keep or delete their documents, email confirmation).
 - **Sign-in and sign-up:** more work expected (owner, 2026-12-01); details when we get there.

@@ -765,6 +765,13 @@ platform account.
   Owner's idea (2026-12-02): before deleting clients WITH records, always make an export of their data and send it to
   the user (email or the phone), saying it is there to restore the data after a mistake — so nothing is lost by
   accident and the app is covered. Needs the import back (step 9) to restore from that file.
+- **Deleting anything — principles to think through** (owner, 2026-12-03): protect the user from mistakes as close to
+  100% as possible, follow the privacy laws, AND never make it hard to delete for real ("apps that won't let you
+  delete the data they collect make me angry"). Claude's proposal from what others do: Undo for a few seconds after a
+  single delete; a Trash for 30 days (Restore / Delete forever now); sent or paid invoices are Voided, not deleted
+  (accounting: numbers without gaps); a bulk delete or deleting the account → the data export by email + a confirm
+  link in that email + a grace period to change one's mind; a deletion log for teams; server backups for our own
+  failures. Real deletion within the time the law sets, stated in the privacy policy.
 - iPhone app (later, owner 2026-12-01): both ways — "Add from contacts" (the phone's contacts with ticks, the
   easy way) and "From a contact file" kept as the backup "for a crazy case nobody thinks of".
 
