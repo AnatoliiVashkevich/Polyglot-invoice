@@ -25,6 +25,8 @@ Last updated: 2026-11-19.
 - **Instructions and help pages** (owner, 2026-12-02: "I love instructions"): very detailed — every step — but simple:
   a picture for each step (a real screenshot, personal data blurred, red arrows / circles) with ONE short line under
   it. Little text; no paragraphs. The model: the "How do I make a contact file?" page.
+  Don't overload the screens with them (owner): a hint / help link only where something is NOT obvious. Idea, not
+  decided: show or highlight the help link only after the person failed at that action, e.g. more than twice.
 - **Every window looks like our app**, never the iPhone's plain grey menus:
   - "Choose one" (which address, which option…) → `ChoiceSheet` (`src/components/choice-sheet.tsx`): a sheet from
     the bottom, big title, big rows with an icon and a grey line under the name, Cancel at the bottom.
