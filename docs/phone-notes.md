@@ -25,6 +25,12 @@ and the convenience for the user. Only what the owner explicitly approves become
   person's free text ("повесить ТВ 65 на бетон") to a work type in the base (a cheap AI call, no search) and
   sizes / materials changing the price (store a range + per-unit price); the base is small (thousands of rows);
   later the users' own prices (anonymous, only with consent, shown only when there are enough) can be the best data.
+- Owner's addition (15:56): always say "data as of <date> for <region>, adjust for your location; may contain
+  errors, the decision is yours". Useful for experienced workers too: prices unchanged for 5 years are out of date.
+  Don't delete old data: keep each refresh as history, so the app can say "your price for X is from 2023; the market
+  went up N% since then" = an adapted recommendation, not just a number.
+  Claude's notes: history only starts when the base starts (no old data), until then the official inflation index
+  (free US government data) can show the trend; offer it gently (e.g. once a quarter / on request), never nag.
 
 ## ⚠️ Read first: the owner's main principle (2026-11-20)
 - The owner now thinks most of today's ideas below (main-screen chat, operation picker, voice templates, etc.) are
