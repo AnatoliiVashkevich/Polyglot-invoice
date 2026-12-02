@@ -142,3 +142,10 @@ A step is done only when its **"Test on iPhone"** works for the owner. Then mark
   follow what the person does — construction / contractor services see one set; a real estate agent using it for
   meetings and closing deals sees another. Starting point: Settings already asks "What kind of work do you do?"
   (`trade`), which the AI uses today only to read words in that sense.
+- **Teams: a business owner + a few workers** (owner, 2026-12-01; e.g. a tire shop with 3 workers): one shared
+  business — clients, calendar, tasks, invoices; the owner sees everything live, gives tasks to workers, books a
+  caller into a free time and the workers see it at once. Two people editing one record: while one edits, others see
+  it read-only ("Ivan is editing") and get notified. Needs: data owned by a business instead of one login (the big
+  change — cheaper to prepare early, while there is little data), roles (a worker doesn't see profit / expenses),
+  "Who does it" on a task + notification, live updates, price per worker. Claude's advice: build in the second stage
+  (keep the one-person app simple first), but decide early whether to prepare the database for it.
