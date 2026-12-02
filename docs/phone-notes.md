@@ -66,7 +66,8 @@ and the convenience for the user. Only what the owner explicitly approves become
   licensed electrician, check) so the app doesn't push a handyman into it.
 - Owner (16:15): simplicity stays: ONE line like the person wrote it + a price range; tap the line → it opens the
   breakdown (sizes, related works with their ranges); tap again → it closes. No long list of numbers by default.
-  Open question (Claude): the closed line's range = the main work only, and grows when related works are ticked?
+  Owner (16:17): the closed line shows the MAIN work's range only; under it, small text like "tap to see related
+  works" (Claude: e.g. "+ 6 related works: wiring, outlet… tap to see").
 
 ## ⚠️ Read first: the owner's main principle (2026-11-20)
 - The owner now thinks most of today's ideas below (main-screen chat, operation picker, voice templates, etc.) are
