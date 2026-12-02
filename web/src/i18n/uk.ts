@@ -734,5 +734,9 @@ const uk: Record<string, string> = {
   "{n} selected": "Вибрано: {n}",
   "Select all": "Вибрати всі",
   "Clear": "Зняти всі",
+  "We got a note about it and will fix it.": "Ми отримали повідомлення про це й виправимо.",
+  "Try again": "Спробувати знову",
+  "Go to the main screen": "На головний екран",
+  "Something went wrong.": "Щось пішло не так.",
 };
 export default uk;

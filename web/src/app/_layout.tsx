@@ -4,11 +4,11 @@ import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, usePathname } fr
 import * as SecureStore from '@/lib/storage';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, useColorScheme } from 'react-native';
+import { Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { ToastHost } from '@/components/toast';
-import { isLang, langFromLocale, language, onLanguageChange, setLanguage } from '@/i18n';
+import { isLang, langFromLocale, language, onLanguageChange, setLanguage, t } from '@/i18n';
 import { AlertHost } from '@/components/alert-host';
 import { ChoiceHost } from '@/components/choice-host';
 import { SendWindowHost } from '@/components/send-window';
@@ -17,6 +17,10 @@ import { AuthProvider, useAuth } from '@/lib/auth';
 import { PAGE_MAX } from '@/lib/layout';
 import { fetchSettings } from '@/lib/clients';
 import { setUpNotifications } from '@/lib/notifications';
+import { installErrorReports, reportError } from '@/lib/error-report';
+
+// web: the app's own errors go to our server (lib/error-report.ts, 2026-12-02), from the very first moment
+installErrorReports();
 
 SplashScreen.preventAutoHideAsync();
 setUpNotifications();
@@ -96,6 +100,25 @@ function Screens() {
       {/* web: how to save contacts as a file (owner, 2026-12-01): open to anyone the link is sent to */}
       <Stack.Screen name="help-contacts" />
     </Stack>
+  );
+}
+
+// web: a screen that crashed shows this instead of a blank page, and the error is reported (2026-12-02)
+export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Promise<void> }) {
+  useEffect(() => {
+    reportError(error);
+  }, [error]);
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16, backgroundColor: '#F2F2F7' }}>
+      <Text style={{ fontSize: 20, fontWeight: '800', textAlign: 'center', color: '#111' }}>{t('Something went wrong.')}</Text>
+      <Text style={{ fontSize: 15, textAlign: 'center', color: '#555' }}>{t('We got a note about it and will fix it.')}</Text>
+      <Pressable onPress={() => retry()} accessibilityRole="button" style={{ backgroundColor: '#F26B1D', borderRadius: 12, paddingHorizontal: 24, height: 50, justifyContent: 'center' }}>
+        <Text style={{ color: '#fff', fontSize: 17, fontWeight: '700' }}>{t('Try again')}</Text>
+      </Pressable>
+      <Pressable onPress={() => router.replace('/')} accessibilityRole="button">
+        <Text style={{ color: '#F26B1D', fontSize: 16, fontWeight: '600' }}>{t('Go to the main screen')}</Text>
+      </Pressable>
+    </View>
   );
 }
 

@@ -734,5 +734,9 @@ const ru: Record<string, string> = {
   "{n} selected": "Выбрано: {n}",
   "Select all": "Выбрать все",
   "Clear": "Снять все",
+  "We got a note about it and will fix it.": "Мы получили сообщение об этом и исправим.",
+  "Try again": "Попробовать снова",
+  "Go to the main screen": "На главный экран",
+  "Something went wrong.": "Что-то пошло не так.",
 };
 export default ru;

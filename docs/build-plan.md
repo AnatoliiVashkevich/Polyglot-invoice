@@ -126,8 +126,10 @@ A step is done only when its **"Test on iPhone"** works for the owner. Then mark
   Supabase as a second lock), secret keys only on the server, HTTPS everywhere, sign-in (passwords, Google, invites,
   limits on tries), what goes to the AI (OpenAI) and what is kept, invoice links sent to clients, backups, deleting
   an account and its data, logs without private data. Then a security review of the code and fixes.
-- **Error reports** (2026-12-02): the app sends its errors to our server by itself (no private data), so problems
-  on a user's phone can be seen without asking them for logs (e.g. the Discard error after Safari reloaded a tab).
+- **Error reports** (2026-12-02, BUILT for the web the same day, owner: "why wait"): the app sends its errors to
+  our server by itself (`web/src/lib/error-report.ts` → `server/errors.py`, table `client_errors`, kept 30 days,
+  emails / phone numbers blanked out); a crashed screen shows "Something went wrong" + Try again. Claude reads them:
+  `cd server` → `venv\Scripts\python errors.py recent`. The iPhone app needs the same later.
 
 - **Deleting clients:** think through the scenarios (decisions §18: ask more, mark clients with records, export
   first, keep or delete their documents, email confirmation).

@@ -23,6 +23,7 @@ import money
 import languages
 import money_export
 import push
+import errors
 from money import totals
 from numbering import next_free, next_number
 
@@ -42,6 +43,7 @@ app.add_middleware(
 )
 app.include_router(auth.router)
 app.include_router(push.router)
+app.include_router(errors.router)   # the app's own errors (errors.py)
 
 Lang = Literal["en", "es", "pt", "ru", "uk"]
 Kind = Literal["task", "estimate", "invoice", "note"]

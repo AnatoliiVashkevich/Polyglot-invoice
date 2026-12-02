@@ -154,3 +154,17 @@ create table if not exists reminders_sent (
 );
 alter table push_subscriptions enable row level security;
 alter table reminders_sent enable row level security;
+
+-- ---------- errors from the app (errors.py, 2026-12-02): no private data, kept 30 days ----------
+create table if not exists client_errors (
+  id       uuid primary key default gen_random_uuid(),
+  at       timestamptz not null default now(),
+  user_id  uuid references auth.users(id) on delete set null,
+  kind     text not null default 'error',
+  message  text not null default '',
+  stack    text not null default '',
+  page     text not null default '',
+  agent    text not null default ''
+);
+create index if not exists client_errors_at_idx on client_errors (at desc);
+alter table client_errors enable row level security;

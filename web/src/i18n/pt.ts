@@ -734,5 +734,9 @@ const pt: Record<string, string> = {
   "{n} selected": "{n} selecionados",
   "Select all": "Selecionar tudo",
   "Clear": "Limpar",
+  "We got a note about it and will fix it.": "Recebemos um aviso e vamos corrigir.",
+  "Try again": "Tentar de novo",
+  "Go to the main screen": "Ir para a tela principal",
+  "Something went wrong.": "Algo deu errado.",
 };
 export default pt;
