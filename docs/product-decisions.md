@@ -99,6 +99,9 @@ Last updated: 2026-11-19.
 - Week and Month get a short line on top: "Invoices: 3 · $1,900 · Not sent: 1 · Waiting for money: 1 · Estimates: 2 ·
   Tasks: 4" (zeros left out; notes not counted). The filter chips (Tasks, Estimates, Invoices, Unpaid…) work in all three.
 - The filter chips moved from above the calendar to the top of the list, right above Day · Week · Month (owner).
+- **Unpaid narrows Invoices** (owner, 2026-12-02; built on the web): "Invoices + Unpaid" = only the unpaid invoices
+  (it showed paid ones too, because chips added up); "Tasks + Unpaid" = tasks and the unpaid invoices; other chips
+  still add up.
 - New first chip **⚠️ Needs action**: a task for today or earlier that isn't done; an invoice not sent or not paid; an
   estimate not sent. (Future tasks, notes, done tasks, paid invoices and sent estimates are not shown.)
   It is its own switch and **combines** with the other chips (owner): Needs action + Invoices = invoices still to

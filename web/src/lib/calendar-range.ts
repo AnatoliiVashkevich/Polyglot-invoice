@@ -52,16 +52,21 @@ export function actionReason(it: Ranked, today: string): string {
 }
 
 /** The calendar's filters (§5c): the kind chips (Tasks, Estimates, Invoices, Notes, Unpaid, Expenses; several at once
- *  = any of them; none = everything) AND, on its own, ⚠️ Needs action ("Needs action + Invoices" = invoices still to
+ *  = any of them; none = everything; Unpaid narrows Invoices to the unpaid ones) AND, on its own, ⚠️ Needs action ("Needs action + Invoices" = invoices still to
  *  send or to get paid). */
 export function passesFilters(it: Ranked, kinds: readonly string[], action: boolean, today: string): boolean {
   if (action && !needsAction(it, today)) return false;
   if (!kinds.length) return true;
-  return kinds.some((k) => {
-    if (k === 'unpaid') return it.kind === 'invoice' && it.status === 'requested';
+  // WEB VERSION (owner, 2026-12-02): Unpaid NARROWS Invoices — "Invoices + Unpaid" showed paid invoices too
+  const unpaidOnly = kinds.includes('unpaid');
+  const isUnpaid = it.kind === 'invoice' && it.status === 'requested';
+  const kindChips = kinds.filter((k) => k !== 'unpaid');
+  if (unpaidOnly && isUnpaid) return true; // unpaid invoices always pass when Unpaid is on
+  return kindChips.some((k) => {
     // expenses apart (owner, 2026-11-20): general business = no client; client = bought for a client's job
     if (k === 'expense_general') return it.kind === 'expense' && !it.clientName;
     if (k === 'expense_client') return it.kind === 'expense' && !!it.clientName;
+    if (k === 'invoice' && unpaidOnly) return false; // only the unpaid ones (above)
     return it.kind === k;
   });
 }

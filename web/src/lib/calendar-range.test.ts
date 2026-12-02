@@ -53,6 +53,14 @@ test('Needs action works together with Tasks / Estimates / Invoices / Unpaid', (
   // several chips at once = any of them (owner, 2026-11-20)
   assert.deepEqual(shown(['task', 'invoice'], false), all);
   assert.deepEqual(shown(['task', 'invoice'], true), [taskToDo, invNotSent]);
+  // Unpaid narrows Invoices (owner, 2026-12-02: "Invoices + Unpaid" showed a paid invoice)
+  const invWaiting = { date: TODAY, kind: 'invoice', status: 'requested' };
+  const more = [...all, invWaiting];
+  const shownMore = (kinds: string[]) => more.filter((it) => passesFilters(it, kinds, false, TODAY));
+  assert.deepEqual(shownMore(['invoice', 'unpaid']), [invWaiting]);
+  assert.deepEqual(shownMore(['unpaid']), [invWaiting]);
+  assert.deepEqual(shownMore(['task', 'unpaid']), [taskToDo, taskDone, invWaiting]);
+  assert.deepEqual(shownMore(['invoice']), [invNotSent, invPaid, invWaiting]);
   const spent = { date: TODAY, kind: 'expense', status: 'created', amount: 20 };
   const forAnn = { date: TODAY, kind: 'expense', status: 'created', amount: 20, clientName: 'Ann Lee' };
   assert.equal(passesFilters(spent, ['expense_general'], false, TODAY), true);

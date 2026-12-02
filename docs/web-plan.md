@@ -123,6 +123,8 @@ manifest.json, sw.js, icons); `lib/notifications.ts` does nothing (the server se
 
 - Clients list: press and hold to select, Send (contact file) / Delete (decisions §18).
 
+- Calendar filters: Unpaid narrows Invoices (`lib/calendar-range.ts` passesFilters; decisions §5c).
+
 - The "Describe it in words" text box grows with its text and the page scrolls (owner, 2026-12-02):
   `web/src/components/growing-input.tsx`.
 
