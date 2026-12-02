@@ -34,6 +34,12 @@ The owner asked for these directly in the phone chat (not just ideas). Still con
      fixed `height: 150` for an iOS wheel that the web doesn't have, so the layout floats.
    - Wanted (owner): date and time picked in one standard, matching way (same card, same field style, same label
      style), and fix the time block layout.
+   - Addition (owner, 15:25): the screen has nothing else on it, so use the space: the standard iPhone date picker
+     (on the web: a native `<input type="date">` / `type="time"`, which Safari on iPhone opens as the iOS picker;
+     check the docs), and the time below it in the same standard way, both LARGE so nobody misses the time.
+   - Default time (owner): when the task is for TODAY, start from the current time, not a fixed 9:00 AM
+     (e.g. now 3:20 PM → the next round half-hour or hour; Claude's suggestion, confirm with the owner). For other
+     days the current default can stay. Pure logic → `src/lib/` + a test.
 
 ## ⚠️ Read first: the owner's main principle (2026-11-20)
 - The owner now thinks most of today's ideas below (main-screen chat, operation picker, voice templates, etc.) are
