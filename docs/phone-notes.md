@@ -52,6 +52,11 @@ and the convenience for the user. Only what the owner explicitly approves become
   rarely go to the top, and those who charge more and work well often do better (owner's cousin, mounting business).
   Claude's suggestion (not decided): next to the range, show where the person's own price sits (low / middle / high),
   no advice to change it.
+- 16:09 test from the phone (Claude itself, NO web search) on the Anna job: TV mount $100–200, sofa + 2 armchairs
+  assembly $150–280; owner charged $150 / $200. Web cost guides (Fixr, Thumbtack, HomeAdvisor, Angi, Homeaglow) gave
+  about the same national ranges. So a model may be enough for a first version on common jobs (national level,
+  ~0.3 cent per check); weak spots: region, fresh prices, rare jobs. TO DO with the owner in VS Code: a small script
+  that asks OUR model (gpt-5.4-mini, server/.env key) for 10–20 of his real jobs, compared with what he charged.
 
 ## ⚠️ Read first: the owner's main principle (2026-11-20)
 - The owner now thinks most of today's ideas below (main-screen chat, operation picker, voice templates, etc.) are
