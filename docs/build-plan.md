@@ -156,6 +156,14 @@ A step is done only when its **"Test on iPhone"** works for the owner. Then mark
   screenshots; icon; TestFlight with 2–3 real contractors; fixes; submit for review.
 - **Test:** testers use it for real work for a week.
 
+## Planned feature, stage not chosen yet: clients book a time (owner, 2026-12-02)
+- Send a client a link; they see only the free windows (no other clients' details), pick a time, write name, phone,
+  address and what's needed → a request appears in the app + a notification; the owner confirms with one tap
+  (Claude's advice: confirm, not instant booking — jobs run late).
+- **Off by default, switched on in Settings** (owner): only then the task form makes the time required — from / to
+  (or start + how long; a service card can carry "usually takes 2 hours") — and maybe the description.
+- Also needed: working days and hours, a gap between jobs for the road, how many days ahead, spam protection.
+
 ## Ideas for a second stage (decide at the end of development whether to do them now)
 - **The app adapted to the user's line of work** (owner, 2026-12-01): through the AI, the hints and section names
   follow what the person does — construction / contractor services see one set; a real estate agent using it for
