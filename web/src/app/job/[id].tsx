@@ -537,6 +537,12 @@ export default function JobScreen() {
           {steps.map((s, i) => (
             <BigButton key={s} title={s === 'done' && item.kind === 'task' ? t('✓ Job finished') : t(NEXT_STEP_LABEL[s])} onPress={() => doStep(s)} busy={busy && i === 0} kind={i === 0 ? 'main' : 'second'} />
           ))}
+          {/* web (owner, 2026-12-03): the focus stays on sending, but a client who doesn't need the invoice is no dead end */}
+          {item.kind === 'invoice' && item.status === 'created' && (
+            <Pressable onPress={() => setPaying(true)} accessibilityRole="button" hitSlop={8} style={styles.quietLink}>
+              <Text style={[styles.quietLinkText, { color: colors.accent }]}>{t('Client doesn’t need it? Mark as paid')}</Text>
+            </Pressable>
+          )}
           <View style={styles.smallRow}>
             {small.map((b) => (
               <Pressable
@@ -586,6 +592,8 @@ export default function JobScreen() {
 }
 
 const styles = StyleSheet.create({
+  quietLink: { alignSelf: 'center', paddingVertical: 4 },
+  quietLinkText: { fontSize: 15, fontWeight: '600' },
   screen: { flex: 1 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
   topBtn: { fontSize: 17, fontWeight: '600', width: 96 },

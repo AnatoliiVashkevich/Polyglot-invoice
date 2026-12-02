@@ -765,5 +765,6 @@ const es: Record<string, string> = {
   "Signed. The signature is on the estimate’s PDF.": "Firmado. La firma está en el PDF del presupuesto.",
   "The client signed this estimate": "El cliente firmó este presupuesto",
   "Changing the work or the prices removes the client’s signature. Save anyway?": "Cambiar los trabajos o los precios quita la firma del cliente. ¿Guardar de todos modos?",
+  "Client doesn’t need it? Mark as paid": "¿El cliente no lo necesita? Marcar como pagada",
 };
 export default es;

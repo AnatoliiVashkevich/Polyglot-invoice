@@ -73,3 +73,13 @@ def test_only_an_estimate_is_signed_and_the_signature_can_be_removed(api):
     est = new_estimate(api)
     api.post(f"/api/items/{est['id']}/client-signature", json={"name": "Ann Lee", "signature": png_data_url()})
     assert api.delete(f"/api/items/{est['id']}/client-signature").json()["client_signature"] == ""
+
+
+def test_an_unsent_invoice_can_be_marked_paid_right_away(api):
+    """Owner, 2026-12-03: a client who doesn't need the invoice — no sending to oneself to mark it paid."""
+    from tests.test_api import new_client, new_invoice
+    inv = new_invoice(api, new_client(api, "Cash Client")["id"])
+    assert inv["status"] == "created"
+    paid = api.patch(f"/api/items/{inv['id']}", json={"status": "paid", "payment_method": "Cash", "paid_date": "2026-12-01"})
+    assert paid.status_code == 200, paid.text
+    assert paid.json()["status"] == "paid" and paid.json()["paid_date"] == "2026-12-01"

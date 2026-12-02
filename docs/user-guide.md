@@ -105,6 +105,8 @@ send the updated one.
 - **Leaving an unsent invoice** asks: **This invoice is not sent yet. Send it now?** → Later / Send now.
 - **Mark Paid:** choose how they paid (Zelle, Cash, Check, Venmo, Card, Other) and when: **Today**, **Yesterday** or
   **Another day** (web version: you must pick one). Wrong date? On a paid invoice tap **✓ Paid … · Change**.
+  The client doesn't need the invoice (paid cash on the spot)? Under **Send** tap **Client doesn't need it? Mark as
+  paid** — no sending needed (web version).
 - **Undo payment** makes the invoice editable again.
 - **Late invoices:** a red mark on the calendar, and one phone notification. Tapping it opens a ready, polite reminder
   message for the client.

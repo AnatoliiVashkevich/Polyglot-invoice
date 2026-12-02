@@ -764,5 +764,6 @@ const ru: Record<string, string> = {
   "Signed. The signature is on the estimate’s PDF.": "Подписано. Подпись есть в PDF сметы.",
   "The client signed this estimate": "Клиент подписал эту смету",
   "Changing the work or the prices removes the client’s signature. Save anyway?": "Если изменить работы или цены, подпись клиента снимется. Всё равно сохранить?",
+  "Client doesn’t need it? Mark as paid": "Клиенту не нужен? Отметить оплаченным",
 };
 export default ru;

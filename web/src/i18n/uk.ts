@@ -764,5 +764,6 @@ const uk: Record<string, string> = {
   "Signed. The signature is on the estimate’s PDF.": "Підписано. Підпис є в PDF кошторису.",
   "The client signed this estimate": "Клієнт підписав цей кошторис",
   "Changing the work or the prices removes the client’s signature. Save anyway?": "Якщо змінити роботи або ціни, підпис клієнта зніметься. Все одно зберегти?",
+  "Client doesn’t need it? Mark as paid": "Клієнту не потрібен? Позначити оплаченим",
 };
 export default uk;

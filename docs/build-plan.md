@@ -241,7 +241,7 @@ the audience, a lower price. To think through and schedule each:
 - **Mark Paid without sending** (owner, 2026-12-02): today an invoice must be sent before it can be marked paid, so the
   owner sends it to themselves when the client doesn't need it. Keep the focus on sending, but allow it. Claude's
   proposal: the big button stays "Send invoice"; under it a small quiet link "Client doesn't need it? Mark as paid" →
-  the same payment window (method, date). Not built yet: the owner wants to think it over first.
+  the same payment window (method, date). BUILT on the web 2026-12-03 (owner: "go").
 
 ## Planned feature, stage not chosen yet: clients book a time (owner, 2026-12-02)
 - Send a client a link; they see only the free windows (no other clients' details), pick a time, write name, phone,
