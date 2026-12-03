@@ -93,6 +93,9 @@ and the convenience for the user. Only what the owner explicitly approves become
   prefill text for a phone number (copy the text first). Show the translation AND a back-translation in his
   language before sending. Replies come in WhatsApp/SMS, not in our app: later maybe "translate the client's
   reply" (paste / share it into the app). Don't build a messenger. Cost ~0.1 cent per message.
+- Owner (20:26): mark on the CLIENT CARD which messengers the client uses (chips: SMS / WhatsApp / Telegram),
+  visible on the card, also on cards imported from contacts ("add the apps the client uses"). "Write" then offers
+  only those; nothing marked → offer all (if the client doesn't have that app, the app itself says so).
 
 ## ⚠️ Read first: the owner's main principle (2026-11-20)
 - The owner now thinks most of today's ideas below (main-screen chat, operation picker, voice templates, etc.) are
