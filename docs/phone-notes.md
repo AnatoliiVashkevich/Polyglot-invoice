@@ -148,6 +148,13 @@ and the convenience for the user. Only what the owner explicitly approves become
   our own model, not the phone's recognizer (it garbles mixed languages). Cost grows with conversation length
   (history resent) → part of the cost-per-user work. Owner's 2026-11-20 worry still stands: keep it simple.
 
+### 2026-12-03: A one-page website "make an invoice" to promote the app (owner, to REMEMBER — for later, not decided)
+- A single page where anyone can make an invoice, as a way to bring people to the app.
+- First the person picks the language; the page tells a little about the app.
+- Main path: download the app → the first invoice in about 2 taps.
+- Without downloading: also possible, but first they watch a short intro video about the app.
+- Owner: "something like this could be built" — details to think through later.
+
 ## ⚠️ Read first: the owner's main principle (2026-11-20)
 - The owner now thinks most of today's ideas below (main-screen chat, operation picker, voice templates, etc.) are
   probably extra complexity and may NOT be needed. Treat them as raw ideas, not plans.
