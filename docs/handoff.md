@@ -3,6 +3,8 @@
 Last updated: 2026-12-01. Update this file at the end of every session.
 
 ## Status
+- 2026-12-02 20:48: the owner RAN the SQL in Supabase (signature, client_signature / client_signed_name /
+  client_signed_at, my_prices). Full list of web → iPhone work: `docs/web-to-ios-plan.md`.
 - **Newest (2026-12-02, later, phone session, web + server):** 💲 Fill in prices (product-decisions §20), now a
   question tree with one-step-ahead requests (`/api/ai/price-step`). Pure tests
   pass (web 172, server tests/test_prices.py 6); **NOT run here: full server pytest (incl. the new API test in
