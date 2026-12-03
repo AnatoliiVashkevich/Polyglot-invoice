@@ -867,5 +867,8 @@ const pt: Record<string, string> = {
   "{name}’s card has no {what}. Add it now?": "O cartão de {name} não tem: {what}. Adicionar agora?",
   "address": "endereço",
   "phone": "telefone",
+  "Speak; tap ■ to send.": "Fale; toque ■ para enviar.",
+  "WORK": "TRABALHO",
+  "＋ Add a material or product": "＋ Adicionar material ou produto",
 };
 export default pt;

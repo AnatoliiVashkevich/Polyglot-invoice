@@ -44,6 +44,7 @@ export function AssistantChat({
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [tried, setTried] = useState(false);
+  const [recording, setRecording] = useState(false); // while speaking: no "Done" to tap by mistake
   const shown = items.filter((i) => !gone.has(i.title));
   const sum = totals(shown, prices);
 
@@ -169,6 +170,7 @@ export function AssistantChat({
             </Text>
           </View>
         )}
+        {recording && <Text style={[styles.small, { color: colors.muted, textAlign: 'center' }]}>{t('Speak; tap ■ to send.')}</Text>}
         <View style={styles.inputRow}>
           <TextInput
             value={draft}
@@ -176,18 +178,20 @@ export function AssistantChat({
             placeholder={t('Write or say what you did…')}
             placeholderTextColor={colors.faint}
             multiline
+            submitBehavior="submit"
+            onSubmitEditing={() => send(draft)}
             style={[styles.input, { color: colors.text, borderColor: colors.fieldLine, backgroundColor: colors.field }]}
           />
-          <Pressable
-            onPress={() => send(draft)}
-            disabled={!draft.trim() || busy}
-            accessibilityRole="button"
-            accessibilityLabel={t('Send')}
-            style={[styles.sendBtn, { backgroundColor: draft.trim() && !busy ? colors.accent : colors.line }]}>
-            <Text style={[styles.sendText, { color: colors.onAccent }]}>➤</Text>
-          </Pressable>
+          {/* ➤ only for typed text; the voice is sent by ■ itself (owner: no extra Send tap) */}
+          {draft.trim() && !recording ? (
+            <Pressable onPress={() => send(draft)} disabled={busy} accessibilityRole="button" accessibilityLabel={t('Send')} style={[styles.sendBtn, { backgroundColor: busy ? colors.line : colors.accent }]}>
+              <Text style={[styles.sendText, { color: colors.onAccent }]}>➤</Text>
+            </Pressable>
+          ) : (
+            <VoiceButton round onRecording={setRecording} onText={(said) => send(draft.trim() ? `${draft.trim()}, ${said}` : said)} />
+          )}
         </View>
-        <VoiceButton compact onText={(said) => setDraft((d) => (d.trim() ? `${d.trim()}, ${said}` : said))} />
+        {!recording && (
         <View style={styles.row}>
           <Pressable onPress={onManual} accessibilityRole="button" style={{ paddingVertical: 8, paddingRight: 8 }}>
             <Text style={[styles.small, { color: colors.accent, fontWeight: '700' }]}>{t('Fill in by hand')}</Text>
@@ -196,6 +200,7 @@ export function AssistantChat({
             <BigButton title={t('Done — next')} onPress={done} disabled={busy || !shown.length} />
           </View>
         </View>
+        )}
       </View>
     </View>
   );

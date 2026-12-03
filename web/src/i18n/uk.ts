@@ -867,5 +867,8 @@ const uk: Record<string, string> = {
   "{name}’s card has no {what}. Add it now?": "У картці {name} немає: {what}. Додати зараз?",
   "address": "адреса",
   "phone": "телефон",
+  "Speak; tap ■ to send.": "Говоріть; натисніть ■, щоб надіслати.",
+  "WORK": "РОБОТИ",
+  "＋ Add a material or product": "＋ Додати матеріал або товар",
 };
 export default uk;

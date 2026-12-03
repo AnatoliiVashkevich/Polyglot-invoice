@@ -868,5 +868,8 @@ const es: Record<string, string> = {
   "{name}’s card has no {what}. Add it now?": "La ficha de {name} no tiene: {what}. ¿Agregarlo ahora?",
   "address": "dirección",
   "phone": "teléfono",
+  "Speak; tap ■ to send.": "Hable; toque ■ para enviar.",
+  "WORK": "TRABAJO",
+  "＋ Add a material or product": "＋ Agregar material o producto",
 };
 export default es;

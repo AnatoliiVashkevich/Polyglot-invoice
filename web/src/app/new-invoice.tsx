@@ -135,6 +135,10 @@ export default function NewInvoiceScreen() {
   // points out what is missing (address, email, phone) — fixing it there comes back to Review
   const [skippedInfo, setSkippedInfo] = useState(false);
   const [fixingClient, setFixingClient] = useState(false);
+  // after the chat (owner, 2026-12-03): the agreed work is ONE compact block; the screen is for materials / products;
+  // "✎ Change" opens all the lines as before
+  const [fromChat, setFromChat] = useState(false);
+  const [allLines, setAllLines] = useState(false);
   const [work, setWork] = useState<WorkRow[]>([emptyWork()]);
   const [date, setDate] = useState(todayIso());
   const [dueDays, setDueDays] = useState<DueDays>(0);
@@ -695,9 +699,30 @@ export default function NewInvoiceScreen() {
         ) : null;
       case CHAT:
         return null; // the assistant chat has its own screen (below)
-      case LINES:
+      case LINES: {
+        const compact = fromChat && !allLines;
+        const agreed = work.filter((w) => kindOf(w) === 'work' && w.text.trim());
         return (
           <View style={styles.gap}>
+            {compact && (
+              // the work agreed in the chat, in one block (owner, 2026-12-03)
+              <View style={[styles.agreedCard, { backgroundColor: colors.card }]}>
+                <View style={styles.agreedHead}>
+                  <Text style={[styles.cardLabel, { color: colors.muted }]}>{t('WORK')}</Text>
+                  <Pressable onPress={() => setAllLines(true)} hitSlop={10} accessibilityRole="button">
+                    <Text style={[styles.small, { color: colors.accent, fontWeight: '700' }]}>✎ {t('Change')}</Text>
+                  </Pressable>
+                </View>
+                {agreed.map((w) => (
+                  <View key={w.key} style={styles.agreedRow}>
+                    <Text style={[styles.small, { color: colors.text, flex: 1 }]}>{w.text}</Text>
+                    <Text style={[styles.small, { color: colors.text, fontWeight: '700' }]}>{money((parseAmount(w.qty) || 1) * (parseAmount(w.price) || 0))}</Text>
+                  </View>
+                ))}
+              </View>
+            )}
+            {!compact && (
+            <>
             {/* 🎤 ✨ describe the work in words (typed or said): opens its own window (owner, 2026-11-30) */}
             <Pressable
               onPress={() => setWriting(true)}
@@ -721,7 +746,9 @@ export default function NewInvoiceScreen() {
                 setDescribeNote(t('Done. Please check the lines below; you can change anything.'));
               }}
             />
-            {work.map((w, i) => (
+            </>
+            )}
+            {(compact ? work.filter((w) => kindOf(w) !== 'work') : work).map((w, i) => (
               <View
                 key={w.key}
                 onLayout={(e) => lineY.current.set(w.key, e.nativeEvent.layout.y)}
@@ -879,7 +906,11 @@ export default function NewInvoiceScreen() {
                 )}
               </View>
             ))}
-            <BigButton kind="second" title={t('＋ Add line')} onPress={() => setWork((rows) => [...rows, emptyWork()])} />
+            <BigButton
+              kind="second"
+              title={compact ? t('＋ Add a material or product') : t('＋ Add line')}
+              onPress={() => setWork((rows) => [...rows, compact ? { ...emptyWork(), kind: 'material' } : emptyWork()])}
+            />
             {workLines.length > 0 && !workLines.some((l) => Number.isNaN(l.price) || Number.isNaN(l.qty)) && (
               <Text style={[styles.total, { color: colors.text }]}>
                 {t('Total')} {money(totals(workLines).total)}
@@ -887,6 +918,7 @@ export default function NewInvoiceScreen() {
             )}
           </View>
         );
+      }
       case DATE:
         return (
           <View style={styles.gap}>
@@ -1112,9 +1144,15 @@ export default function NewInvoiceScreen() {
           intro={t('What did you do? Tell me in your own words — I will list the work with usual prices and ask a short question where it helps.')}
           onDone={(lines) => {
             setWork([...lines.map((l) => ({ ...emptyWork(), text: l.text, qty: String(l.qty), price: l.price ? String(l.price) : '' })), ...work.filter((w) => w.text.trim() && kindOf(w) !== 'work')]);
+            lines.forEach((l) => checked.current.add(l.text.trim())); // agreed in the chat: no second AI check
+            setFromChat(true);
+            setAllLines(false);
             go(LINES);
           }}
-          onManual={() => go(LINES)}
+          onManual={() => {
+            setFromChat(false);
+            go(LINES);
+          }}
         />
       ) : (
       <ScrollView automaticallyAdjustKeyboardInsets ref={scrollRef} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
@@ -1203,6 +1241,9 @@ export default function NewInvoiceScreen() {
 }
 
 const styles = StyleSheet.create({
+  agreedCard: { borderRadius: radius.md, padding: 14, gap: 6 },
+  agreedHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  agreedRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 10 },
   topBtn: { fontSize: 17, fontWeight: '600', width: 84 },
   topTitle: { fontSize: 14, fontWeight: '600', flexShrink: 1, textAlign: 'center' },

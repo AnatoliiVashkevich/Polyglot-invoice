@@ -867,5 +867,8 @@ const ru: Record<string, string> = {
   "{name}’s card has no {what}. Add it now?": "В карточке {name} нет: {what}. Добавить сейчас?",
   "address": "адрес",
   "phone": "телефон",
+  "Speak; tap ■ to send.": "Говорите; нажмите ■, чтобы отправить.",
+  "WORK": "РАБОТЫ",
+  "＋ Add a material or product": "＋ Добавить материал или товар",
 };
 export default ru;

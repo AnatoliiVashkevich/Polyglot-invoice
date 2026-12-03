@@ -19,8 +19,10 @@ const MAX_SECONDS = 180; // owner: 3 minutes (§6s, changed 2026-11-20); at the 
 const WARN_SECONDS = 150; // orange with "30 s left"
 const RECORDING = { ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true }; // the sound level for the wave
 
-// compact (owner, 2026-12-03): the smaller button under the assistant chat's text box
-export function VoiceButton({ onText, label, compact }: { onText: (text: string) => void; label?: string; compact?: boolean }) {
+// compact (owner, 2026-12-03): the smaller button. round: the 🎤 circle next to the assistant chat's text box — while
+// recording it is "■ Send": stopping sends the words at once (no separate Send button). onRecording tells the chat,
+// which hides "Done — next" meanwhile (owner: "I want to tap Done instead of Stop").
+export function VoiceButton({ onText, label, compact, round, onRecording }: { onText: (text: string) => void; label?: string; compact?: boolean; round?: boolean; onRecording?: (on: boolean) => void }) {
   const colors = useColors();
   const recorder = useAudioRecorder(RECORDING);
   const state = useAudioRecorderState(recorder, 250);
@@ -77,6 +79,9 @@ export function VoiceButton({ onText, label, compact }: { onText: (text: string)
   }, [state.isRecording, seconds]);
 
   const recording = state.isRecording;
+  useEffect(() => {
+    onRecording?.(recording || busy);
+  }, [recording, busy, onRecording]);
   // the wave: the sound level 10 times a second
   useEffect(() => {
     if (!recording) return;
@@ -89,6 +94,23 @@ export function VoiceButton({ onText, label, compact }: { onText: (text: string)
   }, [recording, recorder]);
 
   const bars = [...Array(Math.max(0, WAVE_BARS - levels.length)).fill(0.08), ...levels];
+  if (round)
+    return (
+      <Pressable
+        onPress={busy ? undefined : recording ? stop : start}
+        accessibilityRole="button"
+        accessibilityLabel={recording ? t('Send') : t('Say it')}
+        style={({ pressed }) => [
+          styles.round,
+          recording ? { backgroundColor: '#E5484D' } : { backgroundColor: pressed ? colors.line : colors.card, borderColor: colors.accent, borderWidth: 2 },
+        ]}>
+        {busy ? (
+          <ActivityIndicator color={colors.accent} />
+        ) : (
+          <Text style={[styles.roundIcon, { color: recording ? '#FFFFFF' : colors.accent }]}>{recording ? '■' : '🎤'}</Text>
+        )}
+      </Pressable>
+    );
   return (
     <View style={{ gap: 8 }}>
       <Pressable
@@ -135,6 +157,8 @@ export function VoiceButton({ onText, label, compact }: { onText: (text: string)
 }
 
 const styles = StyleSheet.create({
+  round: { width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center' },
+  roundIcon: { fontSize: 22, fontWeight: '800' },
   btn: { height: 54, borderRadius: radius.md, borderWidth: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   text: { fontSize: 17, fontWeight: '800' },
   listening: { borderRadius: radius.md, borderWidth: 1, padding: 12, gap: 10 },
