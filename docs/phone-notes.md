@@ -119,6 +119,9 @@ and the convenience for the user. Only what the owner explicitly approves become
   Only the SCREEN language here; the client's / documents' language stays per client.
 - Owner (20:36), decided shape: the first screen shows ONE button with the phone's language already on it
   (e.g. "Русский ▾"); tap it → a scroll list of the other languages (each in itself) to pick another; then Next.
+- Owner (20:38): under the button, in the chosen language: "This language is used for the app's screens."
+  Next step: "In which language do you want to make documents for your clients?" (Settings already has
+  doc_language). Claude: English picked by default (US clients), with "you can change it for each client".
 
 ## ⚠️ Read first: the owner's main principle (2026-11-20)
 - The owner now thinks most of today's ideas below (main-screen chat, operation picker, voice templates, etc.) are
