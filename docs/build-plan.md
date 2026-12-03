@@ -203,6 +203,13 @@ an accent are often misheard, so the client is never taken from the voice):
   Create.
 - Task: 1 Client · 2 Assistant chat (what to do, prices optional) · 3 When? · 4 Repeat? · 5 Remind you? (as now).
 - Note: one screen as now (text or voice), no chat — to confirm with the owner.
+- **ONE scheme for task / estimate / invoice** (owner, 2026-12-03, "build it, let's see"): 1 Client (by hand) ·
+  2 Check info (new client) · 3 Assistant chat (work + prices: OPTIONAL in a task, REQUIRED in an estimate / invoice)
+  · 4 Materials and products (task: what to buy; estimate: materials; invoice: bought and sold) · 5 When (task: date,
+  time, repeat, remind; estimate: date; invoice: date + due) · 6 Review → Create. Prices must be seen: an estimate /
+  invoice can't be created with a line without a price (red), and AI-suggested prices left untouched get "The AI
+  suggested these prices. Checked?" [Yes] [Fix]. First build (web): the chat as the work step; the current lines
+  screen becomes "Materials and products" (the chat's lines are there too, editable by hand).
 Next: draw the screens and agree on them before building.
 
 ## Decided direction, to build (owner, 2026-12-03): one job = linked documents, no new screen entity
