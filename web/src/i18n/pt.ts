@@ -830,5 +830,16 @@ const pt: Record<string, string> = {
   "Yes, all correct": "Sim, tudo certo",
   "Suggested by the AI: usual price {range}. Check it or type your own.": "Sugerido pela IA: preço habitual {range}. Confira ou digite o seu.",
   "My price is right": "Meu preço está certo",
+  "What the job includes, a rough price, and extra work not to forget.": "O que o trabalho inclui, um preço aproximado e trabalhos extras para não esquecer.",
+  "Rough labor prices for {area}, as of {date}. Only a hint: your price is your decision.": "Preços aproximados de mão de obra para {area}, em {date}. Só uma dica: o preço é decisão sua.",
+  "Usually {range} (a hint)": "Normalmente {range} (uma dica)",
+  "What is included": "O que inclui",
+  "{n} in the invoice": "na fatura: {n}",
+  "Tick the steps to show them in the invoice under this line. The price stays one.": "Marque os passos para mostrá-los na fatura sob esta linha. O preço continua um só.",
+  "Untick all": "Desmarcar tudo",
+  "Tick all": "Marcar tudo",
+  "Didn’t forget?": "Não esqueceu?",
+  "Not in the price above. Did you do any of it? Tick it to bill it.": "Não está no preço acima. Fez algo disso? Marque para cobrar.",
+  "Usually needs a licensed pro. Check before you take it.": "Normalmente exige um profissional licenciado. Confira antes de aceitar.",
 };
 export default pt;

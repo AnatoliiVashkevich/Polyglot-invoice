@@ -1,8 +1,9 @@
-// WEB VERSION (owner, 2026-12-02, product-decisions §20): 💲 Fill in prices. Each job is ONE line: its name, the
-// market range of the main work, and the sum of what is picked. Tap it to open the details: chips by group (one size,
-// one mount type…, any number of related works). Every picked option has a box with the price, the low end of its
-// range written in to start with; the person types his own over it. "Apply" puts the picks into the lines.
-// The logic is in lib/price-pick.ts.
+// WEB VERSION (owner, 2026-12-03, product-decisions §20, version 3): 💲 Fill in prices = SCOPE + "didn't forget?".
+// For each job of the lines: a rough range (only a hint — "think about your own price") and a box with HIS price;
+// "What is included" — the standard's steps, which he may tick to print under the line as the work done (one price,
+// no haggling over each step); "Didn't forget?" — works NOT included, ticked ones become their own lines with a price
+// box (the low end to start with), ⚠️ = usually needs a licensed trade. "Apply" puts it all in the lines.
+// The logic is in lib/scope-pick.ts. (The chips version and the question tree are in git history / the backup branch.)
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,32 +12,32 @@ import { BigButton } from '@/components/form';
 import { showToast, whileBusy } from '@/components/toast';
 import { Modal } from '@/components/web-modal';
 import { locale, t } from '@/i18n';
-import { askAiConsent, fillPrices } from '@/lib/ai';
+import { askAiConsent, fillScope } from '@/lib/ai';
 import { Alert } from '@/lib/alert-queue';
 import { formatDay } from '@/lib/dates';
 import { money } from '@/lib/money';
 import {
-  jobRange,
-  jobTotal,
-  linesFromPicks,
-  pickedExtras,
-  pickKey,
-  rangeText,
-  startPicks,
-  toggle,
-  type Picks,
-  type PriceJob,
-  type PriceLine,
-} from '@/lib/price-pick';
+  key,
+  range,
+  scopeLines,
+  startScope,
+  toggleAllSteps,
+  toggleExtra,
+  toggleStep,
+  type ScopeJob,
+  type ScopeLine,
+  type ScopeState,
+} from '@/lib/scope-pick';
 import { radius, useColors } from '@/theme';
 
-export type PriceAnswer = { jobs: PriceJob[]; asOf: string; area: string };
+export type PriceLine = ScopeLine;
+type Answer = { jobs: ScopeJob[]; asOf: string; area: string };
 
 /** The "💲 Fill in prices" button under "Describe it in words" (invoice, estimate, task): sends the work lines,
- *  opens the window, and gives back the picked lines + which rows they replace. */
+ *  opens the window, and gives back the lines + which rows they replace. */
 export function PriceButton({ items, address, onApply }: { items: { key: string; text: string }[]; address: string; onApply: (lines: PriceLine[], sentKeys: string[]) => void }) {
   const colors = useColors();
-  const [answer, setAnswer] = useState<PriceAnswer | null>(null);
+  const [answer, setAnswer] = useState<Answer | null>(null);
   const [sent, setSent] = useState<string[]>([]);
   const [finding, setFinding] = useState(false);
   const find = async () => {
@@ -46,7 +47,7 @@ export function PriceButton({ items, address, onApply }: { items: { key: string;
     if (!(await askAiConsent())) return;
     setFinding(true);
     try {
-      const r = await whileBusy(fillPrices(work.map((i) => i.text.trim()), address), t('Finding prices…'));
+      const r = await whileBusy(fillScope(work.map((i) => i.text.trim()), address), t('Finding prices…'));
       if (!r.jobs.length) return showToast({ text: t('No prices found for this work. Please check it yourself.') });
       setSent(work.map((i) => i.key));
       setAnswer({ jobs: r.jobs, asOf: r.as_of, area: r.area || address });
@@ -66,37 +67,47 @@ export function PriceButton({ items, address, onApply }: { items: { key: string;
         <Text style={styles.findIcon}>💲</Text>
         <View style={{ flex: 1 }}>
           <Text style={[styles.findTitle, { color: colors.accent }]}>{t('Fill in prices')}</Text>
-          <Text style={[styles.small, { color: colors.muted }]}>{t('Market prices for your work; pick the details, type your own.')}</Text>
+          <Text style={[styles.small, { color: colors.muted }]}>{t('What the job includes, a rough price, and extra work not to forget.')}</Text>
         </View>
       </Pressable>
-      <PriceSheet
-        answer={answer}
-        onClose={() => setAnswer(null)}
-        onApply={(lines) => {
-          setAnswer(null);
-          onApply(lines, sent);
-        }}
-      />
+      <Modal visible={!!answer} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setAnswer(null)}>
+        {answer && (
+          <Body
+            answer={answer}
+            onClose={() => setAnswer(null)}
+            onApply={(lines) => {
+              setAnswer(null);
+              onApply(lines, sent);
+            }}
+          />
+        )}
+      </Modal>
     </>
   );
 }
 
-export function PriceSheet({ answer, onClose, onApply }: { answer: PriceAnswer | null; onClose: () => void; onApply: (lines: PriceLine[]) => void }) {
-  return (
-    <Modal visible={!!answer} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      {answer && <Body answer={answer} onClose={onClose} onApply={onApply} />}
-    </Modal>
-  );
-}
-
-function Body({ answer, onClose, onApply }: { answer: PriceAnswer; onClose: () => void; onApply: (lines: PriceLine[]) => void }) {
+function Body({ answer, onClose, onApply }: { answer: Answer; onClose: () => void; onApply: (lines: PriceLine[]) => void }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { jobs } = answer;
-  const [picks, setPicks] = useState<Picks>(() => startPicks(jobs));
-  const [open, setOpen] = useState<number | null>(jobs.length === 1 ? 0 : null);
-  const lines = linesFromPicks(jobs, picks);
+  const [st, setSt] = useState<ScopeState>(() => startScope(jobs));
+  const [openSteps, setOpenSteps] = useState<Record<number, boolean>>({});
+  const lines = scopeLines(jobs, st);
   const total = lines.reduce((s, l) => s + l.price, 0);
+  const box = (value: string, onChange: (v: string) => void, label: string) => (
+    <View style={[styles.box, { borderColor: colors.fieldLine, backgroundColor: colors.field }]}>
+      <Text style={[styles.boxSign, { color: colors.muted }]}>$</Text>
+      <TextInput
+        value={value}
+        onChangeText={onChange}
+        keyboardType="decimal-pad"
+        selectTextOnFocus
+        accessibilityLabel={label}
+        style={[styles.boxInput, { color: colors.text }]}
+      />
+      <Text style={[styles.boxSign, { color: colors.faint }]}>✎</Text>
+    </View>
+  );
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -109,143 +120,124 @@ function Body({ answer, onClose, onApply }: { answer: PriceAnswer; onClose: () =
         <Text style={[styles.title, { color: colors.text }]}>💲 {t('Prices for your work')}</Text>
         {/* owner: always say for where and when, and that the decision is his */}
         <Text style={[styles.small, { color: colors.muted }]}>
-          {t('Usual labor prices for {area}, as of {date}. They can be wrong: think about your own price before you decide.', {
+          {t('Rough labor prices for {area}, as of {date}. Only a hint: your price is your decision.', {
             area: answer.area || t('the USA'),
             date: formatDay(answer.asOf, locale()),
           })}
         </Text>
 
         {jobs.map((job, j) => {
-          const range = jobRange(job);
-          const extras = pickedExtras(job, picks, j);
-          const isOpen = open === j;
-          const sum = jobTotal(picks, j);
+          const ticked = job.steps.filter((_, s) => st.steps[key(j, s)]).length;
+          const open = !!openSteps[j];
           return (
-            <View key={j} style={[styles.card, { backgroundColor: colors.panel, borderColor: isOpen ? colors.accent : colors.line }]}>
-              {/* the closed line: name · range of the main work · the sum of the picks */}
-              <Pressable
-                onPress={() => range && setOpen(isOpen ? null : j)}
-                accessibilityRole="button"
-                accessibilityState={{ expanded: isOpen }}
-                style={styles.head}>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={[styles.jobTitle, { color: colors.text }]}>{job.title}</Text>
-                  {range ? (
-                    <Text style={[styles.small, { color: colors.muted }]}>
-                      {t('Market')}: {rangeText(range.low, range.high)}
-                    </Text>
-                  ) : (
-                    <Text style={[styles.small, { color: colors.muted }]}>{t('No data for this work yet. Please check the price yourself.')}</Text>
-                  )}
-                </View>
-                {range && (
-                  <View style={{ alignItems: 'flex-end' }}>
-                    <Text style={[styles.sum, { color: colors.text }]}>{money(sum)}</Text>
-                    <Text style={[styles.arrow, { color: colors.accent }]}>{isOpen ? '▴' : '▾'}</Text>
-                  </View>
-                )}
-              </Pressable>
-              {extras.length > 0 && <Text style={[styles.small, { color: colors.text }]}>+ {extras.join(', ')}</Text>}
-              {range && !isOpen && (
-                <Text style={[styles.hint, { color: colors.faint }]}>
-                  {t('Tap to choose: {what}', { what: job.groups.map((g) => g.name.toLowerCase()).join(', ') })}
+            <View key={j} style={[styles.card, { backgroundColor: colors.panel, borderColor: colors.line }]}>
+              <Text style={[styles.jobTitle, { color: colors.text }]}>{job.title}</Text>
+              <View style={styles.priceRow}>
+                <Text style={[styles.small, { color: colors.muted, flex: 1 }]}>
+                  {t('Usually {range} (a hint)', { range: range(job.low, job.high) })}
                 </Text>
-              )}
+                {box(st.price[j] ?? '', (v) => setSt((s) => ({ ...s, price: s.price.map((p, i) => (i === j ? v : p)) })), t('Your price'))}
+              </View>
 
-              {isOpen &&
-                job.groups.map((g, gi) => (
-                  <View key={gi} style={{ gap: 8 }}>
-                    <Text style={[styles.group, { color: colors.muted }]}>
-                      {g.name} · {g.pick === 'one' ? t('pick one') : t('pick any')}
+              {job.steps.length > 0 && (
+                <View style={{ gap: 6 }}>
+                  <Pressable onPress={() => setOpenSteps((o) => ({ ...o, [j]: !open }))} accessibilityRole="button" accessibilityState={{ expanded: open }} style={styles.sectionHead}>
+                    <Text style={[styles.section, { color: colors.text }]}>
+                      {t('What is included')}
+                      {ticked ? ` · ${t('{n} in the invoice', { n: ticked })}` : ''}
                     </Text>
-                    <View style={styles.chips}>
-                      {g.options.map((o, oi) => {
-                        const on = pickKey(j, gi, oi) in picks;
+                    <Text style={[styles.arrow, { color: colors.accent }]}>{open ? '▴' : '▾'}</Text>
+                  </Pressable>
+                  {open && (
+                    <>
+                      <Text style={[styles.hint, { color: colors.faint }]}>{t('Tick the steps to show them in the invoice under this line. The price stays one.')}</Text>
+                      {job.steps.map((s, si) => {
+                        const on = !!st.steps[key(j, si)];
                         return (
-                          <Pressable
-                            key={oi}
-                            onPress={() => setPicks((p) => toggle(p, jobs, j, gi, oi))}
-                            accessibilityRole={g.pick === 'one' ? 'radio' : 'checkbox'}
-                            accessibilityState={{ checked: on }}
-                            style={[styles.chip, { borderColor: on ? colors.accent : colors.line, backgroundColor: on ? colors.accent : colors.card }]}>
-                            <Text style={[styles.chipText, { color: on ? colors.onAccent : colors.text }]}>
-                              {o.license ? '⚠️ ' : ''}
-                              {o.label}
-                            </Text>
-                            <Text style={[styles.chipRange, { color: on ? colors.onAccent : colors.muted }]}>{rangeText(o.low, o.high)}</Text>
+                          <Pressable key={si} onPress={() => setSt((x) => toggleStep(x, j, si))} accessibilityRole="checkbox" accessibilityState={{ checked: on }} style={styles.check}>
+                            <View style={[styles.tickBox, { borderColor: on ? colors.accent : colors.fieldLine, backgroundColor: on ? colors.accent : 'transparent' }]}>
+                              {on && <Text style={[styles.tick, { color: colors.onAccent }]}>✓</Text>}
+                            </View>
+                            <Text style={[styles.checkText, { color: colors.text }]}>{s}</Text>
                           </Pressable>
                         );
                       })}
-                    </View>
-                    {/* the picked ones: the range and his price, editable */}
-                    {g.options.map((o, oi) => {
-                      const key = pickKey(j, gi, oi);
-                      if (!(key in picks)) return null;
-                      return (
-                        <View key={`p${oi}`} style={{ gap: 2 }}>
-                          <View style={styles.priceRow}>
-                            <Text style={[styles.priceLabel, { color: colors.text }]} numberOfLines={2}>
-                              {o.label}
-                            </Text>
-                            <Text style={[styles.small, { color: colors.muted }]}>{rangeText(o.low, o.high)}</Text>
-                            <View style={[styles.box, { borderColor: colors.fieldLine, backgroundColor: colors.field }]}>
-                              <Text style={[styles.boxSign, { color: colors.muted }]}>$</Text>
-                              <TextInput
-                                value={picks[key]}
-                                onChangeText={(v) => setPicks((p) => ({ ...p, [key]: v }))}
-                                keyboardType="decimal-pad"
-                                selectTextOnFocus
-                                accessibilityLabel={t('Your price')}
-                                style={[styles.boxInput, { color: colors.text }]}
-                              />
-                              <Text style={{ color: colors.faint }}>✎</Text>
-                            </View>
+                      <Pressable onPress={() => setSt((x) => toggleAllSteps(x, j, job.steps.length))} accessibilityRole="button" style={{ alignSelf: 'flex-start' }}>
+                        <Text style={[styles.small, { color: colors.accent, fontWeight: '700' }]}>
+                          {ticked === job.steps.length ? t('Untick all') : t('Tick all')}
+                        </Text>
+                      </Pressable>
+                    </>
+                  )}
+                </View>
+              )}
+
+              {job.extras.length > 0 && (
+                <View style={{ gap: 6 }}>
+                  <Text style={[styles.section, { color: colors.text }]}>{t('Didn’t forget?')}</Text>
+                  <Text style={[styles.hint, { color: colors.faint }]}>{t('Not in the price above. Did you do any of it? Tick it to bill it.')}</Text>
+                  {job.extras.map((e, ei) => {
+                    const k = key(j, ei);
+                    const on = k in st.extras;
+                    return (
+                      <View key={ei} style={{ gap: 6 }}>
+                        <Pressable onPress={() => setSt((x) => toggleExtra(x, j, ei, e.low))} accessibilityRole="checkbox" accessibilityState={{ checked: on }} style={styles.check}>
+                          <View style={[styles.tickBox, { borderColor: on ? colors.accent : colors.fieldLine, backgroundColor: on ? colors.accent : 'transparent' }]}>
+                            {on && <Text style={[styles.tick, { color: colors.onAccent }]}>✓</Text>}
                           </View>
-                          {o.license && <Text style={[styles.small, { color: colors.muted }]}>⚠️ {t('This work may need a license in your state.')}</Text>}
-                        </View>
-                      );
-                    })}
-                  </View>
-                ))}
+                          <Text style={[styles.checkText, { color: colors.text }]}>
+                            {e.license ? '⚠️ ' : ''}
+                            {e.label}
+                          </Text>
+                          <Text style={[styles.small, { color: colors.muted }]}>~{range(e.low, e.high)}</Text>
+                        </Pressable>
+                        {e.license && <Text style={[styles.hint, { color: colors.faint, marginLeft: 34 }]}>{t('Usually needs a licensed pro. Check before you take it.')}</Text>}
+                        {on && (
+                          <View style={{ marginLeft: 34 }}>
+                            {box(st.extras[k], (v) => setSt((x) => ({ ...x, extras: { ...x.extras, [k]: v } })), e.label)}
+                          </View>
+                        )}
+                      </View>
+                    );
+                  })}
+                </View>
+              )}
             </View>
           );
         })}
       </ScrollView>
       <View style={[styles.bottom, { borderTopColor: colors.line, paddingBottom: Math.max(insets.bottom, 16) }]}>
-        {lines.length > 0 && (
-          <Text style={[styles.small, { color: colors.muted, textAlign: 'center' }]}>
-            {t('{n} line(s) · {total}', { n: lines.length, total: money(total) })}
-          </Text>
-        )}
-        <BigButton title={t('Apply')} onPress={() => onApply(lines)} disabled={!lines.length} />
+        <Text style={[styles.total, { color: colors.text }]}>
+          {t('Total')} {money(total)}
+        </Text>
+        <BigButton title={t('Apply')} onPress={() => onApply(lines)} />
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  findBtn: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 2, borderRadius: radius.md, padding: 14 },
+  findBtn: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 2, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12 },
   findIcon: { fontSize: 26 },
   findTitle: { fontSize: 17, fontWeight: '800' },
-  top: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 12, paddingBottom: 10 },
-  back: { fontSize: 17, fontWeight: '700' },
+  top: { flexDirection: 'row', paddingHorizontal: 16, paddingTop: 12, minHeight: 40, alignItems: 'center' },
+  back: { fontSize: 17, fontWeight: '600' },
   title: { fontSize: 24, fontWeight: '800' },
-  small: { fontSize: 13 },
-  hint: { fontSize: 12 },
-  card: { borderRadius: radius.md, borderWidth: 1.5, padding: 12, gap: 10 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  jobTitle: { fontSize: 17, fontWeight: '800' },
-  sum: { fontSize: 18, fontWeight: '800' },
-  arrow: { fontSize: 16, fontWeight: '800' },
-  group: { fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.3 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { borderWidth: 1.5, borderRadius: radius.md, paddingHorizontal: 10, paddingVertical: 6, alignItems: 'flex-start' },
-  chipText: { fontSize: 15, fontWeight: '600' },
-  chipRange: { fontSize: 12 },
-  priceRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  priceLabel: { flex: 1, fontSize: 15, fontWeight: '600' },
-  box: { flexDirection: 'row', alignItems: 'center', width: 110, height: 42, borderWidth: 1.5, borderRadius: radius.sm, paddingHorizontal: 8, gap: 4 },
-  boxSign: { fontSize: 16 },
-  boxInput: { flex: 1, fontSize: 17, fontWeight: '700', minWidth: 0 },
-  bottom: { paddingHorizontal: 16, paddingTop: 10, gap: 6, borderTopWidth: StyleSheet.hairlineWidth },
+  small: { fontSize: 14, lineHeight: 20 },
+  hint: { fontSize: 13, lineHeight: 18 },
+  card: { borderRadius: radius.md, borderWidth: 1, padding: 14, gap: 12 },
+  jobTitle: { fontSize: 18, fontWeight: '800' },
+  priceRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  box: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderRadius: radius.sm, paddingHorizontal: 10, height: 44, minWidth: 120, gap: 4 },
+  boxSign: { fontSize: 16, fontWeight: '600' },
+  boxInput: { flex: 1, fontSize: 17, fontWeight: '700', minWidth: 60 },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  section: { fontSize: 15, fontWeight: '800' },
+  arrow: { fontSize: 18, fontWeight: '700' },
+  check: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 },
+  tickBox: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  tick: { fontSize: 15, fontWeight: '800' },
+  checkText: { flex: 1, fontSize: 15, lineHeight: 20 },
+  bottom: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 16, paddingTop: 12, gap: 8 },
+  total: { fontSize: 17, fontWeight: '800', textAlign: 'right' },
 });

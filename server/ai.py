@@ -750,3 +750,82 @@ def clean_receipt(r: dict, today: str) -> dict:
     category = r.get("category") if r.get("category") in EXPENSE_CATEGORIES else "Other"
     return {"store": str(r.get("store") or "").strip()[:200], "date": day, "amount": amount, "category": category,
             "description": str(r.get("description") or "").strip()[:300]}
+
+
+# ---------- 💲 Fill in prices, version 3: the job's SCOPE + "didn't forget?" (owner, 2026-12-03) ----------
+# A job → (1) its steps (what the standard includes), offered as a description under the line, (2) a rough range as a
+# hint and his own price, (3) extra works NOT included, so he doesn't forget to bill them. Tested on the real model:
+# "the standard = everything until the result is finished" put the trim inside a door install by itself.
+SCOPE_RULES = PRICE_BASICS + """
+
+THE STANDARD JOB = EVERYTHING UNTIL THE RESULT IS FINISHED. Imagine the customer looking at the result when the
+worker leaves: the job is "done" only when it is complete, works, and looks finished in the normal way, with nothing
+left for another trade to finish (a door: hung, opening and closing, handle working, trim on both sides; a TV: on
+the wall, level, cables neat). Every step needed for that is INCLUDED in the standard price.
+The standard STARTS from a ready place with the materials there. So an EXTRA is only what changes the start or goes
+beyond the normal finish: removing or moving what was there before, fixing a place that isn't ready (widening,
+patching, a wall that needs extra work), more items, special materials or harder conditions, upgrades above the
+normal finish (painting, custom trim), hauling debris away.
+
+You get the work he listed (one item per line). Split it into jobs ("повесить ТВ и собрать диван" = 2 jobs); never
+invent jobs. For each job, for its MOST COMMON case (doors: one interior pre-hung swing door in a ready opening; TV:
+one TV up to 65" on drywall; furniture: one item of the usual size) — unless his words say otherwise:
+- title: short, as on an invoice, in his language.
+- low / high: a ROUGH labor range for that case in the area (a hint, not "the right price").
+- steps: what the standard includes, step by step, as a worker lists the work done on an invoice, 4-8 short items,
+  plain words, complete. No "if" in a step: a step is either included or not.
+- extras: 5-10 works NOT included that often come with this job, so he doesn't forget to bill them. Each is ONE
+  work (never merge works of different price: "lift off the old door", "tear out the old frame", "carry the debris
+  out on site", "haul away and dispose" are separate). Never anything that is a step. Each with a rough labor
+  range = ONLY THE ADDED TIME while already on site (tiny tasks are cheap), never 0. license = true when it usually
+  needs a licensed trade (new outlet or circuit, gas, plumbing that changes pipes)."""
+
+
+class AiScopeExtra(BaseModel):
+    label: str = Field(max_length=120)
+    low: float
+    high: float
+    license: bool
+
+
+class AiScopeJob(BaseModel):
+    title: str = Field(max_length=200)
+    low: float
+    high: float
+    steps: list[str]
+    extras: list[AiScopeExtra]
+
+
+class AiScopes(BaseModel):
+    jobs: list[AiScopeJob]
+
+
+def clean_scopes(jobs: list[dict]) -> list[dict]:
+    """Small and sane: at most 10 jobs, 8 steps, 10 extras; low <= high; an extra with no price or the same as a step
+    is dropped (the AI sometimes offers what is already included)."""
+    out = []
+    for job in jobs:
+        title = (job.get("title") or "").strip()[:200]
+        if not title or len(out) == 10:
+            continue
+        steps = [s.strip()[:160] for s in (job.get("steps") or []) if s and s.strip()][:8]
+        same = {s.lower() for s in steps}
+        extras = []
+        for e in job.get("extras") or []:
+            label = (e.get("label") or "").strip()[:120]
+            low, high = sorted((_dollars(e.get("low")), _dollars(e.get("high"))))
+            if label and high > 0 and label.lower() not in same and len(extras) < 10:
+                extras.append({"label": label, "low": low, "high": high, "license": bool(e.get("license"))})
+        low, high = sorted((_dollars(job.get("low")), _dollars(job.get("high"))))
+        out.append({"title": title, "low": low, "high": high, "steps": steps, "extras": extras})
+    return out
+
+
+def price_scope(texts: list[str], area: str = "", trade: str = "") -> list[dict]:
+    """The listed work -> [{title, low, high, steps: [...], extras: [{label, low, high, license}]}]."""
+    texts = [t.strip()[:500] for t in texts if t and t.strip()][:30]
+    if not texts:
+        return []
+    numbered = "\n".join(f"{i + 1}. {t}" for i, t in enumerate(texts))
+    parsed = _ask(AiScopes, context(trade) + "\n\n" + SCOPE_RULES, f"AREA OF THE JOB: {_where(area)}\n\nWORK:\n{numbered}")
+    return clean_scopes([j.model_dump() for j in parsed.jobs])

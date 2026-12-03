@@ -3,6 +3,11 @@
 Last updated: 2026-12-01. Update this file at the end of every session.
 
 ## Status
+- **2026-12-03 later: 💲 VERSION 3 is on the site for the owner to test** — scope + "didn't forget?" (decisions §20).
+  Notes from the real-model runs: with ONE job the small extras are priced right (lifting off a door $10-25); with
+  TWO jobs in one request they come out higher ($50-120) — consider one request per job; the TV once listed "the
+  customer's mount" as an extra while mounting is included. Owner's later idea: per-worker switch "in my price /
+  separately" for disputed items (trim).
 - **⚠️ REMIND THE OWNER FIRST (2026-12-03): we are reworking 💲 Fill in prices.** The question-tree version on the
   site works badly (owner); the owner asked to roll the site back to the first chips version for now and to find a
   different approach. What we learned testing on the REAL model (gpt-5.4-mini) in VS Code, scripts in the scratchpad

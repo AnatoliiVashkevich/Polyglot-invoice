@@ -8,6 +8,7 @@ import { accessToken, api, API_URL } from '@/lib/api';
 import type { Line } from '@/lib/invoice-math';
 import { quickLines } from '@/lib/quick-lines';
 import type { PriceJob } from '@/lib/price-pick';
+import type { ScopeJob } from '@/lib/scope-pick';
 import { Alert } from '@/lib/alert-queue';
 import { audioFileName } from '@/lib/web-download';
 
@@ -87,4 +88,10 @@ export async function describeToLines(text: string): Promise<{ lines: AiLine[]; 
  *  Ask askAiConsent() first. Throws when the AI is not available. */
 export async function fillPrices(texts: string[], address: string): Promise<{ jobs: PriceJob[]; as_of: string; area: string }> {
   return api<{ jobs: PriceJob[]; as_of: string; area: string }>('/api/ai/prices', { method: 'POST', body: { texts, address } });
+}
+
+/** 💲 Fill in prices, version 3 (owner, 2026-12-03): each job's steps (what the standard includes), a rough range as
+ *  a hint, and extra works NOT included ("didn't forget?"). Ask askAiConsent() first. Throws without the AI. */
+export async function fillScope(texts: string[], address: string): Promise<{ jobs: ScopeJob[]; as_of: string; area: string }> {
+  return api<{ jobs: ScopeJob[]; as_of: string; area: string }>('/api/ai/scope', { method: 'POST', body: { texts, address } });
 }

@@ -830,5 +830,16 @@ const uk: Record<string, string> = {
   "Yes, all correct": "Так, усе правильно",
   "Suggested by the AI: usual price {range}. Check it or type your own.": "Запропоновано AI: звичайна ціна {range}. Перевірте або впишіть свою.",
   "My price is right": "Ціна правильна",
+  "What the job includes, a rough price, and extra work not to forget.": "Що входить у роботу, приблизна ціна й додаткові роботи, щоб не забути.",
+  "Rough labor prices for {area}, as of {date}. Only a hint: your price is your decision.": "Приблизні ціни на роботу для {area}, на {date}. Це лише підказка: ціна — ваше рішення.",
+  "Usually {range} (a hint)": "Зазвичай {range} (орієнтир)",
+  "What is included": "Що входить",
+  "{n} in the invoice": "в інвойсі: {n}",
+  "Tick the steps to show them in the invoice under this line. The price stays one.": "Позначте кроки, щоб показати їх в інвойсі під цим рядком. Ціна лишається одна.",
+  "Untick all": "Зняти всі",
+  "Tick all": "Позначити всі",
+  "Didn’t forget?": "Не забули?",
+  "Not in the price above. Did you do any of it? Tick it to bill it.": "Не входить у ціну вище. Робили щось із цього? Позначте, щоб виставити рахунок.",
+  "Usually needs a licensed pro. Check before you take it.": "Зазвичай потрібен ліцензований майстер. Перевірте, перш ніж братися.",
 };
 export default uk;

@@ -664,6 +664,17 @@ def ai_prices(body: PricesAsk, uid: str = Depends(auth.current_user)):
         raise HTTPException(503, str(e))
 
 
+@app.post("/api/ai/scope")
+def ai_scope(body: PricesAsk, uid: str = Depends(auth.current_user)):
+    """💲 Fill in prices, version 3 (owner, 2026-12-03): each job's steps (what the standard includes, for the invoice
+    description), a rough range as a hint, and extra works NOT included ("didn't forget?"). 503 = no AI right now."""
+    area, trade = _price_area(uid, body.address)
+    try:
+        return {"jobs": ai.price_scope(body.texts, area, trade), "as_of": db.today_local(), "area": area}
+    except ai.AiUnavailable as e:
+        raise HTTPException(503, str(e))
+
+
 @app.post("/api/ai/price-step")
 def ai_price_step(body: PriceStepAsk, uid: str = Depends(auth.current_user)):
     """The next question of a job's price tree after the answers so far ({step: null} = done). The app asks this in

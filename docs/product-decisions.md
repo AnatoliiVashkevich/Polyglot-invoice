@@ -803,6 +803,17 @@ platform account.
 
 ## 20. 💲 Fill in prices (owner, 2026-12-02, web first; the owner: "one of my favorite functions")
 
+- **2026-12-03 (later): VERSION 3 on the site — scope + "didn't forget?"** (owner: change the meaning of the
+  feature). For each job: a rough range ("only a hint: your price is your decision") + a box with his price (low end
+  to start); **What is included** — the standard's steps, tick them to print under the line as the work done (one
+  price, no haggling over each step — the owner's "scope of work, one total" idea); **Didn't forget?** — works NOT
+  included, ticked ones become their own lines with a price box, ⚠️ = usually needs a licensed trade.
+  The key rule for the AI: **the standard job = everything until the result is finished** (the customer sees a
+  complete, working, normally finished result; nothing left for another trade) and it starts from a ready place
+  with the materials there; an extra only changes the start or goes beyond the normal finish. With this rule the
+  model put the door trim inside the install by itself (web check: US sources differ — casing is often billed
+  separately; a per-worker switch "in my price / separately" is an idea for later). Server `ai.price_scope`,
+  `/api/ai/scope`; web `components/price-sheet.tsx`, `lib/scope-pick.ts`.
 - **2026-12-03: back to the FIRST version on the site** (every group of options at once, the low end in the box) —
   the owner: the question tree "works badly". The tree stays in the code (`ai.price_jobs` / `price_step`,
   `/api/ai/price-step`) for the next attempt; the "your price in green" memory was part of the tree, so the window

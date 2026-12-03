@@ -830,5 +830,16 @@ const ru: Record<string, string> = {
   "Yes, all correct": "Да, всё верно",
   "Suggested by the AI: usual price {range}. Check it or type your own.": "Предложено AI: обычная цена {range}. Проверьте или впишите свою.",
   "My price is right": "Цена верная",
+  "What the job includes, a rough price, and extra work not to forget.": "Что входит в работу, примерная цена и допработы, чтобы не забыть.",
+  "Rough labor prices for {area}, as of {date}. Only a hint: your price is your decision.": "Примерные цены на работу для {area}, на {date}. Это только подсказка: цена — ваше решение.",
+  "Usually {range} (a hint)": "Обычно {range} (ориентир)",
+  "What is included": "Что входит",
+  "{n} in the invoice": "в инвойсе: {n}",
+  "Tick the steps to show them in the invoice under this line. The price stays one.": "Отметьте шаги, чтобы показать их в инвойсе под этой строкой. Цена остаётся одна.",
+  "Untick all": "Снять все",
+  "Tick all": "Отметить все",
+  "Didn’t forget?": "Не забыли?",
+  "Not in the price above. Did you do any of it? Tick it to bill it.": "Не входит в цену выше. Делали что-то из этого? Отметьте, чтобы выставить счёт.",
+  "Usually needs a licensed pro. Check before you take it.": "Обычно нужен лицензированный мастер. Проверьте, прежде чем браться.",
 };
 export default ru;
