@@ -81,6 +81,19 @@ and the convenience for the user. Only what the owner explicitly approves become
   Owner (16:23): simpler: the middle price is written in the box right away in normal text; the box must clearly look
   editable (Claude: a field border like the app's other fields + ✎, tap selects the number to type over).
 
+### 2026-12-02 (evening): Idea: write to a client from the app, by voice, translated (owner, to DISCUSS)
+- From the client card (and the task's "Text" button): choose HOW to write: SMS / WhatsApp / Telegram (Messenger?).
+  Owner asks: can we know which apps the CLIENT has? Then a window: say the message by voice (or type) in your own
+  language, pick the language to send it in, the AI translates, then it opens the chosen app with the text ready.
+- Owner's why: immigrants today jump between ChatGPT, WhatsApp, notes; here everything for work is in one place,
+  separate from personal life (client card: addresses, door codes for Airbnb houses, history, messages).
+- Claude's notes: we can't know what the CLIENT has installed (no app can); the iPhone app can only check what the
+  WORKER has. So: offer the choice, remember it per client. Links: SMS `sms:` with text, WhatsApp `wa.me/<phone>?text=`
+  (already used in send-window.tsx / web-links.ts), Telegram only opens a chat by username or phone and can't
+  prefill text for a phone number (copy the text first). Show the translation AND a back-translation in his
+  language before sending. Replies come in WhatsApp/SMS, not in our app: later maybe "translate the client's
+  reply" (paste / share it into the app). Don't build a messenger. Cost ~0.1 cent per message.
+
 ## ⚠️ Read first: the owner's main principle (2026-11-20)
 - The owner now thinks most of today's ideas below (main-screen chat, operation picker, voice templates, etc.) are
   probably extra complexity and may NOT be needed. Treat them as raw ideas, not plans.
