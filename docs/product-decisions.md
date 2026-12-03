@@ -803,6 +803,15 @@ platform account.
 
 ## 20. 💲 Fill in prices (owner, 2026-12-02, web first; the owner: "one of my favorite functions")
 
+- **2026-12-03 (evening): DIRECTION — prices come from a CONVERSATION, not a form** (owner: "like we talk here: we
+  discuss, then I say 'go'"). Tests on the real model showed it answers well when asked like a person (a plain
+  question gave sensible ranges, put the trim in the install by itself, asked "touch-up or full paint?", priced a
+  barn door as one project) and gets erratic when squeezed into strict yes/no fields. So: "💲 Fill in prices" opens a
+  chat with the work from the lines; a SHORT general instruction (friendly helper; first ask what exactly + possible
+  complications with a hint of the usual ones for this job; then describe the work with rough ranges; end with
+  "is everything right, anything missing?"; never invent work, ask instead); the worker answers by text or voice; a
+  "Go — to the lines" button turns the AGREED talk into invoice lines in one separate request; he can still edit them.
+  Test script: scratchpad `chat.py`. Not built yet.
 - **2026-12-03 (later): VERSION 3 on the site — scope + "didn't forget?"** (owner: change the meaning of the
   feature). For each job: a rough range ("only a hint: your price is your decision") + a box with his price (low end
   to start); **What is included** — the standard's steps, tick them to print under the line as the work done (one
