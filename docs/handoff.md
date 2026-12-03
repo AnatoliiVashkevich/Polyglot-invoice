@@ -3,6 +3,25 @@
 Last updated: 2026-12-01. Update this file at the end of every session.
 
 ## Status
+- **⚠️ REMIND THE OWNER FIRST (2026-12-03): we are reworking 💲 Fill in prices.** The question-tree version on the
+  site works badly (owner); the owner asked to roll the site back to the first chips version for now and to find a
+  different approach. What we learned testing on the REAL model (gpt-5.4-mini) in VS Code, scripts in the scratchpad
+  (`price_talk.py`, `talk.py`; not in the repo):
+  - The owner's preferred flow: show the standard job's price + a DETAILED "what is included" + one question
+    "describe it in your own words" → the AI reads his words → ticked / offered works → "anything else not in the
+    standard?" Each answer processed on its own, the whole history sent every time.
+  - The model understands his words well ("вынести на помойку" = carry out on site, not haul away; "butterfly hinges"
+    = no hinge recesses; "no painting" ruled out) but does NOT keep constant things: the standard's contents change
+    from run to run (trim in / out), prices jump between steps, it offers what is already included, gives $0,
+    declares "done" too early, merges works of different price ("removal and haul away").
+  - What helped: a saved TEMPLATE per job (made once, then reused: standard + included + every extra as its own
+    item with its own price); the AI only marks items (needed / not needed / not said) and only from the NEW answer;
+    the app decides "done"; extras priced as ADDED time on site, not a separate visit (lifting a door off its hinges
+    ≈ $10-25, not $40-80); exact labels ("lift off the old slab" vs "tear out the old frame").
+  - Still wrong at the end: "included … if they come with the door" + a separate trim item (no "if" in included);
+    an unmentioned item disappeared instead of staying unticked; the base price $250-450 not confirmed by the owner.
+  - Owner's direction for next time: a different solution — a real price DATABASE (or a good data source) instead of
+    the model inventing prices; maybe templates the owner checks for the common jobs; test a stronger model too.
 - 2026-12-02 20:48: the owner RAN the SQL in Supabase (signature, client_signature / client_signed_name /
   client_signed_at, my_prices). Full list of web → iPhone work: `docs/web-to-ios-plan.md`.
 - **Newest (2026-12-02, later, phone session, web + server):** 💲 Fill in prices (product-decisions §20), now a
