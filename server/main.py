@@ -653,11 +653,13 @@ def _price_area(uid: str, address: str) -> tuple[str, str]:
 
 @app.post("/api/ai/prices")
 def ai_prices(body: PricesAsk, uid: str = Depends(auth.current_user)):
-    """💲 Fill in prices (§20): the listed work -> jobs {title, low, high, first question of its price tree}.
+    """💲 Fill in prices (§20): the listed work -> jobs with price groups and "from - to" ranges for the area.
+    Back to the FIRST version, every group at once (owner, 2026-12-03: the question tree worked badly; it stays as
+    /api/ai/price-step for the next attempt, not used by the app now).
     503 when the AI isn't available (the app says so and the lines stay as they are)."""
     area, trade = _price_area(uid, body.address)
     try:
-        return {"jobs": ai.price_jobs(body.texts, area, trade), "as_of": db.today_local(), "area": area}
+        return {"jobs": ai.price_breakdown(body.texts, area, trade), "as_of": db.today_local(), "area": area}
     except ai.AiUnavailable as e:
         raise HTTPException(503, str(e))
 

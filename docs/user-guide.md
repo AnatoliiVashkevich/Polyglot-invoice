@@ -299,10 +299,9 @@ Open it with **＋ → 📦 Product or service**, or **Settings → My products 
   becomes its own line with a suggested price (your own from My products and services, else the low end of the
   usual market price), marked in amber. Before going on, the app asks you to confirm them.
 - **💲 Fill in prices (web version):** write the work (e.g. "hang a TV, assemble a sofa"), tap **💲 Fill in prices**.
-  Each job shows the usual market range for your area. Tap a job: it asks you step by step (e.g. interior or
-  exterior door → which kind → height → related works); each picked one has a box with a price you can change. **Apply** puts them in your
-  lines and remembers your prices: next time the same work shows YOUR price in green. The prices are a hint: the
-  decision is yours.
+  Each job shows the usual market range for your area. Tap a job: you see all its choices at once (e.g. the kind of
+  door, the size, related works) as buttons with price ranges; each picked one has a box with a price you can change
+  (it starts at the low end). **Apply** puts them in your lines. The prices are a hint: the decision is yours.
 - **A task's status button (web version):** at the bottom of a task you see its status (**Scheduled ▾** / **✓ Done ▾**).
   Tap it to change it: **Done → Create invoice**, **Done, no invoice**, **Not done**, **Make invoice**. The 🏠 button
   next to it goes back to the calendar.

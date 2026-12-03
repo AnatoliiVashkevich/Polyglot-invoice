@@ -803,6 +803,13 @@ platform account.
 
 ## 20. 💲 Fill in prices (owner, 2026-12-02, web first; the owner: "one of my favorite functions")
 
+- **2026-12-03: back to the FIRST version on the site** (every group of options at once, the low end in the box) —
+  the owner: the question tree "works badly". The tree stays in the code (`ai.price_jobs` / `price_step`,
+  `/api/ai/price-step`) for the next attempt; the "your price in green" memory was part of the tree, so the window
+  doesn't show it now (the saved prices stay on the server, `/api/my-prices`). Backup of the tree:
+  branch `backup/price-tree-2026-12-03`. Next: a different approach (a price database / a good data source,
+  templates) — see handoff.md. The rest of this section describes the tree version.
+
 - A **💲 Fill in prices** button under "Describe it in words" on the lines of an invoice, an estimate and a task.
   It sends the WORK lines and the job's address (else the user's address from Settings) to the AI.
 - The AI splits the work into jobs: title + the range of the main work (smallest to biggest variant).

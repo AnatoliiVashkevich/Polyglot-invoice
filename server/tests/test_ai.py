@@ -356,23 +356,18 @@ def test_fixing_checks_the_line_and_the_paid_lock(api):
 
 # ---------- 💲 Fill in prices (§20) ----------
 def test_prices_use_the_job_address_or_the_users_own(api, monkeypatch):
-    from tests.test_prices import door_jobs, step, o
-    fake_ai = use_fake(monkeypatch, answer=door_jobs())
+    from tests.test_prices_first import tv_job
+    fake_ai = use_fake(monkeypatch, answer=tv_job())
     api.patch("/api/settings", json={"address": "Miami, FL"})
-    r = api.post("/api/ai/prices", json={"texts": ["поставить дверь"], "address": "Boca Raton, FL"})
-    assert r.status_code == 200 and r.json()["jobs"][0]["first"]["question"] == "Где дверь?" and r.json()["as_of"]
-    assert "Boca Raton" in fake_ai.calls[-1]["input"] and r.json()["area"] == "Boca Raton, FL"
-    assert api.post("/api/ai/prices", json={"texts": ["поставить дверь"]}).json()["area"] == "Miami, FL"
-    use_fake(monkeypatch, answer=ai.AiNextStep(done=False, step=step("Тип", "base", [o("Распашная", 150, 250)])))
-    r = api.post("/api/ai/price-step", json={"title": "Установка двери", "path": [{"question": "Где дверь?", "role": "narrow", "answer": "Межкомнатная"}]})
-    assert r.status_code == 200 and r.json()["step"]["role"] == "base"
-    use_fake(monkeypatch, answer=ai.AiNextStep(done=True, step=step("x", "narrow", [o("a")])))
-    assert api.post("/api/ai/price-step", json={"title": "Дверь"}).json() == {"step": None}
+    r = api.post("/api/ai/prices", json={"texts": ["повесить телевизор"], "address": "Boca Raton, FL"})
+    assert r.status_code == 200 and r.json()["jobs"][0]["title"] == "Повесить телевизор" and r.json()["as_of"]
+    assert r.json()["jobs"][0]["groups"][0]["name"] == "Размер"   # the first version: every group at once
+    assert "Boca Raton" in fake_ai.calls[-1]["input"]
+    assert api.post("/api/ai/prices", json={"texts": ["повесить телевизор"]}).json()["area"] == "Miami, FL"
+    assert "Miami, FL" in fake_ai.calls[-1]["input"]
     use_fake(monkeypatch, error=RuntimeError("quota"))
     assert api.post("/api/ai/prices", json={"texts": ["x"]}).status_code == 503
-    assert api.post("/api/ai/price-step", json={"title": "x"}).status_code == 503
     assert api.post("/api/ai/prices", json={"texts": []}).status_code == 422
-
 
 def test_my_prices_are_kept_on_the_server_per_user(api):
     assert api.get("/api/my-prices").json() == {"prices": {}}
