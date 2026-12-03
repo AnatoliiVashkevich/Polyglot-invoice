@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { amount, answerAbout, firstMessage, nextPrices, replyContent, talkLines, totals, type TalkItem } from './price-talk.ts';
+import { amount, answerAbout, chatLines, firstMessage, nextPrices, replyContent, talkLines, totals, type TalkItem } from './price-talk.ts';
 
 const door: TalkItem = { title: 'Установка двери', low: 150, high: 450, question: 'Какая дверь?', quick_answers: ['Межкомнатная'] };
 const tv: TalkItem = { title: 'Повесить ТВ', low: 120, high: 300, question: '', quick_answers: [] };
@@ -30,4 +30,12 @@ test('price talk: lines and totals come from the app, not the AI', () => {
   ]);
   assert.deepEqual(totals([door, tv], prices), { low: 270, high: 750, mine: 200 });
   assert.equal(amount('1,250.5'), 1250.5);
+});
+
+test('the chat: "yes" turns the list into lines; AI prices start low and stay marked until he confirms', () => {
+  const free: TalkItem = { title: ' Вынести мусор ', low: 0, high: 0, question: '', quick_answers: [] };
+  assert.deepEqual(chatLines([door, free, { ...tv, title: '  ' }]), [
+    { text: 'Установка двери', qty: 1, price: 150, kind: 'work', suggested: { low: 150, high: 450 } },
+    { text: 'Вынести мусор', qty: 1, price: 0, kind: 'work', suggested: undefined },
+  ]);
 });

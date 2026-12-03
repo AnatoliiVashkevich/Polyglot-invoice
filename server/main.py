@@ -696,6 +696,8 @@ class TalkMessage(BaseModel):
 class PriceTalkAsk(BaseModel):
     talk: list[TalkMessage] = Field(..., min_length=1, max_length=40)
     address: str = Field("", max_length=300)
+    mode: Literal["list", "chat"] = "list"   # chat: the assistant chat of a new document (owner, 2026-12-03)
+    doc: Literal["invoice", "estimate", "task"] = "invoice"
 
 
 @app.post("/api/ai/price-talk")
@@ -704,7 +706,7 @@ def ai_price_talk(body: PriceTalkAsk, uid: str = Depends(ai_user)):
     range and its own short question. The app keeps the talk and sends it whole every time. 503 = no AI right now."""
     area, trade = _price_area(uid, body.address)
     try:
-        reply = ai.price_talk([m.model_dump() for m in body.talk], area, trade)
+        reply = ai.price_talk([m.model_dump() for m in body.talk], area, trade, body.mode, body.doc)
         return {**reply, "as_of": db.today_local(), "area": area}
     except ai.AiUnavailable as e:
         raise HTTPException(503, str(e))

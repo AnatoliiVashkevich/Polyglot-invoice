@@ -57,3 +57,41 @@ def test_the_endpoint(monkeypatch):
         assert web.post("/api/ai/price-talk", json={"talk": [{"role": "user", "content": "x"}]}).status_code == 503
     finally:
         main.app.dependency_overrides.clear()
+
+
+def chat_answer(proceed=False, items=True):
+    i = lambda title, low, high: ai.AiTalkItem(title=title, low=low, high=high, question="Q?", quick_answers=["x"])
+    return ai.AiChat(message="Получается так:\n• Установка двери — $150–250\nВсё верно? Создать инвойс?",
+                     items=[i("Установка двери", 250, 150)] if items else [],
+                     quick_answers=["Да, создать", " ", "Была ещё работа", "a", "b", "c"], proceed=proceed)
+
+
+def test_the_chat_answers_with_text_questions_and_a_yes_moves_on(monkeypatch):
+    """The chat (owner, 2026-12-03): a human talk; the text shows the list with ranges and asks; "yes" = proceed."""
+    fake = Fake(answer=chat_answer())
+    monkeypatch.setattr(ai, "_client", lambda: NS(responses=fake))
+    r = ai.price_talk([{"role": "user", "content": "поставил дверь"}], "Miami, FL", "", "chat", "estimate")
+    sent = fake.calls[0]
+    assert sent["text_format"] is ai.AiChat and "estimate" in sent["instructions"] and "{doc}" not in sent["instructions"]
+    assert r["message"].startswith("Получается") and r["proceed"] is False
+    assert r["items"] == [{"title": "Установка двери", "low": 150, "high": 250, "question": "", "quick_answers": []}]
+    assert r["quick_answers"] == ["Да, создать", "Была ещё работа", "a", "b"]
+    monkeypatch.setattr(ai, "_client", lambda: NS(responses=Fake(answer=chat_answer(proceed=True))))
+    assert ai.price_talk([{"role": "user", "content": "да"}], mode="chat")["proceed"] is True
+    # "yes" with no list yet does not move on; nothing from him = no AI call
+    monkeypatch.setattr(ai, "_client", lambda: NS(responses=Fake(answer=chat_answer(proceed=True, items=False))))
+    assert ai.price_talk([{"role": "user", "content": "да"}], mode="chat")["proceed"] is False
+    assert ai.price_talk([], mode="chat") == {"message": "", "items": [], "quick_answers": [], "proceed": False}
+
+
+def test_the_chat_endpoint(monkeypatch):
+    from tests.test_ai import use_fake
+    fake_ai = use_fake(monkeypatch, answer=chat_answer(proceed=True))
+    main.app.dependency_overrides[auth.current_user] = lambda: "me"
+    try:
+        web = TestClient(main.app)
+        r = web.post("/api/ai/price-talk", json={"talk": [{"role": "user", "content": "да"}], "mode": "chat", "doc": "task"})
+        assert r.status_code == 200 and r.json()["proceed"] is True and "task" in fake_ai.calls[-1]["instructions"]
+        assert web.post("/api/ai/price-talk", json={"talk": [{"role": "user", "content": "x"}], "doc": "x"}).status_code == 422
+    finally:
+        main.app.dependency_overrides.clear()

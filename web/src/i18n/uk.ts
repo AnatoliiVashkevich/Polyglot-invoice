@@ -874,5 +874,6 @@ const uk: Record<string, string> = {
   "The address was not found in the US address list. Please check it.": "Адресу не знайдено в довіднику адрес США. Перевірте її.",
   "Keep as is": "Залишити як є",
   "Fix it": "Виправити",
+  "The assistant is not available right now. Please try again, or fill in by hand.": "Помічник зараз недоступний. Спробуйте ще раз або заповніть вручну.",
 };
 export default uk;

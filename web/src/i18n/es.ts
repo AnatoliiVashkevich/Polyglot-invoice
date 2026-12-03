@@ -875,5 +875,6 @@ const es: Record<string, string> = {
   "The address was not found in the US address list. Please check it.": "La dirección no aparece en la lista de direcciones de EE. UU. Revísela.",
   "Keep as is": "Dejar así",
   "Fix it": "Corregir",
+  "The assistant is not available right now. Please try again, or fill in by hand.": "El asistente no está disponible ahora. Inténtelo de nuevo o llénelo a mano.",
 };
 export default es;

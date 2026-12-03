@@ -744,10 +744,51 @@ export default function NewInvoiceScreen() {
                     <Text style={[styles.small, { color: colors.accent, fontWeight: '700' }]}>✎ {t('Change')}</Text>
                   </Pressable>
                 </View>
+                {/* each work and its price can be changed right here; AI prices are amber until he confirms them */}
                 {agreed.map((w) => (
-                  <View key={w.key} style={styles.agreedRow}>
-                    <Text style={[styles.small, { color: colors.text, flex: 1 }]}>{w.text}</Text>
-                    <Text style={[styles.small, { color: colors.text, fontWeight: '700' }]}>{money((parseAmount(w.qty) || 1) * (parseAmount(w.price) || 0))}</Text>
+                  <View key={w.key} onLayout={(e) => lineY.current.set(w.key, e.nativeEvent.layout.y)} style={{ gap: 4 }}>
+                    <View style={styles.agreedRow}>
+                      <TextInput
+                        value={w.text}
+                        onChangeText={(v) => setW(w.key, { text: v, question: undefined, suggestion: undefined })}
+                        multiline
+                        accessibilityLabel={t('Work')}
+                        style={[styles.small, styles.agreedText, { color: colors.text, borderColor: colors.fieldLine, backgroundColor: colors.field }]}
+                      />
+                      <Text style={[styles.small, { color: colors.muted }]}>$</Text>
+                      <TextInput
+                        value={w.price}
+                        onChangeText={(v) => setW(w.key, { price: v, noPrice: undefined, suggested: undefined })}
+                        keyboardType="decimal-pad"
+                        selectTextOnFocus
+                        placeholder={t('Price')}
+                        placeholderTextColor={colors.faint}
+                        style={[styles.price, { color: colors.text, borderColor: w.suggested ? '#F59E0B' : colors.fieldLine, backgroundColor: colors.field }]}
+                      />
+                      <Pressable onPress={() => setWork((rows) => rows.filter((r) => r.key !== w.key))} hitSlop={10} accessibilityLabel={t('Remove')}>
+                        <Text style={[styles.remove, { color: colors.faint }]}>✕</Text>
+                      </Pressable>
+                    </View>
+                    {!!w.suggested && (
+                      <Text style={[styles.small, { color: '#B45309' }]}>
+                        💲 {t('Suggested by the AI: usual price {range}. Check it or type your own.', { range: `$${w.suggested.low}–${w.suggested.high}` })}
+                      </Text>
+                    )}
+                    {!!w.noPrice && !w.price.trim() && (
+                      <View style={styles.chips}>
+                        <Text style={[styles.small, { color: colors.text }]}>💲 {t('No price on this line. Keep it at $0 (included in the job)?')}</Text>
+                        <Chip label={t('Keep at $0')} active={false} onPress={() => setW(w.key, { price: '0', noPrice: undefined })} />
+                      </View>
+                    )}
+                    {!!w.question && (
+                      <View style={styles.chips}>
+                        <Text style={[styles.small, { color: colors.text }]}>❓ {w.question}</Text>
+                        {!!w.suggestion && (
+                          <Chip label={t('Use «{s}»', { s: w.suggestion })} active={false} onPress={() => { checked.current.add((w.suggestion ?? '').trim()); setW(w.key, { text: w.suggestion ?? w.text, question: undefined, suggestion: undefined }); }} />
+                        )}
+                        <Chip label={t('Keep as I wrote')} active={false} onPress={() => { checked.current.add(w.text.trim()); setW(w.key, { question: undefined, suggestion: undefined, askIncluded: undefined }); }} />
+                      </View>
+                    )}
                   </View>
                 ))}
               </View>
@@ -1209,11 +1250,15 @@ export default function NewInvoiceScreen() {
       {step === CHAT && !!clients && !!settings ? (
         // the assistant chat: the work and its prices (owner, 2026-12-03); "Done — next" fills the lines
         <AssistantChat
-          requirePrices
+          doc={isEstimate ? 'estimate' : 'invoice'}
           address={jobAddress || client?.address || ''}
           intro={t('What did you do? Tell me in your own words — I will list the work with usual prices and ask a short question where it helps.')}
           onDone={(lines) => {
-            setWork([...lines.map((l) => ({ ...emptyWork(), text: l.text, qty: String(l.qty), price: l.price ? String(l.price) : '' })), ...work.filter((w) => w.text.trim() && kindOf(w) !== 'work')]);
+            // the AI's prices come marked "suggested": he checks them on the next screen (owner, 2026-12-03)
+            setWork([
+              ...lines.map((l) => ({ ...emptyWork(), text: l.text, qty: String(l.qty), price: l.price ? String(l.price) : '', suggested: l.suggested })),
+              ...work.filter((w) => w.text.trim() && kindOf(w) !== 'work'),
+            ]);
             lines.forEach((l) => checked.current.add(l.text.trim())); // agreed in the chat: no second AI check
             setFromChat(true);
             setAllLines(false);
@@ -1317,7 +1362,8 @@ const styles = StyleSheet.create({
   tidyButtons: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   agreedCard: { borderRadius: radius.md, padding: 14, gap: 6 },
   agreedHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  agreedRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  agreedRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  agreedText: { flex: 1, minHeight: 40, borderWidth: 1, borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 8 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 10 },
   topBtn: { fontSize: 17, fontWeight: '600', width: 84 },
   topTitle: { fontSize: 14, fontWeight: '600', flexShrink: 1, textAlign: 'center' },

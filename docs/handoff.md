@@ -1,8 +1,16 @@
 # Where we stopped (handoff between chats)
 
-Last updated: 2026-12-01. Update this file at the end of every session.
+Last updated: 2026-12-03. Update this file at the end of every session.
 
 ## Status
+- **2026-12-03 (latest): making ANY document = a CHAT, on the web** (build-plan "one scheme", decisions "The chat
+  talks like a person"). Invoice / estimate: Client · Check info (new client only) · Assistant chat · Materials and
+  products (= the editable work list with the AI prices in amber, confirmed on Next) · Date · Review. Task: the chat
+  on step 1. The chat answers in plain text (work + price ranges + a few questions), asks "Create the …?", and the
+  owner's "yes" moves on by itself (no Done button). Also built today: the AI gate (`main.ai_user` + `askAiConsent`,
+  to switch AI off when credits end), tidier client info on Review (US Census address checker, `tidy.py`), the
+  last step points out what the client's card lacks. NEXT: the owner tests the chat on the site; then port to the
+  iPhone app (web-to-ios-plan). The 💲 price notes below are history: the chat replaced them as the main way.
 - **2026-12-03 later: 💲 VERSION 3 is on the site for the owner to test** — scope + "didn't forget?" (decisions §20).
   Notes from the real-model runs: with ONE job the small extras are priced right (lifting off a door $10-25); with
   TWO jobs in one request they come out higher ($50-120) — consider one request per job; the TV once listed "the

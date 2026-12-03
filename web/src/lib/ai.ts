@@ -105,7 +105,13 @@ export async function fillScope(texts: string[], address: string): Promise<{ job
 /** 💲 Fill in prices, version 4 (owner, 2026-12-03): the talk so far → a list of items, each with its usual price
  *  range and one short question with quick answers. The app keeps the talk and sends it whole every time.
  *  Ask askAiConsent() first. Throws when the AI is not available. */
-export type PriceTalkReply = { message: string; items: TalkItem[]; as_of: string; area: string };
-export async function priceTalk(talk: TalkMessage[], address: string): Promise<PriceTalkReply> {
-  return api<PriceTalkReply>('/api/ai/price-talk', { method: 'POST', body: { talk, address } });
+export type PriceTalkReply = { message: string; items: TalkItem[]; as_of: string; area: string; quick_answers?: string[]; proceed?: boolean };
+/** mode 'chat' = the assistant chat of a new document: a plain-text answer + quick replies + proceed on his "yes". */
+export async function priceTalk(
+  talk: TalkMessage[],
+  address: string,
+  mode: 'list' | 'chat' = 'list',
+  doc: 'invoice' | 'estimate' | 'task' = 'invoice',
+): Promise<PriceTalkReply> {
+  return api<PriceTalkReply>('/api/ai/price-talk', { method: 'POST', body: { talk, address, mode, doc } });
 }

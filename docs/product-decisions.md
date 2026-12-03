@@ -813,6 +813,14 @@ platform account.
   SENDS what was said (➤ shows only for typed text; Enter sends too); "Done — next" is hidden while recording. After
   the chat the "Materials and products" step shows the agreed work as ONE block (✎ Change opens all lines) and
   "＋ Add a material or product".
+- **The chat talks like a person; "yes" moves on** (owner, 2026-12-03, replaces the item cards and "Done — next" in
+  the chat): ONE short general instruction. Each AI answer is plain text: what it understood so far (each work on
+  its own line with its usual price range, low first, one visit, no total) and a few questions to draw out more
+  (is it right, other work, complications, details to add); once there is a list, "Create the {invoice / estimate /
+  task} now?" with quick replies to tap. His "yes" (said, typed or tapped) goes to the next screen by itself; a
+  clarification continues the talk. The next screen shows the work as an editable list (text + price box + ✕); the
+  AI prices start at the low end, in amber, and are confirmed on Next ("seen"). The app adds up, never the AI.
+  Server: `price_talk(mode="chat", doc=...)` (`CHAT_RULES`, returns `quick_answers` and `proceed`).
 - **2026-12-03 (late): VERSION 4 built on the web — a LIST that talks** (owner's design). The work from the lines
   goes to the AI; it answers at once with a list: each item with its usual price range and, under it, ONE short
   question with 2-4 quick answers ("" when nothing is left to ask). The worker answers any item — a tap on a quick

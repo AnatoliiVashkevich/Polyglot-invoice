@@ -27,6 +27,12 @@ iPhone app (it already has the native way), listed so nobody wonders.
   a crash screen with "Try again". Test: force an error, see the report on the server, Try again works.
 
 ## B. Making an invoice / estimate — the lines screen
+- [ ] **PORT — Any document = a chat** (5fe5f4b, 26fda4d, d669bf1, e18dd1b + the 2026-12-03 "talks like a person"
+  commit; `components/assistant-chat.tsx`, `lib/price-talk.ts` `chatLines`): invoice / estimate / task start with the
+  assistant chat after the client; plain-text answers with price ranges + questions + quick replies; "yes" moves on
+  by itself; the next screen = the editable work list (AI prices amber, confirmed on Next) + "＋ Add a material or
+  product"; Check info only for a new client. Test: "поставил дверь, повесил ТВ" → answer a question → "да" →
+  the list with amber prices → Next asks to confirm.
 - [ ] **PORT — Lines first, voice in a window** (42c94ae, 454125c, 26fb1a9): the screen shows only the lines, short
   heading "What goes in the invoice/estimate?"; a big 🎤 "Describe it in words" opens a window (text box + voice;
   nothing is made until "Make lines"); "‹ Back to lines" always closes it.

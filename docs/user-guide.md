@@ -299,11 +299,13 @@ Open it with **＋ → 📦 Product or service**, or **Settings → My products 
   becomes its own line with a suggested price (your own from My products and services, else the low end of the
   usual market price), marked in amber. Before going on, the app asks you to confirm them.
 - **Making an invoice, an estimate or a task with the assistant (web version):** after choosing the client, tell the
-  assistant what you did (type, or 🎤 and speak, then ➤). It lists the work with usual prices and asks a short
-  question where it helps; tap an answer or write more. Change the prices in the boxes, × removes a line, then
-  **Done — next**. In an invoice or estimate every line needs a price, and prices the AI suggested are confirmed
-  first. **Fill in by hand** skips the assistant. The next step, **Materials and products**, is for materials you
-  bought for the client or products you sold.
+  assistant what you did, like in a normal chat (type and ➤, or tap 🎤, speak, and tap ■ to send). Each time it
+  writes back what it understood: every work with its usual price range, and a few questions (is it right? any
+  other work? anything hard? details to add?). Answer, or tap a ready answer. When the list is right, it asks
+  "Create the invoice?" — say or tap **yes** and the next screen opens by itself. There you see the work and its
+  prices: change any text or price, ✕ removes a line. Prices from the AI are in amber; before going on the app asks
+  you to confirm them. **Fill in by hand** skips the assistant. Materials you bought for the client or products you
+  sold are added on the same screen (**＋ Add a material or product**).
 - **Tidier client info (web version):** on the last step of an invoice or estimate the app may suggest a fuller
   address (with the ZIP, from the official US address list), a capital letter in the name, a neat phone number.
   Untick what you don't want, tap **Fix it** — it goes into the invoice and the client's card. **Keep as is** skips it.

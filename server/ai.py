@@ -853,6 +853,20 @@ one"), ADD each as its own item with its own price right after the item it belon
 main work.
 message: one short line at the top, in his language."""
 
+# The chat (owner, 2026-12-03): an ordinary human talk, like a chat with Claude. Each answer shows "what we have so
+# far" as plain text (every work with its usual price range) and asks a few questions to draw out more: is it right,
+# was there other work, any complications, details to add. Once there is a list it also asks "create the invoice?";
+# his "yes" moves the app to the next screen (proceed), where he checks and edits the prices. The items also come as
+# data, so the app builds the lines from them, not from the text.
+DOC_NAMES = {"invoice": "invoice", "estimate": "estimate", "task": "task"}
+CHAT_RULES = """You are the assistant of a solo handyman / contractor. Talk with him like a person, short and friendly,
+always in his language, and together make the list of work for his {doc}. Each reply ("message"): what you understood
+so far — each work on its own line with its usual labor price range, low first, all in one visit, no total — then a
+few short questions to learn more (is it right, other work, complications, details to add). Once there is a list, also
+ask if he wants to create the {doc} now. Never invent work he didn't say.
+"items": that list as data (question "", quick_answers []). "quick_answers": 2-4 short replies he may tap.
+"proceed": true only when his last message agrees to create the {doc} and adds nothing new."""
+
 
 class AiTalkItem(BaseModel):
     title: str = Field(max_length=200)
@@ -865,6 +879,13 @@ class AiTalkItem(BaseModel):
 class AiTalk(BaseModel):
     message: str = Field(max_length=500)
     items: list[AiTalkItem]
+
+
+class AiChat(BaseModel):
+    message: str = Field(max_length=3000)
+    items: list[AiTalkItem]
+    quick_answers: list[str]
+    proceed: bool
 
 
 def clean_talk(reply: dict) -> dict:
@@ -881,16 +902,29 @@ def clean_talk(reply: dict) -> dict:
     return {"message": (reply.get("message") or "").strip()[:500], "items": items}
 
 
-def price_talk(talk: list[dict], area: str = "", trade: str = "") -> dict:
+def clean_chat(reply: dict) -> dict:
+    """The chat reply: the items as in the list, the text up to 3000, at most 4 quick replies, and proceed."""
+    out = clean_talk(reply)
+    out["message"] = (reply.get("message") or "").strip()[:3000]
+    out["items"] = [{**it, "question": "", "quick_answers": []} for it in out["items"]]
+    out["quick_answers"] = [q.strip()[:60] for q in (reply.get("quick_answers") or []) if q and q.strip()][:4]
+    out["proceed"] = bool(reply.get("proceed")) and bool(out["items"])
+    return out
+
+
+def price_talk(talk: list[dict], area: str = "", trade: str = "", mode: str = "list", doc: str = "invoice") -> dict:
     """The talk so far [{role: user | assistant, content}] -> {message, items: [...]}. The worker's first message
     is his list of work; later ones are his answers (the app says which item each answer is about)."""
     talk = [{"role": m["role"], "content": str(m.get("content") or "")[:4000]}
             for m in talk if m.get("role") in ("user", "assistant") and str(m.get("content") or "").strip()][-30:]
     if not talk or talk[-1]["role"] != "user":
-        return {"message": "", "items": []}
-    instructions = context(trade) + "\n\n" + TALK_RULES + f"\n\nAREA OF THE JOB: {_where(area)}"
+        return {"message": "", "items": [], "quick_answers": [], "proceed": False} if mode == "chat" else {"message": "", "items": []}
+    chat = mode == "chat"
+    rules = CHAT_RULES.replace("{doc}", DOC_NAMES.get(doc, "invoice")) if chat else TALK_RULES
+    instructions = context(trade) + "\n\n" + rules + f"\n\nAREA OF THE JOB: {_where(area)}"
     try:
-        res = _client().responses.parse(model=TEXT_MODEL, instructions=instructions, input=talk, text_format=AiTalk)
+        res = _client().responses.parse(model=TEXT_MODEL, instructions=instructions, input=talk,
+                                        text_format=AiChat if chat else AiTalk)
         parsed = res.output_parsed
     except AiUnavailable:
         raise
@@ -899,4 +933,4 @@ def price_talk(talk: list[dict], area: str = "", trade: str = "") -> dict:
         raise AiUnavailable("The AI is not available right now.") from e
     if not parsed:
         raise AiUnavailable("The AI could not read it.")
-    return clean_talk(parsed.model_dump())
+    return clean_chat(parsed.model_dump()) if chat else clean_talk(parsed.model_dump())

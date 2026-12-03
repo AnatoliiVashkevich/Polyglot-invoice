@@ -368,7 +368,7 @@ export default function NewTaskScreen() {
       </View>
       {chatting ? (
         <AssistantChat
-          requirePrices={false}
+          doc="task"
           address={(client && (jobAddress || client.address)) || ''}
           intro={t('What needs to be done? Tell me in your own words — I will list the work; prices are optional in a task.')}
           onDone={(lines) => {
