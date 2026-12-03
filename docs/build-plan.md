@@ -196,6 +196,13 @@ The lines screen is overloaded ("I get anxiety looking at it"). New flow:
 3. **No AI balance:** a tap on 🎤 or on the text field → a popup "Your AI balance has run out" → [Top up] /
    [Fill in by hand] (goes to step 2, the manual lines: always free). A conversation already started is finished
    even at zero (owner's rule); the popup comes only before a NEW request.
+**Steps after the change** (owner, 2026-12-03: the client step STAYS first and is picked BY HAND — names said with
+an accent are often misheard, so the client is never taken from the voice):
+- Invoice / estimate: 1 Client · 2 Check info (new client only) · 3 Assistant chat (work + prices, replaces the
+  lines screen) · 4 Materials and products (invoice only; also where "Fill in by hand" leads) · 5 Date · 6 Review →
+  Create.
+- Task: 1 Client · 2 Assistant chat (what to do, prices optional) · 3 When? · 4 Repeat? · 5 Remind you? (as now).
+- Note: one screen as now (text or voice), no chat — to confirm with the owner.
 Next: draw the screens and agree on them before building.
 
 ## Decided direction, to build (owner, 2026-12-03): one job = linked documents, no new screen entity
