@@ -183,6 +183,20 @@ To discuss how to improve each:
 4. **The audience: immigrant contractors** — speak to them in the App Store, ads and help pages in their languages.
 5. **A lower price** than Jobber / Housecall Pro — set it after the cost per user is known (step 10c).
 
+## Decided direction, to design next (owner, 2026-12-03): making an invoice = a CHAT with the assistant
+The lines screen is overloaded ("I get anxiety looking at it"). New flow:
+1. **Step 1 — the assistant chat** (the main way): the history on top, at the bottom the same input as Claude's
+   chat — text field + 🎤 (voice → text → Send). The AI asks, answers with the list of work and prices (like 💲
+   version 4: items, usual price, one short question each); the worker edits the sums in the boxes, deletes what
+   shouldn't be billed, confirms "this goes in the invoice". Line kinds, tax, qty etc. are filled by the app in the
+   background.
+2. **Step 2 — "Materials and products"** (Claude's name pick): "Bought materials for this client or sold your own
+   product? Write them here. No — tap Next." The lines live here; adding work by hand is still possible.
+3. **No AI balance:** a tap on 🎤 or on the text field → a popup "Your AI balance has run out" → [Top up] /
+   [Fill in by hand] (goes to step 2, the manual lines: always free). A conversation already started is finished
+   even at zero (owner's rule); the popup comes only before a NEW request.
+Next: draw the screens and agree on them before building.
+
 ## Decided direction, to build (owner, 2026-12-03): one job = linked documents, no new screen entity
 - **Step 1 BUILT on the web (2026-12-03):** the finish checklist (task with 2+ lines), "done: false" kept on the
   lines, the invoice from the task gets only the done work, "📅 Plan a visit for the rest (N)" on the task until its
