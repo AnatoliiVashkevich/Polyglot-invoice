@@ -24,6 +24,11 @@ async function hasConsent(): Promise<boolean> {
 }
 
 /** Asks once ("Use AI…?"). true = the user agreed now or before. */
+/** THE gate for every AI use in the app (owner, 2026-12-03: "mark everything AI so it can be switched off when the
+ *  balance runs out"): voice, the assistant chat, Fill in prices, Describe in words, receipts, line checks all call
+ *  this first. Today it asks for consent once. The AI balance check goes HERE later: no balance → the popup
+ *  "Your AI balance has run out" [Top up] [Fill in by hand] and false. A conversation already started is finished
+ *  even at zero (the server's gate, main.ai_user, answers 402 only for a NEW request). */
 export async function askAiConsent(): Promise<boolean> {
   if (await hasConsent()) return true;
   const yes = await new Promise<boolean>((resolve) =>

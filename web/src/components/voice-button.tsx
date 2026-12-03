@@ -19,7 +19,8 @@ const MAX_SECONDS = 180; // owner: 3 minutes (§6s, changed 2026-11-20); at the 
 const WARN_SECONDS = 150; // orange with "30 s left"
 const RECORDING = { ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true }; // the sound level for the wave
 
-export function VoiceButton({ onText, label }: { onText: (text: string) => void; label?: string }) {
+// compact (owner, 2026-12-03): the smaller button under the assistant chat's text box
+export function VoiceButton({ onText, label, compact }: { onText: (text: string) => void; label?: string; compact?: boolean }) {
   const colors = useColors();
   const recorder = useAudioRecorder(RECORDING);
   const state = useAudioRecorderState(recorder, 250);
@@ -96,6 +97,7 @@ export function VoiceButton({ onText, label }: { onText: (text: string) => void;
         accessibilityLabel={recording ? t('Stop') : t('Say it')}
         style={({ pressed }) => [
           styles.btn,
+          compact && { height: 44 },
           recording
             ? seconds >= WARN_SECONDS
               ? { backgroundColor: '#F59E0B', borderColor: '#F59E0B' }

@@ -298,6 +298,12 @@ Open it with **＋ → 📦 Product or service**, or **Settings → My products 
 - **Suggested prices (web version):** say the work without prices ("mounted a TV, assembled a sofa"): each task
   becomes its own line with a suggested price (your own from My products and services, else the low end of the
   usual market price), marked in amber. Before going on, the app asks you to confirm them.
+- **Making an invoice, an estimate or a task with the assistant (web version):** after choosing the client, tell the
+  assistant what you did (type, or 🎤 and speak, then ➤). It lists the work with usual prices and asks a short
+  question where it helps; tap an answer or write more. Change the prices in the boxes, × removes a line, then
+  **Done — next**. In an invoice or estimate every line needs a price, and prices the AI suggested are confirmed
+  first. **Fill in by hand** skips the assistant. The next step, **Materials and products**, is for materials you
+  bought for the client or products you sold.
 - **💲 Fill in prices (web version):** write the work (e.g. "hang a TV, assemble a sofa"), tap **💲 Fill in prices**.
   You get a list: each job with its usual price (only a hint) and a short question under it. Answer the ones you
   want — tap a ready answer, or **🎤 Clarify** under the job, say or type it, **Send** — and the prices get exact;

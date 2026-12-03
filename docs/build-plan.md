@@ -210,6 +210,14 @@ an accent are often misheard, so the client is never taken from the voice):
   invoice can't be created with a line without a price (red), and AI-suggested prices left untouched get "The AI
   suggested these prices. Checked?" [Yes] [Fix]. First build (web): the chat as the work step; the current lines
   screen becomes "Materials and products" (the chat's lines are there too, editable by hand).
+  **First build DONE on the web (2026-12-03):** `components/assistant-chat.tsx` — invoice / estimate: step 3 of 6
+  "What did you do?" (chat), step 4 "Materials and products" (the old lines screen); task: the "What needs to be
+  done?" step shows the chat first (prices optional), then its lines. Open: the task's "Check info + address" step
+  (owner asked why the task lacks it — today the address picker sits under the task's lines).
+- **ONE AI gate** (owner, 2026-12-03: "mark everything AI so it can be switched off when the balance runs out"):
+  server `main.ai_user` — every /api/ai/* endpoint depends on it (tests/test_ai_gate.py fails if a new one doesn't);
+  app `askAiConsent()` in lib/ai.ts is called before every AI use. The balance check goes into these two places.
+  PDF translations also use the AI: they must check the balance too (or fall back to the original text).
 Next: draw the screens and agree on them before building.
 
 ## Decided direction, to build (owner, 2026-12-03): one job = linked documents, no new screen entity

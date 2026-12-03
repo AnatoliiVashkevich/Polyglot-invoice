@@ -588,8 +588,17 @@ class LinesToCheck(BaseModel):
     texts: list[str] = Field(..., max_length=200)
 
 
+def ai_user(uid: str = Depends(auth.current_user)) -> str:
+    """THE gate for every AI request (owner, 2026-12-03: "mark everything AI so it can be switched off when the balance
+    runs out"). Every /api/ai/* endpoint depends on this, and tests/test_ai_gate.py fails if one doesn't. Today it
+    lets every signed-in user through; the AI balance check goes HERE later (no balance -> 402 "Your AI balance has
+    run out", the app then offers Top up / Fill in by hand). Note: PDF translations (_translate in item_pdf) also
+    use the AI; when the balance check exists, they must check it too or fall back to the original text."""
+    return uid
+
+
 @app.post("/api/ai/check")
-def ai_check(body: LinesToCheck, uid: str = Depends(auth.current_user)):
+def ai_check(body: LinesToCheck, uid: str = Depends(ai_user)):
     """Lines typed by hand, checked when the user taps Next: questions for the unclear / rude / not-work ones (§6n).
     503 when the AI isn't available (the app then just goes on)."""
     try:
@@ -599,7 +608,7 @@ def ai_check(body: LinesToCheck, uid: str = Depends(auth.current_user)):
 
 
 @app.post("/api/ai/voice")
-async def ai_voice(audio: UploadFile = File(...), uid: str = Depends(auth.current_user)):
+async def ai_voice(audio: UploadFile = File(...), uid: str = Depends(ai_user)):
     """Step 7: 🎤 Say it -> the words (the app puts them in the ✨ box, then makes the lines). 503 = no AI now."""
     data = await audio.read(ai.MAX_VOICE_BYTES + 1)
     if len(data) > ai.MAX_VOICE_BYTES:
@@ -611,7 +620,7 @@ async def ai_voice(audio: UploadFile = File(...), uid: str = Depends(auth.curren
 
 
 @app.post("/api/ai/job")
-def ai_job(body: LinesText, uid: str = Depends(auth.current_user)):
+def ai_job(body: LinesText, uid: str = Depends(ai_user)):
     """🎤 Say the whole job (§6v): words -> {client_name, date, lines}; the app finds the client and fills the screens."""
     try:
         return ai.describe_job(body.text, db.today_local(), _business(uid).get("trade") or "")
@@ -620,7 +629,7 @@ def ai_job(body: LinesText, uid: str = Depends(auth.current_user)):
 
 
 @app.post("/api/ai/lines")
-def ai_lines(body: LinesText, uid: str = Depends(auth.current_user)):
+def ai_lines(body: LinesText, uid: str = Depends(ai_user)):
     """Step 7, part 1: "Describe the work and prices" -> clean lines the user then checks and edits.
     503 when the AI isn't available: the app keeps the text and the user types the lines."""
     try:
@@ -652,7 +661,7 @@ def _price_area(uid: str, address: str) -> tuple[str, str]:
 
 
 @app.post("/api/ai/prices")
-def ai_prices(body: PricesAsk, uid: str = Depends(auth.current_user)):
+def ai_prices(body: PricesAsk, uid: str = Depends(ai_user)):
     """💲 Fill in prices (§20): the listed work -> jobs with price groups and "from - to" ranges for the area.
     Back to the FIRST version, every group at once (owner, 2026-12-03: the question tree worked badly; it stays as
     /api/ai/price-step for the next attempt, not used by the app now).
@@ -675,7 +684,7 @@ class PriceTalkAsk(BaseModel):
 
 
 @app.post("/api/ai/price-talk")
-def ai_price_talk(body: PriceTalkAsk, uid: str = Depends(auth.current_user)):
+def ai_price_talk(body: PriceTalkAsk, uid: str = Depends(ai_user)):
     """💲 Fill in prices, version 4 (owner, 2026-12-03): the talk so far -> a list of items, each with its usual price
     range and its own short question. The app keeps the talk and sends it whole every time. 503 = no AI right now."""
     area, trade = _price_area(uid, body.address)
@@ -687,7 +696,7 @@ def ai_price_talk(body: PriceTalkAsk, uid: str = Depends(auth.current_user)):
 
 
 @app.post("/api/ai/scope")
-def ai_scope(body: PricesAsk, uid: str = Depends(auth.current_user)):
+def ai_scope(body: PricesAsk, uid: str = Depends(ai_user)):
     """💲 Fill in prices, version 3 (owner, 2026-12-03): each job's steps (what the standard includes, for the invoice
     description), a rough range as a hint, and extra works NOT included ("didn't forget?"). 503 = no AI right now."""
     area, trade = _price_area(uid, body.address)
@@ -698,7 +707,7 @@ def ai_scope(body: PricesAsk, uid: str = Depends(auth.current_user)):
 
 
 @app.post("/api/ai/price-step")
-def ai_price_step(body: PriceStepAsk, uid: str = Depends(auth.current_user)):
+def ai_price_step(body: PriceStepAsk, uid: str = Depends(ai_user)):
     """The next question of a job's price tree after the answers so far ({step: null} = done). The app asks this in
     advance for every option of the question on screen, so a tap rarely waits."""
     area, trade = _price_area(uid, body.address)
@@ -1094,7 +1103,7 @@ def _sniff(data: bytes) -> str:
 
 
 @app.post("/api/ai/receipt")
-async def ai_receipt(photo: UploadFile = File(...), uid: str = Depends(auth.current_user)):
+async def ai_receipt(photo: UploadFile = File(...), uid: str = Depends(ai_user)):
     """🧾 A receipt photo -> {store, date, amount, category, description} for the user to check (§6c). 503 = no AI."""
     data, mime = await _photo(photo)
     biz = _business(uid)

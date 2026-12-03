@@ -23,6 +23,7 @@ import { AddressPicker } from '@/components/address-picker';
 import { CustomerStep } from '@/components/invoice/customer-step';
 import { Modal } from '@/components/web-modal';
 import { VoiceButton } from '@/components/voice-button';
+import { AssistantChat } from '@/components/assistant-chat';
 import { MaterialsExpenseSheet, type PaidExpense } from '@/components/materials-expense-sheet';
 import { showToast } from '@/components/toast';
 import { ChoiceSheet } from '@/components/choice-sheet';
@@ -64,10 +65,13 @@ type DueDays = number; // 0 = Now; the chips offer 0 / 7 / 15 / 30
 
 // WEB VERSION (owner, 2026-11-30): the lines screen; describing in words (typed or 🎤) opens in its own window from
 // the 🎤 ✨ button there, with a clear way back to the lines
-const STEPS = ['Client', 'Check info', 'Work + prices', 'Date', 'Review'] as const;
-const LINES = 2;
-const DATE = 3;
-const REVIEW = 4;
+// owner, 2026-12-03 (build-plan "one scheme"): the work is told to the assistant chat first; the lines screen after it is
+// "Materials and products" (and where "Fill in by hand" leads)
+const STEPS = ['Client', 'Check info', 'Work (assistant)', 'Materials and products', 'Date', 'Review'] as const;
+const CHAT = 2;
+const LINES = 3;
+const DATE = 4;
+const REVIEW = 5;
 const DUE_CHOICES: { days: DueDays; label: string }[] = [
   { days: 0, label: 'Now' },
   { days: 7, label: '7 days' },
@@ -381,7 +385,7 @@ export default function NewInvoiceScreen() {
         setClient({ ...client, id: saved.id, fromContacts: false });
         setOriginal(saved);
         setClients((list) => [saved, ...(list ?? []).filter((c) => c.id !== saved.id)]);
-        go(LINES);
+        go(work.some((w) => w.text.trim()) ? LINES : CHAT); // nothing told yet: the assistant first
       } catch (e) {
         setError(t(e instanceof Error ? e.message : 'Something went wrong.'));
       } finally {
@@ -595,7 +599,8 @@ export default function NewInvoiceScreen() {
   const title = [
     t('Choose the client'),
     client?.id ? t('Check {name}’s info', { name: firstName(client.name) }) : t('New client'),
-    isEstimate ? t('What goes in the estimate?') : t('What goes in the invoice?'), // web: short, no long hint (owner, 2026-11-30)
+    t('What did you do?'),
+    t('Materials and products'),
     isEstimate ? t('Date of the estimate') : t('Date'),
     t('Review'),
   ][step];
@@ -603,6 +608,7 @@ export default function NewInvoiceScreen() {
     '',
     '',
     '',
+    t('Bought materials for this client or sold your own product? Add them here. Nothing to add — tap Next.'),
     '',
     t('Tap anything to change it.'),
   ][step];
@@ -670,6 +676,8 @@ export default function NewInvoiceScreen() {
             )}
           </View>
         ) : null;
+      case CHAT:
+        return null; // the assistant chat has its own screen (below)
       case LINES:
         return (
           <View style={styles.gap}>
@@ -1030,7 +1038,7 @@ export default function NewInvoiceScreen() {
   };
 
   const bottom =
-    step === 0 ? null : step === REVIEW ? (
+    step === 0 || step === CHAT ? null : step === REVIEW ? (
       editing ? (
         <BigButton title={t('Save changes')} onPress={save} busy={busy} />
       ) : (
@@ -1059,6 +1067,19 @@ export default function NewInvoiceScreen() {
         <View style={[styles.progressFill, { backgroundColor: colors.accent, width: `${((step + 1) / STEPS.length) * 100}%` }]} />
       </View>
 
+      {step === CHAT && !!clients && !!settings ? (
+        // the assistant chat: the work and its prices (owner, 2026-12-03); "Done — next" fills the lines
+        <AssistantChat
+          requirePrices
+          address={jobAddress || client?.address || ''}
+          intro={t('What did you do? Tell me in your own words — I will list the work with usual prices and ask a short question where it helps.')}
+          onDone={(lines) => {
+            setWork([...lines.map((l) => ({ ...emptyWork(), text: l.text, qty: String(l.qty), price: l.price ? String(l.price) : '' })), ...work.filter((w) => w.text.trim() && kindOf(w) !== 'work')]);
+            go(LINES);
+          }}
+          onManual={() => go(LINES)}
+        />
+      ) : (
       <ScrollView automaticallyAdjustKeyboardInsets ref={scrollRef} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
         {/* nothing until loaded: an invoice made from a task or an estimate opens on a later step */}
         {!!clients && !!settings && <Text style={[styles.title, { color: colors.text }]}>{title}</Text>}
@@ -1067,6 +1088,7 @@ export default function NewInvoiceScreen() {
           {body()}
         </View>
       </ScrollView>
+      )}
 
       {/* 🎤 ✨ describe the work in words: the text box, the voice, Make lines; ‹ Back to lines always works */}
       <Modal visible={writing} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setWriting(false)}>

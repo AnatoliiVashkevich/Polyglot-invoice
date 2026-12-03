@@ -14,6 +14,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSh
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BigButton, Chip, Field } from '@/components/form';
+import { AssistantChat } from '@/components/assistant-chat';
 import { AddressPicker } from '@/components/address-picker';
 import { askScope } from '@/components/ask-scope';
 import { CustomerStep } from '@/components/invoice/customer-step';
@@ -32,7 +33,7 @@ import { askForNotifications, syncNotifications } from '@/lib/notifications';
 import { DEFAULT_REMINDER, REMINDER_CHOICES, reminderLabel, type ReminderMinutes } from '@/lib/reminders';
 import { deleteCard, fetchCards } from '@/lib/catalog';
 import { savedNote, type Card } from '@/lib/cards';
-import { badPrice, linesFromRows, rowsFromTask, titleFromRows, type TaskRow } from '@/lib/task-lines';
+import { badPrice, emptyRow, linesFromRows, rowsFromTask, titleFromRows, type TaskRow } from '@/lib/task-lines';
 import { radius, useColors } from '@/theme';
 import { Alert } from '@/lib/alert-queue';
 import { goBack } from '@/lib/go-back';
@@ -63,6 +64,9 @@ export default function NewTaskScreen() {
   const [step, setStep] = useState(0);
   const [client, setClient] = useState<Client | null>(null);
   const [jobAddress, setJobAddress] = useState(''); // '' = the client's billing address
+  // owner, 2026-12-03 (build-plan "one scheme"): a new task tells the work to the assistant chat first; after
+  // "Done — next" (or "Fill in by hand") the lines show here to fix by hand or add what to buy for the job
+  const [chatDone, setChatDone] = useState(false);
   const [rows, setRows] = useState<TaskRow[]>(() => rowsFromTask([], ''));
   const [newClient, setNewClient] = useState<{ draft: ClientDraft; original?: Client } | null>(null); // the new client's card
   const [cards, setCards] = useState<Card[]>([]);
@@ -305,6 +309,8 @@ export default function NewTaskScreen() {
     }
   };
 
+  // the chat: a new task, on the "what" step, nothing told yet (editing / from an estimate keep the lines screen)
+  const chatting = step === 1 && !editing && !fromId && !chatDone && !rows.some((r) => r.text.trim()) && !!clients;
   const bottom =
     step === 0 ? null : step === STEPS - 1 ? (
       <BigButton title={editing ? t('Save changes') : t('Create task')} onPress={finish} busy={busy} />
@@ -326,6 +332,19 @@ export default function NewTaskScreen() {
       <View style={[styles.progress, { backgroundColor: colors.line }]}>
         <View style={[styles.progressFill, { backgroundColor: colors.accent, width: `${((step + 1) / STEPS) * 100}%` }]} />
       </View>
+      {chatting ? (
+        <AssistantChat
+          requirePrices={false}
+          address={(client && (jobAddress || client.address)) || ''}
+          intro={t('What needs to be done? Tell me in your own words — I will list the work; prices are optional in a task.')}
+          onDone={(lines) => {
+            setRows(lines.map((l) => ({ ...emptyRow(), text: l.text, qty: String(l.qty), price: l.price ? String(l.price) : '' })));
+            setChatDone(true);
+          }}
+          onManual={() => setChatDone(true)}
+        />
+      ) : (
+      <>
       <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
         {!!clients && <Text style={[styles.title, { color: colors.text }]}>{title}</Text>}
         {!!clients && !!subtitle && <Text style={[styles.subtitle, { color: colors.muted }]}>{subtitle}</Text>}
@@ -337,6 +356,8 @@ export default function NewTaskScreen() {
         {!!error && <Text style={styles.error}>{error}</Text>}
         {bottom}
       </View>
+      </>
+      )}
     </KeyboardAvoidingView>
   );
 }
