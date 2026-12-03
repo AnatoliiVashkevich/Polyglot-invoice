@@ -822,7 +822,7 @@ const es: Record<string, string> = {
   "Tap to choose the details, step by step": "Toca para elegir los detalles paso a paso",
   "Next question…": "Siguiente pregunta…",
   "Green = the price you used before for this work.": "En verde: el precio que ya usaste para este trabajo.",
-  "yours": "tuyo",
+  "your price": "su precio",
   "your price from before": "tu precio anterior",
   // 💲 suggested prices on lines (owner, 2026-12-02)
   "{n} price(s) were suggested by the AI": "{n} precio(s) sugeridos por la IA",

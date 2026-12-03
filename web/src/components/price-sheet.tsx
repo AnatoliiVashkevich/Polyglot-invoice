@@ -283,7 +283,7 @@ function Body({ answer, onClose, onApply }: { answer: PriceAnswer; onClose: () =
                             )}
                             {priced && !!myPrice(job, picks, j, gi, oi) && (
                               <Text style={[styles.chipRange, { color: on ? colors.onAccent : kindColors.invoice, fontWeight: '700' }]}>
-                                ✓ {t('yours')} {money(myPrice(job, picks, j, gi, oi) ?? 0)}
+                                ✓ {t('your price')} {money(myPrice(job, picks, j, gi, oi) ?? 0)}
                               </Text>
                             )}
                           </Pressable>

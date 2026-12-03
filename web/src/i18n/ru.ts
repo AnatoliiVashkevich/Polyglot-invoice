@@ -821,7 +821,7 @@ const ru: Record<string, string> = {
   "Tap to choose the details, step by step": "Нажмите, чтобы выбрать детали по шагам",
   "Next question…": "Следующий вопрос…",
   "Green = the price you used before for this work.": "Зелёным — цена, которую вы уже брали за эту работу.",
-  "yours": "ваша",
+  "your price": "ваша цена",
   "your price from before": "ваша прошлая цена",
   // 💲 suggested prices on lines (owner, 2026-12-02)
   "{n} price(s) were suggested by the AI": "Цены предложены AI: {n}",
