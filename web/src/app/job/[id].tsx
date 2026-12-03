@@ -40,6 +40,7 @@ import { taskMessage } from '@/lib/share-result';
 import { openUrl } from '@/lib/web-links';
 import { shareText as shareWeb } from '@/lib/web-share';
 import { ExpandIcon } from '@/components/expand-icon';
+import { PdfPages } from '@/components/pdf-pages';
 import { TaskWhat } from '@/components/task-what';
 import { showToast } from '@/components/toast';
 import { isAhead, statusHelp } from '@/lib/status-help';
@@ -97,6 +98,7 @@ export default function JobScreen() {
   const [related, setRelated] = useState<ServerItem[]>([]);
   const [showLinked, setShowLinked] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [ownViewer, setOwnViewer] = useState(false); // the pages could not be drawn: the browser's PDF viewer
   const [previewLang, setPreviewLang] = useState<Lang | null>(null); // null = the invoice language
   const [shareText, setShareText] = useState<string | null>(null); // 📤 share a task: the message being edited
 
@@ -613,9 +615,14 @@ export default function JobScreen() {
         )}
         <View style={[styles.preview, { backgroundColor: colors.card, borderColor: colors.line }]}>
           {pdfUri ? (
-            // web: the browser's own PDF viewer
+            // web: the pages drawn to the preview's width, scrolling down (owner, 2026-12-03); if that fails, the
+            // browser's own PDF viewer
             <>
-              {createElement('iframe', { src: pdfUri, title: 'PDF', style: { width: '100%', height: '100%', border: 0 } })}
+              {ownViewer ? (
+                createElement('iframe', { src: pdfUri, title: 'PDF', style: { width: '100%', height: '100%', border: 0 } })
+              ) : (
+                <PdfPages uri={pdfUri} onFail={() => setOwnViewer(true)} />
+              )}
               {/* the preview is small: open the PDF large in a new tab (zoom, print) — a dark button on the preview's
                   corner, like a video's full-screen button, so it stands out from the orange (owner, 2026-11-30) */}
               <Pressable

@@ -64,6 +64,8 @@ iPhone app (it already has the native way), listed so nobody wonders.
   again → green "your price from before"; then on another device.
 
 ## C. Invoice life: sending, paid, PDF
+- [ ] **CHECK — The invoice preview fits the screen's width, scrolls down** (2026-12-03; web draws the pages with
+  pdf.js, `components/pdf-pages.tsx`). CHECK: in the iPhone app the preview is not wider than the screen.
 - [ ] **PORT — Mark Paid asks when: Today / Yesterday / Another day, required; fix it on a paid invoice; the same
   buttons on the invoice Date step** (ad9f69c; `components/day-buttons.tsx`, `lib/day-choice.ts`; decisions §5c).
 - [ ] **PORT — An unsent invoice can be marked paid ("Client doesn't need it? Mark as paid")** (ac9734a).
