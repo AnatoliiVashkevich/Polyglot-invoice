@@ -863,5 +863,9 @@ const pt: Record<string, string> = {
   "Write or say what you did…": "Escreva ou diga o que fez…",
   "Fill in by hand": "Preencher à mão",
   "Done — next": "Pronto — próximo",
+  "Not filled in: {what}. Tap to add.": "Falta: {what}. Toque para adicionar.",
+  "{name}’s card has no {what}. Add it now?": "O cartão de {name} não tem: {what}. Adicionar agora?",
+  "address": "endereço",
+  "phone": "telefone",
 };
 export default pt;

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { addressOptions, callUrl, clientCard, splitByToday, clientMoney, filterJobs, mapsUrl, matches, monthGroups, newestFirst, filterClients, hasFilter, phoneKey, textUrl } from './client-tools.ts';
+import { addressOptions, callUrl, clientCard, splitByToday, clientMoney, filterJobs, mapsUrl, matches, monthGroups, newestFirst, filterClients, hasFilter, missingInfo, phoneKey, textUrl } from './client-tools.ts';
 
 test('search finds by any part of the name, email, or 3+ digits of the phone', () => {
   assert.equal(matches('ann', 'Ann Lee', '561-555-0101', ''), true);
@@ -128,4 +128,9 @@ test('share a client: name, phone, email, every address; empty ones skipped; no 
     addresses: [{ label: 'Rental', address: '5 Oak Ave' }, { label: '', address: '9 Elm Rd' }] };
   assert.equal(clientCard(c), ['Ann Lee', '📞 561-555-0101', '📍 12 Palm St', '📍 Rental: 5 Oak Ave', '📍 Other: 9 Elm Rd'].join('\n'));
   assert.equal(clientCard({ name: 'Bob', phone: '', email: 'b@x.com', address: '' }), ['Bob', '✉️ b@x.com'].join('\n'));
+});
+
+test('missing client info: Review points out an empty address, email, phone', () => {
+  assert.deepEqual(missingInfo({ address: ' ', email: 'a@b.co', phone: '' }), ['address', 'phone']);
+  assert.deepEqual(missingInfo({ address: '5 Oak St', email: 'a@b.co', phone: '555' }), []);
 });

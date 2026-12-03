@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BigButton, Chip, Field } from '@/components/form';
 import { AssistantChat } from '@/components/assistant-chat';
+import { missingInfo } from '@/lib/client-tools';
 import { AddressPicker } from '@/components/address-picker';
 import { askScope } from '@/components/ask-scope';
 import { CustomerStep } from '@/components/invoice/customer-step';
@@ -67,6 +68,8 @@ export default function NewTaskScreen() {
   // owner, 2026-12-03 (build-plan "one scheme"): a new task tells the work to the assistant chat first; after
   // "Done — next" (or "Fill in by hand") the lines show here to fix by hand or add what to buy for the job
   const [chatDone, setChatDone] = useState(false);
+  // the last step: fields for what the client's card lacks (address, phone, email), saved with Create
+  const [extra, setExtra] = useState({ address: '', phone: '', email: '' });
   const [rows, setRows] = useState<TaskRow[]>(() => rowsFromTask([], ''));
   const [newClient, setNewClient] = useState<{ draft: ClientDraft; original?: Client } | null>(null); // the new client's card
   const [cards, setCards] = useState<Card[]>([]);
@@ -179,6 +182,17 @@ export default function NewTaskScreen() {
 
   const finish = async () => {
     if (busy || !client) return;
+    // what he added on the last step goes into the client's card first (owner, 2026-12-03)
+    const added = Object.fromEntries(Object.entries(extra).filter(([, v]) => v.trim()).map(([k, v]) => [k, v.trim()]));
+    let who = client;
+    if (Object.keys(added).length) {
+      try {
+        who = await saveClient({ ...client, ...added }, client);
+        setClient(who);
+      } catch (e) {
+        return setError(t(e instanceof Error ? e.message : 'Something went wrong.'));
+      }
+    }
     // a repeating task: this visit only, or this and all next ones
     const scope = editing?.series_id ? await askScope(t('Change the repeating task')) : 'one';
     if (!scope) return;
@@ -190,7 +204,7 @@ export default function NewTaskScreen() {
         client_id: client.id,
         title: what.trim(),
         lines: linesFromRows(rows),
-        address: jobAddress || client.address || '',
+        address: jobAddress || who.address || '',
         date,
         time,
         reminder_minutes: reminder,
@@ -300,15 +314,35 @@ export default function NewTaskScreen() {
         return <RepeatPicker value={repeat} onChange={setRepeat} startDate={date} />;
       default:
         return (
-          <View style={styles.chips}>
-            {REMINDER_CHOICES.map((m) => (
-              <Chip key={String(m)} label={t(reminderLabel(m))} active={reminder === m} onPress={() => setReminder(m)} />
-            ))}
+          <View style={{ gap: 16 }}>
+            <View style={styles.chips}>
+              {REMINDER_CHOICES.map((m) => (
+                <Chip key={String(m)} label={t(reminderLabel(m))} active={reminder === m} onPress={() => setReminder(m)} />
+              ))}
+            </View>
+            {/* the last step: what the client's card lacks, to add now if he wants (owner, 2026-12-03) */}
+            {!!client && missing.length > 0 && (
+              <View style={[styles.missingCard, { backgroundColor: colors.card }]}>
+                <Text style={[styles.subtitle, { color: colors.text, marginTop: 0 }]}>
+                  {t('{name}’s card has no {what}. Add it now?', { name: client.name, what: missing.map((m) => t(m)).join(', ') })}
+                </Text>
+                {missing.includes('address') && (
+                  <Field label={t('Address')} value={extra.address} onChangeText={(v) => setExtra((e) => ({ ...e, address: v }))} textContentType="fullStreetAddress" />
+                )}
+                {missing.includes('phone') && (
+                  <Field label={t('Phone')} value={extra.phone} onChangeText={(v) => setExtra((e) => ({ ...e, phone: v }))} keyboardType="phone-pad" />
+                )}
+                {missing.includes('email') && (
+                  <Field label={t('Email')} value={extra.email} onChangeText={(v) => setExtra((e) => ({ ...e, email: v }))} keyboardType="email-address" autoCapitalize="none" />
+                )}
+              </View>
+            )}
           </View>
         );
     }
   };
 
+  const missing = client ? missingInfo(client) : [];
   // the chat: a new task, on the "what" step, nothing told yet (editing / from an estimate keep the lines screen)
   const chatting = step === 1 && !editing && !fromId && !chatDone && !rows.some((r) => r.text.trim()) && !!clients;
   const bottom =
@@ -363,6 +397,7 @@ export default function NewTaskScreen() {
 }
 
 const styles = StyleSheet.create({
+  missingCard: { borderRadius: radius.md, padding: 14, gap: 10 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 10 },
   topBtn: { fontSize: 17, fontWeight: '600', width: 84 },
   topTitle: { fontSize: 14, fontWeight: '600', flexShrink: 1, textAlign: 'center' },

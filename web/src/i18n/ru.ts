@@ -863,5 +863,9 @@ const ru: Record<string, string> = {
   "Write or say what you did…": "Напишите или скажите, что сделали…",
   "Fill in by hand": "Заполнить вручную",
   "Done — next": "Готово — дальше",
+  "Not filled in: {what}. Tap to add.": "Не указано: {what}. Нажмите, чтобы добавить.",
+  "{name}’s card has no {what}. Add it now?": "В карточке {name} нет: {what}. Добавить сейчас?",
+  "address": "адрес",
+  "phone": "телефон",
 };
 export default ru;

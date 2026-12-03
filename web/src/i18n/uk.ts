@@ -863,5 +863,9 @@ const uk: Record<string, string> = {
   "Write or say what you did…": "Напишіть або скажіть, що зробили…",
   "Fill in by hand": "Заповнити вручну",
   "Done — next": "Готово — далі",
+  "Not filled in: {what}. Tap to add.": "Не вказано: {what}. Натисніть, щоб додати.",
+  "{name}’s card has no {what}. Add it now?": "У картці {name} немає: {what}. Додати зараз?",
+  "address": "адреса",
+  "phone": "телефон",
 };
 export default uk;

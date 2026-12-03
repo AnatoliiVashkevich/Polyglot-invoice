@@ -134,3 +134,13 @@ export function clientCard(c: { name: string; phone: string; email: string; addr
   for (const a of addressOptions(c.address, c.addresses)) lines.push(`📍 ${a.main ? '' : `${a.label || other}: `}${a.address}`);
   return lines.filter(Boolean).join('\n');
 }
+
+/** What a client's card lacks for a document (owner, 2026-12-03: Review points it out): 'address', 'email', 'phone'
+ *  (English: the screen translates them). */
+export function missingInfo(c: { address?: string; email?: string; phone?: string }): string[] {
+  return [
+    !(c.address ?? '').trim() && 'address',
+    !(c.email ?? '').trim() && 'email',
+    !(c.phone ?? '').trim() && 'phone',
+  ].filter(Boolean) as string[];
+}

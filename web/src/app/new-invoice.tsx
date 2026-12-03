@@ -24,6 +24,7 @@ import { CustomerStep } from '@/components/invoice/customer-step';
 import { Modal } from '@/components/web-modal';
 import { VoiceButton } from '@/components/voice-button';
 import { AssistantChat } from '@/components/assistant-chat';
+import { missingInfo } from '@/lib/client-tools';
 import { MaterialsExpenseSheet, type PaidExpense } from '@/components/materials-expense-sheet';
 import { showToast } from '@/components/toast';
 import { ChoiceSheet } from '@/components/choice-sheet';
@@ -130,6 +131,10 @@ export default function NewInvoiceScreen() {
   const [client, setClient] = useState<ClientDraft | null>(null);
   const [original, setOriginal] = useState<Client | undefined>();
   const [jobAddress, setJobAddress] = useState(''); // '' = the client's billing address
+  // owner, 2026-12-03: the client's info screen only for a NEW client; an existing one goes straight on, and Review
+  // points out what is missing (address, email, phone) — fixing it there comes back to Review
+  const [skippedInfo, setSkippedInfo] = useState(false);
+  const [fixingClient, setFixingClient] = useState(false);
   const [work, setWork] = useState<WorkRow[]>([emptyWork()]);
   const [date, setDate] = useState(todayIso());
   const [dueDays, setDueDays] = useState<DueDays>(0);
@@ -369,6 +374,11 @@ export default function NewInvoiceScreen() {
   const back = () => {
     if (step === 0 || (editing && step === REVIEW)) return close();
     if (step === LINES && !client) return go(0);
+    if (step === CHAT && skippedInfo) return go(0); // the info screen was skipped (an existing client)
+    if (step === 1 && fixingClient) {
+      setFixingClient(false);
+      return go(REVIEW);
+    }
     go(step - 1);
   };
 
@@ -385,6 +395,10 @@ export default function NewInvoiceScreen() {
         setClient({ ...client, id: saved.id, fromContacts: false });
         setOriginal(saved);
         setClients((list) => [saved, ...(list ?? []).filter((c) => c.id !== saved.id)]);
+        if (fixingClient) {
+          setFixingClient(false);
+          return go(REVIEW); // came from Review to add what was missing
+        }
         go(work.some((w) => w.text.trim()) ? LINES : CHAT); // nothing told yet: the assistant first
       } catch (e) {
         setError(t(e instanceof Error ? e.message : 'Something went wrong.'));
@@ -631,7 +645,10 @@ export default function NewInvoiceScreen() {
             onPick={(draft, orig) => {
               setClient(draft);
               setOriginal(orig);
-              go(1);
+              // an existing client: no info screen (Review shows what is missing); a new one fills it in
+              const existing = !!draft.id && !draft.fromContacts;
+              setSkippedInfo(existing);
+              go(existing ? (work.some((w) => w.text.trim()) ? LINES : CHAT) : 1);
             }}
           />
         );
@@ -917,7 +934,11 @@ export default function NewInvoiceScreen() {
               )}
             </ReviewCard>
 
-            <ReviewCard onPress={() => go(1)}>
+            <ReviewCard
+              onPress={() => {
+                setFixingClient(true);
+                go(1);
+              }}>
               <Text style={[styles.cardLabel, { color: colors.muted }]}>{t('BILL TO')}</Text>
               <Text style={[styles.cardTitle, { color: colors.text }]}>{client.name}</Text>
               {[client.address, [client.phone, client.email].filter(Boolean).join(' · ')]
@@ -932,7 +953,23 @@ export default function NewInvoiceScreen() {
                   {t('JOB SITE')}: {jobAddress}
                 </Text>
               )}
+              {/* what the client's card lacks: tap to add it (owner, 2026-12-03) */}
+              {missingInfo(client).length > 0 && (
+                <Text style={[styles.small, { color: colors.accent, fontWeight: '700', marginTop: 4 }]}>
+                  {t('Not filled in: {what}. Tap to add.', { what: missingInfo(client).map((m) => t(m)).join(', ') })}
+                </Text>
+              )}
             </ReviewCard>
+            {/* a client with several addresses: which one is the job at (the info screen is skipped now) */}
+            {!!client.id && !!original && (original.addresses ?? []).length > 0 && (
+              <AddressPicker
+                main={client.address}
+                others={original.addresses ?? []}
+                value={jobAddress}
+                onChange={setJobAddress}
+                onAdd={async (a) => setOriginal(await addClientAddress(original, a))}
+              />
+            )}
 
             <ReviewCard onPress={() => go(LINES)}>
               {workLines.map((l, i) => (

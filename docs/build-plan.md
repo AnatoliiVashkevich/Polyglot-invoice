@@ -214,6 +214,11 @@ an accent are often misheard, so the client is never taken from the voice):
   "What did you do?" (chat), step 4 "Materials and products" (the old lines screen); task: the "What needs to be
   done?" step shows the chat first (prices optional), then its lines. Open: the task's "Check info + address" step
   (owner asked why the task lacks it — today the address picker sits under the task's lines).
+  **Decided + built (owner, 2026-12-03):** the client's info screen ONLY for a new client (task, estimate, invoice);
+  an existing client goes straight on. The last step points out what the client's card lacks (address, email,
+  phone): invoice / estimate — "Not filled in: … Tap to add" on the BILL TO card (fixing it comes back to Review);
+  task — a card with the missing fields on the "Remind you?" step, saved into the client with Create. A client with
+  several addresses picks the job address on Review (invoice / estimate).
 - **ONE AI gate** (owner, 2026-12-03: "mark everything AI so it can be switched off when the balance runs out"):
   server `main.ai_user` — every /api/ai/* endpoint depends on it (tests/test_ai_gate.py fails if a new one doesn't);
   app `askAiConsent()` in lib/ai.ts is called before every AI use. The balance check goes into these two places.
