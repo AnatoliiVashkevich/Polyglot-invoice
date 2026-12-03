@@ -141,5 +141,25 @@ manifest.json, sw.js, icons); `lib/notifications.ts` does nothing (the server se
   phone's recognizer hears one language and garbles mixed speech; the text still comes from the whole recording.
   `web/src/components/voice-button.tsx`, `web/src/lib/voice-level.ts`. Later goal: live words from our own model.
 
+- A task's ONE status button + 🏠 (owner, 2026-12-02; decisions §19): "Status: Scheduled ▾ Change" opens the
+  choose-one window (Done → Create invoice · Done, no invoice · Not done · Make invoice); `web/src/lib/task-status.ts`,
+  `web/src/app/job/[id].tsx`. The finish "freeze" fix there too (spinner at once, no 2nd tap, 6 s limit, nothing
+  opens after leaving the page). Test: each status, slow server, Back while waiting.
+
+- New task "When?": day and time in the same big fields; a task for today starts at the next half-hour
+  (`web/src/lib/default-time.ts`; decisions §19). The iPhone app: the native pickers, same default time.
+
+- 💲 Fill in prices (owner, 2026-12-02: "one of my favorite functions"; decisions §20): the question tree with the
+  next step asked in advance, chips, price boxes (low end), Apply → lines; his own prices remembered and shown in
+  green (device + server `/api/my-prices`, needs the `my_prices` column, schema.sql). Server is shared, so only the
+  app part moves: `web/src/lib/price-pick.ts`, `lib/my-prices.ts`, `components/price-sheet.tsx`, `lib/ai.ts`
+  (fillPrices, priceStep). Test: TV, doors (all types), sofa; change an earlier answer; own price next time.
+
+- Suggested prices on lines said without a price + the confirm on Next (decisions §20): `app/new-invoice.tsx`
+  (rowsFromAi, the amber note, the Next check), `lib/cards.ts` ownPrice. Server shared (market_low / market_high).
+
+(Ideas not built yet — write to a client by voice with translation, messengers on the client card, app lock /
+Face ID, the language first screens — are in `docs/phone-notes.md`.)
+
 ## To copy from mobile
 - (nothing yet)
