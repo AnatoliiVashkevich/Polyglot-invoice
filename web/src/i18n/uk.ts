@@ -870,5 +870,9 @@ const uk: Record<string, string> = {
   "Speak; tap ■ to send.": "Говоріть; натисніть ■, щоб надіслати.",
   "WORK": "РОБОТИ",
   "＋ Add a material or product": "＋ Додати матеріал або товар",
+  "The client’s info could be tidier": "Дані клієнта можна записати охайніше",
+  "The address was not found in the US address list. Please check it.": "Адресу не знайдено в довіднику адрес США. Перевірте її.",
+  "Keep as is": "Залишити як є",
+  "Fix it": "Виправити",
 };
 export default uk;

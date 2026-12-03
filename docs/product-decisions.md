@@ -803,6 +803,16 @@ platform account.
 
 ## 20. 💲 Fill in prices (owner, 2026-12-02, web first; the owner: "one of my favorite functions")
 
+- **Tidier client info before an invoice** (owner, 2026-12-03; built on the web): on Review (invoice / estimate) a card
+  "The client's info could be tidier" shows "was → becomes" with a tick per fix; [Fix it] puts the ticked fixes in
+  the invoice AND the client's card, [Keep as is] closes it. No AI: the address goes to the US Census Bureau's free
+  address checker (no key, no cost) → the official full address with the ZIP, written readably ("100 NE 3rd Ave,
+  Fort Lauderdale, FL 33301"); not found → "check the address", never guessed. Name (all lower / all caps → Anna
+  Smith), phone ((561) 555-0101), email (trimmed, lower case) by plain rules. Server `tidy.py`, `/api/clients/tidy`.
+- **The chat's controls** (owner, 2026-12-03): no separate Send — the round 🎤 becomes ■ while recording and stopping
+  SENDS what was said (➤ shows only for typed text; Enter sends too); "Done — next" is hidden while recording. After
+  the chat the "Materials and products" step shows the agreed work as ONE block (✎ Change opens all lines) and
+  "＋ Add a material or product".
 - **2026-12-03 (late): VERSION 4 built on the web — a LIST that talks** (owner's design). The work from the lines
   goes to the AI; it answers at once with a list: each item with its usual price range and, under it, ONE short
   question with 2-4 quick answers ("" when nothing is left to ask). The worker answers any item — a tap on a quick

@@ -870,5 +870,9 @@ const pt: Record<string, string> = {
   "Speak; tap ■ to send.": "Fale; toque ■ para enviar.",
   "WORK": "TRABALHO",
   "＋ Add a material or product": "＋ Adicionar material ou produto",
+  "The client’s info could be tidier": "Os dados do cliente podem ficar melhores",
+  "The address was not found in the US address list. Please check it.": "O endereço não foi encontrado na lista de endereços dos EUA. Confira.",
+  "Keep as is": "Deixar assim",
+  "Fix it": "Corrigir",
 };
 export default pt;

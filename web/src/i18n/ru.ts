@@ -870,5 +870,9 @@ const ru: Record<string, string> = {
   "Speak; tap ■ to send.": "Говорите; нажмите ■, чтобы отправить.",
   "WORK": "РАБОТЫ",
   "＋ Add a material or product": "＋ Добавить материал или товар",
+  "The client’s info could be tidier": "Данные клиента можно записать аккуратнее",
+  "The address was not found in the US address list. Please check it.": "Адрес не найден в справочнике адресов США. Проверьте его.",
+  "Keep as is": "Оставить как есть",
+  "Fix it": "Поправить",
 };
 export default ru;

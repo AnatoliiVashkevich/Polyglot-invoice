@@ -74,3 +74,13 @@ export async function saveClient(draft: ClientDraft, original?: Client): Promise
   if (!original || Object.keys(changed).length === 0) return original ?? (await api<Client>(`/api/clients/${draft.id}`));
   return api<Client>(`/api/clients/${draft.id}`, { method: 'PATCH', body: changed });
 }
+
+/** "The client's info could be tidier" (owner, 2026-12-03): suggested fixes, "was → becomes" — the address via the US
+ *  Census Bureau's free checker (full, with the ZIP), name / phone / email by plain rules. Nothing changes until he
+ *  says yes. address_checked = false: the address wasn't found, the app says "check it". */
+export type TidyFix = { field: 'name' | 'phone' | 'email' | 'address'; before: string; after: string };
+export const tidyClient = (c: { name: string; phone: string; email: string; address: string }) =>
+  api<{ fixes: TidyFix[]; address_checked: boolean }>('/api/clients/tidy', {
+    method: 'POST',
+    body: { name: c.name, phone: c.phone, email: c.email, address: c.address },
+  });

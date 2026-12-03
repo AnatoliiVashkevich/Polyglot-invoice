@@ -304,6 +304,9 @@ Open it with **＋ → 📦 Product or service**, or **Settings → My products 
   **Done — next**. In an invoice or estimate every line needs a price, and prices the AI suggested are confirmed
   first. **Fill in by hand** skips the assistant. The next step, **Materials and products**, is for materials you
   bought for the client or products you sold.
+- **Tidier client info (web version):** on the last step of an invoice or estimate the app may suggest a fuller
+  address (with the ZIP, from the official US address list), a capital letter in the name, a neat phone number.
+  Untick what you don't want, tap **Fix it** — it goes into the invoice and the client's card. **Keep as is** skips it.
 - **💲 Fill in prices (web version):** write the work (e.g. "hang a TV, assemble a sofa"), tap **💲 Fill in prices**.
   You get a list: each job with its usual price (only a hint) and a short question under it. Answer the ones you
   want — tap a ready answer, or **🎤 Clarify** under the job, say or type it, **Send** — and the prices get exact;

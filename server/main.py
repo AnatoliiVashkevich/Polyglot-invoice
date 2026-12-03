@@ -23,6 +23,7 @@ import money
 import languages
 import money_export
 import push
+import tidy
 import errors
 from money import totals
 from numbering import next_free, next_number
@@ -245,6 +246,20 @@ def create_client(body: ClientIn, response: Response, uid: str = Depends(auth.cu
             response.status_code = 200
             return same
     return db.insert_row("clients", data, uid)
+
+
+class TidyAsk(BaseModel):
+    name: str = Field("", max_length=200)
+    phone: str = Field("", max_length=50)
+    email: str = Field("", max_length=200)
+    address: str = Field("", max_length=500)
+
+
+@app.post("/api/clients/tidy")
+def clients_tidy(body: TidyAsk, uid: str = Depends(auth.current_user)):
+    """Suggested fixes to a client's info, "was -> becomes" (owner, 2026-12-03); the app asks before changing anything.
+    No AI: plain rules + the US Census Bureau's free address checker (tidy.py)."""
+    return tidy.suggestions(body.model_dump())
 
 
 @app.get("/api/clients/{client_id}")

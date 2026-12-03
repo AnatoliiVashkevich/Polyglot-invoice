@@ -39,7 +39,7 @@ import { type Lang, LANGUAGES, locale, t } from '@/i18n';
 import { checkLines, describeToLines, type AiLine } from '@/lib/ai';
 import { CLIENT_COPY } from '@/lib/features';
 import { api, ApiError } from '@/lib/api';
-import { addClientAddress, fetchClients, fetchNextNumber, fetchSettings, saveClient, type Client, type ClientDraft, type Settings } from '@/lib/clients';
+import { addClientAddress, fetchClients, fetchNextNumber, fetchSettings, saveClient, tidyClient, type Client, type ClientDraft, type Settings, type TidyFix } from '@/lib/clients';
 import { formatDay, todayIso } from '@/lib/dates';
 import { dueDate, lineCents, overLimit, parseAmount, totals, type Line, type LineKind } from '@/lib/invoice-math';
 import { getItem, patchItem, sendInvoice, type ServerItem } from '@/lib/items';
@@ -139,6 +139,37 @@ export default function NewInvoiceScreen() {
   // "✎ Change" opens all the lines as before
   const [fromChat, setFromChat] = useState(false);
   const [allLines, setAllLines] = useState(false);
+  // Review: tidier client info, "was → becomes", asked once per client (owner, 2026-12-03)
+  const [tidy, setTidy] = useState<{ fixes: TidyFix[]; address_checked: boolean } | null>(null);
+  const [tidyOff, setTidyOff] = useState<Set<string>>(new Set()); // fixes he unticked
+  const tidyAsked = useRef('');
+  useEffect(() => {
+    if (step !== REVIEW || !client) return;
+    const key = [client.name, client.phone, client.email, client.address].join('|');
+    if (tidyAsked.current === key) return;
+    tidyAsked.current = key;
+    tidyClient(client)
+      .then((r) => {
+        setTidy(r);
+        setTidyOff(new Set());
+      })
+      .catch(() => setTidy(null));
+  }, [step, client]);
+  const applyTidy = async () => {
+    if (!client || !tidy) return;
+    const patch = Object.fromEntries(tidy.fixes.filter((f) => !tidyOff.has(f.field)).map((f) => [f.field, f.after]));
+    const next = { ...client, ...patch };
+    setClient(next);
+    tidyAsked.current = [next.name, next.phone, next.email, next.address].join('|'); // don't ask again for the result
+    setTidy(null);
+    if (client.id) {
+      try {
+        setOriginal(await saveClient(next, original)); // into the client's card too
+      } catch (e) {
+        setError(t(e instanceof Error ? e.message : 'Something went wrong.'));
+      }
+    }
+  };
   const [work, setWork] = useState<WorkRow[]>([emptyWork()]);
   const [date, setDate] = useState(todayIso());
   const [dueDays, setDueDays] = useState<DueDays>(0);
@@ -966,6 +997,45 @@ export default function NewInvoiceScreen() {
               )}
             </ReviewCard>
 
+            {/* tidier client info: "was → becomes", his yes first (owner, 2026-12-03) */}
+            {!!tidy && (tidy.fixes.length > 0 || (!tidy.address_checked && !!client.address.trim())) && (
+              <View style={[styles.tidyCard, { backgroundColor: colors.card, borderColor: colors.accent }]}>
+                {tidy.fixes.length > 0 && (
+                  <Text style={[styles.cardTitle, { color: colors.text }]}>✨ {t('The client’s info could be tidier')}</Text>
+                )}
+                {tidy.fixes.map((f) => {
+                  const on = !tidyOff.has(f.field);
+                  return (
+                    <Pressable
+                      key={f.field}
+                      onPress={() => setTidyOff((o) => { const n = new Set(o); if (n.has(f.field)) n.delete(f.field); else n.add(f.field); return n; })}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: on }}
+                      style={styles.tidyRow}>
+                      <Text style={[styles.tidyTick, { color: on ? colors.accent : colors.faint }]}>{on ? '☑' : '☐'}</Text>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.small, { color: colors.muted }]}>{t(f.field === 'name' ? 'Name' : f.field === 'phone' ? 'Phone' : f.field === 'email' ? 'Email' : 'Address')}</Text>
+                        <Text style={[styles.small, { color: colors.faint, textDecorationLine: 'line-through' }]}>{f.before}</Text>
+                        <Text style={[styles.small, { color: colors.text, fontWeight: '700' }]}>{f.after}</Text>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+                {!tidy.address_checked && !!client.address.trim() && (
+                  <Text style={[styles.small, { color: colors.muted }]}>{t('The address was not found in the US address list. Please check it.')}</Text>
+                )}
+                {tidy.fixes.length > 0 && (
+                  <View style={styles.tidyButtons}>
+                    <Pressable onPress={() => setTidy(null)} accessibilityRole="button" style={{ padding: 8 }}>
+                      <Text style={[styles.small, { color: colors.muted, fontWeight: '700' }]}>{t('Keep as is')}</Text>
+                    </Pressable>
+                    <View style={{ flex: 1 }}>
+                      <BigButton kind="second" title={t('Fix it')} onPress={applyTidy} disabled={tidyOff.size === tidy.fixes.length} />
+                    </View>
+                  </View>
+                )}
+              </View>
+            )}
             <ReviewCard
               onPress={() => {
                 setFixingClient(true);
@@ -1241,6 +1311,10 @@ export default function NewInvoiceScreen() {
 }
 
 const styles = StyleSheet.create({
+  tidyCard: { borderRadius: radius.md, borderWidth: 1.5, padding: 14, gap: 10 },
+  tidyRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  tidyTick: { fontSize: 20, lineHeight: 22 },
+  tidyButtons: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   agreedCard: { borderRadius: radius.md, padding: 14, gap: 6 },
   agreedHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   agreedRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
