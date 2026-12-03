@@ -100,6 +100,15 @@ and the convenience for the user. Only what the owner explicitly approves become
   "Write to the client" (my language → his, then send) and "Translate his message" (paste → my language).
   Claude: use / remember the client's language on the card.
 
+### 2026-12-02 (evening): Idea: lock the app after a while (owner, to DISCUSS)
+- Owner: now the app stays logged in forever (he likes it, like ChatGPT). Add a Settings option for people who want
+  it: after N time without use, the app signs out / locks.
+- Claude's notes: no US law requires an auto-logout for this kind of app (rules exist for health data and card
+  data, which we don't keep; not legal advice). The real risk is a lost phone: client addresses, phones, door codes.
+  Proposal: Settings "Lock the app": never (default) / after 5 min / 1 hour / 1 day without use. iPhone app: unlock
+  with Face ID (expo-local-authentication, check the SDK docs), no new login. Web: sign out after that time.
+  "Sign out" already exists in Settings.
+
 ## ⚠️ Read first: the owner's main principle (2026-11-20)
 - The owner now thinks most of today's ideas below (main-screen chat, operation picker, voice templates, etc.) are
   probably extra complexity and may NOT be needed. Treat them as raw ideas, not plans.
