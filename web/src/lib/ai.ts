@@ -9,6 +9,7 @@ import type { Line } from '@/lib/invoice-math';
 import { quickLines } from '@/lib/quick-lines';
 import type { PriceJob } from '@/lib/price-pick';
 import type { ScopeJob } from '@/lib/scope-pick';
+import type { TalkItem, TalkMessage } from '@/lib/price-talk';
 import { Alert } from '@/lib/alert-queue';
 import { audioFileName } from '@/lib/web-download';
 
@@ -94,4 +95,12 @@ export async function fillPrices(texts: string[], address: string): Promise<{ jo
  *  a hint, and extra works NOT included ("didn't forget?"). Ask askAiConsent() first. Throws without the AI. */
 export async function fillScope(texts: string[], address: string): Promise<{ jobs: ScopeJob[]; as_of: string; area: string }> {
   return api<{ jobs: ScopeJob[]; as_of: string; area: string }>('/api/ai/scope', { method: 'POST', body: { texts, address } });
+}
+
+/** 💲 Fill in prices, version 4 (owner, 2026-12-03): the talk so far → a list of items, each with its usual price
+ *  range and one short question with quick answers. The app keeps the talk and sends it whole every time.
+ *  Ask askAiConsent() first. Throws when the AI is not available. */
+export type PriceTalkReply = { message: string; items: TalkItem[]; as_of: string; area: string };
+export async function priceTalk(talk: TalkMessage[], address: string): Promise<PriceTalkReply> {
+  return api<PriceTalkReply>('/api/ai/price-talk', { method: 'POST', body: { talk, address } });
 }

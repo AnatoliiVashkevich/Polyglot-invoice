@@ -841,5 +841,12 @@ const pt: Record<string, string> = {
   "Didn’t forget?": "Não esqueceu?",
   "Not in the price above. Did you do any of it? Tick it to bill it.": "Não está no preço acima. Fez algo disso? Marque para cobrar.",
   "Usually needs a licensed pro. Check before you take it.": "Normalmente exige um profissional licenciado. Confira antes de aceitar.",
+  "Usual prices for your work; answer a short question to make them exact.": "Preços habituais do seu trabalho; responda uma pergunta curta para ajustá-los.",
+  "About": "Sobre",
+  "Updating the prices…": "Atualizando os preços…",
+  "Say or type what is special about it": "Diga ou escreva o que tem de especial",
+  "Clarify": "Esclarecer",
+  "Usually {range} in all": "Normalmente {range} no total",
+  "Go — to the lines": "Pronto — para as linhas",
 };
 export default pt;

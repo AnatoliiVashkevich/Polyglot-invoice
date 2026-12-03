@@ -841,5 +841,12 @@ const ru: Record<string, string> = {
   "Didn’t forget?": "Не забыли?",
   "Not in the price above. Did you do any of it? Tick it to bill it.": "Не входит в цену выше. Делали что-то из этого? Отметьте, чтобы выставить счёт.",
   "Usually needs a licensed pro. Check before you take it.": "Обычно нужен лицензированный мастер. Проверьте, прежде чем браться.",
+  "Usual prices for your work; answer a short question to make them exact.": "Обычные цены на вашу работу; ответьте на короткий вопрос, чтобы уточнить.",
+  "About": "О пункте",
+  "Updating the prices…": "Уточняю цены…",
+  "Say or type what is special about it": "Скажите или напишите, что тут особенного",
+  "Clarify": "Уточнить",
+  "Usually {range} in all": "Обычно всего {range}",
+  "Go — to the lines": "Поехали — в строки",
 };
 export default ru;

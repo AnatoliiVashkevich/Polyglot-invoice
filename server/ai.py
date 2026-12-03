@@ -829,3 +829,74 @@ def price_scope(texts: list[str], area: str = "", trade: str = "") -> list[dict]
     numbered = "\n".join(f"{i + 1}. {t}" for i, t in enumerate(texts))
     parsed = _ask(AiScopes, context(trade) + "\n\n" + SCOPE_RULES, f"AREA OF THE JOB: {_where(area)}\n\nWORK:\n{numbered}")
     return clean_scopes([j.model_dump() for j in parsed.jobs])
+
+
+# ---------- 💲 Fill in prices, version 4: a LIST that talks (owner, 2026-12-03) ----------
+# The first answer is already a list: every item with its usual price and, under it, its own short question with quick
+# answers. The worker answers the ones he wants (a tap, or 🎤 under the item); each answer refines the list. The app
+# keeps the whole talk and sends it every time (the AI has no memory between requests). Tested on the real model:
+# one answer about the TV split out "assemble the mount" and "wire inside the wall" as their own items by itself.
+TALK_RULES = """You help a solo handyman / contractor price what he wrote (labor only; for a product, its price).
+Always in his language — every word, the message too.
+Answer with a LIST: every item he named, and every separate extra work he mentioned (e.g. a wire run inside the wall
+is its own item, not part of the TV), each with:
+- title: short, as on an invoice;
+- low / high: the usual labor price range for what is known so far (the typical case when nothing is said), low first;
+- question: ONE short question (one sentence) whose answer would make the price more exact — what exactly it is, or a
+  possible complication; "" when nothing important is left to ask about this item;
+- quick_answers: 2-4 short answers he can tap ([] when question is "").
+All the items are done in ONE visit: no trip charge or minimum per item. Don't add up a total. When he answers, keep
+every item, update the ones his answer is about, and never ask again what he already said. Items his answer is NOT
+about keep their question and quick answers as they were.
+When his answer names EXTRA work (e.g. "assemble the mount", "a wire inside the wall to the outlet", "remove the old
+one"), ADD each as its own item with its own price right after the item it belongs to; the main item keeps only the
+main work.
+message: one short line at the top, in his language."""
+
+
+class AiTalkItem(BaseModel):
+    title: str = Field(max_length=200)
+    low: float
+    high: float
+    question: str = Field(max_length=200)
+    quick_answers: list[str]
+
+
+class AiTalk(BaseModel):
+    message: str = Field(max_length=500)
+    items: list[AiTalkItem]
+
+
+def clean_talk(reply: dict) -> dict:
+    """Small and sane: at most 20 items, 4 quick answers each; low <= high; empty titles dropped."""
+    items = []
+    for it in (reply.get("items") or [])[:20]:
+        title = (it.get("title") or "").strip()[:200]
+        if not title:
+            continue
+        low, high = sorted((_dollars(it.get("low")), _dollars(it.get("high"))))
+        question = (it.get("question") or "").strip()[:200]
+        quick = [q.strip()[:60] for q in (it.get("quick_answers") or []) if q and q.strip()][:4] if question else []
+        items.append({"title": title, "low": low, "high": high, "question": question, "quick_answers": quick})
+    return {"message": (reply.get("message") or "").strip()[:500], "items": items}
+
+
+def price_talk(talk: list[dict], area: str = "", trade: str = "") -> dict:
+    """The talk so far [{role: user | assistant, content}] -> {message, items: [...]}. The worker's first message
+    is his list of work; later ones are his answers (the app says which item each answer is about)."""
+    talk = [{"role": m["role"], "content": str(m.get("content") or "")[:4000]}
+            for m in talk if m.get("role") in ("user", "assistant") and str(m.get("content") or "").strip()][-30:]
+    if not talk or talk[-1]["role"] != "user":
+        return {"message": "", "items": []}
+    instructions = context(trade) + "\n\n" + TALK_RULES + f"\n\nAREA OF THE JOB: {_where(area)}"
+    try:
+        res = _client().responses.parse(model=TEXT_MODEL, instructions=instructions, input=talk, text_format=AiTalk)
+        parsed = res.output_parsed
+    except AiUnavailable:
+        raise
+    except Exception as e:
+        log.warning("AI price talk failed: %s", e)
+        raise AiUnavailable("The AI is not available right now.") from e
+    if not parsed:
+        raise AiUnavailable("The AI could not read it.")
+    return clean_talk(parsed.model_dump())

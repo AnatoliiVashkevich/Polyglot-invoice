@@ -841,5 +841,12 @@ const uk: Record<string, string> = {
   "Didn’t forget?": "Не забули?",
   "Not in the price above. Did you do any of it? Tick it to bill it.": "Не входить у ціну вище. Робили щось із цього? Позначте, щоб виставити рахунок.",
   "Usually needs a licensed pro. Check before you take it.": "Зазвичай потрібен ліцензований майстер. Перевірте, перш ніж братися.",
+  "Usual prices for your work; answer a short question to make them exact.": "Звичайні ціни на вашу роботу; дайте відповідь на коротке питання, щоб уточнити.",
+  "About": "Про пункт",
+  "Updating the prices…": "Уточнюю ціни…",
+  "Say or type what is special about it": "Скажіть або напишіть, що тут особливого",
+  "Clarify": "Уточнити",
+  "Usually {range} in all": "Зазвичай усього {range}",
+  "Go — to the lines": "Поїхали — у рядки",
 };
 export default uk;

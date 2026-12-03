@@ -803,6 +803,16 @@ platform account.
 
 ## 20. 💲 Fill in prices (owner, 2026-12-02, web first; the owner: "one of my favorite functions")
 
+- **2026-12-03 (late): VERSION 4 built on the web — a LIST that talks** (owner's design). The work from the lines
+  goes to the AI; it answers at once with a list: each item with its usual price range and, under it, ONE short
+  question with 2-4 quick answers ("" when nothing is left to ask). The worker answers any item — a tap on a quick
+  answer, or "🎤 Clarify" under the item (voice or typing → Send); the app sends the WHOLE talk again (the AI has no
+  memory between requests) and the list is refined: answered items get exact prices, extra work named in an answer
+  becomes its own item (tested: "assemble the mount", "wire inside the wall"), unanswered items keep their question.
+  Rules for the AI: his language only; all items in ONE visit (no trip charge per item); low first; never add up a
+  total (the app sums). Each item has his price box (low end to start, kept when the list updates); "Go — to the
+  lines" puts the items in the lines. Server `ai.price_talk`, `/api/ai/price-talk`; web `components/price-sheet.tsx`,
+  `lib/price-talk.ts`. Versions 1-3 stay in the code / git history.
 - **2026-12-03 (evening): DIRECTION — prices come from a CONVERSATION, not a form** (owner: "like we talk here: we
   discuss, then I say 'go'"). Tests on the real model showed it answers well when asked like a person (a plain
   question gave sensible ranges, put the trim in the install by itself, asked "touch-up or full paint?", priced a

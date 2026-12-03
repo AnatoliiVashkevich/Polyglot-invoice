@@ -299,10 +299,10 @@ Open it with **＋ → 📦 Product or service**, or **Settings → My products 
   becomes its own line with a suggested price (your own from My products and services, else the low end of the
   usual market price), marked in amber. Before going on, the app asks you to confirm them.
 - **💲 Fill in prices (web version):** write the work (e.g. "hang a TV, assemble a sofa"), tap **💲 Fill in prices**.
-  For each job you see a rough price (only a hint) and a box with your price. **What is included** lists the steps of
-  the job: tick them to show them in the invoice under the line (still one price). **Didn't forget?** lists extra work
-  that is NOT in the price (e.g. removing the old door, hiding wires): tick what you did, it becomes its own line with
-  its price. ⚠️ = usually needs a licensed pro. **Apply** puts it all in your lines. The decision is yours.
+  You get a list: each job with its usual price (only a hint) and a short question under it. Answer the ones you
+  want — tap a ready answer, or **🎤 Clarify** under the job, say or type it, **Send** — and the prices get exact;
+  extra work you mention (e.g. a wire inside the wall) appears as its own line. Each job has a box with your price.
+  **Go — to the lines** puts them in your invoice. The decision is yours.
 - **A task's status button (web version):** at the bottom of a task you see its status (**Scheduled ▾** / **✓ Done ▾**).
   Tap it to change it: **Done → Create invoice**, **Done, no invoice**, **Not done**, **Make invoice**. The 🏠 button
   next to it goes back to the calendar.

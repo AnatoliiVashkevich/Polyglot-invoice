@@ -664,6 +664,28 @@ def ai_prices(body: PricesAsk, uid: str = Depends(auth.current_user)):
         raise HTTPException(503, str(e))
 
 
+class TalkMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(..., max_length=6000)
+
+
+class PriceTalkAsk(BaseModel):
+    talk: list[TalkMessage] = Field(..., min_length=1, max_length=40)
+    address: str = Field("", max_length=300)
+
+
+@app.post("/api/ai/price-talk")
+def ai_price_talk(body: PriceTalkAsk, uid: str = Depends(auth.current_user)):
+    """💲 Fill in prices, version 4 (owner, 2026-12-03): the talk so far -> a list of items, each with its usual price
+    range and its own short question. The app keeps the talk and sends it whole every time. 503 = no AI right now."""
+    area, trade = _price_area(uid, body.address)
+    try:
+        reply = ai.price_talk([m.model_dump() for m in body.talk], area, trade)
+        return {**reply, "as_of": db.today_local(), "area": area}
+    except ai.AiUnavailable as e:
+        raise HTTPException(503, str(e))
+
+
 @app.post("/api/ai/scope")
 def ai_scope(body: PricesAsk, uid: str = Depends(auth.current_user)):
     """💲 Fill in prices, version 3 (owner, 2026-12-03): each job's steps (what the standard includes, for the invoice
