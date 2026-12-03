@@ -140,6 +140,16 @@ A step is done only when its **"Test on iPhone"** works for the owner. Then mark
 - **Cost per user** (owner, 2026-12-01; see also the phone note "AI costs, limits and subscription price"): estimate
   for an average user per month — AI tokens (voice, text → lines, translations, receipts), database space (rows,
   receipt photos, PDFs), server and email; then the limits and the subscription price that keep the app profitable.
+- **Paying for AI with credits** (owner idea, 2026-12-03, to decide with the cost numbers): free starter credits;
+  when they run out, a message and "buy more" for an amount the person picks (about 10× our AI cost); the app's
+  basics (clients, calendar, invoices by hand) always work without credits. Show credits in plain units ("about 40
+  voice invoices left"), not "tokens", and warn early. **A request already started is always finished, even with no
+  credits left** (owner: so nobody gets angry): the small minus comes off the next purchase; at most one such
+  request in debt. Notes: on the iPhone, Apple's in-app purchase rules likely apply to credits used in the app (fixed
+  packs like $5 / $10 / $20, Apple's commission) — check before release; on the web Stripe can take any amount.
+  Maybe mixed with a subscription for heavy users. Also discussed: switch the AI from GPT-mini to Claude via the
+  Claude API (the user's own Claude subscription can't pay for a third-party app); first compare them on the price
+  tests once an Anthropic API key is in server/.env.
 - **AI prompts** (owner, 2026-12-01): at the end, tune the prompts — what the AI writes in invoices (lines, wording)
   and how it translates.
 - **Mixed languages** (owner, 2026-12-01): people in the US often speak half Russian, half English trade words
