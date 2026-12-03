@@ -102,6 +102,7 @@ manifest.json, sw.js, icons); `lib/notifications.ts` does nothing (the server se
 - A link that opens the app on any phone or computer. Optional: "Add to Home Screen" on the iPhone.
 
 ## To bring to the iPhone app after testing on the web
+(The complete, ordered list with commits and tests is `docs/web-to-ios-plan.md`; keep both up to date.)
 - The work (owner, 2026-11-30, "probably for all versions, but test on the web first"): the screen shows only the
   lines. A big 🎤 "Describe it in words" button on top opens a window with the text box and the voice (the voice fills
   the box; nothing is made until "Make lines"); "‹ Back to lines" always closes it, filled or not. A task with prices

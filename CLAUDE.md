@@ -12,6 +12,8 @@ clients, expenses and a simple schedule.
 2. `docs/build-plan.md`: the step-by-step plan. Work on the current step only, then ask the owner to test on the iPhone.
 3. `docs/web-plan.md`: the separate web version in `web/` (owner, 2026-11-29), built in parts. Never change `mobile/`
    for the web.
+4. `docs/web-to-ios-plan.md`: the FULL list of web changes to bring to (or check in) the iPhone app, in order,
+   with the commits and what to test (owner, 2026-12-02). Tick items as they are ported and tested.
 
 **User guide (owner, 2026-11-22):** `docs/user-guide.md` describes every way to use the app, step by step, for the
 users. When a feature is added or changed, update the guide in the same commit (and its "Coming later" list).
