@@ -142,8 +142,11 @@ A step is done only when its **"Test on iPhone"** works for the owner. Then mark
   receipt photos, PDFs), server and email; then the limits and the subscription price that keep the app profitable.
 - **Paying for AI with credits** (owner idea, 2026-12-03, to decide with the cost numbers): free starter credits;
   when they run out, a message and "buy more" for an amount the person picks (about 10× our AI cost); the app's
-  basics (clients, calendar, invoices by hand) always work without credits. Show credits in plain units ("about 40
-  voice invoices left"), not "tokens", and warn early. **A request already started is always finished, even with no
+  basics (clients, calendar, invoices by hand) always work without credits. Show the balance as a PERCENT bar
+  (like a phone battery) + "about 40 requests left" (owner: requests, not "invoices" — translations and control
+  count too), never "tokens" / "credits"; warn early. What makes it grow: number of AI requests, text sent, text
+  answered (≈5× the price of text sent), conversation steps (history resent), voice minutes, receipt photos, the
+  model; the size of the user's data barely matters (only what a request needs is sent). **A request already started is always finished, even with no
   credits left** (owner: so nobody gets angry): the small minus comes off the next purchase; at most one such
   request in debt. Notes: on the iPhone, Apple's in-app purchase rules likely apply to credits used in the app (fixed
   packs like $5 / $10 / $20, Apple's commission) — check before release; on the web Stripe can take any amount.

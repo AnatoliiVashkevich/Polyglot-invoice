@@ -138,6 +138,16 @@ and the convenience for the user. Only what the owner explicitly approves become
 4. **A detailed list of the work without haggling over small items.** The invoice can show a nice breakdown of the
    work done (Scope of Work) but print ONE total, so the client doesn't start bargaining over each line.
 
+### 2026-12-03: The app's AI as an ASSISTANT like Claude in VS Code (owner, to DISCUSS — grows the 2026-11-20 chat idea)
+- Owner: "ideally it works like this chat": speak → the text appears at once → one tap Send (or Stop) → a real
+  conversation: it understands what we are talking about, remembers the context, asks back when unclear, suggests —
+  "an assistant, not a blind executor". Covers invoices, translating messages both ways, maybe controlling the app.
+- Claude's notes: possible with the Claude API (the user's own Claude subscription can't pay for a third-party app):
+  the whole conversation sent each time (memory), the app's actions as tools, and EVERY action confirmed first
+  (owner's rule from 2026-11-20: "Create an invoice for Anna, $300?" Yes / Change). Live words while speaking from
+  our own model, not the phone's recognizer (it garbles mixed languages). Cost grows with conversation length
+  (history resent) → part of the cost-per-user work. Owner's 2026-11-20 worry still stands: keep it simple.
+
 ## ⚠️ Read first: the owner's main principle (2026-11-20)
 - The owner now thinks most of today's ideas below (main-screen chat, operation picker, voice templates, etc.) are
   probably extra complexity and may NOT be needed. Treat them as raw ideas, not plans.
