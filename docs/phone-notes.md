@@ -96,6 +96,9 @@ and the convenience for the user. Only what the owner explicitly approves become
 - Owner (20:26): mark on the CLIENT CARD which messengers the client uses (chips: SMS / WhatsApp / Telegram),
   visible on the card, also on cards imported from contacts ("add the apps the client uses"). "Write" then offers
   only those; nothing marked → offer all (if the client doesn't have that app, the app itself says so).
+- Owner (20:28): the translator for the client's replies also in the client card: one window, two directions:
+  "Write to the client" (my language → his, then send) and "Translate his message" (paste → my language).
+  Claude: use / remember the client's language on the card.
 
 ## ⚠️ Read first: the owner's main principle (2026-11-20)
 - The owner now thinks most of today's ideas below (main-screen chat, operation picker, voice templates, etc.) are
