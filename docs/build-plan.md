@@ -183,7 +183,8 @@ To discuss how to improve each:
 4. **The audience: immigrant contractors** — speak to them in the App Store, ads and help pages in their languages.
 5. **A lower price** than Jobber / Housecall Pro — set it after the cost per user is known (step 10c).
 
-## Decided direction, to design next (owner, 2026-12-03): making an invoice = a CHAT with the assistant
+## Decided direction, to design next (owner, 2026-12-03): making ANY document = a CHAT with the assistant
+**For every kind (owner): invoice, estimate, task, note… — the same chat first, then the kind's own short step.**
 The lines screen is overloaded ("I get anxiety looking at it"). New flow:
 1. **Step 1 — the assistant chat** (the main way): the history on top, at the bottom the same input as Claude's
    chat — text field + 🎤 (voice → text → Send). The AI asks, answers with the list of work and prices (like 💲
