@@ -123,6 +123,21 @@ and the convenience for the user. Only what the owner explicitly approves become
   Next step: "In which language do you want to make documents for your clients?" (Settings already has
   doc_language). Claude: English picked by default (US clients), with "you can change it for each client".
 
+### 2026-12-03: Four ideas (owner, to DISCUSS — not decided)
+1. **Voice + corrector / translator in the client card — "the main find".** The worker says a thought by voice;
+   the AI either translates it into the client's language OR just polishes it in a chosen style (to the point ·
+   friendly · polite · word for word), then hands it to SMS / WhatsApp / Telegram. Makes the app useful for
+   native English speakers too, not only immigrants; closes a daily pain without jumping to ChatGPT.
+   (Builds on the 2026-12-02 idea "write to a client by voice, translated".)
+2. **Reverse translation with context.** One tap "Paste and translate" for the client's reply; then the AI sees
+   the client's question and words the worker's voice answer more exactly.
+3. **Hints about extra work instead of an "exact market".** Instead of a complex, risky database of exact prices by
+   state: a rough range + a checklist of possible complications / extra works, so the worker doesn't forget to put
+   them in the invoice. (Fits what the real-model tests of 2026-12-03 showed: the model reads the words well but
+   invents unstable prices — see handoff.md.)
+4. **A detailed list of the work without haggling over small items.** The invoice can show a nice breakdown of the
+   work done (Scope of Work) but print ONE total, so the client doesn't start bargaining over each line.
+
 ## ⚠️ Read first: the owner's main principle (2026-11-20)
 - The owner now thinks most of today's ideas below (main-screen chat, operation picker, voice templates, etc.) are
   probably extra complexity and may NOT be needed. Treat them as raw ideas, not plans.
