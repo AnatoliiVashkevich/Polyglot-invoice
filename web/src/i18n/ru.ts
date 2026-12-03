@@ -875,5 +875,6 @@ const ru: Record<string, string> = {
   "Keep as is": "Оставить как есть",
   "Fix it": "Поправить",
   "The assistant is not available right now. Please try again, or fill in by hand.": "Помощник сейчас недоступен. Попробуйте ещё раз или заполните вручную.",
+  "Could not hear it. Please try again.": "Не удалось расслышать. Попробуйте ещё раз.",
 };
 export default ru;

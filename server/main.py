@@ -3,6 +3,7 @@
 Every route below /api (except sign-in) needs the signed-in user (auth.current_user) and only sees that user's rows.
 Product rules: docs/product-decisions.md.
 """
+import asyncio
 import logging
 import os
 import uuid
@@ -11,7 +12,8 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi import Depends, FastAPI, File, HTTPException, Query, Response, UploadFile
+from fastapi import Depends, FastAPI, File, HTTPException, Query, Response, UploadFile, WebSocket
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field, field_validator
 
 import ai
@@ -25,6 +27,7 @@ import money_export
 import push
 import tidy
 import errors
+import live_voice
 from money import totals
 from numbering import next_free, next_number
 
@@ -632,6 +635,35 @@ async def ai_voice(audio: UploadFile = File(...), uid: str = Depends(ai_user)):
         return {"text": ai.voice_to_text(data, audio.filename or "voice.m4a", _business(uid).get("trade") or "")}
     except ai.AiUnavailable as e:
         raise HTTPException(503, str(e))
+
+
+# WebSocket AI endpoints: a browser can't send the Authorization header there, so the sign-in comes in the first
+# message and the gate is called inside (tests/test_ai_gate.py checks that each of these refuses when the gate says no).
+AI_SOCKETS = {"/api/ai/voice-live"}
+
+
+@app.websocket("/api/ai/voice-live")
+async def ai_voice_live(ws: WebSocket):
+    """🎤 The words while he speaks (owner, 2026-12-03; live_voice.py): first {type: start, token, languages}, then
+    the audio, then {type: stop}; back come {delta} pieces and the final {done}."""
+    await ws.accept()
+    try:
+        first = await asyncio.wait_for(ws.receive_json(), 15)
+        token = str(first.get("token") or "")
+        await run_in_threadpool(lambda: ai_user(auth.current_user(f"Bearer {token}")))   # THE AI gate
+    except HTTPException as e:
+        await ws.send_json({"type": "error", "message": str(e.detail), "status": e.status_code})
+        await ws.close()
+        return
+    except Exception:
+        await ws.close()
+        return
+    langs = [str(l)[:5] for l in (first.get("languages") or [])][:5]
+    await live_voice.relay(ws, langs)
+    try:
+        await ws.close()
+    except RuntimeError:   # the phone already closed it
+        pass
 
 
 @app.post("/api/ai/job")

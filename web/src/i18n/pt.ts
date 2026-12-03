@@ -875,5 +875,6 @@ const pt: Record<string, string> = {
   "Keep as is": "Deixar assim",
   "Fix it": "Corrigir",
   "The assistant is not available right now. Please try again, or fill in by hand.": "O assistente não está disponível agora. Tente de novo ou preencha à mão.",
+  "Could not hear it. Please try again.": "Não deu para ouvir. Tente de novo.",
 };
 export default pt;

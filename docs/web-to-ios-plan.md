@@ -33,6 +33,10 @@ iPhone app (it already has the native way), listed so nobody wonders.
   by itself; the next screen = the editable work list (AI prices amber, confirmed on Next) + "＋ Add a material or
   product"; Check info only for a new client. Test: "поставил дверь, повесил ТВ" → answer a question → "да" →
   the list with amber prices → Next asks to confirm.
+- [ ] **PORT — 🎤 Live words in the chat** (2026-12-03; server `live_voice.py` is shared, nothing to change there):
+  the iPhone app needs its own microphone stream as PCM16 24 kHz to `/api/ai/voice-live` (the web uses AudioContext,
+  `components/live-voice.ts`); check the versioned Expo docs for a streaming-audio option first. Test: speak Russian
+  with English words → they appear while speaking → ■ sends.
 - [ ] **PORT — Lines first, voice in a window** (42c94ae, 454125c, 26fb1a9): the screen shows only the lines, short
   heading "What goes in the invoice/estimate?"; a big 🎤 "Describe it in words" opens a window (text box + voice;
   nothing is made until "Make lines"); "‹ Back to lines" always closes it.

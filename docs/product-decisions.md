@@ -820,7 +820,24 @@ platform account.
   task} now?" with quick replies to tap. His "yes" (said, typed or tapped) goes to the next screen by itself; a
   clarification continues the talk. The next screen shows the work as an editable list (text + price box + ✕); the
   AI prices start at the low end, in amber, and are confirmed on Next ("seen"). The app adds up, never the AI.
-  Server: `price_talk(mode="chat", doc=...)` (`CHAT_RULES`, returns `quick_answers` and `proceed`).
+  Server: `price_talk(mode="chat", doc=...)` (`CHAT_RULES`, returns `proceed`).
+- **The chat works like a chat with Claude / ChatGPT** (owner, 2026-12-03, after testing; updates the point above):
+  the GOALS are fixed — describe all the work and its usual prices, then create the document — the WAY is free
+  (talk, questions, back and forth). Every answer shows the result so far: the WHOLE list (every work named anywhere
+  in the talk; nothing is dropped when he talks about one item), with price ranges. The assistant draws out the
+  details that matter (what exactly, size, material, complications, other work) with questions about what he SAID,
+  not generic ones. Off-topic → a few words at most, then back to the work. His messages are dictated, so they are
+  read by sense ("резет ручка" = "врезал ручку"). The document is named in his language (счёт, not "invoice").
+  NO ready answers to tap (owner: "they often make no sense"). Tested on the real model: 3 jobs, then talk about the
+  door only → the wardrobe and the sofa stay; a weather question → back to the work; "да, сформируй" → on.
+- **🎤 The words appear WHILE he speaks** (owner, 2026-12-03: "like the mic in the Claude app"; replaces "the words
+  come after Stop" in the chat): the round 🎤 streams the sound to our server, which passes it to OpenAI's live
+  transcription (`gpt-live-transcribe`, ≈ $0.017 a minute) and sends the words back at once into the chat's text
+  box; ■ sends the final text (≈ 1 s). The language is found by itself, also mixed ("повесил TV на wall mount");
+  his app language + English are hints. The phone's own recognizer was NOT used: it needs the language set in
+  advance and breaks on mixed speech. The API key stays on the server; the AI gate is checked first. Old browsers /
+  no connection → the old recording. Server `live_voice.py`, WebSocket `/api/ai/voice-live`; web
+  `components/live-voice.ts`, `lib/pcm.ts`. For now only the chat's 🎤; the other 🎤 buttons still record.
 - **2026-12-03 (late): VERSION 4 built on the web — a LIST that talks** (owner's design). The work from the lines
   goes to the AI; it answers at once with a list: each item with its usual price range and, under it, ONE short
   question with 2-4 quick answers ("" when nothing is left to ask). The worker answers any item — a tap on a quick

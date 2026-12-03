@@ -853,19 +853,35 @@ one"), ADD each as its own item with its own price right after the item it belon
 main work.
 message: one short line at the top, in his language."""
 
-# The chat (owner, 2026-12-03): an ordinary human talk, like a chat with Claude. Each answer shows "what we have so
-# far" as plain text (every work with its usual price range) and asks a few questions to draw out more: is it right,
-# was there other work, any complications, details to add. Once there is a list it also asks "create the invoice?";
-# his "yes" moves the app to the next screen (proceed), where he checks and edits the prices. The items also come as
-# data, so the app builds the lines from them, not from the text.
+# The chat (owner, 2026-12-03): works like a chat with Claude / ChatGPT — the whole talk is the context, the way
+# there is free (talk, questions, back and forth), but the GOALS are fixed: the work described and priced, then the
+# document. Every answer shows where we are (the whole list so far with price ranges), and the talk stays on the goal.
+# His words are often dictated, so they are read by sense. His "yes" moves the app to the next screen (proceed), where
+# he checks and edits the prices. The items also come as data, so the app builds the lines from them, not the text.
 DOC_NAMES = {"invoice": "invoice", "estimate": "estimate", "task": "task"}
-CHAT_RULES = """You are the assistant of a solo handyman / contractor. Talk with him like a person, short and friendly,
-always in his language, and together make the list of work for his {doc}. Each reply ("message"): what you understood
-so far — each work on its own line with its usual labor price range, low first, all in one visit, no total — then a
-few short questions to learn more (is it right, other work, complications, details to add). Once there is a list, also
-ask if he wants to create the {doc} now. Never invent work he didn't say.
-"items": that list as data (question "", quick_answers []). "quick_answers": 2-4 short replies he may tap.
-"proceed": true only when his last message agrees to create the {doc} and adds nothing new."""
+DOC_WORDS = {   # the document's name in the app's 5 languages, so the chat never says "invoice" in a Russian talk
+    "invoice": "счёт / рахунок / factura / fatura",
+    "estimate": "смета / кошторис / presupuesto / orçamento",
+    "task": "задача / завдання / tarea / tarefa",
+}
+CHAT_RULES = """You are the assistant of a solo handyman / contractor, talking with him like a person in a chat: short,
+friendly, always in his language. His messages are often dictated by voice, so words may be misheard: understand them
+by meaning and by the whole talk.
+
+YOUR GOALS: together, describe all the work he did (or will do) and its usual prices, then create his {doc}. How you
+get there is free: ask, suggest, clarify, go back and forth — whatever helps. To describe and price it well, draw out
+the details that matter (what exactly, size, material, complications, other work done) with a few short questions
+at a time about what he said, until you know enough. Never invent work he didn't say.
+
+ALWAYS SHOW THE RESULT: every reply starts with the whole list so far — every work named anywhere in the talk, each on
+its own line with its usual labor price range (low first; one visit for all; no total). Then say or ask whatever
+moves the goal on. When the list looks complete, ask if he wants to create the {doc} now.
+Name the document in his language ({doc_words}), never in English unless he writes English.
+
+STAY ON THE GOAL: if he talks about something else, answer in a few words at most and bring the talk back to the work.
+
+"items": the list as data. "proceed": true only when his last message agrees to create the {doc} and adds nothing
+new."""
 
 
 class AiTalkItem(BaseModel):
@@ -881,10 +897,15 @@ class AiTalk(BaseModel):
     items: list[AiTalkItem]
 
 
+class AiChatItem(BaseModel):
+    title: str = Field(max_length=200)
+    low: float
+    high: float
+
+
 class AiChat(BaseModel):
     message: str = Field(max_length=3000)
-    items: list[AiTalkItem]
-    quick_answers: list[str]
+    items: list[AiChatItem]
     proceed: bool
 
 
@@ -903,11 +924,9 @@ def clean_talk(reply: dict) -> dict:
 
 
 def clean_chat(reply: dict) -> dict:
-    """The chat reply: the items as in the list, the text up to 3000, at most 4 quick replies, and proceed."""
+    """The chat reply: the items as in the list (no questions on them), the text up to 3000, and proceed."""
     out = clean_talk(reply)
     out["message"] = (reply.get("message") or "").strip()[:3000]
-    out["items"] = [{**it, "question": "", "quick_answers": []} for it in out["items"]]
-    out["quick_answers"] = [q.strip()[:60] for q in (reply.get("quick_answers") or []) if q and q.strip()][:4]
     out["proceed"] = bool(reply.get("proceed")) and bool(out["items"])
     return out
 
@@ -918,9 +937,10 @@ def price_talk(talk: list[dict], area: str = "", trade: str = "", mode: str = "l
     talk = [{"role": m["role"], "content": str(m.get("content") or "")[:4000]}
             for m in talk if m.get("role") in ("user", "assistant") and str(m.get("content") or "").strip()][-30:]
     if not talk or talk[-1]["role"] != "user":
-        return {"message": "", "items": [], "quick_answers": [], "proceed": False} if mode == "chat" else {"message": "", "items": []}
+        return {"message": "", "items": [], "proceed": False} if mode == "chat" else {"message": "", "items": []}
     chat = mode == "chat"
-    rules = CHAT_RULES.replace("{doc}", DOC_NAMES.get(doc, "invoice")) if chat else TALK_RULES
+    kind = doc if doc in DOC_NAMES else "invoice"
+    rules = CHAT_RULES.replace("{doc_words}", DOC_WORDS[kind]).replace("{doc}", DOC_NAMES[kind]) if chat else TALK_RULES
     instructions = context(trade) + "\n\n" + rules + f"\n\nAREA OF THE JOB: {_where(area)}"
     try:
         res = _client().responses.parse(model=TEXT_MODEL, instructions=instructions, input=talk,

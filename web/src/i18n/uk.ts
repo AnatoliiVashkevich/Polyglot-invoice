@@ -875,5 +875,6 @@ const uk: Record<string, string> = {
   "Keep as is": "Залишити як є",
   "Fix it": "Виправити",
   "The assistant is not available right now. Please try again, or fill in by hand.": "Помічник зараз недоступний. Спробуйте ще раз або заповніть вручну.",
+  "Could not hear it. Please try again.": "Не вдалося почути. Спробуйте ще раз.",
 };
 export default uk;

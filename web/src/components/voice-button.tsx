@@ -8,7 +8,8 @@ import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder, use
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { t } from '@/i18n';
+import { LiveError, liveSupported, newAudioContext, startLive, type LiveSession } from '@/components/live-voice';
+import { language, t } from '@/i18n';
 import { askAiConsent, voiceToText } from '@/lib/ai';
 import { barHeight, pushLevel, WAVE_BARS } from '@/lib/voice-level';
 import { keepScreenOn, letScreenSleep } from '@/lib/wake-lock';
@@ -22,16 +23,84 @@ const RECORDING = { ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true };
 // compact (owner, 2026-12-03): the smaller button. round: the 🎤 circle next to the assistant chat's text box — while
 // recording it is "■ Send": stopping sends the words at once (no separate Send button). onRecording tells the chat,
 // which hides "Done — next" meanwhile (owner: "I want to tap Done instead of Stop").
-export function VoiceButton({ onText, label, compact, round, onRecording }: { onText: (text: string) => void; label?: string; compact?: boolean; round?: boolean; onRecording?: (on: boolean) => void }) {
+// onWords (owner, 2026-12-03, the assistant chat): the words WHILE he speaks (components/live-voice.ts); onText then
+// gets the final text after ■. Without live words (an old browser, no connection) it records as before.
+export function VoiceButton({
+  onText,
+  onWords,
+  label,
+  compact,
+  round,
+  onRecording,
+}: {
+  onText: (text: string) => void;
+  onWords?: (soFar: string) => void;
+  label?: string;
+  compact?: boolean;
+  round?: boolean;
+  onRecording?: (on: boolean) => void;
+}) {
   const colors = useColors();
   const recorder = useAudioRecorder(RECORDING);
   const state = useAudioRecorderState(recorder, 250);
   const [busy, setBusy] = useState(false);
   const seconds = Math.floor((state.durationMillis ?? 0) / 1000);
   const [levels, setLevels] = useState<number[]>([]);
+  const live = useRef<LiveSession | null>(null);
+  const [liveOn, setLiveOn] = useState(false);
+  const [liveSeconds, setLiveSeconds] = useState(0);
+  const [level, setLevel] = useState(0);
+
+  const startLiveWords = async (ctx: AudioContext) => {
+    keepScreenOn();
+    try {
+      live.current = await startLive(ctx, {
+        languages: [language()],
+        onWords: (soFar) => onWords?.(soFar),
+        onLevel: setLevel,
+        onError: (message) => {
+          live.current = null;
+          setLiveOn(false);
+          letScreenSleep();
+          Alert.alert(t('Could not hear it'), t(message));
+        },
+      });
+      setLiveSeconds(0);
+      setLiveOn(true);
+      return true;
+    } catch (e) {
+      letScreenSleep();
+      if (e instanceof LiveError && e.message === 'mic') {
+        Alert.alert(t('Allow the microphone'), t('To say the work instead of typing it, allow the microphone in Settings.'));
+        return true; // nothing else to try
+      }
+      return false; // no connection: record as before
+    }
+  };
+
+  const stopLiveWords = async () => {
+    const session = live.current;
+    live.current = null;
+    setLiveOn(false);
+    letScreenSleep();
+    if (!session) return;
+    setBusy(true);
+    try {
+      const text = await session.stop();
+      if (text) onText(text);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const start = async () => {
-    if (!(await askAiConsent())) return;
+    // Safari lets the sound run only when it was started right in the tap: so the audio is created first
+    const ctx = onWords && liveSupported() ? newAudioContext() : null;
+    if (!(await askAiConsent())) {
+      ctx?.close().catch(() => {});
+      return;
+    }
+    if (ctx && (await startLiveWords(ctx))) return;
     const permission = await AudioModule.requestRecordingPermissionsAsync();
     if (!permission.granted) {
       Alert.alert(t('Allow the microphone'), t('To say the work instead of typing it, allow the microphone in Settings.'), [
@@ -77,32 +146,47 @@ export function VoiceButton({ onText, label, compact, round, onRecording }: { on
   useEffect(() => {
     if (state.isRecording && seconds >= MAX_SECONDS) stopRef.current();
   }, [state.isRecording, seconds]);
+  const stopLiveRef = useRef(stopLiveWords);
+  useEffect(() => {
+    stopLiveRef.current = stopLiveWords;
+  });
+  useEffect(() => {
+    if (!liveOn) return;
+    const id = setInterval(() => setLiveSeconds((s) => s + 1), 1000);
+    return () => clearInterval(id);
+  }, [liveOn]);
+  useEffect(() => {
+    if (liveOn && liveSeconds >= MAX_SECONDS) stopLiveRef.current();
+  }, [liveOn, liveSeconds]);
+  useEffect(() => () => live.current?.cancel(), []);
 
-  const recording = state.isRecording;
+  const recording = state.isRecording || liveOn;
   useEffect(() => {
     onRecording?.(recording || busy);
   }, [recording, busy, onRecording]);
   // the wave: the sound level 10 times a second
   useEffect(() => {
-    if (!recording) return;
+    if (!state.isRecording) return; // the recording only (the live words keep the screen on themselves)
     keepScreenOn(); // the screen stays on for the whole recording, and sleeps again after it, however it ends
     const id = setInterval(() => setLevels((l) => pushLevel(l, barHeight(recorder.getStatus().metering))), 100);
     return () => {
       clearInterval(id);
       letScreenSleep();
     };
-  }, [recording, recorder]);
+  }, [state.isRecording, recorder]);
 
   const bars = [...Array(Math.max(0, WAVE_BARS - levels.length)).fill(0.08), ...levels];
   if (round)
     return (
       <Pressable
-        onPress={busy ? undefined : recording ? stop : start}
+        onPress={busy ? undefined : liveOn ? stopLiveWords : recording ? stop : start}
         accessibilityRole="button"
         accessibilityLabel={recording ? t('Send') : t('Say it')}
         style={({ pressed }) => [
           styles.round,
-          recording ? { backgroundColor: '#E5484D' } : { backgroundColor: pressed ? colors.line : colors.card, borderColor: colors.accent, borderWidth: 2 },
+          recording
+            ? { backgroundColor: '#E5484D', transform: [{ scale: liveOn ? 1 + level * 0.25 : 1 }] } // pulses with his voice
+            : { backgroundColor: pressed ? colors.line : colors.card, borderColor: colors.accent, borderWidth: 2 },
         ]}>
         {busy ? (
           <ActivityIndicator color={colors.accent} />
@@ -114,7 +198,7 @@ export function VoiceButton({ onText, label, compact, round, onRecording }: { on
   return (
     <View style={{ gap: 8 }}>
       <Pressable
-        onPress={busy ? undefined : recording ? stop : start}
+        onPress={busy ? undefined : liveOn ? stopLiveWords : recording ? stop : start}
         accessibilityRole="button"
         accessibilityLabel={recording ? t('Stop') : t('Say it')}
         style={({ pressed }) => [
