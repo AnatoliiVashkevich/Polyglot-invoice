@@ -117,6 +117,8 @@ and the convenience for the user. Only what the owner explicitly approves become
   Українська), the phone's language already picked in the middle; with 5 languages big buttons on one screen are
   simpler than a wheel (a wheel once there are many). Optional: a changing "Hello / Привет / Hola" greeting on top.
   Only the SCREEN language here; the client's / documents' language stays per client.
+- Owner (20:36), decided shape: the first screen shows ONE button with the phone's language already on it
+  (e.g. "Русский ▾"); tap it → a scroll list of the other languages (each in itself) to pick another; then Next.
 
 ## ⚠️ Read first: the owner's main principle (2026-11-20)
 - The owner now thinks most of today's ideas below (main-screen chat, operation picker, voice templates, etc.) are
