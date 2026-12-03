@@ -109,6 +109,15 @@ and the convenience for the user. Only what the owner explicitly approves become
   with Face ID (expo-local-authentication, check the SDK docs), no new login. Web: sign out after that time.
   "Sign out" already exists in Settings.
 
+### 2026-12-02 (evening): Idea: language as the very first screen (owner, to DISCUSS)
+- Owner: on the first open, before anything else, a scroll of languages like on a new iPhone / Windows: you scroll,
+  recognize your own letters, pick it, and from then on everything is in your language. Typing a language may confuse.
+- Claude's notes: today the screen language comes from the phone's language (i18n langFromLocale), 5 languages,
+  no picker on the first open. Proposal: each language written in ITSELF (English, Español, Português, Русский,
+  Українська), the phone's language already picked in the middle; with 5 languages big buttons on one screen are
+  simpler than a wheel (a wheel once there are many). Optional: a changing "Hello / Привет / Hola" greeting on top.
+  Only the SCREEN language here; the client's / documents' language stays per client.
+
 ## ⚠️ Read first: the owner's main principle (2026-11-20)
 - The owner now thinks most of today's ideas below (main-screen chat, operation picker, voice templates, etc.) are
   probably extra complexity and may NOT be needed. Treat them as raw ideas, not plans.
