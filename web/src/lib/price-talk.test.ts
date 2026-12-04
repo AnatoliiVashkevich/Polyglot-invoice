@@ -32,10 +32,11 @@ test('price talk: lines and totals come from the app, not the AI', () => {
   assert.equal(amount('1,250.5'), 1250.5);
 });
 
-test('the chat: "yes" turns the list into lines; AI prices start low and stay marked until he confirms', () => {
+test('the chat: "yes" turns the list into lines; AI prices start at the recommended one (or low), marked until he confirms', () => {
   const free: TalkItem = { title: ' Вынести мусор ', low: 0, high: 0, question: '', quick_answers: [] };
-  assert.deepEqual(chatLines([door, free, { ...tv, title: '  ' }]), [
+  assert.deepEqual(chatLines([door, free, { ...tv, title: '  ' }, { ...door, title: 'Покраска стен', price: 300 }]), [
     { text: 'Установка двери', qty: 1, price: 150, kind: 'work', suggested: { low: 150, high: 450 } },
     { text: 'Вынести мусор', qty: 1, price: 0, kind: 'work', suggested: undefined },
+    { text: 'Покраска стен', qty: 1, price: 300, kind: 'work', suggested: { low: 150, high: 450 } },
   ]);
 });

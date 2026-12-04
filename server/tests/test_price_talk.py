@@ -60,9 +60,10 @@ def test_the_endpoint(monkeypatch):
 
 
 def chat_answer(proceed=False, items=True):
-    i = lambda title, low, high: ai.AiChatItem(title=title, low=low, high=high)
+    i = lambda title, low, high, price: ai.AiChatItem(title=title, low=low, high=high, price=price)
     return ai.AiChat(message="Получается так:\n• Установка двери — $150–250\nВсё верно? Создать инвойс?",
-                     items=[i("Установка двери", 250, 150)] if items else [], proceed=proceed)
+                     items=[i("Установка двери", 250, 150, 200), i("Покраска стен", 300, 500, 900),
+                            i("Установка вентилятора", 0, 0, 120)] if items else [], proceed=proceed)
 
 
 def test_the_chat_answers_with_text_questions_and_a_yes_moves_on(monkeypatch):
@@ -73,10 +74,19 @@ def test_the_chat_answers_with_text_questions_and_a_yes_moves_on(monkeypatch):
     r = ai.price_talk([{"role": "user", "content": "поставил дверь"}], "Miami, FL", "", "chat", "estimate")
     sent = fake.calls[0]
     assert sent["text_format"] is ai.AiChat and "estimate" in sent["instructions"] and "{doc}" not in sent["instructions"]
-    assert "every work named anywhere" in sent["instructions"] and "dictated by voice" in sent["instructions"] and "STAY ON THE GOAL" in sent["instructions"]
+    assert "every work named anywhere in the talk" in sent["instructions"] and "dictated by voice" in sent["instructions"] and "STAY ON THE GOAL" in sent["instructions"]
     assert "LINE STYLE" in sent["instructions"]   # "Установка двери", not "Установил дверь" (owner, 2026-12-03)
     assert r["message"].startswith("Получается") and r["proceed"] is False
-    assert r["items"] == [{"title": "Установка двери", "low": 150, "high": 250, "question": "", "quick_answers": []}]
+    # the owner's 5 pricing rules (2026-12-03): identify first, labor + geometry + risk, "standard + exceptions"
+    # in 1-2 rounds, nothing extra, then the final estimate with the range and a recommended price
+    for rule in ("IDENTIFY FIRST", "THE GEOMETRY AND THE RISK", "STANDARD + EXCEPTIONS", "INVENT NOTHING EXTRA",
+                 "FINAL ESTIMATE"):
+        assert rule in sent["instructions"]
+    # the recommended price stays inside the range; not priced yet = 0
+    assert r["items"] == [
+        {"title": "Установка двери", "low": 150, "high": 250, "question": "", "quick_answers": [], "price": 200},
+        {"title": "Покраска стен", "low": 300, "high": 500, "question": "", "quick_answers": [], "price": 500},
+        {"title": "Установка вентилятора", "low": 0, "high": 0, "question": "", "quick_answers": [], "price": 0}]
     assert "quick_answers" not in r
     monkeypatch.setattr(ai, "_client", lambda: NS(responses=Fake(answer=chat_answer(proceed=True))))
     assert ai.price_talk([{"role": "user", "content": "да"}], mode="chat")["proceed"] is True

@@ -13,7 +13,7 @@ import main
 
 def answer(proceed=False):
     return ai.AiChat(message="Установка двери — $150–250\nЧто ещё? 🙂", proceed=proceed,
-                     items=[ai.AiChatItem(title="Установка двери", low=250, high=150)])
+                     items=[ai.AiChatItem(title="Установка двери", low=250, high=150, price=0)])
 
 
 class FakeStream:

@@ -303,10 +303,11 @@ Open it with **＋ → 📦 Product or service**, or **Settings → My products 
   usual market price), marked in amber. Before going on, the app asks you to confirm them.
 - **Making an invoice, an estimate or a task with the assistant (web version):** after choosing the client, tell the
   assistant what you did, like in a normal chat: type and ➤, or tap 🎤 and speak — your words appear as you say
-  them, in any language, even mixed — then tap ■ to send. Each time it writes back the whole list so far (every work
-  with its usual price range) and asks about the details that change the price. Answer in your own words. When the
-  list is right, it asks "Create the invoice?" — say **yes** and the next screen opens by itself. There you see the work and its
-  prices: change any text or price, ✕ removes a line. Prices from the AI are in amber; before going on the app asks
+  them, in any language, even mixed — then tap ■ to send. First it writes the usual (standard) way of doing each work and, in
+  brackets, what would make it harder — answer in a few words what matched and what was different (one more short
+  question only for an unusual part). Then it shows each work with its price range and the price it recommends. Then it
+  asks "Create the invoice?" — say **yes** and the next screen opens by itself. There you see the work and its
+  recommended prices: change any text or price, ✕ removes a line. Prices from the AI are in amber; before going on the app asks
   you to confirm them. **Fill in by hand** skips the assistant. Materials you bought for the client or products you
   sold are added on the same screen (**＋ Add a material or product**).
 - **Tidier client info (web version):** on the last step of an invoice or estimate the app may suggest a fuller

@@ -850,6 +850,13 @@ platform account.
   clients' names load at the same time; the sign-in check is remembered 5 min instead of 1. NOT done (the owner's
   choice): Render's free server sleeps after 15 min idle → the first tap after a pause waits 30–60 s; the Starter
   plan (~$7/month) keeps it awake and faster.
+- **The chat prices by the owner's 5 rules** (owner, 2026-12-03, replaces "draw out the details with a few questions"):
+  1) identify first (construction type, mounting geometry, real amount of work), price after; 2) price the labor,
+  geometry and risk (access, blind work, weight / leverage / liability), not the number of parts; 3) "standard +
+  exceptions", 1–2 rounds at most: for all works at once, the standard case as a statement with 2–3 harder factors
+  in brackets, then one short "what matched, what was different?"; a 2nd question only for an unusual part; 4) no
+  extra work, no padding; 5) the final estimate: name, what was done, market low–high, and a RECOMMENDED price. The
+  line's price box now starts at the recommended price (still amber until he confirms). `server/ai.py` CHAT_RULES.
 - **Work is named as on an invoice everywhere, also in the chat** (owner, 2026-12-03): "Установка dishwasher",
   "Установка двери" — a noun phrase, never "Установил …" (the §6p line style now also in the chat's rules).
 - **Repeating tasks / notes: "this and all next" is one request, and the earlier visits END** (bug the owner hit,
