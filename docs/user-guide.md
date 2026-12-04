@@ -307,8 +307,9 @@ Open it with **＋ → 📦 Product or service**, or **Settings → My products 
   - **Help with the price:** first it writes the usual (standard) way of doing each work and, in brackets, what would
     make it harder — answer in a few words what matched and what was different (one more short question only for an
     unusual part). Then it shows each work with its price range and the price it recommends.
-  - **Just my words:** it only puts what you say in order, as work lines. Your own price stays; where you said none,
-    it puts a usual price (~$X). Say what to change and it changes the list.
+  - **AI:** a free talk that you lead. Tell it the work, ask it anything ("how much do people charge for a faucet?"),
+    give your own conditions ("my hour is $60", "price high") — it answers and keeps the list of work in order.
+    Your own price stays; where you said none, it puts a usual price (~$X).
 
   When the list is there, tap **Create the invoice →** (or just say "yes"). On the next screen change any text or
   price, ✕ removes a line. Prices from the AI are in amber (under each: "💲 AI: $150–450"); before going on the app

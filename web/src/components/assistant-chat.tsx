@@ -2,7 +2,7 @@
 // estimate and a task. An ordinary talk, like Claude's chat: the talk on top, at the bottom a text box + 🎤. His words
 // appear in the box WHILE he speaks (live words, components/live-voice.ts), ■ sends them. Each AI answer is plain
 // text. Two tabs on top (owner, 2026-12-03): "Help with the price" (a short "standard + exceptions" interview, then
-// ranges and a recommended price) and "Just my words" (only puts his words in order, a usual middle price where he
+// ranges and a recommended price) and "AI" (a free talk he leads: he asks, it answers; a usual middle price where he
 // said none). Once there is a list, a "Create the invoice" button takes it to the next screen at once (owner: waiting
 // after "yes" is annoying); his "yes" still works too. Both tabs say he can change everything on the next step.
 // No ready answers to tap (owner: "they often make no sense"); "Fill in by hand" skips to the lines.
@@ -85,12 +85,12 @@ export function AssistantChat({
       <View style={[styles.tabs, { borderBottomColor: colors.line }]}>
         <View style={styles.row}>
           <Chip label={t('Help with the price')} active={help === 'price'} onPress={() => setHelp('price')} />
-          <Chip label={t('Just my words')} active={help === 'words'} onPress={() => setHelp('words')} />
+          <Chip label={t('AI')} active={help === 'words'} onPress={() => setHelp('words')} />
         </View>
         <Text style={[styles.small, { color: colors.muted }]}>
           {help === 'price'
             ? t('A few quick questions, then usual prices.')
-            : t('Only puts your words in order; a usual price where you said none.')}{' '}
+            : t('Talk freely: ask anything, set your own conditions; it keeps the list of work.')}{' '}
           {t('You can change every text and price on the next step.')}
         </Text>
       </View>

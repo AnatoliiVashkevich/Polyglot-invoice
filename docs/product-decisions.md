@@ -858,8 +858,12 @@ platform account.
   extra work, no padding; 5) the final estimate: name, what was done, market low–high, and a RECOMMENDED price. The
   line's price box now starts at the recommended price (still amber until he confirms). `server/ai.py` CHAT_RULES.
 - **Two tabs in the chat + a Create button** (owner, 2026-12-03): on top of the chat, chips **Help with the price**
-  (the 5 rules above, the default) and **Just my words** (the AI only puts his words in order as work lines; his own
-  price if he said one, otherwise a usual middle price "~$X"; no interview; he corrects the list by talking). Both
+  (the 5 rules above, the default) and **AI** (renamed from "Just my words", owner same day: a FREE talk HE leads, like
+  talking to Claude: he asks anything and gets real answers, sets his own conditions (hourly rate, "price high"…), and
+  the AI keeps them; the goal is still the document, so after an answer it nudges him back to the description; it
+  keeps the list GROUPED: work, then bought for the client, then products; same place / kind together; the same work
+  twice = one line "…, 2 шт"; his whole-job price = one line; his own price if he said one, otherwise a usual middle
+  price "~$X"; no interview on its own). Both
   tabs say "You can change every text and price on the next step." Once there is a list, a big **Create the
   invoice / estimate / task →** button takes the latest list to the next screen at once (owner: waiting after "yes"
   is annoying; "yes" still works). His own price is not marked amber. `server/ai.py` `chat_rules(doc, help)`,

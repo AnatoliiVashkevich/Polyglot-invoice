@@ -883,14 +883,14 @@ const uk: Record<string, string> = {
   "Keep my words": "Залишити мої слова",
   // the chat's two tabs + the Create button (owner, 2026-12-03)
   "Help with the price": "Допомогти з ціною",
-  "Just my words": "Просто мої слова",
   "A few quick questions, then usual prices.": "Кілька швидких питань, потім звичайні ціни.",
-  "Only puts your words in order; a usual price where you said none.": "Лише впорядковує ваші слова; де ціни немає, ставить звичайну.",
   "You can change every text and price on the next step.": "Будь-який текст і ціну можна виправити на наступному кроці.",
   "Create the invoice": "Створити рахунок",
   "Create the estimate": "Створити кошторис",
   "Create the task": "Створити завдання",
   "AI: {range}": "AI: {range}",
   "Amber prices are suggested by the AI. Check them or type your own.": "Жовті ціни підказав AI. Перевірте або впишіть свої.",
+  "AI": "AI",
+  "Talk freely: ask anything, set your own conditions; it keeps the list of work.": "Говоріть вільно: питайте що завгодно, ставте свої умови; список робіт він веде сам.",
 };
 export default uk;

@@ -33,7 +33,7 @@ iPhone app (it already has the native way), listed so nobody wonders.
   by itself; the next screen = the editable work list (AI prices amber, confirmed on Next) + "＋ Add a material or
   product"; Check info only for a new client. Test: "поставил дверь, повесил ТВ" → answer a question → "да" →
   the list with amber prices → Next asks to confirm. Later the same day: the owner's 5 pricing rules ("standard +
-  exceptions", recommended price), two tabs "Help with the price" / "Just my words", a "Create the invoice →"
+  exceptions", recommended price), two tabs "Help with the price" / "AI", a "Create the invoice →"
   button, the AI price note once above the lines ("💲 AI: $range" under each).
 - [ ] **PORT — 🎤 Live words in the chat** (2026-12-03; server `live_voice.py` is shared, nothing to change there):
   the iPhone app needs its own microphone stream as PCM16 24 kHz to `/api/ai/voice-live` (the web uses AudioContext,
