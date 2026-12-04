@@ -1,8 +1,17 @@
 # Where we stopped (handoff between chats)
 
-Last updated: 2026-12-03. Update this file at the end of every session.
+Last updated: 2026-12-04. Update this file at the end of every session.
 
 ## Status
+- **2026-12-04 (latest, on the site — the owner tests it):** the chat has two tabs. **Help with the price** = the
+  owner's 5 rules (identify first; labor + geometry + risk; "standard + exceptions" in 1–2 rounds; nothing extra; the
+  final estimate with low–high + a RECOMMENDED price, the line starts at it). **AI** = a free talk he leads (answers
+  his questions, keeps his conditions and everything agreed, never replaces his own price, groups the list, nudges
+  back to the description). A **Create the invoice →** button moves on at once; both tabs say everything can be
+  changed on the next step. The lines screen: one amber note on top, "💲 AI: $range" under each line; the "Describe
+  it in words" / "Fill in prices" cards are gone. Also live since 2026-12-03: the chat's answer streams, faster
+  calendar. NEXT: the owner's feedback; still to think through: his total / hours for the whole job (build-plan);
+  then port to the iPhone (web-to-ios-plan).
 - **2026-12-03 (latest): making ANY document = a CHAT, on the web** (build-plan "one scheme", decisions "The chat
   talks like a person"). Invoice / estimate: Client · Check info (new client only) · Assistant chat · Materials and
   products (= the editable work list with the AI prices in amber, confirmed on Next) · Date · Review. Task: the chat
