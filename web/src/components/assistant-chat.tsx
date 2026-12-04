@@ -72,8 +72,10 @@ export function AssistantChat({
       setTalk([...next, { role: 'assistant', content: r.message }]);
       if (r.message) setBubbles((b) => [...b, { who: 'ai', text: r.message }]);
       setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 80);
-    } catch {
-      setBubbles((b) => [...b, { who: 'ai', text: t('The assistant is not available right now. Please try again, or fill in by hand.') }]);
+    } catch (e) {
+      // the reason in small words at the end, so a screenshot tells what broke (owner, 2026-12-04)
+      const why = e instanceof Error && e.message ? `\n\n(${e.message})` : '';
+      setBubbles((b) => [...b, { who: 'ai', text: t('The assistant is not available right now. Please try again, or fill in by hand.') + why }]);
     } finally {
       setWriting('');
       setBusy(false);

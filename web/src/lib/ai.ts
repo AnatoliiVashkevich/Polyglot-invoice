@@ -4,7 +4,7 @@ import { fetch } from 'expo/fetch';
 import * as SecureStore from '@/lib/storage';
 
 import { t } from '@/i18n';
-import { accessToken, api, apiLines, API_URL } from '@/lib/api';
+import { accessToken, api, ApiError, apiLines, API_URL } from '@/lib/api';
 import type { Line } from '@/lib/invoice-math';
 import { quickLines } from '@/lib/quick-lines';
 import type { PriceJob } from '@/lib/price-pick';
@@ -112,8 +112,9 @@ export async function priceTalk(
   address: string,
   mode: 'list' | 'chat' = 'list',
   doc: 'invoice' | 'estimate' | 'task' = 'invoice',
+  help: ChatHelp = 'price',
 ): Promise<PriceTalkReply> {
-  return api<PriceTalkReply>('/api/ai/price-talk', { method: 'POST', body: { talk, address, mode, doc } });
+  return api<PriceTalkReply>('/api/ai/price-talk', { method: 'POST', body: { talk, address, mode, doc, help } });
 }
 
 /** 🎤 A note said by voice → the same note, tidy (owner, 2026-12-03); the note screen offers it, he chooses. */
@@ -135,14 +136,19 @@ export async function chatStream(
 ): Promise<PriceTalkReply> {
   let text = '';
   let reply: PriceTalkReply | null = null;
-  let problem = '';
-  await apiLines('/api/ai/chat', { talk, address, doc, help }, (m) => {
-    if (m.type === 'delta') {
-      text += String(m.text ?? '');
-      onText(text);
-    } else if (m.type === 'done') reply = m as unknown as PriceTalkReply;
-    else if (m.type === 'error') problem = String(m.message ?? '');
-  });
-  if (!reply) throw new Error(problem || 'The AI is not available right now.');
-  return reply;
+  try {
+    await apiLines('/api/ai/chat', { talk, address, doc, help }, (m) => {
+      if (m.type === 'delta') {
+        text += String(m.text ?? '');
+        onText(text);
+      } else if (m.type === 'done') reply = m as unknown as PriceTalkReply;
+    });
+  } catch (e) {
+    // signed out / AI switched off: no point asking again; anything else (owner, 2026-12-04: the streamed answer
+    // failed on the site) → the same answer in one piece
+    if (e instanceof ApiError && (e.status === 401 || e.status === 402 || e.status === 403)) throw e;
+  }
+  if (reply) return reply;
+  onText('');
+  return priceTalk(talk, address, 'chat', doc, help);
 }

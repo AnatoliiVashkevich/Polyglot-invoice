@@ -105,7 +105,7 @@ def test_the_endpoint_no_ai(web, monkeypatch):
     assert web.post("/api/ai/chat", json={"talk": [{"role": "user", "content": "x"}]}).status_code == 503
     monkeypatch.setattr(ai, "_client", lambda: NS(responses=FakeStream(answer(), fail_after=4)))
     lines = [json.loads(x) for x in web.post("/api/ai/chat", json={"talk": [{"role": "user", "content": "x"}]}).text.splitlines()]
-    assert lines[-1] == {"type": "error", "message": "The AI is not available right now."}
+    assert lines[-1] == {"type": "error", "message": "The AI is not available right now (RuntimeError)."}
 
 
 def test_the_two_tabs_send_their_own_rules(web, monkeypatch):

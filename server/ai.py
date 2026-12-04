@@ -1022,7 +1022,7 @@ def price_talk(talk: list[dict], area: str = "", trade: str = "", mode: str = "l
         raise
     except Exception as e:
         log.warning("AI price talk failed: %s", e)
-        raise AiUnavailable("The AI is not available right now.") from e
+        raise AiUnavailable(f"The AI is not available right now ({type(e).__name__}).") from e
     if not parsed:
         raise AiUnavailable("The AI could not read it.")
     return clean_chat(parsed.model_dump()) if chat else clean_talk(parsed.model_dump())
@@ -1098,7 +1098,7 @@ def chat_stream(talk: list[dict], area: str = "", trade: str = "", doc: str = "i
         raise
     except Exception as e:
         log.warning("AI chat stream failed: %s", e)
-        raise AiUnavailable("The AI is not available right now.") from e
+        raise AiUnavailable(f"The AI is not available right now ({type(e).__name__}).") from e
     if not parsed:
         raise AiUnavailable("The AI could not read it.")
     yield "done", clean_chat(parsed.model_dump())
