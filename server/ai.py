@@ -959,6 +959,83 @@ def price_talk(talk: list[dict], area: str = "", trade: str = "", mode: str = "l
     return clean_chat(parsed.model_dump()) if chat else clean_talk(parsed.model_dump())
 
 
+# ---------- the chat's answer appears WHILE it is written (owner, 2026-12-03: "it thinks for a long time") ----------
+# Measured: the whole answer takes ~2 s, its first words come after ~0.7 s. The answer is JSON ({"message": "...",
+# "items": [...], "proceed": ...}, "message" first), so the text of "message" is read out of the unfinished JSON as
+# it grows and sent on piece by piece; the items and proceed come at the end, as before.
+_ESC = {"n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f", '"': '"', "\\": "\\", "/": "/"}
+
+
+def partial_message(raw: str) -> str:
+    """The text of "message" so far, from JSON that is still being written (escapes decoded; an unfinished escape at
+    the very end waits for the next piece)."""
+    m = re.search(r'"message"\s*:\s*"', raw)
+    if not m:
+        return ""
+    out, i = [], m.end()
+    while i < len(raw):
+        c = raw[i]
+        if c == '"':
+            break
+        if c != "\\":
+            out.append(c)
+            i += 1
+            continue
+        if i + 1 >= len(raw):
+            break
+        n = raw[i + 1]
+        if n != "u":
+            out.append(_ESC.get(n, n))
+            i += 2
+            continue
+        if i + 6 > len(raw):
+            break
+        code = int(raw[i + 2:i + 6], 16)
+        if 0xD800 <= code < 0xDC00:   # an emoji: two \u parts
+            if i + 12 > len(raw):
+                break
+            low = int(raw[i + 8:i + 12], 16)
+            out.append(chr(0x10000 + ((code - 0xD800) << 10) + (low - 0xDC00)))
+            i += 12
+            continue
+        out.append(chr(code))
+        i += 6
+    return "".join(out)
+
+
+def chat_stream(talk: list[dict], area: str = "", trade: str = "", doc: str = "invoice"):
+    """Like price_talk(mode="chat"), but yields ("delta", new text) while the answer is written, then ("done",
+    {message, items, proceed}). Raises AiUnavailable before the first piece if the AI can't be reached."""
+    talk = [{"role": m["role"], "content": str(m.get("content") or "")[:4000]}
+            for m in talk if m.get("role") in ("user", "assistant") and str(m.get("content") or "").strip()][-30:]
+    if not talk or talk[-1]["role"] != "user":
+        yield "done", {"message": "", "items": [], "proceed": False}
+        return
+    kind = doc if doc in DOC_NAMES else "invoice"
+    rules = CHAT_RULES.replace("{doc_words}", DOC_WORDS[kind]).replace("{doc}", DOC_NAMES[kind])
+    instructions = context(trade) + "\n\n" + rules + f"\n\nAREA OF THE JOB: {_where(area)}"
+    raw, shown = "", 0
+    try:
+        with _client().responses.stream(model=TEXT_MODEL, instructions=instructions, input=talk, text_format=AiChat) as s:
+            for ev in s:
+                if getattr(ev, "type", "") != "response.output_text.delta":
+                    continue
+                raw += ev.delta or ""
+                text = partial_message(raw)[:3000]
+                if len(text) > shown:
+                    yield "delta", text[shown:]
+                    shown = len(text)
+            parsed = s.get_final_response().output_parsed
+    except AiUnavailable:
+        raise
+    except Exception as e:
+        log.warning("AI chat stream failed: %s", e)
+        raise AiUnavailable("The AI is not available right now.") from e
+    if not parsed:
+        raise AiUnavailable("The AI could not read it.")
+    yield "done", clean_chat(parsed.model_dump())
+
+
 # ---------- 🎤 a note said by voice -> a tidier version to choose (owner, 2026-12-03) ----------
 # The goal of a note is a clear message: he speaks (the words appear while he speaks), then the app offers the same
 # note tidied up; he keeps his own words or takes the tidy one. Nothing is added or left out.

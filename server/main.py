@@ -4,14 +4,17 @@ Every route below /api (except sign-in) needs the signed-in user (auth.current_u
 Product rules: docs/product-decisions.md.
 """
 import asyncio
+import json
 import logging
 import os
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from fastapi import Depends, FastAPI, File, HTTPException, Query, Response, UploadFile, WebSocket
 from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field, field_validator
@@ -417,10 +420,14 @@ def list_items(start: str | None = None, end: str | None = None, client_id: str 
     eq = {"client_id": client_id} if client_id else {}
     if end:
         _extend_series(uid, _date(end))
-    rows = db.list_rows("items", uid, order="date",
-                        gte={"date": _date(start)} if start else None,
-                        lte={"date": _date(end)} if end else None, **eq)
-    return _with_client_names(rows, uid)
+    # the items and the clients' names at the same time, not one after the other (owner, 2026-12-03: "slow")
+    with ThreadPoolExecutor(2) as pool:
+        rows = pool.submit(db.list_rows, "items", uid, order="date",
+                           gte={"date": _date(start)} if start else None,
+                           lte={"date": _date(end)} if end else None, **eq)
+        clients = pool.submit(db.list_rows, "clients", uid)
+        names = {c["id"]: c["name"] for c in clients.result()}
+        return [{**it, "client_name": names.get(it.get("client_id"), "")} for it in rows.result()]
 
 
 @app.post("/api/items", status_code=201)
@@ -753,6 +760,39 @@ def ai_price_talk(body: PriceTalkAsk, uid: str = Depends(ai_user)):
         raise HTTPException(503, str(e))
 
 
+@app.post("/api/ai/chat")
+def ai_chat(body: PriceTalkAsk, uid: str = Depends(ai_user)):
+    """The assistant chat with the answer appearing WHILE it is written (owner, 2026-12-03; ai.chat_stream). One JSON
+    object per line: {"type": "delta", "text"} pieces, then {"type": "done", message, items, proceed, as_of, area}
+    (or {"type": "error", "message"} if the AI stops midway). 503 = no AI right now (before anything is sent)."""
+    area, trade = _price_area(uid, body.address)
+    parts = ai.chat_stream([m.model_dump() for m in body.talk], area, trade, body.doc)
+    try:
+        first = next(parts)   # the AI is reached here: a problem is still a plain 503
+    except ai.AiUnavailable as e:
+        raise HTTPException(503, str(e))
+
+    def lines():
+        part = first
+        while True:
+            kind, value = part
+            if kind == "delta":
+                yield json.dumps({"type": "delta", "text": value}, ensure_ascii=False) + "\n"
+            else:
+                yield json.dumps({"type": "done", **value, "as_of": db.today_local(), "area": area}, ensure_ascii=False) + "\n"
+                return
+            try:
+                part = next(parts)
+            except ai.AiUnavailable as e:
+                yield json.dumps({"type": "error", "message": str(e)}) + "\n"
+                return
+            except StopIteration:
+                return
+
+    return StreamingResponse(lines(), media_type="application/x-ndjson",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
 @app.post("/api/ai/scope")
 def ai_scope(body: PricesAsk, uid: str = Depends(ai_user)):
     """💲 Fill in prices, version 3 (owner, 2026-12-03): each job's steps (what the standard includes, for the invoice
@@ -1033,7 +1073,7 @@ def _extend_series(uid: str, end: str) -> None:
     end_d = date.fromisoformat(end)
     cap = date.fromisoformat(db.today_local()) + timedelta(days=rep.MAX_AHEAD_DAYS)
     newest: dict[str, dict] = {}
-    for r in db.list_rows("items", uid, order="date"):
+    for r in db.series_to_extend(uid, end):   # only the series made up to before `end` (usually none)
         if r.get("series_id") and r.get("repeat"):
             newest[r["series_id"]] = r   # rows come by date: the last one wins
     for sid, last in newest.items():

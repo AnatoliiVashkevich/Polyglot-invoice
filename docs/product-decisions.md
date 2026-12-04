@@ -843,6 +843,13 @@ platform account.
   punctuation, filler words out, several things → a "- " list, every fact kept (trade slang too: "мама" = a female
   fitting), nothing added. A card under the box: "Use this version" / "Keep my words". No AI → his words stay.
   Server `ai.tidy_note` (`NOTE_RULES`), `/api/ai/note`.
+- **Speed** (owner, 2026-12-03: "the whole site is slow, it thinks long"). Measured: the site itself loads in < 1 s,
+  the database answers in 0.2–0.4 s, the AI answer takes ~2 s (first words after ~0.7 s; the first request after a
+  pause ~2.5 s). Done: the chat's answer appears WHILE it is written (`/api/ai/chat`, one JSON line per piece); the
+  calendar no longer reads every row on each look (only the series that need more visits), the items and the
+  clients' names load at the same time; the sign-in check is remembered 5 min instead of 1. NOT done (the owner's
+  choice): Render's free server sleeps after 15 min idle → the first tap after a pause waits 30–60 s; the Starter
+  plan (~$7/month) keeps it awake and faster.
 - **Work is named as on an invoice everywhere, also in the chat** (owner, 2026-12-03): "Установка dishwasher",
   "Установка двери" — a noun phrase, never "Установил …" (the §6p line style now also in the chat's rules).
 - **Repeating tasks / notes: "this and all next" is one request, and the earlier visits END** (bug the owner hit,

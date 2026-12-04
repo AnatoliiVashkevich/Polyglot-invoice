@@ -67,6 +67,10 @@ class FakeDB:
         return (all(r.get(k) == v for k, v in eq.items()) and all(str(r.get(k)) >= v for k, v in (gte or {}).items())
                 and all(str(r.get(k)) > v for k, v in (gt or {}).items()) and all(r.get(k) != v for k, v in (neq or {}).items()))
 
+    def series_to_extend(self, owner, end):
+        rows = [r for r in self.list_rows("items", owner, order="date") if r.get("series_id")]
+        return [r for r in rows if ((r.get("repeat") or {}).get("made_until") or "") < end]
+
     def insert_rows(self, table, rows, owner):
         self.batches = getattr(self, "batches", 0) + 1   # tests check that many rows go in ONE request
         for r in rows:

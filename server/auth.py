@@ -29,7 +29,7 @@ router = APIRouter(prefix="/api")
 MIN_PASSWORD = 8
 
 _cache: dict[str, tuple[float, str]] = {}   # token -> (valid until, user id): saves a round trip per request
-CACHE_SECONDS = 60
+CACHE_SECONDS = 300   # 5 min: one sign-in check per 5 minutes, not per minute (owner, 2026-12-03: "slow")
 
 
 class Credentials(BaseModel):

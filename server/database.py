@@ -76,6 +76,14 @@ def delete_row(table: str, row_id, owner) -> None:
     supabase.table(table).delete().eq("owner_id", owner).eq("id", row_id).execute()
 
 
+def series_to_extend(owner, end: str) -> list[dict]:
+    """The visits of repeating series whose visits are made only up to a day before `end` (the calendar asks further).
+    Usually none: the calendar no longer reads every row on each look (owner, 2026-12-03: "the site is slow")."""
+    _check("items", owner)
+    return (supabase.table("items").select("*").eq("owner_id", owner).not_.is_("series_id", "null")
+            .lt("repeat->>made_until", end).order("date").order("id").execute().data or [])
+
+
 # ---------- many rows in ONE request (owner, 2026-12-03: deleting a daily note's visits one by one took ages) ----------
 def _where(q, gte: dict | None, gt: dict | None, neq: dict | None, eq: dict):
     for k, v in eq.items():

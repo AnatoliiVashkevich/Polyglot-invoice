@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { VoiceButton } from '@/components/voice-button';
 import { t } from '@/i18n';
-import { askAiConsent, priceTalk } from '@/lib/ai';
+import { askAiConsent, chatStream } from '@/lib/ai';
 import { withSaid } from '@/lib/pcm';
 import { chatLines, type ChatLine, type TalkMessage } from '@/lib/price-talk';
 import { radius, useColors } from '@/theme';
@@ -39,6 +39,7 @@ export function AssistantChat({
   const [bubbles, setBubbles] = useState<Bubble[]>([{ who: 'ai', text: intro }]);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
+  const [writing, setWriting] = useState(''); // the answer so far, while the AI writes it (owner: "it thinks long")
   const [recording, setRecording] = useState(false);
   const typed = useRef(''); // what was in the box when he tapped 🎤: his words are added after it
   const listening = useRef(false);
@@ -58,7 +59,10 @@ export function AssistantChat({
     setBusy(true);
     setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 50);
     try {
-      const r = await priceTalk(next, address, 'chat', doc);
+      const r = await chatStream(next, address, doc, (soFar) => {
+        setWriting(soFar);
+        scroll.current?.scrollToEnd({ animated: false });
+      });
       if (r.proceed && r.items.length) return onDone(chatLines(r.items)); // his "yes": on to the lines
       setTalk([...next, { role: 'assistant', content: r.message }]);
       if (r.message) setBubbles((b) => [...b, { who: 'ai', text: r.message }]);
@@ -66,6 +70,7 @@ export function AssistantChat({
     } catch {
       setBubbles((b) => [...b, { who: 'ai', text: t('The assistant is not available right now. Please try again, or fill in by hand.') }]);
     } finally {
+      setWriting('');
       setBusy(false);
     }
   };
@@ -78,7 +83,12 @@ export function AssistantChat({
             <Text style={[styles.bubbleText, { color: b.who === 'me' ? colors.onAccent : colors.text }]}>{b.text}</Text>
           </View>
         ))}
-        {busy && (
+        {busy && !!writing && (
+          <View style={[styles.bubble, styles.ai, { backgroundColor: colors.card }]}>
+            <Text style={[styles.bubbleText, { color: colors.text }]}>{writing}</Text>
+          </View>
+        )}
+        {busy && !writing && (
           <View style={[styles.bubble, styles.ai, styles.row, { backgroundColor: colors.card }]}>
             <ActivityIndicator color={colors.accent} />
             <Text style={[styles.small, { color: colors.muted }]}>{t('Thinking…')}</Text>

@@ -49,6 +49,25 @@ class Query:
         self.filters.append(lambda r, k=k, v=v: r.get(k) != v)
         return self
 
+    @property
+    def not_(self):
+        self.negate = True
+        return self
+
+    def is_(self, k, v):
+        want_null = v == "null"
+        neg = getattr(self, "negate", False)
+        self.filters.append(lambda r, k=k: ((r.get(k) is None) == want_null) != neg)
+        return self
+
+    def lt(self, k, v):
+        def get(r, k=k):   # "repeat->>made_until": a field inside a JSON column
+            col, _, inner = k.partition("->>")
+            x = r.get(col)
+            return (x or {}).get(inner) if inner else x
+        self.filters.append(lambda r: get(r) is not None and str(get(r)) < v)
+        return self
+
     def order(self, _):
         return self
 
@@ -144,3 +163,13 @@ def test_many_rows_in_one_request_still_only_the_owners(store):
     assert len(database.list_rows("items", "u1")) == 3 and database.get_row("items", "x", "u2")
     with pytest.raises(RuntimeError, match="without an owner"):
         database.delete_where("items", None, series_id="s")
+
+
+def test_only_the_series_that_need_more_visits_are_read(store):
+    database.insert_row("items", {"id": "a", "series_id": "s1", "date": "2026-11-01", "repeat": {"made_until": "2026-12-01"}}, "u1")
+    database.insert_row("items", {"id": "b", "series_id": "s2", "date": "2026-11-01", "repeat": {"made_until": "2027-12-01"}}, "u1")
+    database.insert_row("items", {"id": "c", "series_id": None, "date": "2026-11-02"}, "u1")
+    database.insert_row("items", {"id": "d", "series_id": "s3", "date": "2026-11-01", "repeat": {"made_until": "2026-01-01"}}, "u2")
+    assert [r["id"] for r in database.series_to_extend("u1", "2027-01-31")] == ["a"]
+    with pytest.raises(RuntimeError, match="without an owner"):
+        database.series_to_extend(None, "2027-01-31")

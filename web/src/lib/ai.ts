@@ -4,7 +4,7 @@ import { fetch } from 'expo/fetch';
 import * as SecureStore from '@/lib/storage';
 
 import { t } from '@/i18n';
-import { accessToken, api, API_URL } from '@/lib/api';
+import { accessToken, api, apiLines, API_URL } from '@/lib/api';
 import type { Line } from '@/lib/invoice-math';
 import { quickLines } from '@/lib/quick-lines';
 import type { PriceJob } from '@/lib/price-pick';
@@ -119,4 +119,26 @@ export async function priceTalk(
 /** 🎤 A note said by voice → the same note, tidy (owner, 2026-12-03); the note screen offers it, he chooses. */
 export async function tidyNote(text: string): Promise<string> {
   return (await api<{ text: string }>('/api/ai/note', { method: 'POST', body: { text } })).text;
+}
+
+/** The assistant chat with the answer appearing while it is written (owner, 2026-12-03): onText gets the text so
+ *  far on every new piece; the promise gives the whole reply (the list, proceed) at the end. */
+export async function chatStream(
+  talk: TalkMessage[],
+  address: string,
+  doc: 'invoice' | 'estimate' | 'task',
+  onText: (soFar: string) => void,
+): Promise<PriceTalkReply> {
+  let text = '';
+  let reply: PriceTalkReply | null = null;
+  let problem = '';
+  await apiLines('/api/ai/chat', { talk, address, doc }, (m) => {
+    if (m.type === 'delta') {
+      text += String(m.text ?? '');
+      onText(text);
+    } else if (m.type === 'done') reply = m as unknown as PriceTalkReply;
+    else if (m.type === 'error') problem = String(m.message ?? '');
+  });
+  if (!reply) throw new Error(problem || 'The AI is not available right now.');
+  return reply;
 }

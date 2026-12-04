@@ -120,3 +120,34 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   if (!res.ok) throw await errorFrom(res);
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
+
+/** A signed-in POST whose answer comes as one JSON object per line, WHILE the server writes it (the assistant chat,
+ *  owner 2026-12-03). onLine gets each object as soon as its line is complete. */
+export async function apiLines(path: string, body: unknown, onLine: (obj: Record<string, unknown>) => void): Promise<void> {
+  const options: RequestInit = { method: 'POST', body: JSON.stringify(body) };
+  let res = await send(path, options, session?.access_token);
+  if (res.status === 401 && (await refresh())) res = await send(path, options, session?.access_token);
+  if (res.status === 401) {
+    await saveSession(null);
+    onSignedOut?.();
+  }
+  if (!res.ok) throw await errorFrom(res);
+  const take = (text: string) => {
+    for (const line of text.split('\n')) if (line.trim()) onLine(JSON.parse(line));
+  };
+  const reader = res.body?.getReader();
+  if (!reader) return take(await res.text()); // a browser that can't read as it comes: all at the end
+  const decoder = new TextDecoder();
+  let buf = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += decoder.decode(value, { stream: true });
+    const cut = buf.lastIndexOf('\n');
+    if (cut >= 0) {
+      take(buf.slice(0, cut));
+      buf = buf.slice(cut + 1);
+    }
+  }
+  take(buf + decoder.decode());
+}
