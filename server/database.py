@@ -76,6 +76,40 @@ def delete_row(table: str, row_id, owner) -> None:
     supabase.table(table).delete().eq("owner_id", owner).eq("id", row_id).execute()
 
 
+# ---------- many rows in ONE request (owner, 2026-12-03: deleting a daily note's visits one by one took ages) ----------
+def _where(q, gte: dict | None, gt: dict | None, neq: dict | None, eq: dict):
+    for k, v in eq.items():
+        q = q.eq(k, v)
+    for k, v in (gte or {}).items():
+        q = q.gte(k, v)
+    for k, v in (gt or {}).items():
+        q = q.gt(k, v)
+    for k, v in (neq or {}).items():
+        q = q.neq(k, v)
+    return q
+
+
+def insert_rows(table: str, rows: list[dict], owner) -> None:
+    _check(table, owner)
+    if rows:
+        supabase.table(table).insert([{**r, "owner_id": owner} for r in rows]).execute()
+
+
+def update_where(table: str, owner, data: dict, gte: dict | None = None, gt: dict | None = None,
+                 neq: dict | None = None, **eq) -> None:
+    _check(table, owner)
+    data = {k: v for k, v in data.items() if k not in ("id", "owner_id")}   # a row never changes hands
+    if data and eq:   # never "every row of this owner" by mistake
+        _where(supabase.table(table).update(data).eq("owner_id", owner), gte, gt, neq, eq).execute()
+
+
+def delete_where(table: str, owner, gte: dict | None = None, gt: dict | None = None, neq: dict | None = None,
+                 **eq) -> None:
+    _check(table, owner)
+    if eq:   # never "every row of this owner" by mistake
+        _where(supabase.table(table).delete().eq("owner_id", owner), gte, gt, neq, eq).execute()
+
+
 # ---------- the business / settings row ----------
 def get_business(user_id) -> dict | None:
     rows = supabase.table("businesses").select("*").eq("id", user_id).execute().data

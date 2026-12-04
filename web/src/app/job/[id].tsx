@@ -42,7 +42,7 @@ import { shareText as shareWeb } from '@/lib/web-share';
 import { ExpandIcon } from '@/components/expand-icon';
 import { PdfPages } from '@/components/pdf-pages';
 import { TaskWhat } from '@/components/task-what';
-import { showToast } from '@/components/toast';
+import { showToast, whileBusy } from '@/components/toast';
 import { isAhead, statusHelp } from '@/lib/status-help';
 import { isOverdue } from '@/lib/status';
 import { kindColors, radius, useColors } from '@/theme';
@@ -300,7 +300,7 @@ export default function JobScreen() {
       const scope = await askScope(t('Delete the repeating {kind}?', { kind: t(KIND_LABEL[item.kind]).toLowerCase() }), true);
       if (!scope) return;
       try {
-        await deleteItem(item.id, scope);
+        await whileBusy(deleteItem(item.id, scope)); // the loader card while it goes (owner: "nothing happened for a long time")
         syncNotifications();
         setLeaving(true);
         allowLeaving();
@@ -317,7 +317,7 @@ export default function JobScreen() {
         style: 'destructive',
         onPress: async () => {
           try {
-            await deleteItem(item.id);
+            await whileBusy(deleteItem(item.id));
             syncNotifications();
             setLeaving(true);
             allowLeaving();

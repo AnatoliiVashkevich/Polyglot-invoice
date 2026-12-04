@@ -41,6 +41,14 @@ class Query:
         self.filters.append(lambda r, k=k, v=v: str(r.get(k)) <= v)
         return self
 
+    def gt(self, k, v):
+        self.filters.append(lambda r, k=k, v=v: str(r.get(k)) > v)
+        return self
+
+    def neq(self, k, v):
+        self.filters.append(lambda r, k=k, v=v: r.get(k) != v)
+        return self
+
     def order(self, _):
         return self
 
@@ -52,8 +60,10 @@ class Query:
         rows = self.store.tables.setdefault(self.table, [])
         hit = [r for r in rows if all(f(r) for f in self.filters)]
         if self.op == "insert":
-            rows.append(dict(self.payload))
-            return NS(data=[dict(self.payload)])
+            new = [dict(p) for p in (self.payload if isinstance(self.payload, list) else [self.payload])]
+            rows.extend(new)
+            self.store.calls.append(("insert", self.table, len(new)))
+            return NS(data=new)
         if self.op == "update":
             for r in hit:
                 r.update(self.payload)
@@ -116,3 +126,21 @@ def test_the_business_row(store):
     assert database.update_business("u1", {})["name"] == "Fix-It LLC"
     assert database.get_business("nobody") is None
     assert len(database.today_local()) == 10
+
+
+def test_many_rows_in_one_request_still_only_the_owners(store):
+    database.insert_rows("items", [{"id": f"i{i}", "series_id": "s", "date": f"2026-11-0{i + 1}", "status": "created",
+                                    "owner_id": "u2"} for i in range(4)], "u1")
+    database.insert_rows("items", [], "u1")                                                  # nothing: no request
+    database.insert_row("items", {"id": "x", "series_id": "s", "date": "2026-11-03"}, "u2")
+    assert [c for c in store.calls if c[0] == "insert"][0] == ("insert", "items", 4)
+    assert len(database.list_rows("items", "u1")) == 4                                       # owner_id can't be forced
+    database.update_where("items", "u1", {"status": "done", "owner_id": "u2"}, gt={"date": "2026-11-02"}, series_id="s")
+    assert [r["status"] for r in database.list_rows("items", "u1", order="date")] == ["created", "created", "done", "done"]
+    database.delete_where("items", "u1", gte={"date": "2026-11-02"}, neq={"status": "done"}, series_id="s")
+    assert [r["id"] for r in database.list_rows("items", "u1")] == ["i0", "i2", "i3"]
+    database.update_where("items", "u1", {"status": "x"})                                    # no filter: refused quietly
+    database.delete_where("items", "u1")
+    assert len(database.list_rows("items", "u1")) == 3 and database.get_row("items", "x", "u2")
+    with pytest.raises(RuntimeError, match="without an owner"):
+        database.delete_where("items", None, series_id="s")

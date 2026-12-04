@@ -977,10 +977,10 @@ def delete_item(item_id: str, scope: Literal["one", "following"] = "one", uid: s
     row = _item_or_404(item_id, uid)
     if row["status"] == "paid":
         raise HTTPException(409, "A paid invoice is locked. Undo the payment to delete it.")
-    if row.get("series_id") and scope == "following":   # this and all next visits
-        for r in _series(row["series_id"], uid):
-            if r["date"] >= row["date"]:
-                db.delete_row("items", r["id"], uid)
+    if row.get("series_id") and scope == "following":   # this and all next visits, in one request
+        day = str(row["date"])[:10]
+        db.delete_where("items", uid, gte={"date": day}, series_id=row["series_id"])
+        _end_series_before(row["series_id"], row.get("repeat"), day, uid)
         return
     db.delete_row("items", item_id, uid)
 
@@ -995,6 +995,17 @@ def _series(series_id: str, uid: str) -> list[dict]:
     return db.list_rows("items", uid, order="date", series_id=series_id)
 
 
+def _end_series_before(series_id: str, rule: dict | None, day: str, uid: str) -> None:
+    """The visits left before `day` now END the day before (owner, 2026-12-03: deleted repeating notes came back —
+    the calendar kept making new visits from the earlier ones' "no end" rule)."""
+    if not rule:
+        return
+    end = (date.fromisoformat(day) - timedelta(days=1)).isoformat()
+    until = rule["until"] if rule.get("until") and rule["until"] <= end else end
+    made = min(rule.get("made_until") or end, end)
+    db.update_where("items", uid, {"repeat": {**rule, "until": until, "made_until": made}}, series_id=series_id)
+
+
 def _make_visits(first: dict, uid: str, through: date | None = None) -> dict:
     """Adds the visits after `first` up to `through` (default: the first horizon) and remembers how far they go."""
     rule = first["repeat"]
@@ -1003,8 +1014,8 @@ def _make_visits(first: dict, uid: str, through: date | None = None) -> dict:
     after = date.fromisoformat(str(first["date"])[:10])
     rule = {**rule, "made_until": through.isoformat()}
     template = {k: first[k] for k in VISIT_FIELDS if k in first}
-    for d in rep.visits(rule, after, through):
-        db.insert_row("items", {**template, "repeat": rule, "date": d.isoformat(), "status": "created"}, uid)
+    db.insert_rows("items", [{**template, "repeat": rule, "date": d.isoformat(), "status": "created"}
+                             for d in rep.visits(rule, after, through)], uid)
     return db.update_row("items", first["id"], {"repeat": rule}, uid)
 
 
@@ -1024,10 +1035,9 @@ def _extend_series(uid: str, end: str) -> None:
         through = min(end_d + timedelta(days=60), cap)
         rule = {**rule, "made_until": through.isoformat()}
         template = {k: last[k] for k in VISIT_FIELDS if k in last}
-        for d in rep.visits(rule, made, through):
-            db.insert_row("items", {**template, "repeat": rule, "date": d.isoformat(), "status": "created"}, uid)
-        for r in _series(sid, uid):
-            db.update_row("items", r["id"], {"repeat": rule}, uid)
+        db.insert_rows("items", [{**template, "repeat": rule, "date": d.isoformat(), "status": "created"}
+                                 for d in rep.visits(rule, made, through)], uid)
+        db.update_where("items", uid, {"repeat": rule}, series_id=sid)
 
 
 def _patch_following(old: dict, data: dict, uid: str) -> dict:
@@ -1035,12 +1045,12 @@ def _patch_following(old: dict, data: dict, uid: str) -> dict:
     data.pop("status", None) if old.get("series_id") else None   # done / not done is per visit
     _check_links(data, uid)
     stamp = datetime.now(timezone.utc).isoformat()
-    later = [r for r in (_series(old["series_id"], uid) if old.get("series_id") else []) if r["date"] > old["date"]]
+    day = str(old["date"])[:10]
     if "repeat" in data or "date" in data:
         rule = data.pop("repeat") if "repeat" in data else old.get("repeat")
-        for r in later:
-            if r["status"] != "done":
-                db.delete_row("items", r["id"], uid)
+        if old.get("series_id"):   # the old series: the next visits not done go, the earlier ones end before this one
+            db.delete_where("items", uid, gt={"date": day}, neq={"status": "done"}, series_id=old["series_id"])
+            _end_series_before(old["series_id"], old.get("repeat"), day, uid)
         fields = {**data, "updated_at": stamp}
         if rule:
             start = data.get("date") or str(old["date"])[:10]
@@ -1052,8 +1062,8 @@ def _patch_following(old: dict, data: dict, uid: str) -> dict:
         if rule:
             row = _make_visits(row, uid)
         return _with_client_names([row], uid)[0]
-    for r in later:
-        db.update_row("items", r["id"], {**data, "updated_at": stamp}, uid)
+    if old.get("series_id"):
+        db.update_where("items", uid, {**data, "updated_at": stamp}, gt={"date": day}, series_id=old["series_id"])
     row = db.update_row("items", old["id"], {**data, "updated_at": stamp}, uid)
     return _with_client_names([row], uid)[0]
 

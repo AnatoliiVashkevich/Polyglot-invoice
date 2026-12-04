@@ -63,6 +63,29 @@ class FakeDB:
         if self.get_row(table, row_id, owner):
             self.tables[table].pop(row_id)
 
+    def _match(self, r, gte, gt, neq, eq):
+        return (all(r.get(k) == v for k, v in eq.items()) and all(str(r.get(k)) >= v for k, v in (gte or {}).items())
+                and all(str(r.get(k)) > v for k, v in (gt or {}).items()) and all(r.get(k) != v for k, v in (neq or {}).items()))
+
+    def insert_rows(self, table, rows, owner):
+        self.batches = getattr(self, "batches", 0) + 1   # tests check that many rows go in ONE request
+        for r in rows:
+            self.insert_row(table, r, owner)
+
+    def update_where(self, table, owner, data, gte=None, gt=None, neq=None, **eq):
+        assert eq, "update of every row"
+        self.batches = getattr(self, "batches", 0) + 1
+        for r in self._rows(table, owner):
+            if self._match(r, gte, gt, neq, eq):
+                r.update({k: v for k, v in data.items() if k not in ("id", "owner_id")})
+
+    def delete_where(self, table, owner, gte=None, gt=None, neq=None, **eq):
+        assert eq, "delete of every row"
+        self.batches = getattr(self, "batches", 0) + 1
+        for r in self._rows(table, owner):
+            if self._match(r, gte, gt, neq, eq):
+                self.tables[table].pop(r["id"])
+
     def get_business(self, uid):
         return dict(self.businesses[uid]) if uid in self.businesses else None
 

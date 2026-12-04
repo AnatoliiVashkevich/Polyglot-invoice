@@ -770,7 +770,7 @@ normal finish (painting, custom trim), hauling debris away.
 You get the work he listed (one item per line). Split it into jobs ("повесить ТВ и собрать диван" = 2 jobs); never
 invent jobs. For each job, for its MOST COMMON case (doors: one interior pre-hung swing door in a ready opening; TV:
 one TV up to 65" on drywall; furniture: one item of the usual size) — unless his words say otherwise:
-- title: short, as on an invoice, in his language.
+- title: short, as on an invoice, in his language, a noun phrase ("Установка двери", never "Установил дверь").
 - low / high: a ROUGH labor range for that case in the area (a hint, not "the right price").
 - steps: what the standard includes, step by step, as a worker lists the work done on an invoice, 4-8 short items,
   plain words, complete. No "if" in a step: a step is either included or not.
@@ -840,7 +840,7 @@ TALK_RULES = """You help a solo handyman / contractor price what he wrote (labor
 Always in his language — every word, the message too.
 Answer with a LIST: every item he named, and every separate extra work he mentioned (e.g. a wire run inside the wall
 is its own item, not part of the TV), each with:
-- title: short, as on an invoice;
+- title: short, as on an invoice, a noun phrase ("Установка двери", never "Установил дверь");
 - low / high: the usual labor price range for what is known so far (the typical case when nothing is said), low first;
 - question: ONE short question (one sentence) whose answer would make the price more exact — what exactly it is, or a
   possible complication; "" when nothing important is left to ask about this item;
@@ -881,7 +881,10 @@ Name the document in his language ({doc_words}), never in English unless he writ
 STAY ON THE GOAL: if he talks about something else, answer in a few words at most and bring the talk back to the work.
 
 "items": the list as data. "proceed": true only when his last message agrees to create the {doc} and adds nothing
-new."""
+new.
+
+Each work, in the list and in "items", is named in the LINE STYLE below ("Установка двери", not "Установил дверь").
+""" + LINE_STYLE
 
 
 class AiTalkItem(BaseModel):

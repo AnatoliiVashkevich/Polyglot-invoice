@@ -74,6 +74,7 @@ def test_the_chat_answers_with_text_questions_and_a_yes_moves_on(monkeypatch):
     sent = fake.calls[0]
     assert sent["text_format"] is ai.AiChat and "estimate" in sent["instructions"] and "{doc}" not in sent["instructions"]
     assert "every work named anywhere" in sent["instructions"] and "dictated by voice" in sent["instructions"] and "STAY ON THE GOAL" in sent["instructions"]
+    assert "LINE STYLE" in sent["instructions"]   # "Установка двери", not "Установил дверь" (owner, 2026-12-03)
     assert r["message"].startswith("Получается") and r["proceed"] is False
     assert r["items"] == [{"title": "Установка двери", "low": 150, "high": 250, "question": "", "quick_answers": []}]
     assert "quick_answers" not in r

@@ -138,3 +138,25 @@ def test_a_note_cannot_get_a_client_and_tasks_need_one_when_edited(api):
     assert api.patch(f"/api/items/{inv['id']}", json={"client_id": ""}).status_code == 400
     assert api.patch(f"/api/items/{inv['id']}", json={"repeat": {"every": 1, "unit": "week"}}).status_code == 400
     assert api.patch(f"/api/items/{inv['id']}", json={"lines": None}).json()["total"] == 0
+
+
+def test_deleted_visits_of_a_never_ending_note_do_not_come_back_and_go_in_one_request(api, fake):
+    """Owner, 2026-12-03: delete "this and all next" took long, and the visits came back in the calendar."""
+    api.post("/api/items", json={"kind": "note", "title": "Water the plants", "date": "2026-11-20",
+                                 "repeat": {"every": 1, "unit": "day"}})
+    rows = api.get("/api/items", params={"start": "2026-11-20", "end": "2026-11-30"}).json()
+    fake.batches = 0
+    assert api.delete(f"/api/items/{rows[3]['id']}?scope=following").status_code == 204   # from Nov 23
+    assert fake.batches == 2   # one delete + one "the series ends" — not one request per visit
+    left = api.get("/api/items", params={"start": "2026-11-01", "end": "2028-12-31"}).json()   # the calendar far ahead
+    assert [r["date"] for r in left] == ["2026-11-20", "2026-11-21", "2026-11-22"]
+    assert {r["repeat"]["until"] for r in left} == {"2026-11-22"}
+
+
+def test_a_new_rule_from_the_middle_ends_the_old_series_before_it(api):
+    api.post("/api/items", json={"kind": "note", "title": "Check the pool", "date": "2026-11-20",
+                                 "repeat": {"every": 1, "unit": "week"}})
+    rows = api.get("/api/items", params={"start": "2026-11-20", "end": "2026-12-31"}).json()
+    api.patch(f"/api/items/{rows[2]['id']}?scope=following", json={"repeat": {"every": 2, "unit": "week", "until": "2027-01-01"}})
+    dates = [r["date"] for r in api.get("/api/items", params={"start": "2026-11-01", "end": "2028-12-31"}).json()]
+    assert dates == ["2026-11-20", "2026-11-27", "2026-12-04", "2026-12-18", "2027-01-01"]   # the old weekly one ended
