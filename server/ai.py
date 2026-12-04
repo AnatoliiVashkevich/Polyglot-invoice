@@ -893,9 +893,19 @@ of the same place or kind go next to each other (all bathroom work together); on
 work said twice is one line (count it in the text: "Установка розетки, 2 шт"); a price he gave for the whole job is
 ONE line naming all the work in it, never split by you.
 NEVER INVENT WORK he didn't say; add a work only when he asks or agrees.
+HE MAY ASK FOR ANY HELP: pricing a work more exactly (then ask the 2–3 things that change its price, and give a range
+and your recommended price), wording, splitting or merging lines, materials. The format below never stops you
+helping.
+THE LIST FORMAT: each line = the work in the LINE STYLE + what matters after a comma (count, size, place, material:
+"Покраска стен в спальне, 2 слоя") + its price.
+REMEMBER THE WHOLE TALK: every work, detail, price and condition agreed earlier stays in the list exactly as agreed
+until he changes it; never drop, reset or re-guess something already settled.
 
-"items": every work as data, always the whole current list. His own price: low = high = price = his price. Your
-guess: low and high are the usual range and "price" is its middle. "proceed": true only when his last message asks to
+HIS PRICES ARE HIS: a price he named ("покрасил стены за 400") is used exactly and shown plain ("$400"); never
+replace it with your guess, lower or raise it, unless he asks. Only your guesses get "~".
+"items": every work as data, always the whole current list, each EXACTLY as the line you show: the same title (with
+its details, "Установка розеток, 2 шт") and the price of the WHOLE line (2 sockets at $100 = 200). His own price:
+low = high = price = his price. Your guess: low and high are the usual range and "price" is its middle. "proceed": true only when his last message asks to
 create the {doc} and adds nothing new.
 """
 CHAT_RULES = """
@@ -973,7 +983,7 @@ def clean_talk(reply: dict) -> dict:
     """Small and sane: at most 20 items, 4 quick answers each; low <= high; empty titles dropped."""
     items = []
     for it in (reply.get("items") or [])[:20]:
-        title = (it.get("title") or "").strip()[:200]
+        title = (it.get("title") or "").strip().rstrip(" ,.;:")[:200]   # "Покраска стен," -> no comma at the end
         if not title:
             continue
         low, high = sorted((_dollars(it.get("low")), _dollars(it.get("high"))))

@@ -123,3 +123,15 @@ def test_the_two_tabs_send_their_own_rules(web, monkeypatch):
     for rules in (words, price):
         assert "next step" in rules and "LINE STYLE" in rules and "{doc" not in rules
     assert web.post("/api/ai/chat", json={"talk": [{"role": "user", "content": "x"}], "help": "x"}).status_code == 422
+
+
+def test_the_ai_tab_keeps_the_talk_his_prices_and_the_line_style():
+    """The "AI" tab (owner, 2026-12-03): the line style and a list format, but never a limit on help (prices too);
+    it remembers everything agreed; his own price is never replaced by a guess."""
+    rules = ai.chat_rules("invoice", "words")
+    for part in ("HE MAY ASK FOR ANY HELP", "THE LIST FORMAT", "REMEMBER THE WHOLE TALK", "HIS PRICES ARE HIS",
+                 "GROUP THE LIST", "LINE STYLE"):
+        assert part in rules
+    # a title never ends with a comma or a period ("Покраска стен в спальне," came back once)
+    out = ai.clean_chat({"message": "x", "items": [{"title": "Paint walls, ", "low": 400, "high": 400, "price": 400}]})
+    assert out["items"][0]["title"] == "Paint walls" and out["items"][0]["price"] == 400

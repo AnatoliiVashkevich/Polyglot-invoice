@@ -863,7 +863,9 @@ platform account.
   the AI keeps them; the goal is still the document, so after an answer it nudges him back to the description; it
   keeps the list GROUPED: work, then bought for the client, then products; same place / kind together; the same work
   twice = one line "…, 2 шт"; his whole-job price = one line; his own price if he said one, otherwise a usual middle
-  price "~$X"; no interview on its own). Both
+  price "~$X"; no interview on its own). Then (owner): the line style and a list FORMAT (work in the line style +
+  details after a comma + price) but never a limit on help — he may ask to price a work exactly (2–3 questions, a
+  range, a recommended price); it REMEMBERS everything agreed and never re-guesses it; HIS price is never replaced. Both
   tabs say "You can change every text and price on the next step." Once there is a list, a big **Create the
   invoice / estimate / task →** button takes the latest list to the next screen at once (owner: waiting after "yes"
   is annoying; "yes" still works). His own price is not marked amber. `server/ai.py` `chat_rules(doc, help)`,
