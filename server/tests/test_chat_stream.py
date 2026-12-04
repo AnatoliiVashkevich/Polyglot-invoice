@@ -106,3 +106,18 @@ def test_the_endpoint_no_ai(web, monkeypatch):
     monkeypatch.setattr(ai, "_client", lambda: NS(responses=FakeStream(answer(), fail_after=4)))
     lines = [json.loads(x) for x in web.post("/api/ai/chat", json={"talk": [{"role": "user", "content": "x"}]}).text.splitlines()]
     assert lines[-1] == {"type": "error", "message": "The AI is not available right now."}
+
+
+def test_the_two_tabs_send_their_own_rules(web, monkeypatch):
+    """The chat's two tabs (owner, 2026-12-03): "help with the price" = the owner's 5 rules; "just my words" = only put
+    his words in order, a usual middle price where he said none. Both: he can fix everything on the next step."""
+    fake = FakeStream(answer())
+    monkeypatch.setattr(ai, "_client", lambda: NS(responses=fake))
+    web.post("/api/ai/chat", json={"talk": [{"role": "user", "content": "x"}], "help": "words", "doc": "estimate"})
+    web.post("/api/ai/chat", json={"talk": [{"role": "user", "content": "x"}]})
+    words, price = fake.calls[0]["instructions"], fake.calls[1]["instructions"]
+    assert "only put what he says in order" in words and "IDENTIFY FIRST" not in words and "estimate" in words
+    assert "IDENTIFY FIRST" in price and "only put what he says in order" not in price
+    for rules in (words, price):
+        assert "next step" in rules and "LINE STYLE" in rules and "{doc" not in rules
+    assert web.post("/api/ai/chat", json={"talk": [{"role": "user", "content": "x"}], "help": "x"}).status_code == 422

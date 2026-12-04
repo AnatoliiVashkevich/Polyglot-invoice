@@ -881,5 +881,16 @@ const pt: Record<string, string> = {
   "Save this version, or keep your own words?": "Salvar esta versão ou manter suas palavras?",
   "Use this version": "Usar esta versão",
   "Keep my words": "Manter minhas palavras",
+  // the chat's two tabs + the Create button (owner, 2026-12-03)
+  "Help with the price": "Ajuda com o preço",
+  "Just my words": "Só minhas palavras",
+  "A few quick questions, then usual prices.": "Algumas perguntas rápidas, depois preços habituais.",
+  "Only puts your words in order; a usual price where you said none.": "Só organiza suas palavras; onde não disse preço, põe um habitual.",
+  "You can change every text and price on the next step.": "Você pode mudar qualquer texto e preço no próximo passo.",
+  "Create the invoice": "Criar a fatura",
+  "Create the estimate": "Criar o orçamento",
+  "Create the task": "Criar a tarefa",
+  "AI: {range}": "IA: {range}",
+  "Amber prices are suggested by the AI. Check them or type your own.": "Os preços em âmbar foram sugeridos pela IA. Confira ou digite os seus.",
 };
 export default pt;

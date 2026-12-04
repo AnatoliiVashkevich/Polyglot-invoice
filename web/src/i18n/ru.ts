@@ -881,5 +881,16 @@ const ru: Record<string, string> = {
   "Save this version, or keep your own words?": "Сохранить этот вариант или оставить ваши слова?",
   "Use this version": "Взять этот вариант",
   "Keep my words": "Оставить мои слова",
+  // the chat's two tabs + the Create button (owner, 2026-12-03)
+  "Help with the price": "Помочь с ценой",
+  "Just my words": "Просто мои слова",
+  "A few quick questions, then usual prices.": "Пара быстрых вопросов, потом обычные цены.",
+  "Only puts your words in order; a usual price where you said none.": "Только приводит ваши слова в порядок; где цены нет, ставит обычную.",
+  "You can change every text and price on the next step.": "Любой текст и цену можно поправить на следующем шаге.",
+  "Create the invoice": "Создать счёт",
+  "Create the estimate": "Создать смету",
+  "Create the task": "Создать задачу",
+  "AI: {range}": "AI: {range}",
+  "Amber prices are suggested by the AI. Check them or type your own.": "Жёлтые цены подсказал AI. Проверьте или впишите свои.",
 };
 export default ru;

@@ -45,10 +45,16 @@ export function totals(items: TalkItem[], prices: Record<string, string>) {
 
 // The assistant chat (owner, 2026-12-03): the AI answers in plain text and also sends the list as data. When he
 // agrees ("yes, create it"), the list becomes the lines: the price box starts at the AI's recommended price (or the low
-// end) and the line is marked
-// "suggested" until he confirms it on the next screen (he must SEE every AI price).
+// end) and the line is marked "suggested" until he confirms it on the next screen (he must SEE every AI price).
+// His own price comes as low = high (the "just my words" tab): not a suggestion, so not marked.
 export type ChatLine = TalkLine & { suggested?: { low: number; high: number } };
 export const chatLines = (items: TalkItem[]): ChatLine[] =>
   items
     .filter((it) => it.title.trim())
-    .map((it) => ({ text: it.title.trim(), qty: 1, price: it.price && it.price > 0 ? it.price : it.low > 0 ? it.low : 0, kind: 'work', suggested: it.low > 0 ? { low: it.low, high: it.high } : undefined }));
+    .map((it) => ({
+      text: it.title.trim(),
+      qty: 1,
+      price: it.price && it.price > 0 ? it.price : it.low > 0 ? it.low : 0,
+      kind: 'work',
+      suggested: it.low > 0 && it.high > it.low ? { low: it.low, high: it.high } : undefined,
+    }));

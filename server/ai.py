@@ -864,13 +864,35 @@ DOC_WORDS = {   # the document's name in the app's 5 languages, so the chat neve
     "estimate": "смета / кошторис / presupuesto / orçamento",
     "task": "задача / завдання / tarea / tarefa",
 }
-CHAT_RULES = """You are the assistant of a solo handyman / contractor, talking with him like a person in a chat: short,
+CHAT_START = """You are the assistant of a solo handyman / contractor, talking with him like a person in a chat: short,
 friendly, always in his language. His messages are often dictated by voice, so words may be misheard: understand them
 by meaning and by the whole talk.
-
-YOUR GOALS: together, pin down all the work he did (or will do), price it fairly, then create his {doc}.
 Name the document in his language ({doc_words}), never in English unless he writes English.
-Keep every work named anywhere in the talk; never drop one.
+Keep every work named anywhere in the talk; never drop one. He sees a "create the {doc}" button and can edit every
+text and price on the next step, so never make him wait for your permission.
+"""
+CHAT_END = """
+STAY ON THE GOAL: if he talks about something else, answer in a few words at most and bring the talk back to the work.
+
+Each work, in the list and in "items", is named in the LINE STYLE below ("Установка двери", not "Установил дверь").
+""" + LINE_STYLE
+
+# Two tabs in the chat (owner, 2026-12-03): "help with the price" (the owner's 5 rules) and "just my words" (only put
+# what he says in order; a usual middle price where he said none - he fixes it on the next step).
+WORDS_RULES = """
+YOUR GOAL: only put what he says in order, as the work lines of his {doc}. Do NOT interview him and do not ask about
+details; ask one short question only if you truly can't tell what the work was. Every reply starts straight with the
+whole list so far (no heading), each work on its own line with its price: his own price if he said one, otherwise a usual middle market price for
+the labor (one visit for all) shown as "~$X". No total. Then one short line that he can add or change anything here,
+or tap the button and fix the texts and prices on the next step. When he corrects something, change the list.
+NEVER INVENT WORK he didn't say.
+
+"items": every work as data. His own price: low = high = price = his price. Your guess: low and high are the usual
+range and "price" is its middle. "proceed": true only when his last message asks to create the {doc} and adds
+nothing new.
+"""
+CHAT_RULES = """
+YOUR GOALS: together, pin down all the work he did (or will do), price it fairly, then create his {doc}.
 
 RULE 1. IDENTIFY FIRST, PRICE AFTER. Name no price until the type of construction, the mounting geometry and the real
 amount of work are confirmed (by him, or because the standard case you proposed matched).
@@ -897,16 +919,19 @@ main service.
 
 RULE 5. ONLY THEN THE FINAL ESTIMATE: each work on its own lines — its name, what exactly was done, the lowest and the
 highest usual market price for the labor (one visit for all), and the price you recommend to charge this client.
-No total. Then ask if he wants to create the {doc} now.
-
-STAY ON THE GOAL: if he talks about something else, answer in a few words at most and bring the talk back to the work.
+No total. Then one short line: he can create the {doc} now and still fix any text or price on the next step.
 
 "items": every work as data. While not yet priced (rule 1), low, high and price are 0. Once priced: low and high are
-the market range and "price" is your recommended price. "proceed": true only when his last message agrees to create
+the market range and "price" is your recommended price. "proceed": true only when his last message asks to create
 the {doc} and adds nothing new.
+"""
 
-Each work, in the list and in "items", is named in the LINE STYLE below ("Установка двери", not "Установил дверь").
-""" + LINE_STYLE
+
+def chat_rules(doc: str, help: str = "price") -> str:
+    """The chat's rules for this document and tab ("price": the owner's 5 rules; "words": only put his words in order)."""
+    kind = doc if doc in DOC_NAMES else "invoice"
+    text = CHAT_START + (WORDS_RULES if help == "words" else CHAT_RULES) + CHAT_END
+    return text.replace("{doc_words}", DOC_WORDS[kind]).replace("{doc}", DOC_NAMES[kind])
 
 
 class AiTalkItem(BaseModel):
@@ -959,7 +984,8 @@ def clean_chat(reply: dict) -> dict:
     return out
 
 
-def price_talk(talk: list[dict], area: str = "", trade: str = "", mode: str = "list", doc: str = "invoice") -> dict:
+def price_talk(talk: list[dict], area: str = "", trade: str = "", mode: str = "list", doc: str = "invoice",
+               help: str = "price") -> dict:
     """The talk so far [{role: user | assistant, content}] -> {message, items: [...]}. The worker's first message
     is his list of work; later ones are his answers (the app says which item each answer is about)."""
     talk = [{"role": m["role"], "content": str(m.get("content") or "")[:4000]}
@@ -967,8 +993,7 @@ def price_talk(talk: list[dict], area: str = "", trade: str = "", mode: str = "l
     if not talk or talk[-1]["role"] != "user":
         return {"message": "", "items": [], "proceed": False} if mode == "chat" else {"message": "", "items": []}
     chat = mode == "chat"
-    kind = doc if doc in DOC_NAMES else "invoice"
-    rules = CHAT_RULES.replace("{doc_words}", DOC_WORDS[kind]).replace("{doc}", DOC_NAMES[kind]) if chat else TALK_RULES
+    rules = chat_rules(doc, help) if chat else TALK_RULES
     instructions = context(trade) + "\n\n" + rules + f"\n\nAREA OF THE JOB: {_where(area)}"
     try:
         res = _client().responses.parse(model=TEXT_MODEL, instructions=instructions, input=talk,
@@ -1028,7 +1053,7 @@ def partial_message(raw: str) -> str:
     return "".join(out)
 
 
-def chat_stream(talk: list[dict], area: str = "", trade: str = "", doc: str = "invoice"):
+def chat_stream(talk: list[dict], area: str = "", trade: str = "", doc: str = "invoice", help: str = "price"):
     """Like price_talk(mode="chat"), but yields ("delta", new text) while the answer is written, then ("done",
     {message, items, proceed}). Raises AiUnavailable before the first piece if the AI can't be reached."""
     talk = [{"role": m["role"], "content": str(m.get("content") or "")[:4000]}
@@ -1036,8 +1061,7 @@ def chat_stream(talk: list[dict], area: str = "", trade: str = "", doc: str = "i
     if not talk or talk[-1]["role"] != "user":
         yield "done", {"message": "", "items": [], "proceed": False}
         return
-    kind = doc if doc in DOC_NAMES else "invoice"
-    rules = CHAT_RULES.replace("{doc_words}", DOC_WORDS[kind]).replace("{doc}", DOC_NAMES[kind])
+    rules = chat_rules(doc, help)
     instructions = context(trade) + "\n\n" + rules + f"\n\nAREA OF THE JOB: {_where(area)}"
     raw, shown = "", 0
     try:

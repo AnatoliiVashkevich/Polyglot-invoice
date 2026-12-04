@@ -39,4 +39,8 @@ test('the chat: "yes" turns the list into lines; AI prices start at the recommen
     { text: 'Вынести мусор', qty: 1, price: 0, kind: 'work', suggested: undefined },
     { text: 'Покраска стен', qty: 1, price: 300, kind: 'work', suggested: { low: 150, high: 450 } },
   ]);
+  // his own price ("just my words": low = high = price) is not an AI suggestion
+  assert.deepEqual(chatLines([{ ...door, title: 'Покраска', low: 500, high: 500, price: 500 }]), [
+    { text: 'Покраска', qty: 1, price: 500, kind: 'work', suggested: undefined },
+  ]);
 });

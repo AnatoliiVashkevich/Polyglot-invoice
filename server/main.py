@@ -746,6 +746,7 @@ class PriceTalkAsk(BaseModel):
     address: str = Field("", max_length=300)
     mode: Literal["list", "chat"] = "list"   # chat: the assistant chat of a new document (owner, 2026-12-03)
     doc: Literal["invoice", "estimate", "task"] = "invoice"
+    help: Literal["price", "words"] = "price"   # the chat's tab: help with the price / just my words (owner, 2026-12-03)
 
 
 @app.post("/api/ai/price-talk")
@@ -754,7 +755,7 @@ def ai_price_talk(body: PriceTalkAsk, uid: str = Depends(ai_user)):
     range and its own short question. The app keeps the talk and sends it whole every time. 503 = no AI right now."""
     area, trade = _price_area(uid, body.address)
     try:
-        reply = ai.price_talk([m.model_dump() for m in body.talk], area, trade, body.mode, body.doc)
+        reply = ai.price_talk([m.model_dump() for m in body.talk], area, trade, body.mode, body.doc, body.help)
         return {**reply, "as_of": db.today_local(), "area": area}
     except ai.AiUnavailable as e:
         raise HTTPException(503, str(e))
@@ -766,7 +767,7 @@ def ai_chat(body: PriceTalkAsk, uid: str = Depends(ai_user)):
     object per line: {"type": "delta", "text"} pieces, then {"type": "done", message, items, proceed, as_of, area}
     (or {"type": "error", "message"} if the AI stops midway). 503 = no AI right now (before anything is sent)."""
     area, trade = _price_area(uid, body.address)
-    parts = ai.chat_stream([m.model_dump() for m in body.talk], area, trade, body.doc)
+    parts = ai.chat_stream([m.model_dump() for m in body.talk], area, trade, body.doc, body.help)
     try:
         first = next(parts)   # the AI is reached here: a problem is still a plain 503
     except ai.AiUnavailable as e:

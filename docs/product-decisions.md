@@ -857,6 +857,15 @@ platform account.
   in brackets, then one short "what matched, what was different?"; a 2nd question only for an unusual part; 4) no
   extra work, no padding; 5) the final estimate: name, what was done, market low–high, and a RECOMMENDED price. The
   line's price box now starts at the recommended price (still amber until he confirms). `server/ai.py` CHAT_RULES.
+- **Two tabs in the chat + a Create button** (owner, 2026-12-03): on top of the chat, chips **Help with the price**
+  (the 5 rules above, the default) and **Just my words** (the AI only puts his words in order as work lines; his own
+  price if he said one, otherwise a usual middle price "~$X"; no interview; he corrects the list by talking). Both
+  tabs say "You can change every text and price on the next step." Once there is a list, a big **Create the
+  invoice / estimate / task →** button takes the latest list to the next screen at once (owner: waiting after "yes"
+  is annoying; "yes" still works). His own price is not marked amber. `server/ai.py` `chat_rules(doc, help)`,
+  `/api/ai/chat` `help`, `components/assistant-chat.tsx`.
+- **The AI price note is said ONCE** (owner, 2026-12-03: the long phrase under every line "ripples in the eyes"): one
+  amber line above the work list ("Amber prices are suggested by the AI…"), under each line only "💲 AI: $150–450".
 - **Work is named as on an invoice everywhere, also in the chat** (owner, 2026-12-03): "Установка dishwasher",
   "Установка двери" — a noun phrase, never "Установил …" (the §6p line style now also in the chat's rules).
 - **Repeating tasks / notes: "this and all next" is one request, and the earlier visits END** (bug the owner hit,

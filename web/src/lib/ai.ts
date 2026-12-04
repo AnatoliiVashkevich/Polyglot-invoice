@@ -123,16 +123,20 @@ export async function tidyNote(text: string): Promise<string> {
 
 /** The assistant chat with the answer appearing while it is written (owner, 2026-12-03): onText gets the text so
  *  far on every new piece; the promise gives the whole reply (the list, proceed) at the end. */
+/** The chat's two tabs (owner, 2026-12-03): help with the price / just put my words in order. */
+export type ChatHelp = 'price' | 'words';
+
 export async function chatStream(
   talk: TalkMessage[],
   address: string,
   doc: 'invoice' | 'estimate' | 'task',
   onText: (soFar: string) => void,
+  help: ChatHelp = 'price',
 ): Promise<PriceTalkReply> {
   let text = '';
   let reply: PriceTalkReply | null = null;
   let problem = '';
-  await apiLines('/api/ai/chat', { talk, address, doc }, (m) => {
+  await apiLines('/api/ai/chat', { talk, address, doc, help }, (m) => {
     if (m.type === 'delta') {
       text += String(m.text ?? '');
       onText(text);

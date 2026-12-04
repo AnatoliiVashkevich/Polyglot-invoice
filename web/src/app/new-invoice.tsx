@@ -744,6 +744,10 @@ export default function NewInvoiceScreen() {
                     <Text style={[styles.small, { color: colors.accent, fontWeight: '700' }]}>✎ {t('Change')}</Text>
                   </Pressable>
                 </View>
+                {/* ONE note on top, not a long phrase under every line (owner, 2026-12-03: "it ripples in the eyes") */}
+                {agreed.some((w) => w.suggested) && (
+                  <Text style={[styles.small, { color: '#B45309' }]}>💲 {t('Amber prices are suggested by the AI. Check them or type your own.')}</Text>
+                )}
                 {/* each work and its price can be changed right here; AI prices are amber until he confirms them */}
                 {agreed.map((w) => (
                   <View key={w.key} onLayout={(e) => lineY.current.set(w.key, e.nativeEvent.layout.y)} style={{ gap: 4 }}>
@@ -771,7 +775,7 @@ export default function NewInvoiceScreen() {
                     </View>
                     {!!w.suggested && (
                       <Text style={[styles.small, { color: '#B45309' }]}>
-                        💲 {t('Suggested by the AI: usual price {range}. Check it or type your own.', { range: `$${w.suggested.low}–${w.suggested.high}` })}
+                        💲 {t('AI: {range}', { range: `$${w.suggested.low}–${w.suggested.high}` })}
                       </Text>
                     )}
                     {!!w.noPrice && !w.price.trim() && (
@@ -960,7 +964,7 @@ export default function NewInvoiceScreen() {
                 {!!w.suggested && (
                   <View style={[styles.askBox, { borderColor: '#F59E0B', backgroundColor: colors.bg }]}>
                     <Text style={[styles.askText, { color: colors.text }]}>
-                      💲 {t('Suggested by the AI: usual price {range}. Check it or type your own.', { range: `$${w.suggested.low}–${w.suggested.high}` })}
+                      💲 {t('AI: {range}', { range: `$${w.suggested.low}–${w.suggested.high}` })}
                     </Text>
                     <View style={styles.chips}>
                       <Chip label={t('My price is right')} active={false} onPress={() => setW(w.key, { suggested: undefined })} />
