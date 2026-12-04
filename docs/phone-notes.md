@@ -155,6 +155,12 @@ and the convenience for the user. Only what the owner explicitly approves become
 - Without downloading: also possible, but first they watch a short intro video about the app.
 - Owner: "something like this could be built" — details to think through later.
 
+### 2026-12-03: More languages for the app and the invoice (owner — POSTPONED: "keep the 5 we have; add when needed")
+- Idea: in Settings, next to the 2 language choices, "Other language…" like the Money report's (≈40 languages).
+- Claude's notes: the invoice language is easy (the report's way: PDF labels translated by the AI once and saved;
+  no PDF font yet for Chinese / Arabic / Hindi…). The interface language is bigger: ~1000 texts translated by the
+  AI once per language, saved on the server, marked "translated automatically".
+
 ## ⚠️ Read first: the owner's main principle (2026-11-20)
 - The owner now thinks most of today's ideas below (main-screen chat, operation picker, voice templates, etc.) are
   probably extra complexity and may NOT be needed. Treat them as raw ideas, not plans.
