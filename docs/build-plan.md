@@ -229,6 +229,8 @@ an accent are often misheard, so the client is never taken from the voice):
   and MAY offer its own variant as a choice ("the usual prices for these works would be …"); no point checking him
   when he worked by the hour. Open: how such an invoice looks — one line "Работы: …" for $400, or every work on
   its own line without a price + "Labor (hourly)" $400 / "8 h × $50", or his $400 split by usual prices.
+  Owner's later idea (same day): a SWITCH on the chat screen — first tab: the AI only puts his words in order (some
+  people just want voice input to write what they say); second tab: the AI suggests prices. To think how.
 Next: draw the screens and agree on them before building.
 
 ## Decided direction, to build (owner, 2026-12-03): one job = linked documents, no new screen entity
