@@ -666,6 +666,15 @@ async def ai_voice_live(ws: WebSocket):
         pass
 
 
+@app.post("/api/ai/note")
+def ai_note(body: LinesText, uid: str = Depends(ai_user)):
+    """🎤 A note said by voice -> the same note, tidy (owner, 2026-12-03); the app offers it, he chooses."""
+    try:
+        return {"text": ai.tidy_note(body.text, _business(uid).get("trade") or "")}
+    except ai.AiUnavailable as e:
+        raise HTTPException(503, str(e))
+
+
 @app.post("/api/ai/job")
 def ai_job(body: LinesText, uid: str = Depends(ai_user)):
     """🎤 Say the whole job (§6v): words -> {client_name, date, lines}; the app finds the client and fills the screens."""

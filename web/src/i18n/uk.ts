@@ -876,5 +876,10 @@ const uk: Record<string, string> = {
   "Fix it": "Виправити",
   "The assistant is not available right now. Please try again, or fill in by hand.": "Помічник зараз недоступний. Спробуйте ще раз або заповніть вручну.",
   "Could not hear it. Please try again.": "Не вдалося почути. Спробуйте ще раз.",
+  "Making it tidier…": "Впорядковую…",
+  "TIDIER VERSION": "АКУРАТНИЙ ВАРІАНТ",
+  "Save this version, or keep your own words?": "Зберегти цей варіант чи залишити ваші слова?",
+  "Use this version": "Взяти цей варіант",
+  "Keep my words": "Залишити мої слова",
 };
 export default uk;

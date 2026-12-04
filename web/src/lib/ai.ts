@@ -115,3 +115,8 @@ export async function priceTalk(
 ): Promise<PriceTalkReply> {
   return api<PriceTalkReply>('/api/ai/price-talk', { method: 'POST', body: { talk, address, mode, doc } });
 }
+
+/** 🎤 A note said by voice → the same note, tidy (owner, 2026-12-03); the note screen offers it, he chooses. */
+export async function tidyNote(text: string): Promise<string> {
+  return (await api<{ text: string }>('/api/ai/note', { method: 'POST', body: { text } })).text;
+}

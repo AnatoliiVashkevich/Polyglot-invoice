@@ -4,7 +4,7 @@
 import DateTimePicker from '@/components/date-field';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -13,13 +13,14 @@ import { BigButton, Chip, INVALID } from '@/components/form';
 import { RepeatPicker } from '@/components/repeat-picker';
 import { VoiceButton } from '@/components/voice-button';
 import { t } from '@/i18n';
+import { tidyNote } from '@/lib/ai';
 import { api } from '@/lib/api';
 import { isoDate, parseIso, todayIso } from '@/lib/dates';
 import { getItem, patchItem, type ServerItem } from '@/lib/items';
 import { askForNotifications, syncNotifications } from '@/lib/notifications';
 import { REMINDER_CHOICES, reminderLabel, type ReminderMinutes } from '@/lib/reminders';
 import type { RepeatRule } from '@/lib/repeat-rule';
-import { addSaid } from '@/lib/said-text';
+import { addSaid, tidyDiffers } from '@/lib/said-text';
 import { radius, useColors } from '@/theme';
 import { Alert } from '@/lib/alert-queue';
 import { goBack } from '@/lib/go-back';
@@ -49,6 +50,25 @@ export default function NewNoteScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [tried, setTried] = useState(false); // Save with the text empty (§6q)
+  // 🎤 (owner, 2026-12-03): the words appear while he speaks; after ■ the app offers the note tidied up — his choice
+  const typed = useRef(''); // what was in the box when he tapped 🎤
+  const listening = useRef(false);
+  const [tidy, setTidy] = useState<string | null>(null);
+  const [tidying, setTidying] = useState(false);
+  const saidAll = async (said: string) => {
+    const mine = addSaid(typed.current, said);
+    setText(mine);
+    setTidy(null);
+    setTidying(true);
+    try {
+      const better = await tidyNote(mine);
+      if (tidyDiffers(mine, better)) setTidy(better);
+    } catch {
+      // no AI right now: his own words stay, nothing to offer
+    } finally {
+      setTidying(false);
+    }
+  };
 
   useEffect(() => {
     if (!editId) return;
@@ -131,8 +151,36 @@ export default function NewNoteScreen() {
             multiline
             style={[styles.text, { backgroundColor: colors.field, borderColor: colors.fieldLine, color: colors.text }, tried && !text.trim() && INVALID]}
           />
-          {/* 🎤 say it: the words go into the box, after what is there (owner, 2026-11-24) */}
-          <VoiceButton onText={(said) => setText((v) => addSaid(v, said))} />
+          {/* 🎤 say it: the words go into the box while he speaks, after what is there (owner, 2026-11-24 / 12-03) */}
+          <VoiceButton
+            onRecording={(on) => {
+              if (on && !listening.current) typed.current = text; // only when it starts (this is called again and again)
+              listening.current = on;
+            }}
+            onWords={(soFar) => setText(addSaid(typed.current, soFar))}
+            onText={saidAll}
+          />
+          {tidying && (
+            <View style={[styles.tidyCard, styles.tidyRow, { backgroundColor: colors.card }]}>
+              <ActivityIndicator color={colors.accent} />
+              <Text style={[styles.hint, { color: colors.muted }]}>{t('Making it tidier…')}</Text>
+            </View>
+          )}
+          {!!tidy && (
+            <View style={[styles.tidyCard, { backgroundColor: colors.card, borderColor: colors.accent }]}>
+              <Text style={[styles.section, { color: colors.muted, marginTop: 0 }]}>✨ {t('TIDIER VERSION')}</Text>
+              <Text style={[styles.tidyText, { color: colors.text }]}>{tidy}</Text>
+              <Text style={[styles.hint, { color: colors.muted }]}>{t('Save this version, or keep your own words?')}</Text>
+              <BigButton
+                title={t('Use this version')}
+                onPress={() => {
+                  setText(tidy);
+                  setTidy(null);
+                }}
+              />
+              <BigButton kind="second" title={t('Keep my words')} onPress={() => setTidy(null)} />
+            </View>
+          )}
 
           <View style={[styles.card, { backgroundColor: colors.card }]}>
             <View style={styles.row}>
@@ -192,6 +240,9 @@ const styles = StyleSheet.create({
   section: { fontSize: 12, fontWeight: '700', letterSpacing: 0.6, marginTop: 6 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   hint: { fontSize: 13 },
+  tidyCard: { borderRadius: radius.md, borderWidth: 1.5, borderColor: 'transparent', padding: 14, gap: 10 },
+  tidyRow: { flexDirection: 'row', alignItems: 'center' },
+  tidyText: { fontSize: 17, lineHeight: 24 },
   bottom: { paddingHorizontal: 16, paddingTop: 10, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
   error: { color: '#E5484D', fontSize: 14, fontWeight: '600' },
 });

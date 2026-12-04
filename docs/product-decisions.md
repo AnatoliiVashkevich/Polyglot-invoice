@@ -838,6 +838,17 @@ platform account.
   advance and breaks on mixed speech. The API key stays on the server; the AI gate is checked first. Old browsers /
   no connection → the old recording. Server `live_voice.py`, WebSocket `/api/ai/voice-live`; web
   `components/live-voice.ts`, `lib/pcm.ts`. For now only the chat's 🎤; the other 🎤 buttons still record.
+- **🎤 A note said by voice → a tidier version to choose** (owner, 2026-12-03): the note's 🎤 shows the words while
+  he speaks (like the chat); after stop the AI offers the same note tidied up — misheard words fixed by sense,
+  punctuation, filler words out, several things → a "- " list, every fact kept (trade slang too: "мама" = a female
+  fitting), nothing added. A card under the box: "Use this version" / "Keep my words". No AI → his words stay.
+  Server `ai.tidy_note` (`NOTE_RULES`), `/api/ai/note`.
+- **Work is named as on an invoice everywhere, also in the chat** (owner, 2026-12-03): "Установка dishwasher",
+  "Установка двери" — a noun phrase, never "Установил …" (the §6p line style now also in the chat's rules).
+- **Repeating tasks / notes: "this and all next" is one request, and the earlier visits END** (bug the owner hit,
+  2026-12-03): deleting took long (one request per visit, no loader) and the deleted visits came back, because the
+  calendar kept making new ones from the earlier visits' "no end" rule. Now: one delete, the earlier visits get an
+  end date the day before (also when a new rule starts from the middle), the loader card while deleting.
 - **2026-12-03 (late): VERSION 4 built on the web — a LIST that talks** (owner's design). The work from the lines
   goes to the AI; it answers at once with a list: each item with its usual price range and, under it, ONE short
   question with 2-4 quick answers ("" when nothing is left to ask). The worker answers any item — a tap on a quick

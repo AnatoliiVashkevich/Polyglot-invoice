@@ -144,6 +144,9 @@ There is no "Accepted" status: when you schedule the job, the client said yes.
 **＋ → Note**
 - A text and a day, with an optional time, reminder and repeat. No client, no prices.
 - Type the text, or tap **🎤 Say it**: the words go into the box, and saying more adds to it.
+  **Web version:** the words appear while you speak; tap the button again to stop. Then the app offers a **tidier
+  version** of the note (fixed words, punctuation, a list if there are several things): **Use this version** or
+  **Keep my words**.
 - Example: "Pick up tile", "Pay the truck insurance". **✓ Done** fades it; a note never nags.
 
 ## 7. The two job stories: pay after or pay before

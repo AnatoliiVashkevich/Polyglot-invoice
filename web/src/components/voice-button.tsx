@@ -161,6 +161,7 @@ export function VoiceButton({
   useEffect(() => () => live.current?.cancel(), []);
 
   const recording = state.isRecording || liveOn;
+  const shown = liveOn ? liveSeconds : seconds; // the seconds on the button
   useEffect(() => {
     onRecording?.(recording || busy);
   }, [recording, busy, onRecording]);
@@ -205,7 +206,7 @@ export function VoiceButton({
           styles.btn,
           compact && { height: 44 },
           recording
-            ? seconds >= WARN_SECONDS
+            ? shown >= WARN_SECONDS
               ? { backgroundColor: '#F59E0B', borderColor: '#F59E0B' }
               : { backgroundColor: '#E5484D', borderColor: '#E5484D' }
             : { borderColor: colors.accent, backgroundColor: pressed ? colors.line : colors.card },
@@ -217,14 +218,14 @@ export function VoiceButton({
           </>
         ) : recording ? (
           <Text style={[styles.text, { color: '#FFFFFF' }]}>
-            ● {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')} ·{' '}
-            {seconds >= WARN_SECONDS ? t('{n} s left', { n: MAX_SECONDS - seconds }) : t('tap to stop')}
+            ● {Math.floor(shown / 60)}:{String(shown % 60).padStart(2, '0')} ·{' '}
+            {shown >= WARN_SECONDS ? t('{n} s left', { n: MAX_SECONDS - shown }) : t('tap to stop')}
           </Text>
         ) : (
           <Text style={[styles.text, { color: colors.accent }]}>🎤 {label ?? t('Say it')}</Text>
         )}
       </Pressable>
-      {recording && (
+      {state.isRecording && ( // the wave + "words after Stop": the recording only (live words show themselves)
         <View style={[styles.listening, { backgroundColor: colors.card, borderColor: colors.line }]}>
           <View style={styles.wave} accessibilityLabel={t('Recording')}>
             {bars.map((h, i) => (

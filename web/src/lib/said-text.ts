@@ -8,3 +8,6 @@ export function addSaid(current: string, said: string): string {
   if (!now) return add;
   return /[.!?,;:]$/.test(now) ? `${now} ${add}` : `${now}. ${add}`;
 }
+
+/** 🎤 a note (owner, 2026-12-03): the tidy version is offered only when it really differs from what is in the box. */
+export const tidyDiffers = (mine: string, tidy: string) => !!tidy.trim() && tidy.trim() !== mine.trim();

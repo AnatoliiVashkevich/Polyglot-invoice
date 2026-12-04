@@ -41,8 +41,10 @@ export function AssistantChat({
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
   const typed = useRef(''); // what was in the box when he tapped 🎤: his words are added after it
+  const listening = useRef(false);
   const onRecording = (on: boolean) => {
-    if (on && !recording) typed.current = draft;
+    if (on && !listening.current) typed.current = draft; // only when it starts (this is called again and again)
+    listening.current = on;
     setRecording(on);
   };
 

@@ -876,5 +876,10 @@ const ru: Record<string, string> = {
   "Fix it": "Поправить",
   "The assistant is not available right now. Please try again, or fill in by hand.": "Помощник сейчас недоступен. Попробуйте ещё раз или заполните вручную.",
   "Could not hear it. Please try again.": "Не удалось расслышать. Попробуйте ещё раз.",
+  "Making it tidier…": "Привожу в порядок…",
+  "TIDIER VERSION": "АККУРАТНЫЙ ВАРИАНТ",
+  "Save this version, or keep your own words?": "Сохранить этот вариант или оставить ваши слова?",
+  "Use this version": "Взять этот вариант",
+  "Keep my words": "Оставить мои слова",
 };
 export default ru;

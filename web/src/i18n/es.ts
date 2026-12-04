@@ -877,5 +877,10 @@ const es: Record<string, string> = {
   "Fix it": "Corregir",
   "The assistant is not available right now. Please try again, or fill in by hand.": "El asistente no está disponible ahora. Inténtelo de nuevo o llénelo a mano.",
   "Could not hear it. Please try again.": "No se pudo oír. Inténtelo de nuevo.",
+  "Making it tidier…": "Ordenándolo…",
+  "TIDIER VERSION": "VERSIÓN ORDENADA",
+  "Save this version, or keep your own words?": "¿Guardar esta versión o dejar sus palabras?",
+  "Use this version": "Usar esta versión",
+  "Keep my words": "Dejar mis palabras",
 };
 export default es;

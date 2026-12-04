@@ -957,3 +957,37 @@ def price_talk(talk: list[dict], area: str = "", trade: str = "", mode: str = "l
     if not parsed:
         raise AiUnavailable("The AI could not read it.")
     return clean_chat(parsed.model_dump()) if chat else clean_talk(parsed.model_dump())
+
+
+# ---------- 🎤 a note said by voice -> a tidier version to choose (owner, 2026-12-03) ----------
+# The goal of a note is a clear message: he speaks (the words appear while he speaks), then the app offers the same
+# note tidied up; he keeps his own words or takes the tidy one. Nothing is added or left out.
+NOTE_RULES = """You tidy a short personal note that a solo worker dictated by voice (a reminder, a to-do, a thought).
+Keep his language and EVERY fact (names, numbers, dates, places, amounts); add nothing, guess nothing.
+Fix words that were clearly misheard (by meaning), fix punctuation and capital letters, drop filler words ("ну",
+"короче", "так", "um", "like") and repeats. Trade words and slang are facts, keep them (e.g. "мама" / "папа" = a female
+/ male fitting: "переходник «мама»"). Several separate things -> one per line, each starting with "- ". Only ONE
+thing -> one or two plain sentences, no "- ". Short and clear, like he would write it himself. Return only the note."""
+
+
+class AiNote(BaseModel):
+    text: str = Field(max_length=4000)
+
+
+def tidy_note(text: str, trade: str = "") -> str:
+    """His note as said -> the same note, tidy. "" when there is nothing to tidy."""
+    words = (text or "").strip()[:4000]
+    if not words:
+        return ""
+    try:
+        res = _client().responses.parse(model=TEXT_MODEL, instructions=context(trade) + "\n\n" + NOTE_RULES,
+                                        input=words, text_format=AiNote)
+        parsed = res.output_parsed
+    except AiUnavailable:
+        raise
+    except Exception as e:
+        log.warning("AI note failed: %s", e)
+        raise AiUnavailable("The AI is not available right now.") from e
+    if not parsed:
+        raise AiUnavailable("The AI could not read it.")
+    return parsed.text.strip()[:4000]
