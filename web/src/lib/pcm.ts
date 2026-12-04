@@ -33,3 +33,8 @@ export const liveUrl = (apiUrl: string) => `${apiUrl.replace(/^http/, 'ws').repl
 
 /** What was in the box when he tapped 🎤 + what he is saying now (one space between). */
 export const withSaid = (before: string, said: string) => [before.trim(), said.trim()].filter(Boolean).join(' ');
+
+/** The languages the live transcription is told to expect: ALL the app's languages, the screen's first (owner,
+ *  2026-12-04: his site is in English, he speaks Russian, and "две" came out as "Vue" with an English-only hint). */
+export const SPEECH_LANGS = ['en', 'ru', 'uk', 'es', 'pt'];
+export const speechHints = (screen: string): string[] => [...new Set([screen, ...SPEECH_LANGS])].filter((l) => SPEECH_LANGS.includes(l));

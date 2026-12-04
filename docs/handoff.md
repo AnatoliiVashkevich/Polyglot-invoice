@@ -12,11 +12,9 @@ Last updated: 2026-12-04. Update this file at the end of every session.
   it in words" / "Fill in prices" cards are gone. Also live since 2026-12-03: the chat's answer streams, faster
   calendar. NEXT: the owner's feedback; still to think through: his total / hours for the whole job (build-plan);
   then port to the iPhone (web-to-ios-plan).
-  LATER (owner, 2026-12-04: "потом будем разбираться"): 🎤 live words often mishear his Russian ("Vue две блядь
-  двери"). Likely cause: the hint is only the SCREEN language (`voice-button.tsx` `languages: [language()]`); his
-  site is in English, he speaks Russian. Idea: hint his spoken languages too (browser languages, the language of
-  what he said before). Also on the site: the chat once showed "The assistant is not available" — commit 7bdbee9
-  (falls back to a one-piece answer, shows the reason) is ready, NOT pushed yet: ask the owner.
+  2026-12-04: 🎤 live words now expect all 5 languages (they misheard his Russian with an English screen); the chat
+  falls back to a one-piece answer if the streamed one fails and shows the reason. Commits 7bdbee9 + the language
+  fix: ask the owner before pushing if not pushed yet.
 - **2026-12-03 (latest): making ANY document = a CHAT, on the web** (build-plan "one scheme", decisions "The chat
   talks like a person"). Invoice / estimate: Client · Check info (new client only) · Assistant chat · Materials and
   products (= the editable work list with the AI prices in amber, confirmed on Next) · Date · Review. Task: the chat

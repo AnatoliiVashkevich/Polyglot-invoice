@@ -12,6 +12,7 @@ import { LiveError, liveSupported, newAudioContext, startLive, type LiveSession 
 import { language, t } from '@/i18n';
 import { askAiConsent, voiceToText } from '@/lib/ai';
 import { barHeight, pushLevel, WAVE_BARS } from '@/lib/voice-level';
+import { speechHints } from '@/lib/pcm';
 import { keepScreenOn, letScreenSleep } from '@/lib/wake-lock';
 import { radius, useColors } from '@/theme';
 import { Alert } from '@/lib/alert-queue';
@@ -55,7 +56,7 @@ export function VoiceButton({
     keepScreenOn();
     try {
       live.current = await startLive(ctx, {
-        languages: [language()],
+        languages: speechHints(language()), // all 5, not only the screen's (owner, 2026-12-04)
         onWords: (soFar) => onWords?.(soFar),
         onLevel: setLevel,
         onError: (message) => {

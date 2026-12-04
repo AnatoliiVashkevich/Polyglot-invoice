@@ -872,6 +872,9 @@ platform account.
   `/api/ai/chat` `help`, `components/assistant-chat.tsx`.
 - **No "Describe it in words" / "Fill in prices" cards on the invoice's lines screen** (owner, 2026-12-03, after
   "Fill in by hand": "they make no sense, the step before already does it by voice"). Removed with their window.
+- **🎤 Live words expect ALL 5 app languages** (owner, 2026-12-04): the hint was only the screen language; his site
+  is in English, he speaks Russian → "две" came out as "Vue". Now en / ru / uk / es / pt, the screen's first
+  (`lib/pcm.ts` `speechHints`).
 - **The AI price note is said ONCE** (owner, 2026-12-03: the long phrase under every line "ripples in the eyes"): one
   amber line above the work list ("Amber prices are suggested by the AI…"), under each line only "💲 AI: $150–450".
 - **Work is named as on an invoice everywhere, also in the chat** (owner, 2026-12-03): "Установка dishwasher",
