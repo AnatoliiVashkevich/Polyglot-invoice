@@ -317,11 +317,8 @@ Open it with **＋ → 📦 Product or service**, or **Settings → My products 
 - **Tidier client info (web version):** on the last step of an invoice or estimate the app may suggest a fuller
   address (with the ZIP, from the official US address list), a capital letter in the name, a neat phone number.
   Untick what you don't want, tap **Fix it** — it goes into the invoice and the client's card. **Keep as is** skips it.
-- **💲 Fill in prices (web version):** write the work (e.g. "hang a TV, assemble a sofa"), tap **💲 Fill in prices**.
-  You get a list: each job with its usual price (only a hint) and a short question under it. Answer the ones you
-  want — tap a ready answer, or **🎤 Clarify** under the job, say or type it, **Send** — and the prices get exact;
-  extra work you mention (e.g. a wire inside the wall) appears as its own line. Each job has a box with your price.
-  **Go — to the lines** puts them in your invoice. The decision is yours.
+- **The lines screen of an invoice or estimate (web version)** has no "Describe it in words" / "Fill in prices"
+  cards any more: the assistant chat before it does both (voice → lines, prices). Go **‹ Back** to talk to it again.
 - **A task's status button (web version):** at the bottom of a task you see its status (**Scheduled ▾** / **✓ Done ▾**).
   Tap it to change it: **Done → Create invoice**, **Done, no invoice**, **Not done**, **Make invoice**. The 🏠 button
   next to it goes back to the calendar.

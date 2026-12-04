@@ -9,7 +9,6 @@
 // FROM: /new-invoice?from=<task or estimate id> — "Job done → Create invoice" / "Make invoice", filled in: a task
 //   gives the customer and the work (prices still to add, starts at Work); an estimate gives everything (Review).
 // EDIT: /new-invoice?id=… opens the same screens filled in, on Review ("Tap anything to change it").
-import { GrowingInput } from '@/components/growing-input';
 import { DayButtons } from '@/components/day-buttons';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -21,15 +20,11 @@ import { BigButton, Chip, Field, INVALID, ReviewCard } from '@/components/form';
 import { BusinessSheet } from '@/components/business-sheet';
 import { AddressPicker } from '@/components/address-picker';
 import { CustomerStep } from '@/components/invoice/customer-step';
-import { Modal } from '@/components/web-modal';
-import { VoiceButton } from '@/components/voice-button';
 import { AssistantChat } from '@/components/assistant-chat';
 import { missingInfo } from '@/lib/client-tools';
 import { MaterialsExpenseSheet, type PaidExpense } from '@/components/materials-expense-sheet';
 import { showToast } from '@/components/toast';
 import { ChoiceSheet } from '@/components/choice-sheet';
-import { PriceButton } from '@/components/price-sheet';
-import { replaceRows } from '@/lib/price-pick';
 import { doneLines } from '@/lib/finish-work';
 import { changesSigned } from '@/lib/signed-content';
 import { deleteCard, fetchCards } from '@/lib/catalog';
@@ -80,7 +75,6 @@ const DUE_CHOICES: { days: DueDays; label: string }[] = [
   { days: 30, label: '30 days' },
 ];
 
-const DESCRIBE_MAX = 4000; // letters in the ✨ box (a full page); the counter shows near the end (§6s)
 let keySeq = 0;
 const newKey = () => `k${++keySeq}`;
 const emptyWork = (): WorkRow => ({ key: newKey(), text: '', qty: '1', price: '', kind: 'work' });
@@ -185,7 +179,6 @@ export default function NewInvoiceScreen() {
   const [discount, setDiscount] = useState<{ mode: 'pct' | 'amount'; value: string; reason: string } | null>(null);
   const [describing, setDescribing] = useState(false);
   const [describeNote, setDescribeNote] = useState('');
-  const [writing, setWriting] = useState(false); // web: the 🎤 ✨ window to describe the work in words is open
   // texts the AI already looked at (made by it, checked, or "Keep as I wrote"), so Next doesn't ask twice
   const checked = useRef(new Set<string>());
   // scrolling to the first line with a question (§6o): where the step body and each line card are
@@ -797,33 +790,9 @@ export default function NewInvoiceScreen() {
                 ))}
               </View>
             )}
-            {!compact && (
-            <>
-            {/* 🎤 ✨ describe the work in words (typed or said): opens its own window (owner, 2026-11-30) */}
-            <Pressable
-              onPress={() => setWriting(true)}
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.describeBtn, { borderColor: colors.accent, backgroundColor: pressed ? colors.line : colors.card }]}>
-              <Text style={styles.describeBtnIcon}>🎤</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.describeTitle, { color: colors.accent }]}>{t('Describe it in words')}</Text>
-                <Text style={[styles.small, { color: colors.muted }]}>{t('Say it or type it; the AI makes the lines.')}</Text>
-              </View>
-            </Pressable>
-            {!!describeNote && <Text style={[styles.small, { color: colors.muted }]}>{describeNote}</Text>}
-            {/* 💲 market prices for the work lines, picked as chips (owner, 2026-12-02, §20) */}
-            <PriceButton
-              items={work.filter((w) => kindOf(w) === 'work')}
-              address={(client && (jobAddress || client.address)) || ''}
-              onApply={(lines, sentKeys) => {
-                const made: WorkRow[] = lines.map((l) => ({ key: newKey(), text: l.text, qty: '1', price: l.price ? String(l.price) : '', kind: 'work' }));
-                made.forEach((m) => checked.current.add(m.text.trim()));
-                setWork((rows) => replaceRows(rows, sentKeys, made));
-                setDescribeNote(t('Done. Please check the lines below; you can change anything.'));
-              }}
-            />
-            </>
-            )}
+            {!compact && !!describeNote && <Text style={[styles.small, { color: colors.muted }]}>{describeNote}</Text>}
+            {/* No "Describe it in words" / "Fill in prices" cards here any more (owner, 2026-12-03): the chat step before
+                this one already does both (voice → lines, prices). */}
             {(compact ? work.filter((w) => kindOf(w) !== 'work') : work).map((w, i) => (
               <View
                 key={w.key}
@@ -1284,49 +1253,6 @@ export default function NewInvoiceScreen() {
       </ScrollView>
       )}
 
-      {/* 🎤 ✨ describe the work in words: the text box, the voice, Make lines; ‹ Back to lines always works */}
-      <Modal visible={writing} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setWriting(false)}>
-        <View style={{ flex: 1, backgroundColor: colors.bg }}>
-          <View style={[styles.top, { paddingTop: 12 }]}>
-            <Pressable onPress={() => setWriting(false)} hitSlop={12} accessibilityRole="button">
-              <Text numberOfLines={1} style={[styles.backToLines, { color: colors.accent }]}>‹ {t('Back to lines')}</Text>
-            </Pressable>
-          </View>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 12 }}>
-            <View style={[styles.describeCard, { backgroundColor: colors.card, borderColor: colors.accent }]}>
-              <Text style={[styles.describeTitle, { color: colors.text }]}>✨ {t('Describe it in one go')}</Text>
-              {/* grows with the text; the page scrolls (owner, 2026-12-02) */}
-              <GrowingInput
-                value={describe}
-                onChangeText={setDescribe}
-                maxLength={DESCRIBE_MAX}
-                placeholder={t('e.g. door installation 300, 2 double swing doors installation and adjustment 700, hinges 3 at 12 each')}
-                placeholderTextColor={colors.faint}
-                minHeight={120}
-                style={[styles.lineText, styles.lineBox, { color: colors.text, borderColor: colors.fieldLine, backgroundColor: colors.field }]}
-              />
-              {/* 🎤 say it: the words go into the box; read them, fix them, then Make lines */}
-              <VoiceButton onText={(said) => setDescribe((d) => (d.trim() ? `${d.trim()}, ${said}` : said))} />
-              <Text style={[styles.small, { color: describe.length > DESCRIBE_MAX - 500 ? '#F59E0B' : colors.muted }]}>
-                {describe.length > DESCRIBE_MAX - 500
-                  ? `${describe.length.toLocaleString(locale())} / ${DESCRIBE_MAX.toLocaleString(locale())}`
-                  : t('Type it, or say it (up to 3 minutes). Talk naturally, like to a person.')}
-              </Text>
-              {!!describeNote && <Text style={[styles.small, { color: colors.muted }]}>{describeNote}</Text>}
-            </View>
-          </ScrollView>
-          <View style={[styles.bottom, { borderTopColor: colors.line, paddingBottom: Math.max(insets.bottom, 16) }]}>
-            <BigButton
-              title={t('Make lines')}
-              onPress={async () => {
-                if (await makeLines()) setWriting(false);
-              }}
-              busy={describing}
-              disabled={!describe.trim()}
-            />
-          </View>
-        </View>
-      </Modal>
       {/* the sales tax % was changed: new invoices start with it too? (the app's own window, §2b) */}
       <ChoiceSheet
         visible={askDefault !== null}
@@ -1383,11 +1309,6 @@ const styles = StyleSheet.create({
   askBox: { borderWidth: 1.5, borderRadius: radius.sm, padding: 10, gap: 8 },
   askText: { fontSize: 15, fontWeight: '600' },
   discountCard: { borderRadius: radius.md, padding: 12, gap: 10 },
-  describeCard: { borderRadius: radius.md, padding: 12, gap: 10, borderWidth: 1.5 },
-  describeBtn: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 2, borderRadius: radius.md, padding: 14 },
-  describeBtnIcon: { fontSize: 26 },
-  backToLines: { fontSize: 17, fontWeight: '700' },
-  describeTitle: { fontSize: 16, fontWeight: '700' },
   lineText: { fontSize: 17, minHeight: 28 },
   lineBox: { minHeight: 48, borderWidth: 1, borderRadius: radius.sm, paddingHorizontal: 10, paddingTop: 12, paddingBottom: 12 },
   lineRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }, // wraps on a narrow phone
