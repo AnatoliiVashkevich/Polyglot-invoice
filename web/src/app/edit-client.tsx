@@ -2,15 +2,24 @@
 // The client's language: reminders (and later the documents) go out in it.
 // Editing also offers "Delete client": their entries and expenses stay (without the client), so no money record is lost.
 // "Other addresses": a rental, an office… (the main Address is the billing one); entries can be at any of them.
+// "Fill in from…" (owner, 2026-12-09): a phone contact, a photo or a PDF fills the EMPTY name, phone, email and
+// address; what is typed stays (lib/ocr-fields.ts fillEmpty). A photo or a PDF: tap its text (components/picture-fields).
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { askChoice } from '@/components/choice-host';
 import { BigButton, Chip, Field } from '@/components/form';
+import { fieldName, PictureFields } from '@/components/picture-fields';
+import { showToast } from '@/components/toast';
 import { LANGUAGES, t, type Lang } from '@/i18n';
 import { deleteClient, getClient, storeClient, type ClientFields } from '@/lib/clients';
+import { canPickContact, pickPhoneContact } from '@/lib/contacts';
+import { fillEmpty, hasEmpty, type Values } from '@/lib/ocr-fields';
+import { CONTACT_FILE, isPdfFile, PDF_FILE, PICTURE_FILE, pickFile } from '@/lib/pick-file';
+import { parseVCards } from '@/lib/vcard';
 import { radius, RED, useColors } from '@/theme';
 import { Alert } from '@/lib/alert-queue';
 import { goBack } from '@/lib/go-back';
@@ -26,6 +35,7 @@ export default function EditClientScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [tried, setTried] = useState(false); // Save with the name empty (§6q)
+  const [picked, setPicked] = useState<{ file: File; id: number } | null>(null); // a photo or a PDF to tap the text on
 
   useEffect(() => {
     if (!id) return;
@@ -49,6 +59,53 @@ export default function EditClientScreen() {
   const set = (patch: Partial<ClientFields>) => setFields((f) => (f ? { ...f, ...patch } : f));
   const setAddr = (i: number, patch: Partial<ClientFields['addresses'][number]>) =>
     setFields((f) => (f ? { ...f, addresses: f.addresses.map((a, j) => (j === i ? { ...a, ...patch } : a)) } : f));
+
+  // "Fill in from…": only the empty fields get a value; Undo empties them again (if not typed in since)
+  const fillIn = (values: Partial<Values>) => {
+    if (!fields) return;
+    const { form, filled } = fillEmpty(fields, values);
+    if (!filled.length) return showToast({ text: t('Nothing new: these fields are already filled in.') });
+    setFields(form);
+    showToast({
+      text: t('Filled in: {fields}', { fields: filled.map((f) => fieldName(f).toLowerCase()).join(', ') }),
+      action: {
+        label: t('Undo'),
+        onPress: () => setFields((f) => (f ? { ...f, ...Object.fromEntries(filled.filter((k) => f[k] === form[k]).map((k) => [k, ''])) } : f)),
+      },
+    });
+  };
+
+  const fillFrom = async () => {
+    if (!fields) return;
+    if (!hasEmpty(fields)) return Alert.alert(t('The name, phone, email and address are already filled in.'), t('To replace one, clear it first.'));
+    const from = await askChoice(t('Fill in from'), [
+      { key: 'contact', icon: '📇', title: t('Phone contacts'), sub: canPickContact() ? t('Choose a contact') : t('A contact file (.vcf)') },
+      { key: 'photo', icon: '🖼', title: t('A photo or a picture'), sub: t('A business card, a screenshot, a paper') },
+      { key: 'pdf', icon: '📄', title: t('A PDF file'), sub: t('An estimate, an invoice, a letter') },
+    ]);
+    if (from === 'contact') void fromContacts();
+    else if (from === 'photo' || from === 'pdf') void pickPicture(from === 'pdf');
+  };
+
+  // Android's Chrome opens the phone's contacts; elsewhere (the iPhone) a contact file saved from Contacts
+  const fromContacts = async () => {
+    if (canPickContact()) {
+      const c = await pickPhoneContact();
+      if (c) fillIn(c);
+      return;
+    }
+    const file = await pickFile(CONTACT_FILE);
+    if (!file) return;
+    const found = parseVCards(await file.text().catch(() => ''));
+    if (!found.length) return Alert.alert(t('No contacts in this file.'), t('Choose a contact file (.vcf): Contacts → Share Contact → Save to Files.'));
+    const key = found.length === 1 ? '0' : await askChoice(t('Which contact?'), found.map((c, i) => ({ key: String(i), icon: '📇', title: c.name, sub: c.phone || c.email })));
+    if (key !== null) fillIn(found[Number(key)]);
+  };
+
+  const pickPicture = async (pdf: boolean) => {
+    const file = await pickFile(pdf ? PDF_FILE : PICTURE_FILE);
+    if (file) setPicked({ file, id: Date.now() });
+  };
 
   const close = () => {
     if (!fields || JSON.stringify(fields) === JSON.stringify(start)) return goBack();
@@ -125,6 +182,7 @@ export default function EditClientScreen() {
         )
       ) : (
         <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+          <BigButton kind="second" title={`${t('Fill in from…')} ▾`} onPress={() => void fillFrom()} />
           <Field label={t('Name')} value={fields.name} onChangeText={(v) => set({ name: v })} autoCapitalize="words" invalid={tried && !fields.name.trim()} />
           <Field label={t('Phone')} value={fields.phone} onChangeText={(v) => set({ phone: v })} keyboardType="phone-pad" textContentType="telephoneNumber" />
           <Field label={t('Email')} value={fields.email} onChangeText={(v) => set({ email: v })} keyboardType="email-address" autoCapitalize="none" />
@@ -188,6 +246,20 @@ export default function EditClientScreen() {
         {!!error && !!fields && <Text style={styles.error}>{error}</Text>}
         {!!fields && <BigButton title={id ? t('Save changes') : t('Save client')} onPress={save} busy={busy} />}
       </View>
+
+      {!!picked && !!fields && (
+        <PictureFields
+          key={picked.id}
+          file={picked.file}
+          filled={fields}
+          onClose={() => setPicked(null)}
+          onApply={(values) => {
+            setPicked(null);
+            fillIn(values);
+          }}
+          onAnother={() => void pickPicture(isPdfFile(picked.file))}
+        />
+      )}
     </KeyboardAvoidingView>
   );
 }

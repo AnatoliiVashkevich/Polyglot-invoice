@@ -33,6 +33,11 @@ their part, with the date.
   filled in. A description the user wrote or edited is never changed. The amount already comes from the sheet.
 - **2026-12-09: don't break what works** (the owner: "я очень сильно боюсь сломать то, что уже реализовано… Мне очень
   нравится, как это сейчас работает"). Change only what is asked, and check the old flows again after each change.
+- **2026-12-09: "Fill in from…" on the client screen** (new and edit), a button with a list: the phone's contacts, a
+  photo or a picture, a PDF. A photo or a PDF shows the picture with frames around its text: tap the name, the phone,
+  the email and the address (a second address line can be added), check them below, then "Apply". It fills the form
+  without erasing what is typed. A loader with Cancel, and clear messages for a bad photo, no text found, a broken or
+  password-locked PDF. "Делаем максимально быстро на клиенте, сложные серверные доработки — потом, если понадобится."
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;
@@ -134,3 +139,31 @@ their part, with the date.
   no work, it says so and shows the words it heard.
 - **Switching between the Task tab and the sheet opens the tab at its top** (it used to keep the other tab's scroll
   place). Estimate ↔ Invoice keeps the place: it is the same sheet.
+
+## Claude's choices in "Fill in from…" (the owner may change any)
+- **The button "Заполнить из… ▾"** (EN "Fill in from…") is at the top of the client screen, above the name. Its list:
+  📇 Контакты телефона, 🖼 Фото или картинка (a business card, a screenshot, a paper), 📄 PDF-файл (an estimate, an
+  invoice, a letter). The name says the form is filled in, so it can't be taken for an export.
+- **Only the EMPTY name, phone, email and address get a value.** The picture screen offers only the empty ones and
+  says "Уже заполнено: имя, телефон" for the rest. When all four are filled, the button says so: "to replace one,
+  clear it first". After filling: "Заполнено: имя, телефон · Отменить" (Undo empties them again).
+- **Phone contacts:** Android's Chrome opens the phone's own contact list (one contact is picked; the site never reads
+  the whole book). The iPhone's browser can't open contacts (Apple's rule), so there it asks for a contact file:
+  Contacts → the person → Share Contact → Save to Files. A file with several contacts asks "Какой контакт?". The
+  code comes from the old app (`lib/vcard.ts`, `lib/contact-picker.ts`, `lib/contacts.ts`, `lib/pick-file.ts`).
+- **The text is read on the phone itself** (Tesseract.js, a free text reader); the picture is never sent anywhere.
+  The first time, the reader (about 4 MB) and its languages (2–3 MB each: English, plus the app's language) download
+  from the jsDelivr CDN; the browser keeps them, so the next time takes a second or two. No server change.
+- **The frames:** each line of text is a frame; a phone number or an email inside a line gets its own frame. The rows
+  under the picture show what is tapped:
+  - tapped text goes to the highlighted row: the name first, then the address (more lines are added to the address,
+    in their order on the picture);
+  - a phone number or an email goes to its own row by itself;
+  - tapping a row highlights it, and the next tap goes there (e.g. a phone number the reader misread);
+  - a frame tapped again is taken back; ✕ clears a row;
+  - a label is dropped: "Cell: (561) 555-0177" → "(561) 555-0177", "Name: Ann" → "Ann".
+- **The picture opens enlarged when its lines are close together** (a card, a paper), so a finger can tap one line;
+  − / + change the size, and the picture moves with a finger.
+- **A PDF:** its first page; ‹ 1 / 2 › opens the others (what is tapped on another page stays). A password-locked PDF
+  says to open it, take a screenshot and choose "Фото или картинка". Files over 25 MB are not opened.
+- **Cancel** stops the reading at once. If something is already tapped, it asks first ("Отменить изменения?").

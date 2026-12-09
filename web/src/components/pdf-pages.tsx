@@ -9,8 +9,8 @@ type PdfJs = typeof import('pdfjs-dist/legacy/build/pdf.mjs');
 let loading: Promise<PdfJs> | null = null;
 
 /** pdf.js, loaded the first time a preview is shown (not part of the app's start). It works in the page itself
- *  (no separate worker file to host): an invoice has 1–3 pages, that is quick. */
-function pdfjs(): Promise<PdfJs> {
+ *  (no separate worker file to host): an invoice has 1–3 pages, that is quick. Also used by lib/ocr.ts. */
+export function pdfjs(): Promise<PdfJs> {
   loading ??= (async () => {
     const worker = await import('pdfjs-dist/legacy/build/pdf.worker.min.mjs');
     (globalThis as { pdfjsWorker?: unknown }).pdfjsWorker = worker;

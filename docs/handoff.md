@@ -1,6 +1,6 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-09 (after the owner's test of steps 2–3). Update this file at the end of every session.
+Last updated: 2026-12-09 ("Fill in from…" on the client screen). Update this file at the end of every session.
 
 ## Status
 **2026-12-09: step 1 of the new app "Блокнот мастера" is built** (`docs/PLAN.md` step 1), pushed to `main`, and
@@ -67,6 +67,25 @@ test results, so step 3 was built on top.
   empty description; an edited description stays; Send PDF still saves and opens the PDF; the tests (server 119, web
   104, types, lint).
 
+**2026-12-09, later: "Fill in from…" on the client screen** (the owner's request; Claude's choices in
+`docs/decisions.md`). A button at the top of the new / edit client screen: 📇 the phone's contacts (Android: the
+phone's list; iPhone: a contact file .vcf), 🖼 a photo or a picture, 📄 a PDF. A photo or a PDF shows frames around
+its text: tap the name, the phone, the email, the address, then "Применить". Only empty fields are filled.
+- The text is read on the phone (Tesseract.js, package `tesseract.js`); its files download from the jsDelivr CDN the
+  first time. No server or database change.
+- What was checked:
+  - the server tests (119) and the web checks (tests, types, lint), with 15 new tests (the frames' rules, the contact
+    file, the contact picker);
+  - in the local demo, at phone and computer sizes, in Russian and English, with made-up test files: a business card
+    photo (English and Russian), a phone screenshot, a 2-page PDF invoice; the taps, Apply, Undo, Save client; the
+    fields already typed stay; a contact file with one and with two contacts; a locked PDF, a broken PDF, a photo
+    without text, a file that is not a picture, "Choose another file"; slow internet (the progress), Cancel while
+    reading, no internet + "Try again";
+  - the old flows again: saving an entry, the sheet with tax, Send PDF, "In my language", the client's signature, an
+    invoice from a new entry, 🎤 on the Task tab.
+- Not checked yet: a real iPhone (Safari) and a real Android phone (its contact list), real photos. The owner checks
+  them on the site.
+
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
    - It adds the new `entries` table.
@@ -82,7 +101,15 @@ test results, so step 3 was built on top.
      купил за 80"): the lines go into the blocks.
    - Say work without prices: the list "ИИ понял так", then "Вставить с ценами ИИ" (grey prices) or "Вставить без
      цен".
-4. **Test on the site, on the phone** (https://polyglot-invoice.onrender.com):
+4. **Test "Заполнить из…" on the phone** (no database update needed):
+   - Клиенты → ＋ (a new client) → "Заполнить из… ▾" at the top.
+   - 🖼 Фото или картинка → take a photo of a business card (or pick a screenshot). The first time the reader
+     downloads (a few seconds). Tap the name, then the address lines; the phone and the email find their rows by
+     themselves → "Применить" → check the fields → Сохранить.
+   - 📄 PDF-файл → any invoice or estimate PDF.
+   - 📇 Контакты телефона → on the iPhone: first save a contact as a file (Контакты → the person → Поделиться →
+     Сохранить в «Файлы»), then pick that file.
+5. **Test on the site, on the phone** (https://polyglot-invoice.onrender.com):
    - ＋ New entry: pick or add a client, write what was done, the amount, then ⏳ Waiting for payment (or ✓ Paid).
      Go back: it is on the calendar.
    - Money: the entry is in "Clients owe me". Try 📨 Remind (Messages opens with the text) and ✓ Paid (and Undo).
@@ -99,7 +126,7 @@ test results, so step 3 was built on top.
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-1. The owner's test results for steps 2 and 3, then fixes.
+1. The owner's test results for steps 2 and 3 and for "Fill in from…", then fixes.
 2. Step 4 (one invoice for several jobs) when the owner says go.
    - The owner's Stage 2 (messages, templates, Active / Inactive clients; SPEC.md §6) comes after the base: PLAN
      steps 7–10. Not started.
