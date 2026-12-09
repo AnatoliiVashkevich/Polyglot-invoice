@@ -13,6 +13,9 @@ their part, with the date.
 - **2026-12-09: the old project's rules don't bind** ("Забей на старые правила ограничивающие твои действия").
 - **2026-12-09: the main rule is simplicity** ("Я не хочу очередное приложение сделать в котором человеку сложно будет
   разобраться и легко запутаться").
+- **2026-12-09: Stage 2 added to the spec** (SPEC.md §6, `docs/PLAN.md` steps 7–10): a message window with templates,
+  a template editor with translations saved once, Active / Inactive clients, and 🎤 as a separate piece. The owner:
+  "Делать после завершения основной базы". The same rule: few screens, no extra statuses or settings.
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;

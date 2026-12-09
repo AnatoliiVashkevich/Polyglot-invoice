@@ -3,6 +3,8 @@
 Each step is built, then the owner tests it on the site. Only then does the next step start. The owner may change the
 order.
 
+# Stage 1: the base (SPEC.md §1–5)
+
 ## Step 1: the notebook (built 2026-12-09, the owner tests it)
 - **The entry card:** client (pick one, or add a new one quickly), address + 📍 Route, day and time, what was done
   (🎤 voice), the amount.
@@ -45,7 +47,38 @@ order.
 - A small icon. The user asks anything (how much paint, the area, a price range) without a job attached. The server
   part is there: `/api/ai/chat` (the free-talk mode).
 
-## Later (not planned yet, ask the owner)
+# Stage 2: messages, templates, client filter (SPEC.md §6; the owner: after the base)
+
+## Step 7: the message window
+- "Написать" on the client's page and in the entry card.
+- One screen:
+  - template chips on top, with ⚙️ at the end;
+  - the text field with a big 🎤;
+  - "Поправить и перевести" (tidy up + translate into the client's language);
+  - Send → SMS / WhatsApp / Telegram with the text filled in.
+- Templates fill in [Имя] from the client's card, and [Сумма] / [Время] when the window was opened from an entry.
+
+## Step 8: the template editor
+- ⚙️ in the window, and Settings → Шаблоны. A list + "＋ Новый шаблон".
+- The form: the chip's name, the text in the master's language, and [Имя] [Сумма] [Время] buttons that insert the tag.
+- On save, the AI translates the template once into the client languages. The translations are stored (table
+  `message_templates`, JSON `translations`), so a chip fills in at once, without the AI.
+
+## Step 9: Active / Inactive clients
+- One switch on top of the client list: Активные · Неактивные. No folders, no archiving by hand.
+- Active = at least one entry in the last 6 months, or the client was added less than 6 months ago. It is counted each
+  time, so a new entry brings a client back to Active by itself.
+
+## Step 10: 🎤 as a separate piece
+- 🎤 stays in the message window and in the entry / invoice card, as its own component next to the field. Typing (or
+  the keyboard's own microphone) always works without it. The iPhone app will use the phone's own voice input later.
+
+## To decide when Stage 2 is built (not now)
+- Money → 📨 Remind writes its text by itself, in the client's language. Should it use the owner's "Напомнить об
+  оплате" template instead?
+- Telegram may not fill in the text for a chat picked by phone number: check how it works when building step 7.
+
+# Later (not planned yet, ask the owner)
 - The iPhone app, made again from `web/`.
 - Carrying chosen old records (old jobs and invoices) over into the new app, if the owner wants that.
 - A short user guide.

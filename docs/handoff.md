@@ -35,6 +35,8 @@ Last updated: 2026-12-09. Update this file at the end of every session.
 ## Next
 1. The owner's test results for step 1, then fixes.
 2. Step 2 (the Estimate / Invoice sheet + PDF) when the owner says go.
+   - The owner's Stage 2 (messages, templates, Active / Inactive clients; SPEC.md §6) comes after the base: PLAN
+     steps 7–10. Not started.
 3. To ask the owner later: the site's name (the browser tab and the phone's home screen) is still "Polyglot Invoice"
    (`web/app.json`, `web/public/manifest.json`). Should it become "Блокнот мастера" / "Handyman's Notebook"?
 
