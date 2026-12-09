@@ -162,6 +162,12 @@ export function VoiceButton({
   useEffect(() => {
     onRecording?.(recording || busy);
   }, [recording, busy, onRecording]);
+  // closed while recording (another tab, another screen): the screen must not keep waiting for the words
+  const recordingRef = useRef(onRecording);
+  useEffect(() => {
+    recordingRef.current = onRecording;
+  });
+  useEffect(() => () => recordingRef.current?.(false), []);
   // the wave: the sound level 10 times a second
   useEffect(() => {
     if (!state.isRecording) return; // the recording only (the live words keep the screen on themselves)

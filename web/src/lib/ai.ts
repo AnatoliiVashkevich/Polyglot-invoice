@@ -6,6 +6,7 @@ import * as SecureStore from '@/lib/storage';
 import { t } from '@/i18n';
 import { accessToken, api, API_URL } from '@/lib/api';
 import { Alert } from '@/lib/alert-queue';
+import type { AiLine } from '@/lib/voice-lines';
 import { audioFileName } from '@/lib/web-download';
 
 const CONSENT_KEY = 'ai-consent-v1';
@@ -53,4 +54,9 @@ export async function voiceToText(uri: string): Promise<string> {
 /** 🎤 Words said by voice → the same words, tidy (punctuation, no "uh"). */
 export async function tidyNote(text: string): Promise<string> {
   return (await api<{ text: string }>('/api/ai/note', { method: 'POST', body: { text } })).text;
+}
+
+/** 🎤 on the sheet: the work said in words → the AI's lines, in the same words and language (lib/voice-lines.ts). */
+export async function wordsToLines(text: string): Promise<AiLine[]> {
+  return (await api<{ lines: AiLine[] }>('/api/ai/lines', { method: 'POST', body: { text: text.slice(0, 4000) } })).lines;
 }

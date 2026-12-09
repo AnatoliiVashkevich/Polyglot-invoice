@@ -353,5 +353,21 @@ const pt: Record<string, string> = {
   "Total": "Total",
   "What": "O quê",
   "What the client reads, in your language. The client gets it in {language}.": "O que o cliente lê, no seu idioma. O cliente recebe em {language}.",
+  // step 3: 🎤 on the sheet
+  "Add as one line": "Adicionar como uma linha",
+  "AI": "IA",
+  "Already included": "Já incluído",
+  "Extra": "À parte",
+  "Grey prices are the AI’s suggestion: check them.": "Os preços em cinza são sugestões da IA: confira.",
+  "Insert": "Inserir",
+  "Insert with AI prices": "Inserir com preços da IA",
+  "Insert without prices": "Inserir sem preços",
+  "Lines added: {n}": "Linhas adicionadas: {n}",
+  "Putting it into the blocks…": "Colocando nos blocos…",
+  "Say the work and prices": "Diga o serviço e os preços",
+  "The AI could not split it right now.": "A IA não conseguiu separar agora.",
+  "The AI found no work in it.": "A IA não encontrou serviços nisso.",
+  "The AI puts them into the blocks": "A IA coloca nos blocos",
+  "The AI understood it like this:": "A IA entendeu assim:",
 };
 export default pt;

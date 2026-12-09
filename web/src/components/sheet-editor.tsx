@@ -2,7 +2,8 @@
 // Goods. Each block has its lines and "＋ Add a line"; a line is what (grows with its text), how many × the price, and
 // its amount; ✕ removes it (Undo in the note). Goods get the sales tax (its rate shows in the block once it has lines).
 // The totals are under the blocks. Everything is typed straight on the sheet; nothing is saved before "Save entry"
-// (or a PDF / the client's signature, which save first).
+// (or a PDF / the client's signature, which save first). A price the AI suggested (🎤, components/sheet-voice.tsx) is
+// grey until the user types the price, and a note above the totals says so.
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -11,19 +12,17 @@ import { GrowingInput } from '@/components/growing-input';
 import { showToast } from '@/components/toast';
 import { t } from '@/i18n';
 import { money } from '@/lib/money';
-import { BLOCKS, blockSum, lineAmount, parsePrice, parseRate, type Block, type EditLine } from '@/lib/sheet';
+import { BLOCKS, blockSum, lineAmount, newKey, parsePrice, parseRate, withPrice, type Block, type EditLine } from '@/lib/sheet';
 import type { Totals } from '@/lib/invoice-math';
 import { radius, useColors } from '@/theme';
 
-const TITLE: Record<Block, string> = { work: 'Services', material: 'Purchases for the client', product: 'Goods' };
+/** The blocks' names (translated where shown: t(BLOCK_TITLE[kind])). */
+export const BLOCK_TITLE: Record<Block, string> = { work: 'Services', material: 'Purchases for the client', product: 'Goods' };
 const EXAMPLE: Record<Block, string> = {
   work: 'e.g. Replace the kitchen faucet',
   material: 'e.g. Faucet, supply lines',
   product: 'e.g. Ceiling fan',
 };
-
-let made = 0;
-const newKey = () => `n${++made}`;
 
 export function SheetEditor({
   lines,
@@ -77,7 +76,7 @@ export function SheetEditor({
         return (
           <View key={kind} style={[styles.block, { backgroundColor: colors.card }]}>
             <View style={styles.blockHead}>
-              <Text style={[styles.blockTitle, { color: colors.text }]}>{t(TITLE[kind])}</Text>
+              <Text style={[styles.blockTitle, { color: colors.text }]}>{t(BLOCK_TITLE[kind])}</Text>
               {sum !== 0 && <Text style={[styles.blockSum, { color: colors.muted }]}>{money(sum)}</Text>}
             </View>
 
@@ -121,15 +120,15 @@ export function SheetEditor({
                       <Text style={[styles.dollar, { color: colors.muted }]}>$</Text>
                       <TextInput
                         value={line.price}
-                        onChangeText={(price) => edit(line.key, { price })}
+                        onChangeText={(price) => onChange((ls) => ls.map((l) => (l.key === line.key ? withPrice(l, price) : l)))}
                         keyboardType="decimal-pad"
                         placeholder="0"
                         placeholderTextColor={colors.faint}
                         accessibilityLabel={t('Price')}
-                        style={[styles.price, { color: colors.text }]}
+                        style={[styles.price, { color: line.ai_price ? colors.muted : colors.text }]}
                       />
                     </View>
-                    <Text numberOfLines={1} style={[styles.amount, { color: amount ? colors.text : colors.faint }]}>
+                    <Text numberOfLines={1} style={[styles.amount, { color: !amount ? colors.faint : line.ai_price ? colors.muted : colors.text }]}>
                       {amount ? `= ${money(amount)}` : ''}
                     </Text>
                   </View>
@@ -164,6 +163,9 @@ export function SheetEditor({
         );
       })}
 
+      {lines.some((l) => l.ai_price) && (
+        <Text style={[styles.aiNote, { color: colors.muted }]}>{t('Grey prices are the AI’s suggestion: check them.')}</Text>
+      )}
       <View style={[styles.block, { backgroundColor: colors.card, gap: 6 }]}>
         {totals.tax > 0 && (
           <>
@@ -208,6 +210,7 @@ const styles = StyleSheet.create({
   taxLabel: { fontSize: 15, fontWeight: '600' },
   add: { height: 44, borderRadius: radius.md, borderWidth: 1.5, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
   addText: { fontSize: 16, fontWeight: '700' },
+  aiNote: { fontSize: 14, textAlign: 'center', marginBottom: -4 },
   sumRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
   sumLabel: { fontSize: 15, fontWeight: '600' },
   sumValue: { fontSize: 15, fontWeight: '700' },

@@ -353,5 +353,21 @@ const ru: Record<string, string> = {
   "Total": "Итого",
   "What": "Что",
   "What the client reads, in your language. The client gets it in {language}.": "Так клиент поймёт текст, в переводе на ваш язык. Клиент получит его на языке: {language}.",
+  // step 3: 🎤 on the sheet
+  "Add as one line": "Добавить одной строкой",
+  "AI": "ИИ",
+  "Already included": "Уже входит",
+  "Extra": "Сверху",
+  "Grey prices are the AI’s suggestion: check them.": "Серые цены предложил ИИ: проверьте их.",
+  "Insert": "Вставить",
+  "Insert with AI prices": "Вставить с ценами ИИ",
+  "Insert without prices": "Вставить без цен",
+  "Lines added: {n}": "Добавлено строк: {n}",
+  "Putting it into the blocks…": "Раскладываю по блокам…",
+  "Say the work and prices": "Скажите работу и цены",
+  "The AI could not split it right now.": "ИИ сейчас не смог это разложить.",
+  "The AI found no work in it.": "ИИ не нашёл здесь работ.",
+  "The AI puts them into the blocks": "ИИ разложит их по блокам",
+  "The AI understood it like this:": "ИИ понял так:",
 };
 export default ru;

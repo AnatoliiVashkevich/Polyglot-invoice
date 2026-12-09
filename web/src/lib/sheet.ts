@@ -29,6 +29,10 @@ export type Block = (typeof BLOCKS)[number];
 
 const plain = (n: number) => String(Math.round(n * 1000) / 1000);
 
+let made = 0;
+/** A key for a new line on the screen (the lines loaded from the server are l0, l1…). */
+export const newKey = () => `n${++made}`;
+
 export function toEdit(line: SheetLine, key: string): EditLine {
   return { ...line, key, qty: plain(Number(line.qty) || 1), price: Number(line.price) ? plain(Number(line.price)) : '' };
 }
@@ -61,6 +65,12 @@ export const hasContent = (l: EditLine) => l.kind === 'discount' || !!l.text.tri
 export function fromEdit(l: EditLine): SheetLine {
   const { key: _key, qty, price, ...rest } = l;
   return { ...rest, text: l.text.trim(), qty: parseQty(qty), price: parsePrice(price) };
+}
+
+/** The user typed the price: it is theirs now, no longer the AI's suggestion (it stops being grey). */
+export function withPrice(line: EditLine, price: string): EditLine {
+  const { ai_price: _ai, ...rest } = line;
+  return { ...rest, price };
 }
 
 /** What is saved: the lines with something in them. */

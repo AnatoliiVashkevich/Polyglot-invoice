@@ -157,3 +157,20 @@ def test_ai_translator_signature_is_what_the_server_calls():
     """The fake above stands in for this function: same name and arguments."""
     import inspect
     assert list(inspect.signature(ai.translate_texts).parameters) == ["texts", "lang", "trade", "strict"]
+
+
+def test_a_price_the_ai_suggested_stays_marked_until_the_user_types_one(api, made, translator):
+    """🎤 on the sheet (PLAN step 3): "Insert with AI prices" puts the AI's price in, marked (grey in the app). The mark
+    is kept with the line, the PDF prints the price like any other, and a line sent without the mark loses it."""
+    cid = new_client(api, preferred_language="es")["id"]
+    lines = [{"text": "Установка раковины", "qty": 1, "price": 225, "kind": "work", "ai_price": True},
+             {"text": "Сифон", "qty": 1, "price": 0, "kind": "material", "ai_price": None}]
+    e = new_entry(api, client_id=cid, lines=lines)
+    got = api.get(f"/api/entries/{e['id']}").json()["lines"]
+    assert got[0]["ai_price"] is True and "ai_price" not in got[1]   # an empty mark is not kept
+    api.get(f"/api/entries/{e['id']}/pdf", params={"doc": "estimate"})
+    assert made[-1]["item"]["lines"][0]["price"] == 225 and made[-1]["item"]["total"] == 225
+    typed = [{**got[0], "price": 200}]
+    typed[0].pop("ai_price")
+    api.patch(f"/api/entries/{e['id']}", json={"lines": typed})
+    assert "ai_price" not in api.get(f"/api/entries/{e['id']}").json()["lines"][0]

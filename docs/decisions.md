@@ -100,3 +100,26 @@ their part, with the date.
 - **What the PDF prints:** the entry's day as the date. On the invoice: "Due" = the pay-by day when waiting, else
   "Due now"; a paid entry → "PAID on <day>". The job address only when it differs from the client's address.
 - **No discount line** in the app for now (the server still knows it).
+
+## Claude's choices in step 3 (the owner may change any)
+- **🎤 on the sheet is a card on top of the sheet** ("Say the work and prices"), with the same round 🎤 as the Task
+  tab. The words appear when the recording stops.
+- **The lines are in the words and language spoken**, like typed lines. The PDF translates them into the client's
+  language (step 2), and "In my language" checks the translation. The spec says the AI translates into the client's
+  language: the client still gets their language, and the sheet never mixes two languages.
+- **The AI's lines are added after the lines already on the sheet.** Nothing is replaced: the task's line stays (✕
+  removes it if the voice already says the same work).
+- **Prices said → straight onto the sheet**, with "Lines added: N · Undo".
+- **Work said without a price → the list first** ("The AI understood it like this:"), with the AI's usual price
+  range on each line, then "Insert with AI prices" or "Insert without prices". The AI's price is the middle of the
+  range, rounded to $5.
+- **The AI suggests prices for work only.** Purchases and goods said without a price stay empty (their price is on
+  the receipt).
+- **An AI price is grey on the sheet until the user types the price.** A note above the totals says "Grey prices are
+  the AI's suggestion: check them". The grey mark is saved with the line; the PDF prints the price like any other.
+- **The AI's questions show in the same list**, answered with one tap. Nothing is decided for the user:
+  - an unclear word: the user's own words (chosen at first) or the AI's guess;
+  - "is this purchase already in the whole price?": Extra (chosen at first) or Already included (that line is left
+    out).
+- **When the AI can't split the words**, it asks "Add as one line?" (into Services, without a price). When it finds
+  no work, it says so and shows the words it heard.

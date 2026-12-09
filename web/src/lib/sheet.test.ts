@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { blockSum, draftOf, fromEdit, lineAmount, parsePrice, parseQty, parseRate, sheetLines, sheetProblem, sheetTotals, toEdit, type EditLine } from './sheet.ts';
+import { blockSum, draftOf, fromEdit, lineAmount, parsePrice, parseQty, parseRate, sheetLines, sheetProblem, sheetTotals, toEdit, withPrice, type EditLine } from './sheet.ts';
 
 const line = (text: string, qty: string, price: string, kind: EditLine['kind'] = 'work', key = text): EditLine => ({ key, text, qty, price, kind });
 
@@ -49,4 +49,13 @@ test('the sheet: with no lines yet, the task is its first line', () => {
   assert.deepEqual(draftOf('', '80.5'), [{ key: 'task', text: '', qty: '1', price: '80.5', kind: 'work' }]);
   assert.deepEqual(draftOf('Call first', ''), [{ key: 'task', text: 'Call first', qty: '1', price: '', kind: 'work' }]);
   assert.deepEqual(draftOf('  ', ''), []);
+});
+
+test('the sheet: a price from the AI stays marked (grey) until the user types the price', () => {
+  const ai = toEdit({ text: 'Sink installation', qty: 1, price: 225, kind: 'work', ai_price: true }, 'k');
+  assert.equal(ai.ai_price, true);
+  assert.deepEqual(fromEdit(ai), { text: 'Sink installation', qty: 1, price: 225, kind: 'work', ai_price: true });
+  const typed = withPrice(ai, '200');
+  assert.equal('ai_price' in typed, false);
+  assert.deepEqual(fromEdit(typed), { text: 'Sink installation', qty: 1, price: 200, kind: 'work' });
 });

@@ -5,6 +5,8 @@
 // Estimate and Invoice show the same sheet (components/sheet-editor.tsx): Services · Purchases for the client · Goods
 // and the totals, then 📄 Send PDF · In my language · ✍️ Signature (the client signs the estimate). With no lines yet
 // the sheet shows the task as its first line. Once the sheet has lines, the entry's amount is the sheet's total.
+// 🎤 on top of the sheet (components/sheet-voice.tsx): the work said by voice → the AI's lines, added after the
+// lines already there (Undo in the note).
 // "Save entry" at the bottom saves it; nothing is saved before that (a PDF or a signature saves first: they are made
 // from the saved entry), and Back asks when something changed.
 // /entry/new?date=…&client=… makes a new entry for that day (and that client).
@@ -21,7 +23,9 @@ import { BigButton, Chip, Field } from '@/components/form';
 import { GrowingInput } from '@/components/growing-input';
 import { PdfWindow, type PdfAsk } from '@/components/pdf-window';
 import { SheetEditor } from '@/components/sheet-editor';
+import { SheetVoice } from '@/components/sheet-voice';
 import { SignaturePad } from '@/components/signature-card';
+import { showToast } from '@/components/toast';
 import { useDesktop } from '@/components/use-desktop';
 import { VoiceButton } from '@/components/voice-button';
 import { Modal } from '@/components/web-modal';
@@ -49,7 +53,7 @@ import { moneyText } from '@/lib/expense-form';
 import { goBack } from '@/lib/go-back';
 import { money } from '@/lib/money';
 import { sendReminder } from '@/lib/remind';
-import { draftOf, parseRate, sheetLines, sheetProblem, sheetTotals, toEdit, type EditLine } from '@/lib/sheet';
+import { draftOf, newKey, parseRate, sheetLines, sheetProblem, sheetTotals, toEdit, type EditLine, type SheetLine } from '@/lib/sheet';
 import { googleMapsUrl, openUrl } from '@/lib/web-links';
 import { GREEN, lookColors, radius, RED, SOFT_RED, SOFT_YELLOW, useColors } from '@/theme';
 
@@ -216,6 +220,18 @@ export default function EntryScreen() {
   const editLines = (fn: (lines: EditLine[]) => EditLine[]) => {
     setSaveError('');
     setForm((f) => f && { ...f, lines: fn(f.lines ?? draftOf(f.description, f.amount)) });
+  };
+
+  /** 🎤 The AI's lines: after the ones already on the sheet (the task's line stays), with Undo in the note. */
+  const addLines = (added: SheetLine[]) => {
+    if (!added.length) return;
+    const fresh = added.map((l) => toEdit(l, newKey()));
+    const keys = new Set(fresh.map((l) => l.key));
+    editLines((ls) => [...ls, ...fresh]);
+    showToast({
+      text: t('Lines added: {n}', { n: fresh.length }),
+      action: { label: t('Undo'), onPress: () => editLines((ls) => ls.filter((l) => !keys.has(l.key))) },
+    });
   };
 
   /** Can it be saved? Else the error shows under the button (and the tab with the problem opens). */
@@ -465,6 +481,7 @@ export default function EntryScreen() {
             </View>
           )}
 
+          <SheetVoice onAdd={addLines} onBusy={setListening} />
           <SheetEditor
             lines={shownLines}
             onChange={editLines}

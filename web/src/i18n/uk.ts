@@ -353,5 +353,21 @@ const uk: Record<string, string> = {
   "Total": "Разом",
   "What": "Що",
   "What the client reads, in your language. The client gets it in {language}.": "Так клієнт зрозуміє текст, у перекладі вашою мовою. Клієнт отримає його мовою: {language}.",
+  // step 3: 🎤 on the sheet
+  "Add as one line": "Додати одним рядком",
+  "AI": "ШІ",
+  "Already included": "Вже входить",
+  "Extra": "Окремо",
+  "Grey prices are the AI’s suggestion: check them.": "Сірі ціни запропонував ШІ: перевірте їх.",
+  "Insert": "Вставити",
+  "Insert with AI prices": "Вставити з цінами ШІ",
+  "Insert without prices": "Вставити без цін",
+  "Lines added: {n}": "Додано рядків: {n}",
+  "Putting it into the blocks…": "Розкладаю по блоках…",
+  "Say the work and prices": "Скажіть роботу й ціни",
+  "The AI could not split it right now.": "ШІ зараз не зміг це розкласти.",
+  "The AI found no work in it.": "ШІ не знайшов тут робіт.",
+  "The AI puts them into the blocks": "ШІ розкладе їх по блоках",
+  "The AI understood it like this:": "ШІ зрозумів так:",
 };
 export default uk;

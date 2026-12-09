@@ -34,10 +34,14 @@ order.
 - Numbers EST-0001 / INV-0001, given by the first PDF of each kind. The PDF is in the client's language.
 - Server: `GET /api/entries/{id}/pdf?doc=estimate|invoice[&check=<my language>]`.
 
-## Step 3: 🎤 AI on the sheet
-- Voice in the master's language → the AI translates it into the client's language and puts the lines into the blocks.
-- Prices said → they go into the lines. No prices → two buttons: "Insert with AI prices" (grey, can be edited) or
-  "Insert without prices".
+## Step 3: 🎤 AI on the sheet (built 2026-12-09; waiting for the owner's test)
+- A card on top of the sheet: "Say the work and prices" with a round 🎤. The AI puts the words into the blocks, in
+  the words and language spoken; the PDF translates them for the client (step 2).
+- Prices said → the lines go straight onto the sheet ("Lines added" with Undo).
+- Work said without a price → "The AI understood it like this:" with the AI's usual price range, and two buttons:
+  "Insert with AI prices" (grey on the sheet until the price is typed) or "Insert without prices".
+- The AI's questions show in that list (an unclear word; "is this purchase already in the whole price?").
+- Server: the existing `POST /api/ai/lines`; a line keeps `ai_price` (the grey mark).
 
 ## Step 4: one invoice for several jobs
 - At the bottom of the sheet: "＋ Add other unpaid jobs of this client" (check boxes). When that invoice is paid, all

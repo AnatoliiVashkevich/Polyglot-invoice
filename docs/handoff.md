@@ -1,6 +1,6 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-09 (step 2). Update this file at the end of every session.
+Last updated: 2026-12-09 (step 3). Update this file at the end of every session.
 
 ## Status
 **2026-12-09: step 1 of the new app "Блокнот мастера" is built** (`docs/PLAN.md` step 1), pushed to `main`, and
@@ -39,6 +39,20 @@ in `docs/decisions.md`), pushed to `main` (17fa53b), and the site runs it.
   only while shown, and the note has its own place above all.
 - Not checked yet: the real AI translation and a real phone's share window. The owner checks them on the site.
 
+**2026-12-09, later: step 3 is built** (🎤 on the sheet, `docs/PLAN.md` step 3; Claude's choices in
+`docs/decisions.md`). The owner said "Продолжай" without the step 2 test results, so step 3 was built on top.
+- What was checked:
+  - the server tests (119) and the web checks (103 tests, types, lint);
+  - in the local demo (a fake microphone and a fake AI), at phone and computer sizes, in English and Russian:
+    prices said go straight in (Undo); work without prices shows the list and both buttons; the grey AI price stays
+    after saving and turns normal when typed; the AI's two kinds of questions; the AI failing ("Add as one line");
+    no work found; the Task tab's 🎤 still works, also after switching tabs while recording.
+- Fixed on the way: switching tabs while 🎤 recorded left "Save entry" disabled (the 🎤 now says it stopped when it
+  closes).
+- Not checked yet: the real AI on real speech (how well it splits the words and its price ranges). The owner checks
+  it on the site.
+- The owner did not answer yet: should invoice numbers continue their own numbering (asked 2026-12-09)?
+
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
    - It adds the new `entries` table.
@@ -49,7 +63,12 @@ in `docs/decisions.md`), pushed to `main` (17fa53b), and the site runs it.
    - 📄 Send PDF: the preview is in the client's language; Send opens the phone's share window.
    - 👁 In my language: what the client reads, in Russian.
    - ✍️ Signature: the client signs (the window is in the client's language).
-3. **Test on the site, on the phone** (https://polyglot-invoice.onrender.com):
+3. **Test step 3 on the phone** (no database update needed):
+   - Open an entry → Смета → tap 🎤 at the top and say the work with prices ("поменял смеситель 150, смеситель
+     купил за 80"): the lines go into the blocks.
+   - Say work without prices: the list "ИИ понял так", then "Вставить с ценами ИИ" (grey prices) or "Вставить без
+     цен".
+4. **Test on the site, on the phone** (https://polyglot-invoice.onrender.com):
    - ＋ New entry: pick or add a client, write what was done, the amount, then ⏳ Waiting for payment (or ✓ Paid).
      Go back: it is on the calendar.
    - Money: the entry is in "Clients owe me". Try 📨 Remind (Messages opens with the text) and ✓ Paid (and Undo).
@@ -66,8 +85,8 @@ in `docs/decisions.md`), pushed to `main` (17fa53b), and the site runs it.
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-1. The owner's test results for step 2, then fixes.
-2. Step 3 (🎤 AI on the sheet) when the owner says go.
+1. The owner's test results for steps 2 and 3, then fixes.
+2. Step 4 (one invoice for several jobs) when the owner says go.
    - The owner's Stage 2 (messages, templates, Active / Inactive clients; SPEC.md §6) comes after the base: PLAN
      steps 7–10. Not started.
 3. To ask the owner later (one at a time):
