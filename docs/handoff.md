@@ -3,7 +3,8 @@
 Last updated: 2026-12-09. Update this file at the end of every session.
 
 ## Status
-**2026-12-09: step 1 of the new app "Блокнот мастера" is built** (`docs/PLAN.md` step 1) and committed to `main`.
+**2026-12-09: step 1 of the new app "Блокнот мастера" is built** (`docs/PLAN.md` step 1), pushed to `main`, and
+the site runs it (checked: the site's script has the new texts, and the server answers the new addresses).
 - The old app (Polyglot Invoice) is in the branch `old-app`, on GitHub too, with all its docs.
 - What was checked:
   - the server tests (106) and the web checks (91 tests, types, lint);
