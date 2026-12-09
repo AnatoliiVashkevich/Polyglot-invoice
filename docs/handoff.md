@@ -25,7 +25,10 @@ the site runs it (checked: the site's script has the new texts, and the server a
   out, ask for a screenshot (iPhone Chrome is WebKit, so it can differ from the test browser).
 
 **2026-12-09, later: step 2 is built** (the Estimate / Invoice sheet + PDF, `docs/PLAN.md` step 2; Claude's choices
-in `docs/decisions.md`).
+in `docs/decisions.md`), pushed to `main` (17fa53b), and the site runs it.
+- How the deploy was checked: the server's PDF address asks for a login (401, not 404), and the site's
+  `/_expo/static/js/web/__common-*.js` has the new texts. The app's texts are in that `__common` file, not in the first
+  script of `index.html`.
 - What was checked:
   - the server tests (118) and the web checks (98 tests, types, lint);
   - in the local demo, at phone and computer sizes, in English and Russian: the draft line, adding lines, the
