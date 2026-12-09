@@ -85,7 +85,7 @@ its text: tap the name, the phone, the email, the address, then "Примени�
     invoice from a new entry, 🎤 on the Task tab.
 - Not checked yet: a real iPhone (Safari) and a real Android phone (its contact list), real photos. The owner checks
   them on the site.
-- Committed (0a592cf) but NOT pushed yet: the owner was asked whether to send it to the site.
+- Pushed to `main` on the owner's word ("Выкати ее на сайт, пожалуйста").
 
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
