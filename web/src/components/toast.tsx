@@ -4,7 +4,8 @@
 // until the next toast or hideToast(). The screen behind is dimmed and can't be tapped twice.
 // whileBusy(promise): the same card for any wait (owner, 2026-11-20: "a loader for all waits"), shown only if the
 // wait is longer than 0.25 s so quick loads don't flash.
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -56,15 +57,15 @@ export function ToastHost() {
 
   if (!toast) return null;
   if (toast.busy)
-    return (
+    return onTop(
       <View style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: colors.backdrop }]}>
         <View style={[styles.busy, { backgroundColor: colors.card, borderColor: colors.line }]}>
           <ActivityIndicator size="large" color={colors.accent} />
           <Text style={[styles.busyText, { color: colors.text }]}>{toast.text}</Text>
         </View>
-      </View>
+      </View>,
     );
-  return (
+  return onTop(
     <View pointerEvents="box-none" style={[styles.wrap, { bottom: insets.bottom + 90 }]}>
       <View style={styles.toast}>
         <Text style={styles.text}>{toast.text}</Text>
@@ -80,11 +81,25 @@ export function ToastHost() {
           </Pressable>
         )}
       </View>
-    </View>
+    </View>,
+  );
+}
+
+/** Above every window: the pop-up windows are drawn in their own places in the page (z-index 9999), so the note goes
+ *  into one of its own, above them all; it lets taps through except on the note itself. */
+function onTop(note: ReactNode) {
+  const body = (globalThis as { document?: Document }).document?.body;
+  if (!body) return note;
+  return createPortal(
+    <View pointerEvents="box-none" style={styles.layer}>
+      {note}
+    </View>,
+    body,
   );
 }
 
 const styles = StyleSheet.create({
+  layer: { position: 'fixed' as 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 10000 },
   wrap: { position: 'absolute', left: 16, right: 16, alignItems: 'center' },
   center: { alignItems: 'center', justifyContent: 'center' },
   busy: {

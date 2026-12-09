@@ -3,15 +3,7 @@
 import { api } from '@/lib/api';
 import type { Lang } from '@/i18n';
 import type { MoneyStatus } from '@/lib/entry-rules';
-
-export type SheetLine = {
-  text: string;
-  qty: number;
-  price: number;
-  kind: 'work' | 'material' | 'product' | 'discount';
-  pct?: number | null;
-  ai_price?: boolean | null;
-};
+import type { SheetLine } from '@/lib/sheet';
 
 export type Entry = {
   id: string;
@@ -29,6 +21,9 @@ export type Entry = {
   tax_rate: number;
   est_number: string;
   inv_number: string;
+  client_signed: boolean; // the client signed the estimate (the picture stays on the server, for the PDF)
+  client_signed_name: string;
+  client_signed_at: string | null;
   created_at: string;
   // added by the server
   client_name: string;
@@ -43,7 +38,10 @@ export type Entry = {
 };
 
 export type EntryFields = Partial<
-  Pick<Entry, 'client_id' | 'entry_date' | 'entry_time' | 'address' | 'description' | 'amount' | 'money_status' | 'due_date' | 'paid_at' | 'lines' | 'bundled_entry_ids'>
+  Pick<
+    Entry,
+    'client_id' | 'entry_date' | 'entry_time' | 'address' | 'description' | 'amount' | 'money_status' | 'due_date' | 'paid_at' | 'lines' | 'bundled_entry_ids' | 'tax_rate' | 'client_signed_name'
+  > & { client_signature: string } // a PNG picture; '' = remove
 >;
 
 export const fetchEntries = (start: string, end: string) => api<Entry[]>(`/api/entries?start=${start}&end=${end}`);

@@ -23,12 +23,16 @@ order.
 - **Settings (⚙️ on the calendar):** the app's language, the business info, the signature, sign out.
 - Reminders go in the client's language (Messages on a phone; Gmail / mail / WhatsApp / copy on a computer).
 
-## Step 2: the Estimate and Invoice sheet + PDF
-- Three blocks: Services, Materials for the client, Goods. Each block has ＋ for a new line, and the total updates.
-- Numbers (EST-0001 / INV-0001), the client signs the estimate, "In my language" (check the translation),
-  📄 Send PDF.
-- Reuse: `server/invoice_pdf.py`, `numbering.py`, `doc_i18n.py`, `web/src/components/pdf-pages.tsx`,
-  `send-window.tsx`, `signature-card.tsx`. The old `web/src/lib/pdf.ts` is in git history.
+## Step 2: the Estimate and Invoice sheet + PDF (built 2026-12-09; waiting for the owner's test)
+- The Estimate and Invoice tabs show the same sheet with three blocks: Services · Purchases for the client · Goods.
+  Each block has its lines and "＋ Add a line"; a line is what, how many × the price, its amount, and ✕ (Undo).
+  The totals are under the blocks: the sales tax on Goods only.
+- With no lines yet, the sheet shows the task (what to do, the amount) as its first line, so a simple job needs no
+  typing again.
+- Under the sheet: 📄 Send PDF (a preview, then Send) · 👁 In my language (what the client reads, translated back) ·
+  ✍️ Signature (the client signs the estimate, in the client's language).
+- Numbers EST-0001 / INV-0001, given by the first PDF of each kind. The PDF is in the client's language.
+- Server: `GET /api/entries/{id}/pdf?doc=estimate|invoice[&check=<my language>]`.
 
 ## Step 3: 🎤 AI on the sheet
 - Voice in the master's language → the AI translates it into the client's language and puts the lines into the blocks.

@@ -1,0 +1,52 @@
+// Run: cd web && npm test
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { blockSum, draftOf, fromEdit, lineAmount, parsePrice, parseQty, parseRate, sheetLines, sheetProblem, sheetTotals, toEdit, type EditLine } from './sheet.ts';
+
+const line = (text: string, qty: string, price: string, kind: EditLine['kind'] = 'work', key = text): EditLine => ({ key, text, qty, price, kind });
+
+test('the sheet: quantities, prices and the tax rate as typed', () => {
+  assert.equal(parseQty(''), 1);
+  assert.equal(parseQty('2'), 2);
+  assert.equal(parseQty('1,5'), 1.5);
+  assert.ok(Number.isNaN(parseQty('two')));
+  assert.equal(parsePrice(''), 0);
+  assert.equal(parsePrice('$1,250.50'), 1250.5);
+  assert.equal(parsePrice('86,43'), 86.43);
+  assert.ok(Number.isNaN(parsePrice('12$a')));
+  assert.equal(parseRate(''), null);
+  assert.equal(parseRate('7,5 %'), 7.5);
+  assert.ok(Number.isNaN(parseRate('45')));
+});
+
+test('the sheet: empty lines are not saved, a line keeps its translations, a bad number is found', () => {
+  const tr = { es: { src: 'Покраска', text: 'Pintura', v: 4 } };
+  const lines = [{ ...line('Покраска', '2', '100'), tr }, line('', '1', ''), line('', '1', '40', 'material', 'm')];
+  assert.deepEqual(sheetLines(lines), [
+    { text: 'Покраска', qty: 2, price: 100, kind: 'work', tr },
+    { text: '', qty: 1, price: 40, kind: 'material' },
+  ]);
+  assert.deepEqual(sheetLines(null), []);
+  assert.equal(sheetProblem(lines), null);
+  assert.deepEqual(sheetProblem([line('Door', 'x', '5')]), { key: 'Door', field: 'qty' });
+  assert.deepEqual(sheetProblem([line('Door', '1', '2000000')]), { key: 'Door', field: 'price' });
+  assert.deepEqual(fromEdit(toEdit({ text: 'Door', qty: 1.5, price: 33.33, kind: 'product' }, 'k')), { text: 'Door', qty: 1.5, price: 33.33, kind: 'product' });
+});
+
+test('the sheet: the totals count the tax on Goods only, and each block has its sum', () => {
+  const lines = [line('Door installation', '1', '650'), line('Hinges', '1', '150', 'material'), line('Smart lock', '1', '200', 'product')];
+  assert.deepEqual(sheetTotals(lines, '7'), { subtotal: 1000, discount: 0, tax: 14, total: 1014 });
+  assert.equal(sheetTotals(lines, '').tax, 0);
+  assert.equal(sheetTotals([line('Tile', '3', '0.10')], '').total, 0.3);
+  assert.equal(lineAmount(line('Tile', '2.5', '40')), 100);
+  assert.equal(lineAmount(line('Tile', 'two', '40')), 0);
+  assert.equal(blockSum(lines, 'material'), 150);
+});
+
+test('the sheet: with no lines yet, the task is its first line', () => {
+  assert.deepEqual(draftOf('Fix the faucet ', '150'), [{ key: 'task', text: 'Fix the faucet', qty: '1', price: '150', kind: 'work' }]);
+  assert.deepEqual(draftOf('', '80.5'), [{ key: 'task', text: '', qty: '1', price: '80.5', kind: 'work' }]);
+  assert.deepEqual(draftOf('Call first', ''), [{ key: 'task', text: 'Call first', qty: '1', price: '', kind: 'work' }]);
+  assert.deepEqual(draftOf('  ', ''), []);
+});

@@ -1,8 +1,12 @@
 // THE ENTRY CARD (docs/SPEC.md §2): one card per job, three tabs on top: Task · Estimate · Invoice.
 // Task: the client and the address (📍 Route), the day and the time, what to do, the amount, and the STATUS menu
 // (owner, 2026-12-09): Scheduled (the default, nothing has to be picked) · Waiting for payment (pay by today / in a
-// week / another day) · Paid · No charge. "Save entry" at the bottom saves it; nothing is saved before that, and
-// Back asks when something changed.
+// week / another day) · Paid · No charge.
+// Estimate and Invoice show the same sheet (components/sheet-editor.tsx): Services · Purchases for the client · Goods
+// and the totals, then 📄 Send PDF · In my language · ✍️ Signature (the client signs the estimate). With no lines yet
+// the sheet shows the task as its first line. Once the sheet has lines, the entry's amount is the sheet's total.
+// "Save entry" at the bottom saves it; nothing is saved before that (a PDF or a signature saves first: they are made
+// from the saved entry), and Back asks when something changed.
 // /entry/new?date=…&client=… makes a new entry for that day (and that client).
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -15,11 +19,16 @@ import DateTimePicker from '@/components/date-field';
 import { DayButtons } from '@/components/day-buttons';
 import { BigButton, Chip, Field } from '@/components/form';
 import { GrowingInput } from '@/components/growing-input';
+import { PdfWindow, type PdfAsk } from '@/components/pdf-window';
+import { SheetEditor } from '@/components/sheet-editor';
+import { SignaturePad } from '@/components/signature-card';
 import { useDesktop } from '@/components/use-desktop';
 import { VoiceButton } from '@/components/voice-button';
-import { locale, t } from '@/i18n';
+import { Modal } from '@/components/web-modal';
+import { language, LANGUAGES, locale, t } from '@/i18n';
 import { Alert } from '@/lib/alert-queue';
 import { addressOptions, callUrl, textUrl } from '@/lib/client-tools';
+import { clientLangOf, signWords } from '@/lib/client-words';
 import { fetchSettings, getClient, type Client, type Settings } from '@/lib/clients';
 import { formatDay, formatShort, isoDate, pad, parseIso, todayIso } from '@/lib/dates';
 import { defaultTime } from '@/lib/default-time';
@@ -40,6 +49,7 @@ import { moneyText } from '@/lib/expense-form';
 import { goBack } from '@/lib/go-back';
 import { money } from '@/lib/money';
 import { sendReminder } from '@/lib/remind';
+import { draftOf, parseRate, sheetLines, sheetProblem, sheetTotals, toEdit, type EditLine } from '@/lib/sheet';
 import { googleMapsUrl, openUrl } from '@/lib/web-links';
 import { GREEN, lookColors, radius, RED, SOFT_RED, SOFT_YELLOW, useColors } from '@/theme';
 
@@ -53,6 +63,8 @@ type Form = {
   choice: MoneyChoice;
   due_date: string | null;
   paid_at: string | null;
+  lines: EditLine[] | null; // the sheet; null = no lines yet: it shows the task as its first line until changed
+  tax_rate: string; // as typed ('' = 0)
 };
 
 type Tab = 'task' | 'estimate' | 'invoice';
@@ -71,35 +83,46 @@ const formOf = (e: Entry): Form => ({
   choice: moneyChoiceOf(e),
   due_date: e.due_date,
   paid_at: e.paid_at,
+  lines: e.lines.length ? e.lines.map((l, i) => toEdit(l, `l${i}`)) : null,
+  tax_rate: Number(e.tax_rate) ? String(Number(e.tax_rate)) : '',
 });
 
-const fieldsOf = (f: Form): EntryFields => ({
-  client_id: f.client_id,
-  entry_date: f.entry_date,
-  entry_time: f.entry_time,
-  address: f.address,
-  description: f.description,
-  amount: f.choice === 'free' ? 0 : (parseAmount(f.amount) ?? 0),
-  money_status: statusOf(f.choice),
-  due_date: f.due_date,
-  paid_at: f.paid_at,
-});
+const fieldsOf = (f: Form): EntryFields => {
+  const lines = sheetLines(f.lines);
+  return {
+    client_id: f.client_id,
+    entry_date: f.entry_date,
+    entry_time: f.entry_time,
+    address: f.address,
+    description: f.description,
+    amount: f.choice === 'free' ? 0 : (parseAmount(f.amount) ?? 0),
+    money_status: statusOf(f.choice),
+    due_date: f.due_date,
+    paid_at: f.paid_at,
+    lines,
+    // the rate matters for Goods only, so it goes with them (the server also starts the next entries with it)
+    ...(lines.some((l) => l.kind === 'product') ? { tax_rate: parseRate(f.tax_rate) || 0 } : {}),
+  };
+};
 
-/** Only what changed is sent; with sheet lines the amount is the sheet's total (the server keeps it). */
-function changes(before: Form, after: Form, hasSheet: boolean): EntryFields {
+/** Only what changed is sent; with sheet lines the amount is the sheet's total (the server counts it). */
+function changes(before: Form, after: Form): EntryFields {
   const was = fieldsOf(before) as Record<string, unknown>;
   const now = fieldsOf(after) as Record<string, unknown>;
+  const sheet = (now.lines as unknown[]).length > 0;
   const out: Record<string, unknown> = {};
   for (const key of Object.keys(now)) {
-    if (hasSheet && key === 'amount') continue;
+    if (sheet && key === 'amount') continue;
     if (JSON.stringify(was[key]) !== JSON.stringify(now[key])) out[key] = now[key];
   }
   return out as EntryFields;
 }
 
-/** A new entry needs something besides the day: a client, an address, a description, an amount, a time or a status. */
+/** A new entry needs something besides the day: a client, an address, a description, an amount, a time, a status or
+ *  a sheet line. */
 const worthSaving = (f: Form) =>
-  !!(f.client_id || f.description.trim() || f.address.trim() || (parseAmount(f.amount) ?? 0) > 0 || f.choice !== 'scheduled' || f.entry_time);
+  !!(f.client_id || f.description.trim() || f.address.trim() || (parseAmount(f.amount) ?? 0) > 0 || f.choice !== 'scheduled' || f.entry_time) ||
+  sheetLines(f.lines).length > 0;
 
 const blankForm = (date?: string): Form => ({
   client_id: null,
@@ -111,9 +134,9 @@ const blankForm = (date?: string): Form => ({
   choice: 'scheduled',
   due_date: null,
   paid_at: null,
+  lines: null,
+  tax_rate: '',
 });
-
-const same = (a: Form | null, b: Form | null) => JSON.stringify(a) === JSON.stringify(b);
 
 const timeOf = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number);
@@ -125,7 +148,8 @@ export default function EntryScreen() {
   const insets = useSafeAreaInsets();
   const desktop = useDesktop();
   const params = useLocalSearchParams<{ id: string; date?: string; client?: string }>();
-  const [isNew] = useState(params.id === 'new');
+  const [id, setId] = useState<string | null>(params.id === 'new' ? null : params.id); // null until a new one is saved
+  const isNew = !id;
   const [tab, setTab] = useState<Tab>('task');
   const [entry, setEntry] = useState<Entry | null>(null);
   // form = what is on the screen; saved = what the server has (for a new entry: the blank card it opened with)
@@ -139,6 +163,9 @@ export default function EntryScreen() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [listening, setListening] = useState(false); // 🎤 recording, or reading the recording: Save waits for the words
+  const [busy, setBusy] = useState<'' | 'pdf' | 'check' | 'sign'>(''); // a sheet button saving first
+  const [pdfAsk, setPdfAsk] = useState<PdfAsk | null>(null);
+  const [signFor, setSignFor] = useState<Entry | null>(null); // the saved entry the client is signing
 
   // open: a saved entry, or a new one for the day (and the client) it was made from
   useEffect(() => {
@@ -158,7 +185,7 @@ export default function EntryScreen() {
           })
           .catch(() => {});
     } else {
-      getEntry(params.id)
+      getEntry(params.id as string)
         .then((e) => {
           if (!alive) return;
           setEntry(e);
@@ -179,32 +206,124 @@ export default function EntryScreen() {
   }, []);
 
   const today = todayIso();
-  const hasSheet = !!entry?.lines.length;
-  const changed = !!form && !same(form, saved) && (!isNew || worthSaving(form));
+  const pending = form && saved ? changes(saved, form) : {}; // what Save would send
+  const changed = !!form && Object.keys(pending).length > 0 && (!isNew || worthSaving(form));
+  const sheetOn = !!form && sheetLines(form.lines).length > 0; // the sheet has lines: the amount is its total
 
   const change = (patch: Partial<Form>) => setForm((f) => f && { ...f, ...patch });
 
-  const saveAndLeave = async () => {
-    if (!form || saving) return;
-    const problem = entryProblem(form.choice, form.amount, hasSheet);
+  /** Every change of the sheet: the first one turns the task's line into the sheet's own lines. */
+  const editLines = (fn: (lines: EditLine[]) => EditLine[]) => {
+    setSaveError('');
+    setForm((f) => f && { ...f, lines: fn(f.lines ?? draftOf(f.description, f.amount)) });
+  };
+
+  /** Can it be saved? Else the error shows under the button (and the tab with the problem opens). */
+  const checkForm = (f: Form): boolean => {
+    const lines = sheetLines(f.lines);
+    const problem = lines.length ? '' : entryProblem(f.choice, f.amount, false);
     if (problem) {
+      setTab('task');
       setSaveError(problem === 'amount' ? t('Check the amount.') : t('Write the amount, or choose “No charge”.'));
-      return;
+      return false;
     }
+    if (sheetProblem(f.lines)) {
+      if (tab === 'task') setTab('estimate');
+      setSaveError(t('Check the quantity and the price.'));
+      return false;
+    }
+    if (lines.some((l) => l.kind === 'product') && Number.isNaN(parseRate(f.tax_rate))) {
+      if (tab === 'task') setTab('estimate');
+      setSaveError(t('Check the sales tax.'));
+      return false;
+    }
+    return true;
+  };
+
+  const saveAndLeave = async () => {
+    if (!form || saving || !checkForm(form)) return;
     setSaving(true);
     setSaveError('');
     try {
-      if (isNew) await createEntry(fieldsOf(form));
-      else if (saved) {
-        const body = changes(saved, form, hasSheet);
-        if (Object.keys(body).length) await patchEntry(params.id, body);
-      }
+      if (!id) await createEntry(fieldsOf(form));
+      else if (Object.keys(pending).length) await patchEntry(id, pending);
       goBack('/');
     } catch (e) {
       setSaveError(t(e instanceof Error ? e.message : 'Something went wrong.'));
       setSaving(false);
     }
   };
+
+  /** The saved entry on the screen (after "save and stay"). */
+  const apply = (e: Entry) => {
+    setEntry(e);
+    if (!id) {
+      setId(e.id);
+      router.setParams({ id: e.id });
+    }
+    const f = formOf(e);
+    setForm(f);
+    setSaved(f);
+  };
+
+  /** Saves what is on the screen and stays: a PDF and the client's signature are made from the saved entry. A sheet
+   *  still showing the task as its first line is saved as that line. → the saved entry, or null (the error shows). */
+  const saveNow = async (): Promise<Entry | null> => {
+    if (!form || !saved) return null;
+    const f = form.lines === null ? { ...form, lines: draftOf(form.description, form.amount) } : form;
+    if (!sheetLines(f.lines).length) {
+      setSaveError(t('Add the work and prices first.'));
+      return null;
+    }
+    if (!checkForm(f)) return null;
+    setSaveError('');
+    try {
+      let e = entry;
+      if (!id) e = await createEntry(fieldsOf(f));
+      else {
+        const body = changes(saved, f);
+        if (Object.keys(body).length) e = await patchEntry(id, body);
+      }
+      if (e) apply(e);
+      return e;
+    } catch (err) {
+      setSaveError(t(err instanceof Error ? err.message : 'Something went wrong.'));
+      return null;
+    }
+  };
+
+  const openPdf = async (check: boolean) => {
+    if (busy) return;
+    setBusy(check ? 'check' : 'pdf');
+    const e = await saveNow();
+    setBusy('');
+    if (e) setPdfAsk({ id: e.id, doc: tab === 'estimate' ? 'estimate' : 'invoice', check });
+  };
+
+  const sign = async () => {
+    if (busy) return;
+    setBusy('sign');
+    const e = await saveNow();
+    setBusy('');
+    if (e) setSignFor(e);
+  };
+
+  const removeSignature = () =>
+    Alert.alert(t('Remove the client’s signature?'), '', [
+      { text: t('Cancel'), style: 'cancel' },
+      {
+        text: t('Remove'),
+        style: 'destructive',
+        onPress: async () => {
+          if (!entry) return;
+          try {
+            setEntry(await patchEntry(entry.id, { client_signature: '' })); // only the signature: the form stays as it is
+          } catch (e) {
+            Alert.alert(t(e instanceof Error ? e.message : 'Something went wrong.'));
+          }
+        },
+      },
+    ]);
 
   const leave = () => {
     if (!changed || saving) return goBack('/');
@@ -223,7 +342,7 @@ export default function EntryScreen() {
         style: 'destructive',
         onPress: async () => {
           try {
-            await deleteEntry(params.id);
+            if (id) await deleteEntry(id);
             goBack('/');
           } catch (e) {
             Alert.alert(t(e instanceof Error ? e.message : 'Something went wrong.'));
@@ -246,7 +365,7 @@ export default function EntryScreen() {
 
   const pickStatus = async () => {
     if (!form) return;
-    const freeOk = !hasSheet && !parseAmount(form.amount);
+    const freeOk = !sheetOn && !parseAmount(form.amount);
     const key = await askChoice(t('Status'), [
       { key: 'scheduled', icon: ICON.scheduled, title: t('Scheduled'), sub: t('No payment yet'), on: form.choice === 'scheduled' },
       { key: 'waiting', icon: ICON.waiting, title: t('Waiting for payment'), sub: t('The client owes you'), on: form.choice === 'waiting' },
@@ -284,15 +403,23 @@ export default function EntryScreen() {
   const statusColor =
     form.choice === 'waiting' ? (look === 'late' ? RED : lookColors.waiting) : form.choice === 'paid' ? GREEN : form.choice === 'free' ? colors.muted : colors.text;
   const places = client ? addressOptions(client.address, client.addresses) : [];
+  const shownLines = form.lines ?? draftOf(form.description, form.amount); // the sheet (or the task as its first line)
+  const totals = sheetTotals(shownLines, form.tax_rate);
   const debt = {
     entry_date: form.entry_date,
-    amount: amountValue ?? 0,
+    amount: sheetOn ? totals.total : (amountValue ?? 0),
     inv_number: entry?.inv_number ?? '',
     client_name: client?.name ?? '',
     client_phone: client?.phone ?? '',
     client_email: client?.email ?? '',
     client_language: client?.preferred_language ?? '',
   };
+  // the sheet
+  const clientLang = clientLangOf(client?.preferred_language, settings?.doc_language);
+  const docNumber = tab === 'estimate' ? entry?.est_number : entry?.inv_number;
+  const signedChange = !!entry?.client_signed && ('lines' in pending || 'tax_rate' in pending || 'client_id' in pending);
+  const words = signWords(clientLang, { number: signFor?.est_number, total: Number(signFor?.total ?? 0) });
+  const hasLines = sheetLines(shownLines).length > 0;
 
   return (
     <KeyboardAvoidingView behavior="padding" style={[styles.screen, { backgroundColor: colors.bg }]}>
@@ -322,11 +449,47 @@ export default function EntryScreen() {
       </View>
 
       {tab !== 'task' ? (
-        <View style={[styles.card, { backgroundColor: colors.card, margin: 16 }]}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: 24 }]}>
           <Text style={[styles.hint, { color: colors.muted }]}>
-            {t('The estimate and the invoice (with a PDF in the client’s language) come in the next step.')}
+            {[docNumber ? `№ ${docNumber}` : '', t('PDF language: {language}', { language: LANGUAGES[clientLang] })].filter(Boolean).join(' · ')}
           </Text>
-        </View>
+          {tab === 'estimate' && entry?.client_signed && (
+            <View style={[styles.signed, { borderColor: GREEN, backgroundColor: colors.card }]}>
+              <Text style={[styles.signedText, { color: colors.text }]}>
+                ✓ {t('Signed by {name}', { name: entry.client_signed_name || '—' })}
+                {entry.client_signed_at ? ` · ${formatShort(entry.client_signed_at.slice(0, 10), locale())}` : ''}
+              </Text>
+              <Pressable onPress={removeSignature} hitSlop={10} accessibilityRole="button">
+                <Text style={[styles.link, { color: colors.muted }]}>{t('Remove')}</Text>
+              </Pressable>
+            </View>
+          )}
+
+          <SheetEditor
+            lines={shownLines}
+            onChange={editLines}
+            rate={form.tax_rate}
+            onRate={(tax_rate) => {
+              setSaveError('');
+              change({ tax_rate });
+            }}
+            onFirstGoods={() => {
+              const usual = Number(settings?.tax_rate) || 0;
+              if (!form.tax_rate && usual > 0) change({ tax_rate: String(usual) });
+            }}
+            totals={totals}
+            bad={sheetProblem(shownLines)}
+          />
+
+          {!hasLines && <Text style={[styles.hint, { color: colors.muted, textAlign: 'center' }]}>{t('Add the work and prices first.')}</Text>}
+          <BigButton kind="second" title={`📄 ${t('Send PDF')}`} onPress={() => void openPdf(false)} busy={busy === 'pdf'} disabled={!hasLines || listening} />
+          <View style={styles.sheetActions}>
+            <SheetAction title={`👁 ${t('In my language')}`} onPress={() => void openPdf(true)} busy={busy === 'check'} disabled={!hasLines || listening} />
+            {tab === 'estimate' && (
+              <SheetAction title={`✍️ ${t('Signature')}`} onPress={() => void sign()} busy={busy === 'sign'} disabled={!hasLines || listening} />
+            )}
+          </View>
+        </ScrollView>
       ) : (
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: 24 }]}>
           {look === 'past' && (
@@ -336,7 +499,7 @@ export default function EntryScreen() {
               <View style={styles.bannerRow}>
                 <Chip label={`⏳ ${t('Waiting for payment')}`} active={false} onPress={() => setChoice('waiting')} />
                 <Chip label={`✓ ${t('Paid')}`} active={false} onPress={() => setChoice('paid')} />
-                {!amountValue && !hasSheet && <Chip label={t('No charge')} active={false} onPress={() => setChoice('free')} />}
+                {!amountValue && !sheetOn && <Chip label={t('No charge')} active={false} onPress={() => setChoice('free')} />}
               </View>
             </View>
           )}
@@ -447,10 +610,10 @@ export default function EntryScreen() {
 
           {/* the money: the amount and the status (Scheduled until something else is picked) */}
           <View style={[styles.card, { backgroundColor: colors.card }]}>
-            {hasSheet ? (
+            {sheetOn ? (
               <View style={{ gap: 2 }}>
                 <Text style={[styles.label, { color: colors.muted }]}>{t('Amount')}</Text>
-                <Text style={[styles.sheetSum, { color: colors.text }]}>{money(entry?.amount ?? 0)}</Text>
+                <Text style={[styles.sheetSum, { color: colors.text }]}>{money(totals.total)}</Text>
                 <Text style={[styles.hint, { color: colors.muted }]}>{t('From the estimate / invoice lines. Change them there.')}</Text>
               </View>
             ) : form.choice === 'free' ? (
@@ -528,15 +691,64 @@ export default function EntryScreen() {
         </ScrollView>
       )}
 
-      {tab === 'task' && (
-        <View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, 12), borderTopColor: colors.line, backgroundColor: colors.bg }]}>
-          {!!saveError && <Text style={styles.error}>{saveError}</Text>}
-          <BigButton title={t('Save entry')} onPress={() => void saveAndLeave()} busy={saving} disabled={listening || (isNew && !worthSaving(form))} />
-        </View>
-      )}
+      <View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, 12), borderTopColor: colors.line, backgroundColor: colors.bg }]}>
+        {signedChange && <Text style={styles.warnLine}>⚠️ {t('The client signed the old version. Saving removes the signature.')}</Text>}
+        {!!saveError && <Text style={styles.error}>{saveError}</Text>}
+        <BigButton title={t('Save entry')} onPress={() => void saveAndLeave()} busy={saving} disabled={listening || !!busy || (isNew && !worthSaving(form))} />
+      </View>
 
       <ClientPicker visible={picking} onPick={pickClient} onClose={() => setPicking(false)} />
+      <PdfWindow
+        ask={pdfAsk}
+        myLang={language()}
+        desktop={desktop}
+        sendTo={{
+          kind: pdfAsk?.doc ?? 'invoice',
+          number: (pdfAsk?.doc === 'estimate' ? entry?.est_number : entry?.inv_number) ?? '',
+          total: Number(entry?.total ?? totals.total),
+          lang: clientLang,
+          clientName: client?.name ?? '',
+          email: client?.email ?? '',
+          phone: client?.phone ?? '',
+          business: settings?.name ?? '',
+        }}
+        onMade={() => {
+          if (pdfAsk) getEntry(pdfAsk.id).then(setEntry).catch(() => {}); // its number, now given
+        }}
+        onClose={() => setPdfAsk(null)}
+      />
+      {/* the client signs the estimate, in the client's own language */}
+      <Modal visible={!!signFor} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setSignFor(null)}>
+        {signFor && (
+          <SignaturePad
+            title={words.title}
+            hint={`${words.what}\n${words.hint}`}
+            askName={client?.name ?? ''}
+            words={words}
+            onCancel={() => setSignFor(null)}
+            onDone={async (picture, name) => {
+              setEntry(await patchEntry(signFor.id, { client_signature: picture, client_signed_name: name }));
+              setSignFor(null);
+            }}
+          />
+        )}
+      </Modal>
     </KeyboardAvoidingView>
+  );
+}
+
+/** A smaller button under "Send PDF" (In my language · Signature). */
+function SheetAction({ title, onPress, busy, disabled }: { title: string; onPress: () => void; busy?: boolean; disabled?: boolean }) {
+  const colors = useColors();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled || busy}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: disabled || busy }}
+      style={({ pressed }) => [styles.action, { borderColor: colors.line, backgroundColor: pressed ? colors.line : colors.card, opacity: disabled ? 0.45 : 1 }]}>
+      {busy ? <ActivityIndicator /> : <Text numberOfLines={2} style={[styles.actionText, { color: colors.accent }]}>{title}</Text>}
+    </Pressable>
   );
 }
 
@@ -579,4 +791,10 @@ const styles = StyleSheet.create({
   deleteText: { fontSize: 16, fontWeight: '700' },
   bottom: { paddingHorizontal: 16, paddingTop: 10, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
   error: { color: '#E5484D', fontSize: 14, fontWeight: '600' },
+  warnLine: { color: '#92400E', fontSize: 14, fontWeight: '600' },
+  signed: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1.5, borderRadius: radius.md, padding: 12 },
+  signedText: { flex: 1, fontSize: 15, fontWeight: '700' },
+  sheetActions: { flexDirection: 'row', gap: 10 },
+  action: { flex: 1, minHeight: 50, borderRadius: radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  actionText: { fontSize: 15, fontWeight: '700', textAlign: 'center' },
 });

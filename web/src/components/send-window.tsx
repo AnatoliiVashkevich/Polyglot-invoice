@@ -1,7 +1,8 @@
 // WEB VERSION (owner, 2026-11-30): the Send window on a computer, laid out like the share window people know from
 // YouTube: a card in the middle, ✕, a row of round buttons (Gmail · Email · WhatsApp), and under them a row with the
 // PDF and Download (later: the invoice's link with Copy, when the server is online). askSendWay() opens it from
-// anywhere and resolves with the way picked, or null when closed.
+// anywhere and resolves with the way picked, or null when closed. The window is made only while it is asked, so it
+// shows above the PDF window it is opened from (the browser draws a newer window on top).
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -38,50 +39,49 @@ export function SendWindowHost() {
     ask?.done(w);
     setAsk(null);
   };
-  const round = (ask?.ways ?? []).filter((w) => ROUND[w]);
+  if (!ask) return null;
+  const round = ask.ways.filter((w) => ROUND[w]);
   return (
-    <Modal visible={!!ask} transparent animationType="fade" onRequestClose={() => finish(null)}>
+    <Modal visible transparent animationType="fade" onRequestClose={() => finish(null)}>
       <View style={styles.center}>
         <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: colors.backdrop }]} onPress={() => finish(null)} />
-        {ask && (
-          <View style={[styles.card, { backgroundColor: colors.card }]}>
-            <View style={styles.head}>
-              <Text style={[styles.title, { color: colors.text }]}>{ask.title}</Text>
-              <Pressable onPress={() => finish(null)} accessibilityRole="button" accessibilityLabel={t('Close')} hitSlop={10}>
-                <Text style={[styles.close, { color: colors.text }]}>✕</Text>
-              </Pressable>
-            </View>
-            {round.length > 0 ? (
-              <View style={styles.row}>
-                {round.map((w) => (
-                  <Pressable key={w} onPress={() => finish(w)} accessibilityRole="button" style={styles.way}>
-                    <View style={[styles.circle, { backgroundColor: ROUND[w]!.color }]}>
-                      <Text style={styles.icon}>{ROUND[w]!.icon}</Text>
-                    </View>
-                    <Text style={[styles.wayLabel, { color: colors.text }]}>{t(ROUND[w]!.label)}</Text>
-                    <Text style={[styles.waySub, { color: colors.muted }]} numberOfLines={1}>
-                      {w === 'whatsapp' ? ask.phone : ask.email}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-            ) : (
-              <Text style={[styles.note, { color: colors.muted }]}>{t('Add the client’s email or phone to send it from here.')}</Text>
-            )}
-            {/* the PDF to attach yourself (later: the invoice's link and Copy) */}
-            <View style={[styles.file, { borderColor: colors.line }]}>
-              <Text style={[styles.fileName, { color: colors.text }]} numberOfLines={1}>
-                📄 {ask.file}
-              </Text>
-              <Pressable onPress={() => finish('download')} accessibilityRole="button" style={[styles.download, { borderColor: colors.line }]}>
-                <Text style={[styles.downloadText, { color: colors.text }]}>{t('Download')}</Text>
-              </Pressable>
-            </View>
-            {round.length > 0 && (
-              <Text style={[styles.note, { color: colors.muted }]}>{t('The PDF downloads too: attach it to the letter or message.')}</Text>
-            )}
+        <View style={[styles.card, { backgroundColor: colors.card }]}>
+          <View style={styles.head}>
+            <Text style={[styles.title, { color: colors.text }]}>{ask.title}</Text>
+            <Pressable onPress={() => finish(null)} accessibilityRole="button" accessibilityLabel={t('Close')} hitSlop={10}>
+              <Text style={[styles.close, { color: colors.text }]}>✕</Text>
+            </Pressable>
           </View>
-        )}
+          {round.length > 0 ? (
+            <View style={styles.row}>
+              {round.map((w) => (
+                <Pressable key={w} onPress={() => finish(w)} accessibilityRole="button" style={styles.way}>
+                  <View style={[styles.circle, { backgroundColor: ROUND[w]!.color }]}>
+                    <Text style={styles.icon}>{ROUND[w]!.icon}</Text>
+                  </View>
+                  <Text style={[styles.wayLabel, { color: colors.text }]}>{t(ROUND[w]!.label)}</Text>
+                  <Text style={[styles.waySub, { color: colors.muted }]} numberOfLines={1}>
+                    {w === 'whatsapp' ? ask.phone : ask.email}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : (
+            <Text style={[styles.note, { color: colors.muted }]}>{t('Add the client’s email or phone to send it from here.')}</Text>
+          )}
+          {/* the PDF to attach yourself (later: the invoice's link and Copy) */}
+          <View style={[styles.file, { borderColor: colors.line }]}>
+            <Text style={[styles.fileName, { color: colors.text }]} numberOfLines={1}>
+              📄 {ask.file}
+            </Text>
+            <Pressable onPress={() => finish('download')} accessibilityRole="button" style={[styles.download, { borderColor: colors.line }]}>
+              <Text style={[styles.downloadText, { color: colors.text }]}>{t('Download')}</Text>
+            </Pressable>
+          </View>
+          {round.length > 0 && (
+            <Text style={[styles.note, { color: colors.muted }]}>{t('The PDF downloads too: attach it to the letter or message.')}</Text>
+          )}
+        </View>
       </View>
     </Modal>
   );

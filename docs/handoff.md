@@ -1,6 +1,6 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-09. Update this file at the end of every session.
+Last updated: 2026-12-09 (step 2). Update this file at the end of every session.
 
 ## Status
 **2026-12-09: step 1 of the new app "Блокнот мастера" is built** (`docs/PLAN.md` step 1), pushed to `main`, and
@@ -24,12 +24,29 @@ the site runs it (checked: the site's script has the new texts, and the server a
   none, so it was most likely the 🎤 panel. Ask the owner to look again after this push; if anything still sticks
   out, ask for a screenshot (iPhone Chrome is WebKit, so it can differ from the test browser).
 
+**2026-12-09, later: step 2 is built** (the Estimate / Invoice sheet + PDF, `docs/PLAN.md` step 2; Claude's choices
+in `docs/decisions.md`).
+- What was checked:
+  - the server tests (118) and the web checks (98 tests, types, lint);
+  - in the local demo, at phone and computer sizes, in English and Russian: the draft line, adding lines, the
+    totals with the tax, the PDF preview, "In my language", the client's signature in Spanish, a change removing the
+    signature, saving and reloading, a new entry saved by "Send PDF", and the computer's send window.
+- Fixed on the way: the shared windows (the choice list, the send window) and the bottom note were drawn UNDER a
+  window a screen opened (react-native-web places each window in the page when it is first made). They are now made
+  only while shown, and the note has its own place above all.
+- Not checked yet: the real AI translation and a real phone's share window. The owner checks them on the site.
+
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
    - It adds the new `entries` table.
    - It deletes nothing, and the old tables stay as they are. It is safe to run again.
    - Until it is run, the site's calendar shows an error.
-2. **Test on the site, on the phone** (https://polyglot-invoice.onrender.com):
+2. **Test step 2 on the phone** (no database update needed):
+   - Open an entry → Estimate: the task is the first line. Add a line in Goods: the tax rate field shows.
+   - 📄 Send PDF: the preview is in the client's language; Send opens the phone's share window.
+   - 👁 In my language: what the client reads, in Russian.
+   - ✍️ Signature: the client signs (the window is in the client's language).
+3. **Test on the site, on the phone** (https://polyglot-invoice.onrender.com):
    - ＋ New entry: pick or add a client, write what was done, the amount, then ⏳ Waiting for payment (or ✓ Paid).
      Go back: it is on the calendar.
    - Money: the entry is in "Clients owe me". Try 📨 Remind (Messages opens with the text) and ✓ Paid (and Undo).
@@ -46,12 +63,14 @@ the site runs it (checked: the site's script has the new texts, and the server a
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-1. The owner's test results for step 1, then fixes.
-2. Step 2 (the Estimate / Invoice sheet + PDF) when the owner says go.
+1. The owner's test results for step 2, then fixes.
+2. Step 3 (🎤 AI on the sheet) when the owner says go.
    - The owner's Stage 2 (messages, templates, Active / Inactive clients; SPEC.md §6) comes after the base: PLAN
      steps 7–10. Not started.
-3. To ask the owner later: the site's name (the browser tab and the phone's home screen) is still "Polyglot Invoice"
-   (`web/app.json`, `web/public/manifest.json`). Should it become "Блокнот мастера" / "Handyman's Notebook"?
+3. To ask the owner later (one at a time):
+   - the site's name (the browser tab and the phone's home screen) is still "Polyglot Invoice" (`web/app.json`,
+     `web/public/manifest.json`). Should it become "Блокнот мастера" / "Handyman's Notebook"?
+   - should invoice numbers continue the owner's own numbering (typed once), instead of starting at INV-0001?
 
 ## How to run it on the PC
 - **Server:** `cd C:\polyglot-invoice\server`, then

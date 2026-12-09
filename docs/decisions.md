@@ -71,3 +71,32 @@ their part, with the date.
 - **Settings** has the app's language, the business info (the name is not required), the signature, and sign out.
 - **The brand name** is "Блокнот мастера" in Russian and "Handyman's Notebook" in English, with a translation in each
   app language.
+
+## Claude's choices in step 2 (the owner may change any)
+- **One sheet for both tabs.** Estimate and Invoice show the same lines; only the PDF's title and number differ.
+- **The blocks:** Services (my work), Purchases for the client (bought for the job, no tax: the store charged it),
+  Goods (my items at my price: the sales tax is added).
+- **No lines yet → the task is the first line** (what to do + the amount). It becomes the sheet's own line at the
+  first change or the first PDF. Looking at the tab changes nothing.
+- **With lines, the entry's amount is the sheet's total.** The Task tab shows it ("From the estimate / invoice lines").
+- **The sales tax rate** shows in the Goods block once it has a line. A rate typed there is also the starting rate of
+  the next entries (typed once, not every time).
+- **Numbers:** the first PDF of each kind gives the entry its number (EST-0001, INV-0001) and the entry keeps it. The
+  next number continues from the highest. The number can't be typed by hand yet (ask the owner if they want to
+  continue their own numbering from another app).
+- **The PDF's language:** the client's language, else the documents' language, else English. It shows on top of the
+  sheet ("PDF language: English").
+- **"In my language"** shows what the client reads, translated back into the user's language: a real check of the
+  translation, not just the user's own words.
+- **Translations are kept in each line.** Only new or changed lines go to the AI. When the AI can't translate, the PDF
+  keeps the user's words and the window says so.
+- **📄 Send PDF opens a preview first**, then "Send": on a phone, the phone's share window; on a computer, Gmail /
+  Email / WhatsApp / Download, with a short letter in the client's language. Sending changes nothing in the entry
+  (no statuses).
+- **The client signs the estimate on the phone**, and the signature window is in the client's language. The estimate
+  then shows "✓ Signed by …" (Remove). If the lines, the tax or the client change after that, saving removes the
+  signature; the card warns before saving. The invoice has no client signature; the user's own signature (Settings)
+  is printed on every PDF.
+- **What the PDF prints:** the entry's day as the date. On the invoice: "Due" = the pay-by day when waiting, else
+  "Due now"; a paid entry → "PAID on <day>". The job address only when it differs from the client's address.
+- **No discount line** in the app for now (the server still knows it).

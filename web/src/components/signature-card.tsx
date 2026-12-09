@@ -42,19 +42,25 @@ export function SignatureCard({ signature, onSave }: { signature: string; onSave
   );
 }
 
-/** The white box to sign in. For the client: a title, what they agree to, and their name (askName = the name to start with). */
+/** The pad's words when the CLIENT signs: in the client's language (lib/client-words.ts), not the app's. */
+export type PadWords = { cancel: string; clear: string; save: string; name: string; signFirst: string; nameFirst: string };
+
+/** The white box to sign in. For the client: a title, what they agree to, and their name (askName = the name to start
+ *  with), all in the client's language (words). */
 export function SignaturePad({
   onCancel,
   onDone,
   title,
   hint,
   askName,
+  words,
 }: {
   onCancel: () => void;
   onDone: (dataUrl: string, name: string) => Promise<void>;
   title?: string;
   hint?: string;
   askName?: string;
+  words?: PadWords;
 }) {
   const [name, setName] = useState(askName ?? '');
   const colors = useColors();
@@ -113,8 +119,8 @@ export function SignaturePad({
   const save = async () => {
     const c = canvas.current;
     const box = c && inkBox(strokes.current, c.width, c.height, 10 * ratio);
-    if (askName !== undefined && !name.trim()) return setError(t('Please write the name of the person signing.'));
-    if (!c || !box || !enoughInk(strokes.current)) return setError(t('Sign in the white box first.'));
+    if (askName !== undefined && !name.trim()) return setError(words?.nameFirst ?? t('Please write the name of the person signing.'));
+    if (!c || !box || !enoughInk(strokes.current)) return setError(words?.signFirst ?? t('Sign in the white box first.'));
     // only the inked part, so the PDF shows it at a good size
     const cut = (globalThis as { document: Document }).document.createElement('canvas');
     cut.width = box.w;
@@ -134,17 +140,17 @@ export function SignaturePad({
     <View style={[styles.screen, { backgroundColor: colors.bg, paddingBottom: insets.bottom + 16 }]}>
       <View style={styles.top}>
         <Pressable onPress={onCancel} hitSlop={12} accessibilityRole="button">
-          <Text style={[styles.topBtn, { color: colors.accent }]}>{t('Cancel')}</Text>
+          <Text style={[styles.topBtn, { color: colors.accent }]}>{words?.cancel ?? t('Cancel')}</Text>
         </Pressable>
         <Pressable onPress={clear} hitSlop={12} accessibilityRole="button">
-          <Text style={[styles.topBtn, { color: colors.accent }]}>{t('Clear')}</Text>
+          <Text style={[styles.topBtn, { color: colors.accent }]}>{words?.clear ?? t('Clear')}</Text>
         </Pressable>
       </View>
       <Text style={[styles.padTitle, { color: colors.text }]}>{title ?? t('Sign with your finger')}</Text>
       {!!hint && <Text style={[styles.hint, { color: colors.muted }]}>{hint}</Text>}
       {askName !== undefined && (
         <View style={{ paddingHorizontal: 16 }}>
-          <Field label={t('Name of the person signing')} value={name} onChangeText={setName} autoCapitalize="words" />
+          <Field label={words?.name ?? t('Name of the person signing')} value={name} onChangeText={setName} autoCapitalize="words" />
         </View>
       )}
       <View
@@ -163,7 +169,7 @@ export function SignaturePad({
       </View>
       {!!error && <Text style={styles.error}>{error}</Text>}
       <View style={{ paddingHorizontal: 16, marginTop: 'auto' }}>
-        <BigButton title={t('Save the signature')} onPress={save} busy={busy} disabled={!hasInk} />
+        <BigButton title={words?.save ?? t('Save the signature')} onPress={save} busy={busy} disabled={!hasInk} />
       </View>
     </View>
   );

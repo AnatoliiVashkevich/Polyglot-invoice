@@ -1,5 +1,5 @@
 """Invoice numbers continue the user's own format; used numbers are refused with the next free one."""
-from numbering import increment, next_free, next_number
+from numbering import highest, increment, next_free, next_number
 
 
 def test_default_first_numbers():
@@ -24,3 +24,10 @@ def test_number_without_digits_falls_back_to_default():
 def test_skips_used_numbers():
     assert next_free("INV-0003", {"INV-0003", "inv-0004"}) == "INV-0005"
     assert next_number("invoice", "A-17", {"A-17", "A-18"}) == "A-19"
+
+
+def test_the_next_number_continues_from_the_highest_used():
+    assert highest({"EST-0009", "EST-0010", "EST-0002"}) == "EST-0010"
+    assert highest(set()) is None and highest({"ABC"}) is None
+    used = {"INV-0001", "INV-0002"}
+    assert next_number("invoice", highest(used), used) == "INV-0003"

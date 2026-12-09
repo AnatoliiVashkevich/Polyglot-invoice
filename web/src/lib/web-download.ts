@@ -3,6 +3,11 @@
 
 /** GET a file from the server with the login token → its content. Throws the server's message on an error. */
 export async function fetchFile(url: string, token: string): Promise<Blob> {
+  return (await fetchFileWith(url, token)).blob;
+}
+
+/** The same, with the answer's headers (the PDF's file name, "not translated"). */
+export async function fetchFileWith(url: string, token: string): Promise<{ blob: Blob; headers: Headers }> {
   const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
   if (!res.ok) {
     let message = 'Something went wrong.';
@@ -14,7 +19,13 @@ export async function fetchFile(url: string, token: string): Promise<Blob> {
     }
     throw new Error(message);
   }
-  return res.blob();
+  return { blob: await res.blob(), headers: res.headers };
+}
+
+/** The file name the server gave (Content-Disposition: inline; filename="EST-0001-EN.pdf"), else the fallback. */
+export function fileNameOf(disposition: string | null | undefined, fallback: string): string {
+  const m = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition ?? '');
+  return m ? decodeURIComponent(m[1].trim()) : fallback;
 }
 
 /** The browser saves the file (Downloads on a computer; a preview with Share on a phone). */

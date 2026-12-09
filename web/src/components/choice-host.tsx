@@ -1,5 +1,7 @@
 // WEB VERSION (owner, 2026-11-30): askChoice() opens the app's choose-one window (ChoiceSheet) from anywhere, even
 // from code that is not a screen (e.g. sending an invoice), and resolves with the picked key, or null when closed.
+// The window is made only while it is asked: the browser draws a newer window on top, so it shows above any window a
+// screen has open (e.g. the PDF window), not under it.
 import { useEffect, useState } from 'react';
 
 import { ChoiceSheet, type Choice } from '@/components/choice-sheet';
@@ -26,5 +28,6 @@ export function ChoiceHost() {
     ask?.done(key);
     setAsk(null);
   };
-  return <ChoiceSheet visible={!!ask} title={ask?.title ?? ''} choices={ask?.choices ?? []} onPick={finish} onClose={() => finish(null)} />;
+  if (!ask) return null;
+  return <ChoiceSheet visible title={ask.title} choices={ask.choices} onPick={finish} onClose={() => finish(null)} />;
 }

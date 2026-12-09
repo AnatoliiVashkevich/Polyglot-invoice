@@ -23,8 +23,10 @@ import ai
 import auth
 import database as db
 import errors
+import invoice_pdf
 import languages
 import live_voice
+import numbering
 import tidy
 from money import dec, totals
 
@@ -40,7 +42,7 @@ app.add_middleware(
     allow_origins=auth.web_origins(),
     allow_methods=["*"],
     allow_headers=["*"],
-    expose_headers=["Content-Disposition"],
+    expose_headers=["Content-Disposition", "X-Not-Translated"],
 )
 app.include_router(auth.router)
 app.include_router(errors.router)   # the app's own errors (errors.py)
@@ -265,14 +267,23 @@ class EntryFields(BaseModel):
     paid_at: str | None = None
     lines: list[Line] | None = Field(None, max_length=200)
     bundled_entry_ids: list[str] | None = Field(None, max_length=100)   # other unpaid entries on the same invoice
-    tax_rate: float | None = Field(None, ge=0, le=30)
+    tax_rate: float | None = Field(None, ge=0, le=30)   # sent = typed on the sheet: also the default for new entries
     est_number: str | None = Field(None, max_length=40)
     inv_number: str | None = Field(None, max_length=40)
+    client_signature: str | None = Field(None, max_length=400_000)   # the client signs the estimate (PNG); '' = remove
+    client_signed_name: str | None = Field(None, max_length=200)
 
     @field_validator("entry_date", "due_date", "paid_at")
     @classmethod
     def _dates(cls, v):
         return _date(v)
+
+    @field_validator("client_signature")
+    @classmethod
+    def _png_picture(cls, v):
+        if v and not v.startswith("data:image/png;base64,"):
+            raise ValueError("The signature must be a picture.")
+        return v
 
     @field_validator("entry_time")
     @classmethod
@@ -299,14 +310,17 @@ def _sums(row: dict) -> dict:
 
 def _shown(rows: list[dict], uid: str) -> list[dict]:
     """What the app shows: + the client's name and phone, the sums, and the two marks computed on the fly:
-    late = money waited for past its due date; past = the day passed and nothing about money is marked yet."""
+    late = money waited for past its due date; past = the day passed and nothing about money is marked yet.
+    The client's signature picture stays on the server (only the PDF prints it): client_signed says it is there."""
     clients = {c["id"]: c for c in db.list_rows("clients", uid)} if rows else {}
     today = db.today_local()
     out = []
     for r in rows:
         c = clients.get(r.get("client_id")) or {}
         status = r.get("money_status") or "none"
-        out.append({**r, **_sums(r), "client_name": c.get("name", ""), "client_phone": c.get("phone", ""),
+        kept = {k: v for k, v in r.items() if k not in ("client_signature", "pdf_snapshot")}
+        out.append({**kept, **_sums(r), "client_signed": bool(r.get("client_signature")),
+                    "client_name": c.get("name", ""), "client_phone": c.get("phone", ""),
                     "client_email": c.get("email", ""), "client_language": c.get("preferred_language", ""),
                     "late": status == "waiting" and bool(r.get("due_date")) and str(r["due_date"]) < today,
                     "past": status == "none" and str(r.get("entry_date") or "") < today})
@@ -344,6 +358,52 @@ def _with_line_sums(data: dict, lines: list[dict], tax_rate) -> dict:
     return {**data, "lines": lines, "amount": float(t["total"])}
 
 
+UNSIGNED = {"client_signature": "", "client_signed_name": "", "client_signed_at": None}
+
+
+def _signed_content(row: dict) -> tuple:
+    """What the client's signature covers: the lines (work, prices), the tax and the client."""
+    lines = tuple((str(x.get("text") or ""), float(x.get("qty") or 0), float(x.get("price") or 0), x.get("kind") or "work",
+                   x.get("pct")) for x in row.get("lines") or [])
+    return lines, float(row.get("tax_rate") or 0), row.get("client_id")
+
+
+def _signature_rules(data: dict, old: dict) -> dict:
+    """A new signature gets its name and time; '' removes it. A signed estimate whose lines, tax or client change
+    loses the signature: the client signed what it was before (the app says so before saving)."""
+    data = dict(data)
+    if "client_signature" in data:
+        sign = data["client_signature"] or ""
+        data.update({"client_signature": sign, "client_signed_name": (data.get("client_signed_name") or "").strip() if sign else "",
+                     "client_signed_at": _now() if sign else None})
+    else:
+        data.pop("client_signed_name", None)
+        if old.get("client_signature") and _signed_content(old) != _signed_content({**old, **data}):
+            data.update(UNSIGNED)
+    return data
+
+
+def _carry_translations(old_lines: list[dict], new_lines: list[dict]) -> list[dict]:
+    """Lines sent again keep the translations remembered for the same text (the PDF adds them on the server, so the
+    app may send a line without its newest ones). Empty fields are left out."""
+    known: dict[str, dict] = {}
+    for x in old_lines:
+        if x.get("tr"):
+            known.setdefault(x.get("text") or "", {}).update(x["tr"])
+    out = []
+    for x in new_lines:
+        x = {k: v for k, v in x.items() if v is not None}
+        tr = {**known.get(x.get("text") or "", {}), **(x.get("tr") or {})}
+        out.append({**x, "tr": tr} if tr else {k: v for k, v in x.items() if k != "tr"})
+    return out
+
+
+def _remember_tax(uid: str, rate) -> None:
+    """A tax rate typed on a sheet is also the starting rate of the next entries (typed once, not every time)."""
+    if rate is not None and float(_business(uid).get("tax_rate") or 0) != float(rate):
+        db.update_business(uid, {"tax_rate": rate})
+
+
 def _check_links(data: dict, uid: str, entry_id: str | None = None) -> None:
     if data.get("client_id"):
         _client_or_404(data["client_id"], uid)
@@ -379,10 +439,13 @@ def list_entries(start: str | None = None, end: str | None = None, client_id: st
 def create_entry(body: EntryFields, uid: str = Depends(auth.current_user)):
     data = body.model_dump(exclude_none=True)
     _check_links(data, uid)
+    _remember_tax(uid, body.tax_rate)
     data.setdefault("entry_date", db.today_local())
     data.setdefault("tax_rate", float(_business(uid).get("tax_rate") or 0))
     data = _money_rules(data, {})
-    data = _with_line_sums(data, data.get("lines") or [], data["tax_rate"])
+    data = _signature_rules(data, {}) if data.get("client_signature") else {k: v for k, v in data.items() if not k.startswith("client_sign")}
+    data["lines"] = _carry_translations([], data.get("lines") or [])
+    data = _with_line_sums(data, data["lines"], data["tax_rate"])
     row = db.insert_row("entries", data, uid)
     if row.get("money_status") == "paid":
         _pay_bundle(row, uid)
@@ -409,11 +472,15 @@ def patch_entry(entry_id: str, body: EntryFields, uid: str = Depends(auth.curren
     if "tax_rate" in data and data["tax_rate"] is None:
         data.pop("tax_rate")
     _check_links(data, uid, entry_id)
+    _remember_tax(uid, data.get("tax_rate"))
     data = _money_rules(data, old)
-    lines = data["lines"] if data.get("lines") is not None else (old.get("lines") or [])
+    if "lines" in data:
+        data["lines"] = _carry_translations(old.get("lines") or [], data["lines"])
+    lines = data["lines"] if "lines" in data else (old.get("lines") or [])
     if lines and ({"lines", "tax_rate", "amount"} & data.keys()):
         rate = data["tax_rate"] if data.get("tax_rate") is not None else old.get("tax_rate") or 0
         data = _with_line_sums(data, lines, rate)
+    data = _signature_rules(data, old)
     row = db.update_row("entries", entry_id, {**data, "updated_at": _now()}, uid)
     if row.get("money_status") == "paid" and (old.get("money_status") != "paid" or "bundled_entry_ids" in data):
         _pay_bundle(row, uid)
@@ -424,6 +491,88 @@ def patch_entry(entry_id: str, body: EntryFields, uid: str = Depends(auth.curren
 def delete_entry(entry_id: str, uid: str = Depends(auth.current_user)):
     _entry_or_404(entry_id, uid)
     db.delete_row("entries", entry_id, uid)
+
+
+# ---------- 📄 the estimate / invoice PDF (SPEC §2) ----------
+DOC_NUMBER = {"estimate": "est_number", "invoice": "inv_number"}
+
+
+def _in_language(lines: list[dict], sources: list[str], lang: str, key: str, trade: str) -> tuple[list[str], bool]:
+    """sources[i] (line i's text, or what the client reads of it) in `lang`. Each translation is remembered in
+    lines[i]["tr"][key] with the text it was made from, so only new or changed texts go to the AI (in the sense of the
+    user's trade); the user's own wording (hand) is kept. Changes `lines` in place.
+    -> (the texts in `lang`, False when the AI could not translate: those lines keep their words)."""
+    def known(i: int) -> str | None:
+        e = (lines[i].get("tr") or {}).get(key) or {}
+        ok = e.get("src") == sources[i] and (e.get("v") == ai.TR_VERSION or e.get("hand") is True)
+        return str(e.get("text") or "") if ok else None
+
+    out = [known(i) if src.strip() else src for i, src in enumerate(sources)]
+    todo = [i for i, x in enumerate(out) if x is None]
+    if not todo:
+        return [x or "" for x in out], True
+    try:
+        done = ai.translate_texts([sources[i] for i in todo], lang, trade)
+    except ai.AiUnavailable:
+        log.warning("PDF without translation (%s)", lang)
+        return [sources[i] if x is None else x for i, x in enumerate(out)], False
+    for i, text in zip(todo, done):
+        lines[i]["tr"] = {**(lines[i].get("tr") or {}), key: {"src": sources[i], "text": text, "v": ai.TR_VERSION}}
+        out[i] = text
+    return [x or "" for x in out], True
+
+
+@app.get("/api/entries/{entry_id}/pdf")
+def entry_pdf(entry_id: str, doc: Literal["estimate", "invoice"], check: Lang | None = None,
+              uid: str = Depends(auth.current_user)):
+    """📄 The entry's estimate or invoice as a PDF, in the client's language (else the documents' language, else
+    English). check=<my language> ("In my language"): what the client reads, translated back for the user to check.
+    The first PDF of each kind gives the entry its number (EST-0001 / INV-0001), kept from then on.
+    Header X-Not-Translated: the AI could not translate now, so some lines keep the user's words."""
+    row = _entry_or_404(entry_id, uid)
+    business = _business(uid)
+    client = (db.get_row("clients", row["client_id"], uid) if row.get("client_id") else None) or {}
+    client_lang = client.get("preferred_language") or business.get("doc_language") or "en"
+    trade = business.get("trade") or ""
+    save: dict = {}
+
+    key = DOC_NUMBER[doc]
+    number = row.get(key) or ""
+    if not number:
+        used = {r[key] for r in db.list_rows("entries", uid) if r.get(key)}
+        number = save[key] = numbering.next_number(doc, numbering.highest(used), used)
+
+    lines = [dict(x) for x in row.get("lines") or []]
+    stored = bool(lines)
+    if not stored:   # no sheet yet: the task as one line (the app saves its sheet first, so this is rare)
+        lines = [{"text": row.get("description") or "", "qty": 1, "price": float(row.get("amount") or 0), "kind": "work"}]
+    before = json.dumps(lines, sort_keys=True, default=str)
+    texts, translated = _in_language(lines, [str(x.get("text") or "") for x in lines], client_lang, client_lang, trade)
+    lang = client_lang
+    if check and check != client_lang:
+        texts, back = _in_language(lines, texts, check, f"{client_lang}>{check}", trade)
+        translated, lang = translated and back, check
+    if stored and json.dumps(lines, sort_keys=True, default=str) != before:
+        save["lines"] = lines   # the translations, remembered (not an edit by the user: updated_at stays)
+    if save:
+        db.update_row("entries", row["id"], save, uid)
+
+    shown = [{**x, "text": text} for x, text in zip(lines, texts)
+             if text.strip() or float(x.get("price") or 0) or x.get("kind") == "discount"]
+    sums = totals(shown, row.get("tax_rate") or 0)
+    status = row.get("money_status") or "none"
+    item = {"kind": doc, "number": number, "date": row.get("entry_date"),
+            "due_date": row.get("due_date") if status == "waiting" else None,
+            "status": "paid" if status == "paid" else "", "paid_date": row.get("paid_at"),
+            "address": row.get("address") or "", "lines": shown, "tax_rate": float(row.get("tax_rate") or 0),
+            "subtotal": float(sums["subtotal"]), "tax": float(sums["tax"]), "total": float(sums["total"]),
+            "terms": business.get("invoice_terms") or "", "client_signature": row.get("client_signature") or "",
+            "client_signed_name": row.get("client_signed_name") or "", "client_signed_at": row.get("client_signed_at") or ""}
+    pdf = invoice_pdf.build_pdf(item, client, business, lang)
+    headers = {"Content-Disposition": f'inline; filename="{invoice_pdf.file_name(item, lang)}"'}
+    if not translated:
+        headers["X-Not-Translated"] = "1"
+    return Response(pdf, media_type="application/pdf", headers=headers)
 
 
 @app.get("/api/attention")
