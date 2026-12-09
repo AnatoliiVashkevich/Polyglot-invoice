@@ -28,7 +28,8 @@ the site runs it (checked: the site's script has the new texts, and the server a
 in `docs/decisions.md`), pushed to `main` (17fa53b), and the site runs it.
 - How the deploy was checked: the server's PDF address asks for a login (401, not 404), and the site's
   `/_expo/static/js/web/__common-*.js` has the new texts. The app's texts are in that `__common` file, not in the first
-  script of `index.html`.
+  script of `index.html`. Each screen's code is in its own file (the entry card: `[id]-<hash>.js`), named inside
+  `entry-*.js`: a change to one screen only changes that file, so check it there.
 - What was checked:
   - the server tests (118) and the web checks (98 tests, types, lint);
   - in the local demo, at phone and computer sizes, in English and Russian: the draft line, adding lines, the
@@ -60,6 +61,7 @@ test results, so step 3 was built on top.
 - an invoice made without the task fills the task's empty description from the sheet's lines (a written description
   is never changed);
 - switching between the Task tab and the sheet opens the tab at its top.
+- Pushed to `main` (42b76d2); the site runs it (its entry-card file has the new code).
 - Checked in the local demo: a new entry made from the Invoice tab (the client picked there, the address and the PDF
   language follow it, the description and the amount fill in, saved); a written description stays; 🎤 fills an
   empty description; an edited description stays; Send PDF still saves and opens the PDF; the tests (server 119, web
