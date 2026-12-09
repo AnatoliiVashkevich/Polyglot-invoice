@@ -30,6 +30,9 @@ in `docs/decisions.md`), pushed to `main` (17fa53b), and the site runs it.
   `/_expo/static/js/web/__common-*.js` has the new texts. The app's texts are in that `__common` file, not in the first
   script of `index.html`. Each screen's code is in its own file (the entry card: `[id]-<hash>.js`), named inside
   `entry-*.js`: a change to one screen only changes that file, so check it there.
+  - In these files the Russian letters are written as `\u…` codes: search for the English text (e.g. `Fill in from`),
+    never the Russian. Render's own status for a commit (it says "success" when done) is in the GitHub API:
+    `https://api.github.com/repos/AnatoliiVashkevich/Polyglot-invoice/deployments` → the deployment's `statuses`.
 - What was checked:
   - the server tests (118) and the web checks (98 tests, types, lint);
   - in the local demo, at phone and computer sizes, in English and Russian: the draft line, adding lines, the
@@ -85,7 +88,8 @@ its text: tap the name, the phone, the email, the address, then "Примени�
     invoice from a new entry, 🎤 on the Task tab.
 - Not checked yet: a real iPhone (Safari) and a real Android phone (its contact list), real photos. The owner checks
   them on the site.
-- Pushed to `main` on the owner's word ("Выкати ее на сайт, пожалуйста").
+- Pushed to `main` on the owner's word ("Выкати ее на сайт, пожалуйста"), and the site runs it: Render finished at
+  15:55 UTC, the client screen's file has the new code, and the text reader's file (`index-*.js`, 18 KB) downloads.
 
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
