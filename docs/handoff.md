@@ -1,8 +1,46 @@
 # Where we stopped (handoff between chats)
 
-Last updated: 2026-12-04. Update this file at the end of every session.
+Last updated: 2026-12-08. Update this file at the end of every session.
 
 ## Status
+- **2026-12-08 (latest): planning the "Job in the center" rework; nothing built.**
+  - Docs for outside review: `docs/brainstorm-2026-12-08.md`, `docs/app-context.md`.
+  - Another AI writes the spec with the owner: REFACTOR_SPEC v1, then v2 and 6 phone sketches (HTML). The owner has
+    the files; they are not in the repo.
+  - Claude's reviews, all in `docs/refactor-spec-review.md`:
+    - А–Д: on v1;
+    - Е: on v2 up to §3.2 (the other AI accepted Е1–Е9);
+    - Ж: on the full v2 (tax formula, translation missing, "Оценка" empties, stages…), not yet sent to the other AI.
+  - The owner's decisions (decisions §21):
+    - the iPhone app is unused, so it may break at the switch;
+    - export ALL data to a spreadsheet before changing the database;
+    - repeats are made as months are opened;
+    - rules are flexible (CLAUDE.md).
+  - In the other AI's draft (as the owner's choices):
+    - the AI price range only in the chat (lines show "~$150");
+    - "Важное" without timers;
+    - Day · Week · Month stay;
+    - the payment document: Квитанция / Payment receipt / Recibo de pago / Recibo de pagamento.
+  - The owner's main scenario (their words, 2026-12-08; not yet recorded as a rule): "not an accounting program, an
+    app for a tired person":
+    - at the end of the day, record "they owe me" in 2 taps;
+    - "I got paid" in 1 tap;
+    - an invoice only sometimes;
+    - a receipt photo fills the expense;
+    - Navigate to the client;
+    - a reminder when someone hasn't paid; gather the debtors and remind them in 1 click.
+  - "Documents are paper" was a thought, not a decision (owner: "needs thinking").
+  - Claude proposed (waiting for the owner's answer):
+    - the debt = the amount minus what was paid; no separate "Waiting" to add;
+    - an invoice = a printout of the record: re-print it any time, the debt stays one;
+    - "they owe me" in 2 taps is the center; visits, estimates, lines and the AI are optional inside the same record.
+  - Claude's advice on "a new app or rework the old one": a new core (new tables, server, main screens) with the proven
+    parts kept (sign-in, settings, clients, catalog, expenses, reports, PDF, reminders, 5 languages). No answer yet.
+  - NEXT:
+    1. The other AI writes the full v3 (with Е + Ж) and fixes the sketches.
+    2. Claude checks them; the owner approves.
+    3. Build stage by stage, starting with the data export.
+  - Unpushed: the chat-fix / 5-languages commits and the docs. Ask before pushing.
 - **2026-12-04 (latest, on the site — the owner tests it):** the chat has two tabs. **Help with the price** = the
   owner's 5 rules (identify first; labor + geometry + risk; "standard + exceptions" in 1–2 rounds; nothing extra; the
   final estimate with low–high + a RECOMMENDED price, the line starts at it). **AI** = a free talk he leads (answers

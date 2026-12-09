@@ -2,6 +2,8 @@
 
 The agreed user flow and rules, collected question by question with the owner. Updated after every answer.
 Last updated: 2026-11-19.
+**These rules can change** (owner, 2026-12-08): when one blocks or complicates a new change, ask the owner whether to
+change it or keep it (CLAUDE.md, "Rules are flexible").
 
 ## 1. Product and platform
 
@@ -953,6 +955,18 @@ platform account.
   problem for the database; the hard part is matching different wordings of the same work).
 - Built in `server/ai.py` (price_jobs, price_step, clean_step), `/api/ai/prices`, `/api/ai/price-step`,
   `web/src/lib/price-pick.ts`, `web/src/components/price-sheet.tsx`. Not in the iPhone app yet.
+
+## 21. The "Job in the center" rework (owner, 2026-12-08; the plan: REFACTOR_SPEC v2, being written)
+
+- The core is to be rebuilt around one **Job** (visits, payments, documents and expenses inside it). The first spec
+  came from another AI; its review: `docs/refactor-spec-review.md`. Nothing is built yet.
+- **Repeats are made as the months are opened** (owner): opening the next month adds that month's repeating visits;
+  nothing is made months or years ahead (replaces the ~13 months ahead of `server/repeat.py`). Claude's addition (the
+  owner can change it): the server also keeps them about one month ahead of today, so reminders are not missed.
+- **The iPhone app is not used now** (owner): it may stop working when the server switches to the new model. The web
+  version comes first; the iPhone app gets the changes later, in stages, from a plan.
+- **Data:** losing the current (test) data is acceptable (owner). Before the database is changed, ALL the data is
+  exported into a spreadsheet for the owner; the owner will say which records to carry over.
 
 ## 13. Database (decided 2026-11-19)
 

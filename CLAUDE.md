@@ -9,7 +9,8 @@ clients, expenses and a simple schedule.
   discuss with the owner, and move each handled note to the "Done" section with the date.
 0. `docs/handoff.md`: where the last session stopped and what the owner was asked to do
 1. `docs/product-decisions.md`: what the owner decided (the source of truth for every product rule)
-2. `docs/build-plan.md`: the step-by-step plan. Work on the current step only, then ask the owner to test on the iPhone.
+2. `docs/build-plan.md`: the step-by-step plan. Work on the current step only, then ask the owner to test it: on the
+   web version for now (owner, 2026-12-08: the iPhone app gets the changes later, in bulk, from a plan).
 3. `docs/web-plan.md`: the separate web version in `web/` (owner, 2026-11-29), built in parts. Never change `mobile/`
    for the web.
 4. `docs/web-to-ios-plan.md`: the FULL list of web changes to bring to (or check in) the iPhone app, in order,
@@ -24,6 +25,10 @@ the app's own look (choose-one → `ChoiceSheet`, never `ActionSheetIOS`), the l
 **Working with the owner:** they are not a developer and English is not their first language. Keep messages short and
 plain, ask one question at a time, and record every new decision in `docs/product-decisions.md`.
 At the end of each session, update `docs/handoff.md` and commit.
+
+**Rules are flexible (owner, 2026-12-08: "agile, no rigid rules that block development"):** a past decision or a rule
+in these docs is not a wall. When one blocks or complicates a new change, name the rule in one line and ask the owner:
+change it or keep it. Then record the answer.
 
 **Folders**
 - `mobile/`: Expo (React Native, TypeScript, expo-router). Read `mobile/AGENTS.md`: Expo changes every SDK; check the
