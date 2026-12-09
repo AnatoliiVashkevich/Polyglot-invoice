@@ -24,6 +24,15 @@ their part, with the date.
   ожидаю"). It replaced the two big money buttons.
 - **2026-12-09: 🎤 is a round button next to the text field** (SPEC §6.4). While recording, the time and the sound
   show under the field (the owner: "Say it криво, а при нажатии вообще кошмар").
+- **2026-12-09: the client is on all three tabs** (Task, Estimate, Invoice), the same block: "Choose a client", or
+  the client's name, phone, Call / Text and Change. One client for the whole entry (the owner: "эта вкладка выбрать
+  клиента общая").
+- **2026-12-09: an invoice made without the task fills the task in** (the owner: "чтобы у него не было удивления от
+  того, что он вроде задачу-то заполнял, а там пусто в полях"). Claude's way: a task with no description takes the
+  sheet's lines as its description, block by block ("Door installation, Hinges"), and follows the sheet while it is
+  filled in. A description the user wrote or edited is never changed. The amount already comes from the sheet.
+- **2026-12-09: don't break what works** (the owner: "я очень сильно боюсь сломать то, что уже реализовано… Мне очень
+  нравится, как это сейчас работает"). Change only what is asked, and check the old flows again after each change.
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;
@@ -123,3 +132,5 @@ their part, with the date.
     out).
 - **When the AI can't split the words**, it asks "Add as one line?" (into Services, without a price). When it finds
   no work, it says so and shows the words it heard.
+- **Switching between the Task tab and the sheet opens the tab at its top** (it used to keep the other tab's scroll
+  place). Estimate ↔ Invoice keeps the place: it is the same sheet.

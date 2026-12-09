@@ -1,6 +1,6 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-09 (step 3). Update this file at the end of every session.
+Last updated: 2026-12-09 (after the owner's test of steps 2–3). Update this file at the end of every session.
 
 ## Status
 **2026-12-09: step 1 of the new app "Блокнот мастера" is built** (`docs/PLAN.md` step 1), pushed to `main`, and
@@ -53,6 +53,17 @@ test results, so step 3 was built on top.
 - Not checked yet: the real AI on real speech (how well it splits the words and its price ranges). The owner checks
   it on the site.
 - The owner did not answer yet: should invoice numbers continue their own numbering (asked 2026-12-09)?
+
+**2026-12-09, later: the owner tested on the site** ("Мне очень нравится, как это сейчас работает. Это просто
+чудесно"), and is afraid of breaking it: change only what is asked, and check the old flows again. Fixed after it:
+- the client block is on the Estimate and Invoice tabs too (the same as on the Task tab);
+- an invoice made without the task fills the task's empty description from the sheet's lines (a written description
+  is never changed);
+- switching between the Task tab and the sheet opens the tab at its top.
+- Checked in the local demo: a new entry made from the Invoice tab (the client picked there, the address and the PDF
+  language follow it, the description and the amount fill in, saved); a written description stays; 🎤 fills an
+  empty description; an edited description stays; Send PDF still saves and opens the PDF; the tests (server 119, web
+  104, types, lint).
 
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.

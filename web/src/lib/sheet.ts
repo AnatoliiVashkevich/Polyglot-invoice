@@ -73,6 +73,13 @@ export function withPrice(line: EditLine, price: string): EditLine {
   return { ...rest, price };
 }
 
+/** The task's description made from the sheet, for a task that has none (owner, 2026-12-09: an invoice made without
+ *  the task must not leave the task empty): the lines' texts, block by block, as one line for the calendar. */
+export function describeSheet(lines: EditLine[] | null): string {
+  const texts = BLOCKS.flatMap((kind) => (lines ?? []).filter((l) => l.kind === kind).map((l) => l.text.trim()));
+  return texts.filter(Boolean).join(', ').slice(0, 5000);
+}
+
 /** What is saved: the lines with something in them. */
 export const sheetLines = (lines: EditLine[] | null): SheetLine[] => (lines ?? []).filter(hasContent).map(fromEdit);
 

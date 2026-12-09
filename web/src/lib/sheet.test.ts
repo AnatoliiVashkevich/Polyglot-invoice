@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { blockSum, draftOf, fromEdit, lineAmount, parsePrice, parseQty, parseRate, sheetLines, sheetProblem, sheetTotals, toEdit, withPrice, type EditLine } from './sheet.ts';
+import { blockSum, describeSheet, draftOf, fromEdit, lineAmount, parsePrice, parseQty, parseRate, sheetLines, sheetProblem, sheetTotals, toEdit, withPrice, type EditLine } from './sheet.ts';
 
 const line = (text: string, qty: string, price: string, kind: EditLine['kind'] = 'work', key = text): EditLine => ({ key, text, qty, price, kind });
 
@@ -58,4 +58,11 @@ test('the sheet: a price from the AI stays marked (grey) until the user types th
   const typed = withPrice(ai, '200');
   assert.equal('ai_price' in typed, false);
   assert.deepEqual(fromEdit(typed), { text: 'Sink installation', qty: 1, price: 200, kind: 'work' });
+});
+
+test('the sheet: a task with no description gets the lines’ texts, block by block', () => {
+  const lines = [line('Hinges', '2', '15', 'material'), line('Door installation', '1', '650'), line('', '1', ''), line('Smart lock', '1', '200', 'product')];
+  assert.equal(describeSheet(lines), 'Door installation, Hinges, Smart lock');
+  assert.equal(describeSheet(null), '');
+  assert.equal(describeSheet([line('  ', '1', '40')]), '');
 });

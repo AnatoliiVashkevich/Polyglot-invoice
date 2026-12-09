@@ -7,6 +7,9 @@
 // the sheet shows the task as its first line. Once the sheet has lines, the entry's amount is the sheet's total.
 // 🎤 on top of the sheet (components/sheet-voice.tsx): the work said by voice → the AI's lines, added after the
 // lines already there (Undo in the note).
+// The client is shown on all three tabs, the same block (owner, 2026-12-09). A task with no description takes the
+// sheet's lines as its description while the sheet is filled in (owner, 2026-12-09: an invoice made without the task
+// must not leave the task empty); a description the user wrote is never changed.
 // "Save entry" at the bottom saves it; nothing is saved before that (a PDF or a signature saves first: they are made
 // from the saved entry), and Back asks when something changed.
 // /entry/new?date=…&client=… makes a new entry for that day (and that client).
@@ -53,7 +56,7 @@ import { moneyText } from '@/lib/expense-form';
 import { goBack } from '@/lib/go-back';
 import { money } from '@/lib/money';
 import { sendReminder } from '@/lib/remind';
-import { draftOf, newKey, parseRate, sheetLines, sheetProblem, sheetTotals, toEdit, type EditLine, type SheetLine } from '@/lib/sheet';
+import { describeSheet, draftOf, newKey, parseRate, sheetLines, sheetProblem, sheetTotals, toEdit, type EditLine, type SheetLine } from '@/lib/sheet';
 import { googleMapsUrl, openUrl } from '@/lib/web-links';
 import { GREEN, lookColors, radius, RED, SOFT_RED, SOFT_YELLOW, useColors } from '@/theme';
 
@@ -69,6 +72,7 @@ type Form = {
   paid_at: string | null;
   lines: EditLine[] | null; // the sheet; null = no lines yet: it shows the task as its first line until changed
   tax_rate: string; // as typed ('' = 0)
+  autoDesc: boolean; // the description is empty or made from the sheet: it follows the sheet (never sent)
 };
 
 type Tab = 'task' | 'estimate' | 'invoice';
@@ -89,6 +93,7 @@ const formOf = (e: Entry): Form => ({
   paid_at: e.paid_at,
   lines: e.lines.length ? e.lines.map((l, i) => toEdit(l, `l${i}`)) : null,
   tax_rate: Number(e.tax_rate) ? String(Number(e.tax_rate)) : '',
+  autoDesc: !(e.description || '').trim(),
 });
 
 const fieldsOf = (f: Form): EntryFields => {
@@ -140,6 +145,7 @@ const blankForm = (date?: string): Form => ({
   paid_at: null,
   lines: null,
   tax_rate: '',
+  autoDesc: true,
 });
 
 const timeOf = (hhmm: string) => {
@@ -216,10 +222,15 @@ export default function EntryScreen() {
 
   const change = (patch: Partial<Form>) => setForm((f) => f && { ...f, ...patch });
 
-  /** Every change of the sheet: the first one turns the task's line into the sheet's own lines. */
+  /** Every change of the sheet: the first one turns the task's line into the sheet's own lines. A task with no
+   *  description of its own gets the sheet's lines as its description. */
   const editLines = (fn: (lines: EditLine[]) => EditLine[]) => {
     setSaveError('');
-    setForm((f) => f && { ...f, lines: fn(f.lines ?? draftOf(f.description, f.amount)) });
+    setForm((f) => {
+      if (!f) return f;
+      const lines = fn(f.lines ?? draftOf(f.description, f.amount));
+      return { ...f, lines, ...(f.autoDesc ? { description: describeSheet(lines) } : {}) };
+    });
   };
 
   /** 🎤 The AI's lines: after the ones already on the sheet (the task's line stays), with Undo in the note. */
@@ -278,7 +289,7 @@ export default function EntryScreen() {
       router.setParams({ id: e.id });
     }
     const f = formOf(e);
-    setForm(f);
+    setForm((now) => ({ ...f, autoDesc: now?.autoDesc ?? f.autoDesc })); // a description made from the sheet keeps following it
     setSaved(f);
   };
 
@@ -437,6 +448,39 @@ export default function EntryScreen() {
   const words = signWords(clientLang, { number: signFor?.est_number, total: Number(signFor?.total ?? 0) });
   const hasLines = sheetLines(shownLines).length > 0;
 
+  // the client: the same block on the Task, Estimate and Invoice tabs (owner, 2026-12-09)
+  const clientBlock =
+    client && form.client_id ? (
+      <View style={[styles.card, { backgroundColor: colors.card }]}>
+        <View style={styles.clientHead}>
+          <Pressable onPress={() => router.push({ pathname: '/client/[id]', params: { id: client.id } })} style={{ flex: 1 }} accessibilityRole="link">
+            <Text numberOfLines={1} style={[styles.clientName, { color: colors.text }]}>👤 {client.name}</Text>
+            {!!client.phone && <Text style={[styles.hint, { color: colors.muted }]}>{client.phone}</Text>}
+          </Pressable>
+          <Pressable onPress={() => setPicking(true)} hitSlop={10} accessibilityRole="button">
+            <Text style={[styles.link, { color: colors.accent }]}>{t('Change')}</Text>
+          </Pressable>
+        </View>
+        {!desktop && !!client.phone && (
+          <View style={styles.contactRow}>
+            <Pressable onPress={() => openUrl(callUrl(client.phone))} accessibilityRole="button" style={[styles.smallBtn, { borderColor: colors.line }]}>
+              <Text style={[styles.smallBtnText, { color: colors.accent }]}>📞 {t('Call')}</Text>
+            </Pressable>
+            <Pressable onPress={() => openUrl(textUrl(client.phone))} accessibilityRole="button" style={[styles.smallBtn, { borderColor: colors.line }]}>
+              <Text style={[styles.smallBtnText, { color: colors.accent }]}>💬 {t('Text')}</Text>
+            </Pressable>
+          </View>
+        )}
+      </View>
+    ) : (
+      <Pressable
+        onPress={() => setPicking(true)}
+        accessibilityRole="button"
+        style={({ pressed }) => [styles.pickClient, { borderColor: colors.accent, backgroundColor: pressed ? colors.line : colors.card }]}>
+        <Text style={[styles.pickClientText, { color: colors.accent }]}>👤 {t('Choose a client')}</Text>
+      </Pressable>
+    );
+
   return (
     <KeyboardAvoidingView behavior="padding" style={[styles.screen, { backgroundColor: colors.bg }]}>
       <View style={[styles.top, { paddingTop: insets.top + 4 }]}>
@@ -464,8 +508,10 @@ export default function EntryScreen() {
         ))}
       </View>
 
+      {/* own keys: switching between the Task tab and the sheet opens the other one at its top */}
       {tab !== 'task' ? (
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: 24 }]}>
+        <ScrollView key="sheet" keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: 24 }]}>
+          {clientBlock}
           <Text style={[styles.hint, { color: colors.muted }]}>
             {[docNumber ? `№ ${docNumber}` : '', t('PDF language: {language}', { language: LANGUAGES[clientLang] })].filter(Boolean).join(' · ')}
           </Text>
@@ -508,7 +554,7 @@ export default function EntryScreen() {
           </View>
         </ScrollView>
       ) : (
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: 24 }]}>
+        <ScrollView key="task" keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: 24 }]}>
           {look === 'past' && (
             <View style={[styles.banner, { backgroundColor: SOFT_YELLOW }]}>
               <Text style={styles.bannerTitle}>{t('The date passed. Were you there?')}</Text>
@@ -532,37 +578,7 @@ export default function EntryScreen() {
             </View>
           )}
 
-          {/* the client */}
-          {client && form.client_id ? (
-            <View style={[styles.card, { backgroundColor: colors.card }]}>
-              <View style={styles.clientHead}>
-                <Pressable onPress={() => router.push({ pathname: '/client/[id]', params: { id: client.id } })} style={{ flex: 1 }} accessibilityRole="link">
-                  <Text numberOfLines={1} style={[styles.clientName, { color: colors.text }]}>👤 {client.name}</Text>
-                  {!!client.phone && <Text style={[styles.hint, { color: colors.muted }]}>{client.phone}</Text>}
-                </Pressable>
-                <Pressable onPress={() => setPicking(true)} hitSlop={10} accessibilityRole="button">
-                  <Text style={[styles.link, { color: colors.accent }]}>{t('Change')}</Text>
-                </Pressable>
-              </View>
-              {!desktop && !!client.phone && (
-                <View style={styles.contactRow}>
-                  <Pressable onPress={() => openUrl(callUrl(client.phone))} accessibilityRole="button" style={[styles.smallBtn, { borderColor: colors.line }]}>
-                    <Text style={[styles.smallBtnText, { color: colors.accent }]}>📞 {t('Call')}</Text>
-                  </Pressable>
-                  <Pressable onPress={() => openUrl(textUrl(client.phone))} accessibilityRole="button" style={[styles.smallBtn, { borderColor: colors.line }]}>
-                    <Text style={[styles.smallBtnText, { color: colors.accent }]}>💬 {t('Text')}</Text>
-                  </Pressable>
-                </View>
-              )}
-            </View>
-          ) : (
-            <Pressable
-              onPress={() => setPicking(true)}
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.pickClient, { borderColor: colors.accent, backgroundColor: pressed ? colors.line : colors.card }]}>
-              <Text style={[styles.pickClientText, { color: colors.accent }]}>👤 {t('Choose a client')}</Text>
-            </Pressable>
-          )}
+          {clientBlock}
 
           {/* the address: one tap → the route */}
           <View style={{ gap: 6 }}>
@@ -613,10 +629,10 @@ export default function EntryScreen() {
             <VoiceButton
               label={t('Say it')}
               onRecording={setListening}
-              onText={(said) => setForm((f) => f && { ...f, description: f.description.trimEnd() ? `${f.description.trimEnd()} ${said}` : said })}>
+              onText={(said) => setForm((f) => f && { ...f, description: f.description.trimEnd() ? `${f.description.trimEnd()} ${said}` : said, autoDesc: false })}>
               <GrowingInput
                 value={form.description}
-                onChangeText={(description) => change({ description })}
+                onChangeText={(description) => change({ description, autoDesc: !description.trim() })}
                 minHeight={90}
                 placeholder={t('e.g. Fix the kitchen faucet, paint the front door')}
                 placeholderTextColor={colors.faint}
