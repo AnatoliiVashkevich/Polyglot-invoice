@@ -1,6 +1,6 @@
 """database.py - the only file that talks to the Supabase tables (see schema.sql).
 
-ONE LOGIN, ONE SET OF DATA: clients, items, expenses and catalog carry owner_id. Every helper REQUIRES `owner=` and always
+ONE LOGIN, ONE SET OF DATA: clients, entries and expenses carry owner_id. Every helper REQUIRES `owner=` and always
 filters by it, so one user can never read or change another user's rows. Forgetting it raises instead of leaking.
 The businesses row has id = the login's user id.
 """
@@ -17,7 +17,7 @@ load_dotenv(Path(__file__).with_name(".env"))   # SUPABASE_URL / SUPABASE_KEY (t
 supabase: Client = create_client(os.getenv("SUPABASE_URL", ""), os.getenv("SUPABASE_KEY", ""))
 APP_TZ = ZoneInfo(os.getenv("APP_TIMEZONE", "America/New_York"))
 
-OWNER_TABLES = {"clients", "items", "expenses", "catalog"}
+OWNER_TABLES = {"clients", "entries", "expenses"}
 PAGE = 1000   # Supabase returns at most ~1000 rows per request
 
 
@@ -74,14 +74,6 @@ def update_row(table: str, row_id, data: dict, owner) -> dict | None:
 def delete_row(table: str, row_id, owner) -> None:
     _check(table, owner)
     supabase.table(table).delete().eq("owner_id", owner).eq("id", row_id).execute()
-
-
-def series_to_extend(owner, end: str) -> list[dict]:
-    """The visits of repeating series whose visits are made only up to a day before `end` (the calendar asks further).
-    Usually none: the calendar no longer reads every row on each look (owner, 2026-12-03: "the site is slow")."""
-    _check("items", owner)
-    return (supabase.table("items").select("*").eq("owner_id", owner).not_.is_("series_id", "null")
-            .lt("repeat->>made_until", end).order("date").order("id").execute().data or [])
 
 
 # ---------- many rows in ONE request (owner, 2026-12-03: deleting a daily note's visits one by one took ages) ----------

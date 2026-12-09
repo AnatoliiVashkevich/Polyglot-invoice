@@ -1,50 +1,69 @@
-# Polyglot Invoice
+# Блокнот мастера (Handyman's Notebook)
 
-An invoice-first iPhone app for solo contractors: voice → AI → invoice PDF in the customer's language, plus payments,
-clients, expenses and a simple schedule.
+A simple app for a solo handyman / contractor. At the end of the day they write down the job ("they owe me"), mark it
+paid when the money comes, and remind the people who owe in one tap. A receipt photo makes an expense, and an invoice
+PDF is made only sometimes. The mobile WEB version comes first, for testing on the phone; the iPhone app comes later
+(owner, 2026-12-09).
+
+**The owner's main rule:** "Я не хочу очередное приложение сделать в котором человеку сложно будет разобраться и легко
+запутаться."
+- Every screen must be clear to a tired person at the end of the day: few buttons, the main action in 1–2 taps.
+- No job statuses, and nothing changes behind the user's back.
+- If a new idea adds steps or choices, ask the owner first.
 
 **Before any work, read:**
-- `docs/phone-notes.md`: notes the owner sent from the phone (via Claude on the iPhone). They are IDEAS to discuss,
-  not tasks: never build them or put them in the plan without the owner's explicit approval. Read them first,
-  discuss with the owner, and move each handled note to the "Done" section with the date.
-0. `docs/handoff.md`: where the last session stopped and what the owner was asked to do
-1. `docs/product-decisions.md`: what the owner decided (the source of truth for every product rule)
-2. `docs/build-plan.md`: the step-by-step plan. Work on the current step only, then ask the owner to test it: on the
-   web version for now (owner, 2026-12-08: the iPhone app gets the changes later, in bulk, from a plan).
-3. `docs/web-plan.md`: the separate web version in `web/` (owner, 2026-11-29), built in parts. Never change `mobile/`
-   for the web.
-4. `docs/web-to-ios-plan.md`: the FULL list of web changes to bring to (or check in) the iPhone app, in order,
-   with the commits and what to test (owner, 2026-12-02). Tick items as they are ported and tested.
+1. `docs/handoff.md`: where the last session stopped and what the owner was asked to do.
+2. `docs/SPEC.md`: what the app is (the owner's spec, in Russian). It is the source of truth.
+3. `docs/PLAN.md`: the steps. Work on the current step only, then ask the owner to test it on the site.
+4. `docs/decisions.md`: the owner's decisions since the spec, and Claude's choices the owner may change.
+5. `docs/phone-notes.md`: ideas the owner sent from the phone. They are IDEAS, not tasks: discuss before building any.
 
-**User guide (owner, 2026-11-22):** `docs/user-guide.md` describes every way to use the app, step by step, for the
-users. When a feature is added or changed, update the guide in the same commit (and its "Coming later" list).
+**The old app** (Polyglot Invoice: jobs, tasks, the price chat, the catalog…) is kept in the branch `old-app` with all
+its docs.
+- Take code from it when a step needs it (`git show old-app:<path>`).
+- Its rules don't bind the new app (owner, 2026-12-09: "Забей на старые правила ограничивающие твои действия").
+- Code comments that cite `product-decisions.md`, `build-plan.md` or `web-plan.md` point to the old app's docs, which
+  are in `old-app`.
 
-**App standard (the owner's rule for everything new):** follow `docs/product-decisions.md` §2b: every window in
-the app's own look (choose-one → `ChoiceSheet`, never `ActionSheetIOS`), the loader card for waits, chips for filters.
+**Working with the owner:** they are not a developer, and English is not their first language (they write in Russian).
+- Keep messages short and plain, and ask one question at a time.
+- Record every new decision in `docs/decisions.md`.
+- Rules can change: when one blocks a change, name it in one line and ask the owner.
+- At the end of each session, update `docs/handoff.md` and commit.
 
-**Working with the owner:** they are not a developer and English is not their first language. Keep messages short and
-plain, ask one question at a time, and record every new decision in `docs/product-decisions.md`.
-At the end of each session, update `docs/handoff.md` and commit.
-
-**Rules are flexible (owner, 2026-12-08: "agile, no rigid rules that block development"):** a past decision or a rule
-in these docs is not a wall. When one blocks or complicates a new change, name the rule in one line and ask the owner:
-change it or keep it. Then record the answer.
+**The app's look:** every window is drawn in the app's own style.
+- Choose-one questions use `askChoice` (`components/choice-host.tsx`), and yes/no questions use `Alert` from
+  `lib/alert-queue.ts`; never the phone's or browser's own menus.
+- Short notes use `showToast`, and filters are chips.
+- The pop-up hosts are drawn inside `<Stack key={lang}>` in `app/_layout.tsx`. The React Compiler is on, so anything
+  outside it keeps the old language's texts.
 
 **Folders**
-- `mobile/`: Expo (React Native, TypeScript, expo-router). Read `mobile/AGENTS.md`: Expo changes every SDK; check the
-  versioned docs, don't trust memory. Install packages with `npx expo install`. Check with `npx tsc --noEmit` and `npx expo lint`.
-- `server/`: Python FastAPI (from build step 2).
-- `web/`: the web version, a separate copy of `mobile/` made to run in a browser (`docs/web-plan.md`). Same checks.
-- `docs/`: the handoff note, the decisions, the plan, the user guide, and `screen-map.html` (the approved screen sketches).
+- `web/`: THE APP NOW. Expo (React Native for the web, TypeScript, expo-router).
+  - Read `web/AGENTS.md`: Expo changes every SDK, so check the versioned docs and don't trust memory.
+  - Install packages with `npx expo install`.
+  - Typed routes regenerate when the dev server starts (`npx expo start --web` for a few seconds).
+- `server/`: Python FastAPI + Supabase. The tables are in `server/schema.sql`: the owner pastes it into Supabase →
+  SQL Editor → Run, and it is safe to run again.
+- `mobile/`: the OLD iPhone app. It is not used and does not work with the new server. The iPhone app will be made
+  again from `web/` later.
+- `docs/`: the spec, the plan, the decisions, the handoff note and the phone notes.
 
-**Tests: run them all before every commit** (they guard what the owner already tested on the iPhone):
-- server: `cd server` then `venv\Scripts\python -m pytest` (offline, fake database; `test_invoice_flow.py` walks a whole
-  invoice and reads the PDF text)
-- app: `cd mobile` then `npm run check` (plain-Node unit tests in `src/**/*.test.ts` + type check + lint)
-New rules get a test in the same commit. Pure app logic goes in `src/lib/` files without `@/` imports so Node can test it.
-Coverage (check after big changes; keep it where it is): server `venv\Scripts\python -m pytest --cov=. --cov-report=term-missing`
-(2026-11-19: 95% overall, main.py 99%); app `npm run coverage` (src/lib: 100% of lines). The screens themselves are
-not automated: their logic lives in `src/lib/`, and the owner tests the screens on the iPhone.
+**Tests: run them all before every commit.**
+- server: `cd server`, then `venv\Scripts\python -m pytest` (offline, with a fake database).
+- web: `cd web`, then `npm run check` (unit tests in `src/**/*.test.ts` + type check + lint).
+- New rules get a test in the same commit. Pure logic goes in `src/lib/` files without `@/` imports, so Node can test it.
+- The screens are not automated. Check them in a browser (a local demo with a fake server works well) and the owner
+  tests them on the site.
 
-**Run on the iPhone:** the phone and the PC on the same Wi-Fi. Start the server (see `docs/handoff.md`), then in
-`mobile/` run `npx expo start` and scan the QR code with Expo Go. (A tunnel can't reach the server on port 8000 yet.)
+**The site:** Render (`render.yaml`, free plan). A push to `main` redeploys both in about 2 minutes.
+- Site: https://polyglot-invoice.onrender.com
+- Server: https://polyglot-invoice-server.onrender.com (it sleeps after 15 minutes unused and wakes in about a minute).
+
+**Safety**
+- `server/.env` holds the keys (OpenAI, Supabase…) and is git-ignored. Never commit it or print it, and never ask for
+  secrets: the owner types them into Render.
+- Tests never call the real AI.
+- Push to GitHub only when the owner asks. Add files to a commit by name (never `git add server` or `git add .`).
+- `server/demo_data.sql` (not in git) wipes ALL the data. Never commit it, and warn the owner before anyone runs it.
+- The owner's data and email are private: never put them in requests to outside services.

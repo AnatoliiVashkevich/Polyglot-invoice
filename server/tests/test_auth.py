@@ -95,11 +95,11 @@ def test_refresh_gives_a_new_session_or_asks_to_sign_in(web):
 
 
 def test_who_is_calling(web):
-    assert web.get("/api/items").status_code == 401                                         # no token
-    assert web.get("/api/items", headers={"Authorization": "Bearer bad"}).status_code == 401  # expired
-    assert web.get("/api/items", headers={"Authorization": "Bearer good"}).status_code == 200
+    assert web.get("/api/entries").status_code == 401                                         # no token
+    assert web.get("/api/entries", headers={"Authorization": "Bearer bad"}).status_code == 401  # expired
+    assert web.get("/api/entries", headers={"Authorization": "Bearer good"}).status_code == 200
     assert auth._cache["good"][1] == "user1"                                                 # remembered for 5 min
-    assert web.get("/api/items", headers={"Authorization": "Bearer good"}).status_code == 200
+    assert web.get("/api/entries", headers={"Authorization": "Bearer good"}).status_code == 200
 
 
 def test_delete_account(web, sb):

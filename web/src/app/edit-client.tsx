@@ -1,8 +1,7 @@
 // EDIT CLIENT (/edit-client?id=…) and NEW CLIENT (/edit-client): one screen with every field, Save at the bottom.
-// New client starts with the same search as an invoice (your clients, phone contacts, "New client …"): a phone contact
-// fills the form in; an existing client opens their page (no duplicates).
-// Editing also offers "Delete client": their jobs and expenses stay (without the client), so no money record is lost.
-// "Other addresses": a rental, an office… (the main Address is the billing one); jobs can be at any of them.
+// The client's language: reminders (and later the documents) go out in it.
+// Editing also offers "Delete client": their entries and expenses stay (without the client), so no money record is lost.
+// "Other addresses": a rental, an office… (the main Address is the billing one); entries can be at any of them.
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -10,11 +9,9 @@ import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSh
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BigButton, Chip, Field } from '@/components/form';
-import { CustomerStep } from '@/components/invoice/customer-step';
 import { LANGUAGES, t, type Lang } from '@/i18n';
-import { CLIENT_COPY } from '@/lib/features';
-import { deleteClient, fetchClients, fetchSettings, getClient, storeClient, type Client, type ClientFields } from '@/lib/clients';
-import { kindColors, radius, useColors } from '@/theme';
+import { deleteClient, getClient, storeClient, type ClientFields } from '@/lib/clients';
+import { radius, RED, useColors } from '@/theme';
 import { Alert } from '@/lib/alert-queue';
 import { goBack } from '@/lib/go-back';
 
@@ -24,25 +21,14 @@ export default function EditClientScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const [fields, setFields] = useState<ClientFields | null>(null);
-  const [clients, setClients] = useState<Client[] | null>(null); // new client: the search list
-  const [fromContacts, setFromContacts] = useState(false);
+  const [fields, setFields] = useState<ClientFields | null>(id ? null : EMPTY);
   const [start, setStart] = useState<ClientFields>(EMPTY);
-  const [docLang, setDocLang] = useState<Lang>('en');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [tried, setTried] = useState(false); // Save with the name empty (§6q)
 
   useEffect(() => {
-    fetchSettings()
-      .then((s) => setDocLang(s.doc_language))
-      .catch(() => {});
-    if (!id) {
-      fetchClients()
-        .then(setClients)
-        .catch((e) => setError(t(e instanceof Error ? e.message : 'Could not load.')));
-      return;
-    }
+    if (!id) return;
     getClient(id)
       .then((c) => {
         const f: ClientFields = {
@@ -92,8 +78,7 @@ export default function EditClientScreen() {
       };
       // a new client without other addresses doesn't send the list (works before the database has the column)
       const body = !id && trimmed.addresses.length === 0 ? { ...trimmed, addresses: undefined } : trimmed;
-      // from the phone contacts: a client with the same phone or email is used, not duplicated
-      const saved = await storeClient((fromContacts ? { ...body, use_existing: true } : body) as ClientFields, id);
+      const saved = await storeClient(body as ClientFields, id);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       if (id) goBack();
       else router.replace({ pathname: '/client/[id]', params: { id: saved.id } });
@@ -114,7 +99,7 @@ export default function EditClientScreen() {
         onPress: async () => {
           try {
             await deleteClient(id);
-            router.dismissTo('/clients');
+            router.replace('/clients');
           } catch (e) {
             Alert.alert(t(e instanceof Error ? e.message : 'Something went wrong.'));
           }
@@ -132,25 +117,7 @@ export default function EditClientScreen() {
         <View style={{ width: 84 }} />
       </View>
 
-      {!id && !fields ? (
-        <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-          <Text style={[styles.title, { color: colors.text }]}>{t('Who is the new client?')}</Text>
-          {clients ? (
-            <CustomerStep
-              clients={clients}
-              onPick={(draft) => {
-                if (draft.id) return router.replace({ pathname: '/client/[id]', params: { id: draft.id } }); // already a client
-                setFromContacts(!!draft.fromContacts);
-                setFields({ ...EMPTY, name: draft.name, phone: draft.phone, email: draft.email, address: draft.address });
-              }}
-            />
-          ) : error ? (
-            <Text style={[styles.error, { marginTop: 40, textAlign: 'center' }]}>{error}</Text>
-          ) : (
-            <ActivityIndicator style={{ marginTop: 40 }} />
-          )}
-        </ScrollView>
-      ) : !fields ? (
+      {!fields ? (
         error ? (
           <Text style={[styles.error, { marginTop: 40, textAlign: 'center' }]}>{error}</Text>
         ) : (
@@ -170,7 +137,7 @@ export default function EditClientScreen() {
                   onPress={() => set({ addresses: fields.addresses.filter((_, j) => j !== i) })}
                   hitSlop={10}
                   accessibilityLabel={t('Remove')}>
-                  <Text style={[styles.small, { color: kindColors.unpaid, fontWeight: '700' }]}>{t('Remove')}</Text>
+                  <Text style={[styles.small, { color: RED, fontWeight: '700' }]}>{t('Remove')}</Text>
                 </Pressable>
               </View>
               <Field value={a.label} onChangeText={(v) => setAddr(i, { label: v })} placeholder={t('Name, e.g. Rental, Office')} />
@@ -191,35 +158,27 @@ export default function EditClientScreen() {
             style={{ minHeight: 90, paddingTop: 12, textAlignVertical: 'top' }}
           />
 
-          {CLIENT_COPY && (
           <View style={[styles.langCard, { backgroundColor: colors.card }]}>
-            <Text style={[styles.langTitle, { color: colors.text }]}>{t('Also send a copy in your client’s language?')}</Text>
-            <Text style={[styles.small, { color: colors.muted }]}>
-              {t('The invoice is always in {lang}. If your client reads another language better, they also get a copy in that language.', {
-                lang: LANGUAGES[docLang],
-              })}
-            </Text>
+            <Text style={[styles.langTitle, { color: colors.text }]}>{t('Client’s language')}</Text>
+            <Text style={[styles.small, { color: colors.muted }]}>{t('Reminders go out in this language.')}</Text>
             <View style={styles.chips}>
-              <Chip
-                label={t('No, {lang} only', { lang: LANGUAGES[docLang] })}
-                active={!fields.preferred_language || fields.preferred_language === docLang}
-                onPress={() => set({ preferred_language: '' })}
-              />
-              {(Object.keys(LANGUAGES) as Lang[])
-                .filter((l) => l !== docLang)
-                .map((l) => (
-                  <Chip key={l} label={LANGUAGES[l]} active={fields.preferred_language === l} onPress={() => set({ preferred_language: l })} />
-                ))}
+              {(Object.keys(LANGUAGES) as Lang[]).map((l) => (
+                <Chip
+                  key={l}
+                  label={LANGUAGES[l]}
+                  active={fields.preferred_language === l}
+                  onPress={() => set({ preferred_language: fields.preferred_language === l ? '' : l })}
+                />
+              ))}
             </View>
           </View>
-          )}
 
           {!!id && (
             <Pressable
               onPress={remove}
               accessibilityRole="button"
               style={({ pressed }) => [styles.deleteBtn, { borderColor: colors.line, backgroundColor: pressed ? colors.line : colors.card }]}>
-              <Text style={[styles.deleteText, { color: kindColors.unpaid }]}>{t('Delete client')}</Text>
+              <Text style={[styles.deleteText, { color: RED }]}>{t('Delete client')}</Text>
             </Pressable>
           )}
         </ScrollView>

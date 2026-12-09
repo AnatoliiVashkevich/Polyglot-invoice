@@ -37,5 +37,6 @@ test('times show as AM / PM', () => {
 test('month, day and weekday names for the calendar', () => {
   assert.equal(formatMonth('2026-11', 'en-US'), 'November');
   assert.equal(formatDay('2026-11-19', 'en-US'), 'Thursday, November 19');
-  assert.deepEqual(weekdayNames('en-US'), ['S', 'M', 'T', 'W', 'T', 'F', 'S']);
+  assert.deepEqual(weekdayNames('en-US'), ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
+  assert.deepEqual(weekdayNames('ru-RU'), ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб']);
 });

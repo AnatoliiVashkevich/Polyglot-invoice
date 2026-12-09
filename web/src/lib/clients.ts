@@ -1,8 +1,7 @@
-// Clients, settings and invoice numbers from the server.
+// Clients and settings from the server.
 import { api } from '@/lib/api';
 import type { Lang } from '@/i18n';
 import type { ClientAddress } from '@/lib/client-tools';
-import type { TaxAppliesTo } from '@/lib/invoice-math';
 
 export type Client = {
   id: string;
@@ -13,13 +12,10 @@ export type Client = {
   notes: string;
   preferred_language: '' | Lang;
   addresses?: ClientAddress[]; // other job addresses (address = the billing one)
-  last_used?: string; // when their newest job was created ('' = never)
-  paid?: number; // the Clients list: all paid invoices
-  owes?: number; // the Clients list: invoices sent and waiting for money
-  flags?: string[]; // the Clients list filters: action, late, not_sent, upcoming (server job_flags)
+  last_used?: string; // the Clients list: when their newest entry was made ('' = never)
+  owes?: number; // the Clients list: money waited for
+  late?: boolean; // the Clients list: some of it is past its due date
 };
-
-export type ClientDraft = Omit<Client, 'id' | 'notes' | 'last_used' | 'paid' | 'owes' | 'addresses'> & { id?: string; fromContacts?: boolean };
 
 export type Settings = {
   name: string;
@@ -32,7 +28,6 @@ export type Settings = {
   trade?: string; // "What kind of work do you do?" — the AI reads words in this sense
   signature?: string; // web: the owner's signature (a PNG data URL) printed on invoices / estimates; '' = none
   tax_rate: number | string;
-  tax_applies_to: TaxAppliesTo;
   due_days: 0 | 7 | 15 | 30;
   invoice_terms: string;
 };
@@ -59,21 +54,7 @@ export const deleteClient = (id: string) => api<void>(`/api/clients/${id}`, { me
 
 export const fetchSettings = () => api<Settings>('/api/settings');
 
-export const fetchNextNumber = (kind: 'invoice' | 'estimate') =>
-  api<{ number: string }>(`/api/next-number?kind=${kind}`).then((r) => r.number);
-
-const FIELDS = ['name', 'phone', 'email', 'address', 'preferred_language'] as const;
-
-/** Save the customer from step 2: new → created (a phone contact reuses a matching client), changed → updated. */
-export async function saveClient(draft: ClientDraft, original?: Client): Promise<Client> {
-  const body = Object.fromEntries(FIELDS.map((k) => [k, String(draft[k] ?? '').trim()]));
-  if (!draft.id) {
-    return api<Client>('/api/clients', { method: 'POST', body: { ...body, use_existing: !!draft.fromContacts } });
-  }
-  const changed = Object.fromEntries(Object.entries(body).filter(([k, v]) => original?.[k as keyof Client] !== v));
-  if (!original || Object.keys(changed).length === 0) return original ?? (await api<Client>(`/api/clients/${draft.id}`));
-  return api<Client>(`/api/clients/${draft.id}`, { method: 'PATCH', body: changed });
-}
+export const saveSettings = (body: Partial<Settings>) => api<Settings>('/api/settings', { method: 'PATCH', body });
 
 /** "The client's info could be tidier" (owner, 2026-12-03): suggested fixes, "was → becomes" — the address via the US
  *  Census Bureau's free checker (full, with the ZIP), name / phone / email by plain rules. Nothing changes until he

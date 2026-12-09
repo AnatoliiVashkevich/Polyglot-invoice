@@ -112,7 +112,7 @@ def store(monkeypatch):
 
 def test_a_query_without_an_owner_or_on_an_unknown_table_is_refused(store):
     with pytest.raises(RuntimeError, match="without an owner"):
-        database.list_rows("items", None)
+        database.list_rows("entries", None)
     with pytest.raises(RuntimeError, match="Unknown table"):
         database.get_row("businesses", "x", "u1")
 
@@ -132,9 +132,9 @@ def test_rows_are_always_the_owners_and_never_change_hands(store):
 def test_long_lists_are_read_page_by_page_with_filters(store, monkeypatch):
     monkeypatch.setattr(database, "PAGE", 2)
     for i in range(5):
-        database.insert_row("items", {"id": f"i{i}", "kind": "task", "date": f"2026-11-0{i + 1}"}, "u1")
-    assert len(database.list_rows("items", "u1")) == 5
-    got = database.list_rows("items", "u1", gte={"date": "2026-11-02"}, lte={"date": "2026-11-04"}, kind="task")
+        database.insert_row("entries", {"id": f"i{i}", "kind": "task", "date": f"2026-11-0{i + 1}"}, "u1")
+    assert len(database.list_rows("entries", "u1")) == 5
+    got = database.list_rows("entries", "u1", gte={"date": "2026-11-02"}, lte={"date": "2026-11-04"}, kind="task")
     assert [r["id"] for r in got] == ["i1", "i2", "i3"]
 
 
@@ -148,28 +148,18 @@ def test_the_business_row(store):
 
 
 def test_many_rows_in_one_request_still_only_the_owners(store):
-    database.insert_rows("items", [{"id": f"i{i}", "series_id": "s", "date": f"2026-11-0{i + 1}", "status": "created",
+    database.insert_rows("entries", [{"id": f"i{i}", "series_id": "s", "date": f"2026-11-0{i + 1}", "status": "created",
                                     "owner_id": "u2"} for i in range(4)], "u1")
-    database.insert_rows("items", [], "u1")                                                  # nothing: no request
-    database.insert_row("items", {"id": "x", "series_id": "s", "date": "2026-11-03"}, "u2")
-    assert [c for c in store.calls if c[0] == "insert"][0] == ("insert", "items", 4)
-    assert len(database.list_rows("items", "u1")) == 4                                       # owner_id can't be forced
-    database.update_where("items", "u1", {"status": "done", "owner_id": "u2"}, gt={"date": "2026-11-02"}, series_id="s")
-    assert [r["status"] for r in database.list_rows("items", "u1", order="date")] == ["created", "created", "done", "done"]
-    database.delete_where("items", "u1", gte={"date": "2026-11-02"}, neq={"status": "done"}, series_id="s")
-    assert [r["id"] for r in database.list_rows("items", "u1")] == ["i0", "i2", "i3"]
-    database.update_where("items", "u1", {"status": "x"})                                    # no filter: refused quietly
-    database.delete_where("items", "u1")
-    assert len(database.list_rows("items", "u1")) == 3 and database.get_row("items", "x", "u2")
+    database.insert_rows("entries", [], "u1")                                                  # nothing: no request
+    database.insert_row("entries", {"id": "x", "series_id": "s", "date": "2026-11-03"}, "u2")
+    assert [c for c in store.calls if c[0] == "insert"][0] == ("insert", "entries", 4)
+    assert len(database.list_rows("entries", "u1")) == 4                                       # owner_id can't be forced
+    database.update_where("entries", "u1", {"status": "done", "owner_id": "u2"}, gt={"date": "2026-11-02"}, series_id="s")
+    assert [r["status"] for r in database.list_rows("entries", "u1", order="date")] == ["created", "created", "done", "done"]
+    database.delete_where("entries", "u1", gte={"date": "2026-11-02"}, neq={"status": "done"}, series_id="s")
+    assert [r["id"] for r in database.list_rows("entries", "u1")] == ["i0", "i2", "i3"]
+    database.update_where("entries", "u1", {"status": "x"})                                    # no filter: refused quietly
+    database.delete_where("entries", "u1")
+    assert len(database.list_rows("entries", "u1")) == 3 and database.get_row("entries", "x", "u2")
     with pytest.raises(RuntimeError, match="without an owner"):
-        database.delete_where("items", None, series_id="s")
-
-
-def test_only_the_series_that_need_more_visits_are_read(store):
-    database.insert_row("items", {"id": "a", "series_id": "s1", "date": "2026-11-01", "repeat": {"made_until": "2026-12-01"}}, "u1")
-    database.insert_row("items", {"id": "b", "series_id": "s2", "date": "2026-11-01", "repeat": {"made_until": "2027-12-01"}}, "u1")
-    database.insert_row("items", {"id": "c", "series_id": None, "date": "2026-11-02"}, "u1")
-    database.insert_row("items", {"id": "d", "series_id": "s3", "date": "2026-11-01", "repeat": {"made_until": "2026-01-01"}}, "u2")
-    assert [r["id"] for r in database.series_to_extend("u1", "2027-01-31")] == ["a"]
-    with pytest.raises(RuntimeError, match="without an owner"):
-        database.series_to_extend(None, "2027-01-31")
+        database.delete_where("entries", None, series_id="s")

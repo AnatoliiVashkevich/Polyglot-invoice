@@ -2,7 +2,7 @@
 // Gmail or WhatsApp, so the PDF is downloaded and the letter / message opens filled in; the user attaches the PDF.
 // Then "Did you send it?" decides Sent (§6x: "Sent" only when really sent). No "@/" imports: tested with plain Node.
 
-import { usd } from './reminders.ts';
+import { money as usd } from './money.ts';
 
 export type SendWay = 'gmail' | 'mailapp' | 'whatsapp' | 'download';
 

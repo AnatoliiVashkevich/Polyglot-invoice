@@ -80,7 +80,7 @@ export default function SignInScreen() {
       automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.content, { paddingTop: insets.top + 48, paddingBottom: insets.bottom + 24 }]}>
-        <Text style={[styles.brand, { color: colors.accent }]}>Polyglot Invoice</Text>
+        <Text style={[styles.brand, { color: colors.accent }]}>{t('Handyman’s Notebook')}</Text>
         <Text style={[styles.title, { color: colors.text }]}>
           {mode === 'in' ? t('Sign in') : mode === 'up' ? t('Create your account') : t('Forgot your password?')}
         </Text>

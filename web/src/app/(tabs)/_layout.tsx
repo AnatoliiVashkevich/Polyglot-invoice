@@ -1,7 +1,5 @@
-// WEB VERSION (web/, owner 2026-11-29). Calendar · Clients · Money · Settings:
-//   phone width → a bar at the bottom, like the iPhone app;  computer width → a menu on the left (lib/layout.ts).
-// (The iPhone app uses the iPhone's own tab bar, NativeTabs; the browser gets this one.)
-import { usePathname } from 'expo-router';
+// The four screens (docs/SPEC.md §3): Calendar · Clients · Money · Expenses. Settings: the ⚙️ at the top of the
+// Calendar. Phone width → a bar at the bottom; computer width → a menu on the left (lib/layout.ts).
 import { TabList, Tabs, TabSlot, TabTrigger, type TabTriggerSlotProps } from 'expo-router/ui';
 import { Pressable, StyleSheet, Text, View, type PressableProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,7 +13,7 @@ const TABS = [
   { name: 'index', href: '/', icon: '📅', label: 'Calendar' },
   { name: 'clients', href: '/clients', icon: '👥', label: 'Clients' },
   { name: 'money', href: '/money', icon: '💲', label: 'Money' },
-  { name: 'settings', href: '/settings', icon: '⚙️', label: 'Settings' },
+  { name: 'expenses', href: '/expenses', icon: '🧾', label: 'Expenses' },
 ] as const;
 
 type ButtonProps = TabTriggerSlotProps & { icon: string; label: string; desktop: boolean };
@@ -44,8 +42,6 @@ export default function TabsLayout() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const desktop = useDesktop();
-  const path = usePathname();
-  const wide = path === '/' || path === '/money'; // Calendar and Money use the whole width (two columns); Clients, Settings: a centered column
   const list = (
     <TabList
       style={
@@ -53,7 +49,7 @@ export default function TabsLayout() {
           ? [styles.sideBar, { width: SIDEBAR_WIDTH, borderRightColor: colors.line }]
           : [styles.bottomBar, { paddingBottom: insets.bottom, borderTopColor: colors.line, backgroundColor: colors.card }]
       }>
-      {desktop && <Text style={[styles.brandText, { color: colors.accent }]}>Polyglot Invoice</Text>}
+      {desktop && <Text style={[styles.brandText, { color: colors.accent }]}>{t('Handyman’s Notebook')}</Text>}
       {TABS.map((tab) => (
         <TabTrigger key={tab.name} name={tab.name} href={tab.href} asChild>
           <TabButton icon={tab.icon} label={t(tab.label)} desktop={desktop} />
@@ -65,7 +61,7 @@ export default function TabsLayout() {
     <Tabs style={{ flex: 1, flexDirection: desktop ? 'row' : 'column', backgroundColor: colors.bg }}>
       {desktop && list}
       <View style={{ flex: 1, alignItems: 'center' }}>
-        <TabSlot style={{ flex: 1, width: '100%', maxWidth: desktop && !wide ? PAGE_MAX : undefined }} />
+        <TabSlot style={{ flex: 1, width: '100%', maxWidth: desktop ? PAGE_MAX : undefined }} />
       </View>
       {!desktop && list}
     </Tabs>

@@ -28,7 +28,7 @@ def test_a_receipt_photo_is_read_for_the_user_to_check(api, monkeypatch):
     assert r.json() == {"store": "Home Depot", "date": "2026-11-18", "amount": 86.43, "category": "Materials",
                         "description": "Плитка и затирка"}
     call = fake_ai.calls[0]
-    assert "Russian" in call["instructions"] and "Handyman" in call["instructions"] and "2026-11-19" in call["instructions"]
+    assert "Russian" in call["instructions"] and "Handyman" in call["instructions"] and "2026-12-08" in call["instructions"]
     picture = call["input"][0]["content"][1]
     assert picture["type"] == "input_image" and picture["image_url"].startswith("data:image/jpeg;base64,")
 
@@ -122,34 +122,3 @@ def test_a_pdf_receipt_is_read_as_a_file_and_kept(api, monkeypatch):
     assert path.endswith(".pdf")
     got = api.get(f"/api/expenses/{eid}/photo")
     assert got.headers["content-type"] == "application/pdf" and got.content == b"%PDF-1.7 fake"
-
-
-
-def test_a_receipt_from_the_materials_window_becomes_one_expense_with_its_store_and_date(api):
-    """Step 8 part 3: Create with a receipt photo -> one expense (store, receipt date), ids back for the photo."""
-    from tests.test_api import new_client, new_invoice
-    cid = new_client(api)["id"]
-    inv = new_invoice(api, cid, expenses=[{"description": "Hinges, paint", "amount": 86.43, "add_to_invoice": False,
-                                           "store": "Home Depot", "date": "2026-11-17"}])
-    assert len(inv["expense_ids"]) == 1
-    e = api.get(f"/api/expenses/{inv['expense_ids'][0]}").json()
-    assert (e["store"], e["date"], e["amount"], e["item_id"], e["client_id"]) == ("Home Depot", "2026-11-17", 86.43, inv["id"], cid)
-    row = api.post(f"/api/expenses/{e['id']}/photo", files={"photo": JPEG}).json()
-    assert row["photo_url"]
-    plain = new_invoice(api, cid, expenses=[{"description": "Tile", "amount": 20, "add_to_invoice": False}])
-    assert api.get(f"/api/expenses/{plain['expense_ids'][0]}").json()["date"] == "2026-11-19"   # no receipt date: the invoice date
-
-
-def test_the_same_receipt_twice_is_noticed(api):
-    """Counted once: the same amount within 3 days looks like the same receipt."""
-    from tests.test_api import new_client, new_invoice
-    cid = new_client(api)["id"]
-    inv = new_invoice(api, cid, expenses=[{"description": "Paint", "amount": 86.43, "add_to_invoice": False, "store": "Home Depot"}])
-    same = api.get("/api/expenses/similar", params={"amount": 86.43, "date": "2026-11-21"}).json()
-    assert [(x["store"], x["client_name"], x["invoice_number"]) for x in same] == [("Home Depot", "Ann Lee", inv["number"])]
-    assert api.get("/api/expenses/similar", params={"amount": 86.43, "date": "2026-11-25"}).json() == []   # 6 days later
-    assert api.get("/api/expenses/similar", params={"amount": 86.44, "date": "2026-11-19"}).json() == []   # another amount
-    assert api.get("/api/expenses/similar", params={"amount": 5, "date": "bad"}).status_code == 422
-    assert client_as(OTHER).get("/api/expenses/similar", params={"amount": 86.43, "date": "2026-11-19"}).json() == []
-    import main
-    assert main.looks_same({"amount": 1, "date": "nope"}, 1, "2026-11-19") is False

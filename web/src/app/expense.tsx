@@ -1,7 +1,6 @@
-// 🧾 NEW EXPENSE (＋ → Expense) and an EXPENSE (/expense?id=…) — product-decisions.md §6c, step 8 part 2.
-// Take a photo of the store receipt (or pick one) → the AI reads the store, date, total, category and what was bought
-// → the user checks it → Save. The photo is kept with the expense (proof for taxes). Link it to a client, or leave
-// "General business". Delete stays at the bottom (§6h).
+// 🧾 NEW EXPENSE and an EXPENSE (/expense?id=…), docs/SPEC.md §3. A photo of the store receipt (taken on the
+// Expenses screen, or here) → the AI reads the store, the date, the total, the category and what was bought → the user
+// checks it → Save. The photo is kept with the expense (proof for taxes). Delete stays at the bottom.
 import { Modal } from '@/components/web-modal';
 import DateTimePicker from '@/components/date-field';
 import * as Haptics from 'expo-haptics';
@@ -9,15 +8,13 @@ import { Image } from 'expo-image';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, KeyboardAvoidingView, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BigButton, Chip, Field } from '@/components/form';
 import { t } from '@/i18n';
 import { askAiConsent } from '@/lib/ai';
-import { matches } from '@/lib/client-tools';
-import { fetchClients, type Client } from '@/lib/clients';
 import { isoDate, parseIso, todayIso } from '@/lib/dates';
 import { EXPENSE_CATEGORIES, expenseProblem, moneyText, parseMoney } from '@/lib/expense-form';
 import {
@@ -37,18 +34,19 @@ import {
 import { radius, useColors } from '@/theme';
 import { Alert } from '@/lib/alert-queue';
 import { goBack } from '@/lib/go-back';
+import { takePhoto as takeHandedPhoto } from '@/lib/photo-handoff';
 
 type Source = { uri: string; headers?: Record<string, string> };
 
 export default function ExpenseScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { id: editId, client: clientParam } = useLocalSearchParams<{ id?: string; client?: string }>();
+  const { id: editId, photo: photoParam } = useLocalSearchParams<{ id?: string; photo?: string }>();
   const [editing, setEditing] = useState<Expense | null>(null);
   const [loading, setLoading] = useState(!!editId);
-  const [clients, setClients] = useState<Client[]>([]);
 
-  const [newPhoto, setNewPhoto] = useState(''); // a photo taken now, not saved yet
+  const [handed] = useState(() => (photoParam ? takeHandedPhoto() : null)); // taken on the Expenses screen
+  const [newPhoto, setNewPhoto] = useState(handed ?? ''); // a photo taken now, not saved yet
   const [saved, setSaved] = useState<Source | null>(null); // the kept photo of a saved expense
   const [reading, setReading] = useState(false);
   const [readNote, setReadNote] = useState('');
@@ -59,16 +57,11 @@ export default function ExpenseScreen() {
   const [date, setDate] = useState(todayIso());
   const [category, setCategory] = useState<string>('Materials');
   const [description, setDescription] = useState('');
-  const [clientId, setClientId] = useState<string | null>(clientParam ?? null);
-  const [picking, setPicking] = useState(false);
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [tried, setTried] = useState(false);
 
-  useEffect(() => {
-    fetchClients().then(setClients).catch(() => {});
-  }, []);
 
   useEffect(() => {
     if (!editId) return;
@@ -80,14 +73,12 @@ export default function ExpenseScreen() {
         setDate(e.date);
         setCategory(e.category || 'Other');
         setDescription(e.description);
-        setClientId(e.client_id);
         if (e.photo_url) setSaved(await photoSource(e));
       })
       .catch((e) => setError(t(e instanceof Error ? e.message : 'Could not load.')))
       .finally(() => setLoading(false));
   }, [editId]);
 
-  const client = clients.find((c) => c.id === clientId);
   const shownPhoto: Source | null = newPhoto ? { uri: newPhoto } : saved;
   // a PDF receipt (e.g. from an email) can't be drawn as a picture: it shows as 📄 and opens in a preview
   const shownPdf = newPhoto ? isPdf(newPhoto) : !!editing?.photo_url && isPdf(editing.photo_url);
@@ -103,6 +94,38 @@ export default function ExpenseScreen() {
   };
   const openPdf = shareReceipt;
   const screen = useWindowDimensions();
+
+  // the AI reads the photo, if the user agreed to AI
+  const aiRead = async (uri: string) => {
+    if (!(await askAiConsent())) return setReadNote(t('Photo added. Please type the amount and the store.'));
+    setReading(true);
+    try {
+      const r = await readReceipt(uri);
+      if (r.amount) setAmount(moneyText(r.amount));
+      if (r.store) setStore(r.store);
+      if (r.date) setDate(r.date);
+      if (r.category) setCategory(r.category);
+      if (r.description) setDescription(r.description);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setReadNote(t('Read by the AI. Please check the numbers; you can change anything.'));
+    } catch (e) {
+      setReadNote(t(e instanceof Error ? e.message : 'The AI could not read the receipt right now.') + ' ' + t('You can type it in.'));
+    } finally {
+      setReading(false);
+    }
+  };
+
+  const readPhoto = async (uri: string) => {
+    setNewPhoto(uri);
+    setReadNote('');
+    await aiRead(uri);
+  };
+
+  // a photo taken on the Expenses screen: read at once
+  useEffect(() => {
+    if (handed) Promise.resolve(handed).then(aiRead);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // 📷 a photo (camera or library) or 📄 a file (PDF or picture from Files) → the AI reads it, if the user agreed to AI
   const takePhoto = async (from: 'camera' | 'library' | 'file') => {
@@ -129,24 +152,7 @@ export default function ExpenseScreen() {
         const a = res.assets[0];
         uri = await toJpeg(a.uri, a.width, a.height);
       }
-      setNewPhoto(uri);
-      setReadNote('');
-      if (!(await askAiConsent())) return setReadNote(t('Photo added. Please type the amount and the store.'));
-      setReading(true);
-      try {
-        const r = await readReceipt(uri);
-        if (r.amount) setAmount(moneyText(r.amount));
-        if (r.store) setStore(r.store);
-        if (r.date) setDate(r.date);
-        if (r.category) setCategory(r.category);
-        if (r.description) setDescription(r.description);
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        setReadNote(t('Read by the AI. Please check the numbers; you can change anything.'));
-      } catch (e) {
-        setReadNote(t(e instanceof Error ? e.message : 'The AI could not read the receipt right now.') + ' ' + t('You can type it in.'));
-      } finally {
-        setReading(false);
-      }
+      await readPhoto(uri);
     } catch (e) {
       Alert.alert(t(e instanceof Error ? e.message : 'Something went wrong.'));
     }
@@ -158,8 +164,7 @@ export default function ExpenseScreen() {
       store !== editing.store ||
       date !== editing.date ||
       category !== (editing.category || 'Other') ||
-      description !== editing.description ||
-      clientId !== editing.client_id
+      description !== editing.description
     : !!(newPhoto || amount.trim() || store.trim() || description.trim());
 
   const close = () => {
@@ -180,7 +185,7 @@ export default function ExpenseScreen() {
     if (!editing && !(await okToSaveReceipt(value, date))) return; // counted once (§6f)
     setBusy(true);
     setError('');
-    const body = { amount: value, store: store.trim(), date, category, description: description.trim(), client_id: clientId };
+    const body = { amount: value, store: store.trim(), date, category, description: description.trim() };
     try {
       const row = editing ? await patchExpense(editing.id, body) : await createExpense(body);
       if (newPhoto) {
@@ -315,18 +320,6 @@ export default function ExpenseScreen() {
             style={[styles.text, { backgroundColor: colors.field, borderColor: colors.fieldLine, color: colors.text }]}
           />
 
-          <Text style={[styles.section, { color: colors.muted }]}>{t('FOR')}</Text>
-          <Pressable
-            onPress={() => setPicking(true)}
-            accessibilityRole="button"
-            style={[styles.row, { backgroundColor: colors.card, borderColor: colors.line }]}>
-            <Text style={[styles.label, { color: colors.text }]}>{client ? client.name : t('General business')}</Text>
-            <Text style={[styles.link, { color: colors.accent }]}>{t('Change')}</Text>
-          </Pressable>
-          <Text style={[styles.note, { color: colors.muted }]}>
-            {t('Link it to a client if you bought it for their job. Each cost is counted once in your expenses.')}
-          </Text>
-
           {editing && (
             <View style={{ marginTop: 24 }}>
               <BigButton kind="quiet" title={`🗑 ${t('Delete expense')}`} onPress={remove} />
@@ -364,66 +357,7 @@ export default function ExpenseScreen() {
         </View>
       </Modal>
 
-      <ClientPicker
-        visible={picking}
-        clients={clients}
-        onClose={() => setPicking(false)}
-        onPick={(id) => {
-          setClientId(id);
-          setPicking(false);
-        }}
-      />
     </KeyboardAvoidingView>
-  );
-}
-
-/** "For": General business, or one of the user's clients (search by name or phone). */
-function ClientPicker(props: { visible: boolean; clients: Client[]; onClose: () => void; onPick: (id: string | null) => void }) {
-  const { visible, clients, onClose, onPick } = props;
-  const colors = useColors();
-  const insets = useSafeAreaInsets();
-  const [q, setQ] = useState('');
-  const shown = useMemo(() => clients.filter((c) => !q.trim() || matches(q.trim(), c.name, c.phone, c.email)), [clients, q]);
-  return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: 12 }}>
-        <View style={styles.top}>
-          <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button">
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.topBtn, { color: colors.accent }]}>{t('Cancel')}</Text>
-          </Pressable>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.topTitle, { color: colors.muted }]}>{t('For')}</Text>
-          <View style={{ width: 84 }} />
-        </View>
-        <TextInput
-          value={q}
-          onChangeText={setQ}
-          placeholder={t('🔍  Name, phone or email')}
-          placeholderTextColor={colors.faint}
-          autoCorrect={false}
-          clearButtonMode="while-editing"
-          style={[styles.search, { backgroundColor: colors.field, borderColor: colors.fieldLine, color: colors.text }]}
-        />
-        <FlatList
-          data={shown}
-          keyExtractor={(c) => c.id}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ padding: 16, gap: 8, paddingBottom: insets.bottom + 20 }}
-          ListHeaderComponent={
-            <Pressable onPress={() => onPick(null)} accessibilityRole="button" style={[styles.row, { backgroundColor: colors.card, borderColor: colors.line }]}>
-              <Text style={[styles.label, { color: colors.text }]}>🏢 {t('General business')}</Text>
-            </Pressable>
-          }
-          renderItem={({ item: c }) => (
-            <Pressable onPress={() => onPick(c.id)} accessibilityRole="button" style={[styles.row, { backgroundColor: colors.card, borderColor: colors.line }]}>
-              <Text style={[styles.label, { color: colors.text }]} numberOfLines={1}>
-                {c.name}
-              </Text>
-              {!!c.phone && <Text style={[styles.note, { color: colors.muted }]}>{c.phone}</Text>}
-            </Pressable>
-          )}
-        />
-      </View>
-    </Modal>
   );
 }
 

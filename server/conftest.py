@@ -26,5 +26,5 @@ def no_real_ai(monkeypatch):
 @pytest.fixture(autouse=True)
 def plain_sign_in(monkeypatch):
     """The owner's server/.env switches (decisions §15) never change the tests; a test turns them on itself."""
-    for name in ("EMAIL_CHECK", "INVITED_EMAILS", "WEB_URL", "WEB_ORIGINS", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"):
+    for name in ("EMAIL_CHECK", "INVITED_EMAILS", "WEB_URL", "WEB_ORIGINS"):
         monkeypatch.delenv(name, raising=False)

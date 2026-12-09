@@ -90,49 +90,6 @@ def ru_invoice(api):
         {"text": "Перестилка пола на кухне", "qty": 1, "price": 1200}, {"text": "Поездка в магазин", "price": 50}]}).json()
 
 
-def test_lines_written_in_russian_come_out_in_english_and_are_remembered(api, monkeypatch, fake):
-    from tests.test_invoice_flow import pdf_text
-    tr = FakeTranslator()
-    monkeypatch.setattr(ai, "_client", lambda: NS(responses=tr))
-    inv = ru_invoice(api)
-    text = pdf_text(api, inv["id"])
-    assert "Kitchen floor reinstallation" in text and "Trip to the store" in text and "Перестилка" not in text
-    assert len(tr.asked) == 2
-    pdf_text(api, inv["id"])
-    assert len(tr.asked) == 2                                    # remembered: not translated again
-    stored = api.get(f"/api/items/{inv['id']}").json()["lines"]
-    assert stored[0]["text"] == "Перестилка пола на кухне"       # the user's own words stay in the app
-    assert stored[0]["tr"]["en"] == {"src": "Перестилка пола на кухне", "text": "Kitchen floor reinstallation", "v": ai.TR_VERSION}
-
-
-def test_only_a_changed_line_is_translated_again(api, monkeypatch):
-    from tests.test_invoice_flow import pdf_text
-    tr = FakeTranslator()
-    monkeypatch.setattr(ai, "_client", lambda: NS(responses=tr))
-    inv = ru_invoice(api)
-    pdf_text(api, inv["id"])
-    api.patch(f"/api/items/{inv['id']}", json={"lines": [{"text": "Перестилка пола на кухне", "price": 1200},
-                                                          {"text": "Замена плинтуса", "price": 90}]})
-    text = pdf_text(api, inv["id"])
-    assert "Baseboard replacement" in text and tr.asked[2:] == ["Замена плинтуса"]
-
-
-def test_check_in_my_language_and_the_clients_language(api, monkeypatch):
-    from tests.test_invoice_flow import pdf_text
-    tr = FakeTranslator()
-    monkeypatch.setattr(ai, "_client", lambda: NS(responses=tr))
-    inv = ru_invoice(api)
-    assert "Перестилка пола на кухне" in pdf_text(api, inv["id"], lang="ru")   # the user's own words
-    assert "ES:Reinstalación del piso de la cocina" in pdf_text(api, inv["id"], lang="es")
-
-
-def test_without_the_ai_the_pdf_still_works_with_the_users_words(api):
-    from tests.test_invoice_flow import pdf_text
-    inv = ru_invoice(api)                       # conftest: the AI is offline
-    assert "Перестилка пола на кухне" in pdf_text(api, inv["id"])
-    assert "tr" not in api.get(f"/api/items/{inv['id']}").json()["lines"][0]
-
-
 def test_the_translation_rules_carry_the_trade_context():
     assert "{language}" in ai.TRANSLATE_RULES and "Поездка в магазин за материалами" in ai.LINES_RULES
     assert "never gender" in ai.context()
@@ -173,34 +130,6 @@ def test_a_translation_that_mixes_up_the_lines_is_refused(monkeypatch):
     with pytest.raises(ai.AiUnavailable, match="incomplete"):
         ai.translate_texts(["Срал", "Установил дверь"], "en")
     assert "FAITHFUL ABOVE ALL" in ai.TRANSLATE_RULES and "never borrow another line" in ai.TRANSLATE_RULES
-
-
-def test_old_translations_are_made_again_with_the_new_rules(api, monkeypatch, fake):
-    from tests.test_invoice_flow import pdf_text
-    tr = FakeTranslator()
-    monkeypatch.setattr(ai, "_client", lambda: NS(responses=tr))
-    inv = ru_invoice(api)
-    row = fake.tables["items"][inv["id"]]
-    row["lines"][0]["tr"] = {"en": {"src": "Перестилка пола на кухне", "text": "Installed door"}}   # a v1 translation
-    assert "Kitchen floor reinstallation" in pdf_text(api, inv["id"]) and "Installed door" not in pdf_text(api, inv["id"])
-
-
-def test_lines_typed_by_hand_are_checked_on_next(api, monkeypatch):
-    checks = ai.AiChecks(items=[
-        ai.AiCheck(source="1. Срал", question="Что вы имели в виду?", suggestion=""),
-        ai.AiCheck(source="2. Спал", question="Это работа для клиента?", suggestion="Ожидание на объекте"),
-        ai.AiCheck(source="3. Установил дверь", question="", suggestion="", ask_included=False)])
-    fake_ai = use_fake(monkeypatch, answer=checks)
-    r = api.post("/api/ai/check", json={"texts": ["Срал", "Спал", "Установил дверь"]})
-    assert r.status_code == 200 and r.json()["questions"] == [
-        {"index": 0, "question": "Что вы имели в виду?", "suggestion": ""},
-        {"index": 1, "question": "Это работа для клиента?", "suggestion": "Ожидание на объекте"}]
-    assert "not paid work/material" in fake_ai.calls[0]["instructions"]
-    assert api.post("/api/ai/check", json={"texts": ["", " "]}).json() == {"questions": []}
-    use_fake(monkeypatch, error=RuntimeError("down"))
-    assert api.post("/api/ai/check", json={"texts": ["x"]}).status_code == 503
-    use_fake(monkeypatch, answer=ai.AiChecks(items=[ai.AiCheck(source="1. other", question="?", suggestion="")]))
-    assert api.post("/api/ai/check", json={"texts": ["x"]}).status_code == 503       # mixed up: refused
 
 
 def test_one_writing_standard_for_estimates_and_invoices():
@@ -291,25 +220,6 @@ def test_talking_like_to_a_person_one_scope_line_and_the_included_question(api, 
 
 
 # ---------- 🎤 the whole job (§6v) ----------
-def test_the_whole_job_in_one_go(api, monkeypatch):
-    fake_ai = use_fake(monkeypatch, answer=ai.AiJob(client_name="Ann Lee", client_name_other="Энн Ли", date="2026-11-18", lines=[
-        ai.AiLine(text="Door installation", qty=1, price=300, kind="work", question="", suggestion="", ask_included=False)]))
-    r = api.post("/api/ai/job", json={"text": "invoice for Ann Lee, yesterday, door installation 300"})
-    assert r.status_code == 200
-    assert r.json() == {"client_name": "Ann Lee", "client_name_other": "Энн Ли", "date": "2026-11-18",
-                        "lines": [{"text": "Door installation", "qty": 1, "price": 300, "kind": "work"}]}
-    rules = fake_ai.calls[0]["instructions"]
-    assert "Today is 2026-11-19 (Thursday)" in rules and "NEVER invent how a total splits" in rules
-
-
-def test_a_bad_date_from_the_ai_is_left_out_and_no_ai_says_so(api, monkeypatch):
-    use_fake(monkeypatch, answer=ai.AiJob(client_name="", client_name_other="", date="yesterday-ish", lines=[]))
-    assert api.post("/api/ai/job", json={"text": "x"}).json() == {"client_name": "", "client_name_other": "", "date": "", "lines": []}
-    use_fake(monkeypatch, error=RuntimeError("down"))
-    assert api.post("/api/ai/job", json={"text": "x"}).status_code == 503
-
-
-
 def test_lines_in_the_wrong_alphabet_are_asked_again(api, monkeypatch):
     """An English text answered in Russian (an example's language leaked) is asked again with a language nudge."""
     answers = [ai.AiLines(lines=[ai.AiLine(text="Покраска забора", qty=1, price=400, kind="work", question="", suggestion="", ask_included=False)]),
@@ -327,54 +237,3 @@ def test_lines_in_the_wrong_alphabet_are_asked_again(api, monkeypatch):
 
 
 # ---------- ✏️ fixing a translation by hand (§6w) ----------
-def test_a_hand_fixed_translation_is_kept_and_shown_on_the_pdf(api, monkeypatch):
-    from tests.test_invoice_flow import pdf_text
-    tr = FakeTranslator()
-    monkeypatch.setattr(ai, "_client", lambda: NS(responses=tr))
-    inv = ru_invoice(api)
-    got = api.get(f"/api/items/{inv['id']}/translation", params={"lang": "en"}).json()["lines"]
-    assert got[0] == {"index": 0, "text": "Перестилка пола на кухне", "translation": "Kitchen floor reinstallation", "hand": False}
-    r = api.put(f"/api/items/{inv['id']}/translation", json={"lang": "en", "lines": [{"index": 0, "text": "Kitchen flooring replacement"}]})
-    assert r.json()["lines"][0] == {"index": 0, "text": "Перестилка пола на кухне", "translation": "Kitchen flooring replacement", "hand": True}
-    asked = len(tr.asked)
-    assert "Kitchen flooring replacement" in pdf_text(api, inv["id"]) and len(tr.asked) == asked   # kept, no AI
-    # an unrelated edit keeps the fix; "" gives the line back to the AI
-    api.patch(f"/api/items/{inv['id']}", json={"lines": [{"text": "Перестилка пола на кухне", "price": 1200},
-                                                          {"text": "Поездка в магазин", "price": 60}]})
-    assert "Kitchen flooring replacement" in pdf_text(api, inv["id"])
-    api.put(f"/api/items/{inv['id']}/translation", json={"lang": "en", "lines": [{"index": 0, "text": ""}]})
-    assert "Kitchen floor reinstallation" in pdf_text(api, inv["id"])
-
-
-def test_fixing_checks_the_line_and_the_paid_lock(api):
-    inv = ru_invoice(api)
-    assert api.put(f"/api/items/{inv['id']}/translation", json={"lang": "en", "lines": [{"index": 9, "text": "x"}]}).status_code == 400
-    api.patch(f"/api/items/{inv['id']}", json={"status": "paid"})
-    assert api.put(f"/api/items/{inv['id']}/translation", json={"lang": "en", "lines": [{"index": 0, "text": "x"}]}).status_code == 409
-    assert client_as(OTHER).get(f"/api/items/{inv['id']}/translation", params={"lang": "en"}).status_code == 404
-
-
-# ---------- 💲 Fill in prices (§20) ----------
-def test_prices_use_the_job_address_or_the_users_own(api, monkeypatch):
-    from tests.test_prices_first import tv_job
-    fake_ai = use_fake(monkeypatch, answer=tv_job())
-    api.patch("/api/settings", json={"address": "Miami, FL"})
-    r = api.post("/api/ai/prices", json={"texts": ["повесить телевизор"], "address": "Boca Raton, FL"})
-    assert r.status_code == 200 and r.json()["jobs"][0]["title"] == "Повесить телевизор" and r.json()["as_of"]
-    assert r.json()["jobs"][0]["groups"][0]["name"] == "Размер"   # the first version: every group at once
-    assert "Boca Raton" in fake_ai.calls[-1]["input"]
-    assert api.post("/api/ai/prices", json={"texts": ["повесить телевизор"]}).json()["area"] == "Miami, FL"
-    assert "Miami, FL" in fake_ai.calls[-1]["input"]
-    use_fake(monkeypatch, error=RuntimeError("quota"))
-    assert api.post("/api/ai/prices", json={"texts": ["x"]}).status_code == 503
-    assert api.post("/api/ai/prices", json={"texts": []}).status_code == 422
-
-def test_my_prices_are_kept_on_the_server_per_user(api):
-    assert api.get("/api/my-prices").json() == {"prices": {}}
-    r = api.put("/api/my-prices", json={"prices": {"дверь||распашная": 180, "x||y": 0, " ": 5}})
-    assert r.json() == {"prices": {"дверь||распашная": 180}}
-    assert api.get("/api/my-prices").json() == {"prices": {"дверь||распашная": 180}}
-    assert "my_prices" not in api.get("/api/settings").json()
-    assert client_as(OTHER).get("/api/my-prices").json() == {"prices": {}}
-    too_many = {f"k{i}": 1 for i in range(501)}
-    assert api.put("/api/my-prices", json={"prices": too_many}).status_code == 422

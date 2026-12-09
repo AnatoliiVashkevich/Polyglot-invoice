@@ -1,4 +1,4 @@
-# Render (render.com, free plan): the server and the web version online (docs/web-plan.md parts 4 and 5).
+# Render (render.com, free plan): the server and the web version online.
 # Render reads this file from GitHub ("Blueprint"). Secrets are typed into Render's page, never into this file:
 # the lines with "sync: false" ask for their value when the Blueprint is created.
 services:

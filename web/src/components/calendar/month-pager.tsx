@@ -1,13 +1,15 @@
 // The month calendar: swipe left / right between months, tap a day to select it.
-// Each day shows up to 2 colored bars with the customer's first name, then "+n".
+// Each day shows up to 2 colored bars (the entry's money color, the client's first name), then "+n".
 import * as Haptics from 'expo-haptics';
 import { forwardRef, memo, useImperativeHandle, useLayoutEffect, useRef, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 
 import { monthGrid, monthOf, todayIso, weeksIn } from '@/lib/dates';
 import { monthAfterSwipe, threeMonths } from '@/lib/month-pages';
-import { isOverdue, itemColorKey, kindColors, radius, useColors, type Colors } from '@/theme';
-import type { Item } from '@/types';
+import { radius, useColors, type Colors } from '@/theme';
+
+/** One bar on a day: the entry's money color, a sign (✓ paid, ! late, ? the day passed) and a short name. */
+export type DayMark = { id: string; label: string; color: string; sign?: string; faded?: boolean };
 
 export const CELL_HEIGHT = 60; // 2 top + 26 number + 2 × (2 gap + 13 bar) + 2 spare
 const MAX_BARS = 2;
@@ -15,14 +17,12 @@ const MAX_BARS = 2;
 export type MonthPagerHandle = { showMonth: (monthKey: string, animated?: boolean) => void };
 
 type Props = {
-  itemsByDay: Map<string, Item[]>;
+  itemsByDay: Map<string, DayMark[]>;
   selectedDay: string;
   onSelectDay: (day: string) => void;
   onMonthChange: (monthKey: string) => void;
   width?: number; // web, computer: the width of the calendar's column
 };
-
-const firstName = (item: Item) => (item.clientName ? item.clientName.split(' ')[0] : item.title);
 
 // WEB VERSION (owner, 2026-12-01): only 3 months on screen — before, shown, after — rebuilt around the new month after
 // every swipe (lib/month-pages.ts). The iPhone app's list of 121 months lost its place in the browser: it opened on
@@ -88,7 +88,7 @@ export const MonthPager = forwardRef<MonthPagerHandle, Props>(function MonthPage
 type PageProps = {
   monthKey: string;
   width: number;
-  itemsByDay: Map<string, Item[]>;
+  itemsByDay: Map<string, DayMark[]>;
   selectedDay: string;
   onSelectDay: (day: string) => void;
 };
@@ -124,7 +124,7 @@ const MonthPage = memo(function MonthPage({ monthKey, width, itemsByDay, selecte
 
 type CellProps = {
   day: string;
-  items: Item[];
+  items: DayMark[];
   inMonth: boolean;
   isToday: boolean;
   isSelected: boolean;
@@ -158,19 +158,14 @@ function DayCell({ day, items, inMonth, isToday, isSelected, onPress, colors }: 
         </Text>
       </View>
       {/* at most 2 lines under the number: 2 bars, or 1 bar + "+n" (so nothing spills into the next week) */}
-      {items.slice(0, items.length > MAX_BARS ? MAX_BARS - 1 : MAX_BARS).map((item) => {
-        const done = item.status === 'paid' || item.status === 'done';
-        return (
-          <View
-            key={item.id}
-            style={[styles.bar, { backgroundColor: kindColors[itemColorKey(item)], opacity: inMonth ? (done ? 0.45 : 1) : 0.35 }]}>
-            <Text style={styles.barText} numberOfLines={1}>
-              {done && item.kind === 'invoice' ? '✓ ' : isOverdue(item) ? '! ' : ''}
-              {firstName(item)}
-            </Text>
-          </View>
-        );
-      })}
+      {items.slice(0, items.length > MAX_BARS ? MAX_BARS - 1 : MAX_BARS).map((item) => (
+        <View key={item.id} style={[styles.bar, { backgroundColor: item.color, opacity: inMonth ? (item.faded ? 0.45 : 1) : 0.35 }]}>
+          <Text style={styles.barText} numberOfLines={1}>
+            {item.sign ? `${item.sign} ` : ''}
+            {item.label}
+          </Text>
+        </View>
+      ))}
       {items.length > MAX_BARS && (
         <View style={[styles.bar, styles.moreBar, { backgroundColor: colors.line, opacity: inMonth ? 1 : 0.35 }]}>
           <Text style={[styles.barText, { color: colors.muted }]}>+{items.length - MAX_BARS + 1}</Text>

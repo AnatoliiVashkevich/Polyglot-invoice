@@ -1,7 +1,7 @@
-// Colors of Polyglot Invoice. Category colors are shared by the filter chips, the calendar bars and the day list.
+// The app's colors. The money marks' colors are shared by the calendar bars, the rows and the buttons.
 import { useColorScheme } from 'react-native';
 
-import type { Item } from '@/types';
+import type { MoneyLook } from '@/lib/entry-rules';
 
 const light = {
   bg: '#F5F5F8',
@@ -45,24 +45,19 @@ export function useColors(): Colors {
   return useColorScheme() === 'dark' ? dark : light;
 }
 
-export const kindColors = {
-  task: '#3B82F6', // blue
-  estimate: '#8B5CF6', // purple
-  invoice: '#10B981', // green
-  note: '#F59E0B', // amber: notes (no client)
-  unpaid: '#EF4444', // red: an invoice waiting for money (Requested)
-  expense: '#64748B', // slate: an expense
-  action: '#F97316', // orange: the "Needs action" filter chip (§5c)
-} as const;
+/** The color of each money mark (lib/entry-rules.ts moneyLook). */
+export const lookColors: Record<MoneyLook, string> = {
+  none: '#3B82F6', // blue: planned, nothing about money yet
+  past: '#94A3B8', // grey: the day passed, nothing marked ("Were you there?")
+  waiting: '#F59E0B', // amber: waiting for the money
+  late: '#EF4444', // red: a debt, the due date passed
+  paid: '#10B981', // green: paid
+  free: '#64748B', // slate: closed, no charge
+};
 
-export type ColorKey = keyof typeof kindColors;
-
-export { isOverdue } from '@/lib/status';
-
-/** The color of an item on the calendar and in lists. */
-export function itemColorKey(item: Item): ColorKey {
-  if (item.kind === 'invoice' && item.status === 'requested') return 'unpaid';
-  return item.kind;
-}
+export const RED = '#EF4444';
+export const GREEN = '#10B981';
+export const SOFT_YELLOW = '#FEF3C7'; // the "Were you there?" banner
+export const SOFT_RED = '#FEE2E2'; // the "Debt" banner
 
 export const radius = { sm: 8, md: 12, lg: 18, pill: 999 } as const;

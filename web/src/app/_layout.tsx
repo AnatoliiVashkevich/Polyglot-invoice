@@ -1,5 +1,6 @@
-// Root: signed out → the sign-in screen; signed in → the 4 tabs. Full-screen flows (new invoice, job card…) are
-// added here as routes later. The splash screen stays until the saved session has been read.
+// Root: signed out → the sign-in screen; signed in → the 4 tabs (Calendar · Clients · Money · Expenses) and the
+// pages opened from them: an entry's card, a client, an expense, Settings. The splash screen stays until the saved
+// session has been read.
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, usePathname } from 'expo-router';
 import * as SecureStore from '@/lib/storage';
 import * as SplashScreen from 'expo-splash-screen';
@@ -16,14 +17,12 @@ import { useDesktop } from '@/components/use-desktop';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { PAGE_MAX } from '@/lib/layout';
 import { fetchSettings } from '@/lib/clients';
-import { setUpNotifications } from '@/lib/notifications';
 import { installErrorReports, reportError } from '@/lib/error-report';
 
 // web: the app's own errors go to our server (lib/error-report.ts, 2026-12-02), from the very first moment
 installErrorReports();
 
 SplashScreen.preventAutoHideAsync();
-setUpNotifications();
 
 const LANG_KEY = 'app-language'; // the screen language, kept on the iPhone too so the app opens in it at once
 
@@ -77,20 +76,16 @@ function Screens() {
   // web: no iPhone reminders, so no tapped notification to open (owner, 2026-11-29: docs/web-plan.md)
   if (!ready) return null;
   return (
-    // web, computer: pages (a job, a form) stand in a centered column, not across the whole screen (lib/layout.ts)
+    <>
+    {/* web, computer: pages (an entry, a form) stand in a centered column, not across the whole screen (lib/layout.ts) */}
     <Stack key={lang} screenOptions={{ headerShown: false, contentStyle: desktop ? styles.page : undefined }}>
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(tabs)" options={{ contentStyle: styles.full }} />
-        <Stack.Screen name="new-invoice" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
-        <Stack.Screen name="new-task" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
-        <Stack.Screen name="new-note" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
-        <Stack.Screen name="expense" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
-        <Stack.Screen name="job/[id]" />
+        <Stack.Screen name="entry/[id]" />
         <Stack.Screen name="client/[id]" />
-        <Stack.Screen name="catalog" />
-        <Stack.Screen name="profile" />
         <Stack.Screen name="edit-client" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
-        <Stack.Screen name="translation/[id]" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+        <Stack.Screen name="expense" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+        <Stack.Screen name="settings" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="sign-in" />
@@ -98,9 +93,13 @@ function Screens() {
       {/* web: the pages the letters' links and Google come back to, signed in or not (owner, 2026-11-30) */}
       <Stack.Screen name="auth-callback" />
       <Stack.Screen name="new-password" />
-      {/* web: how to save contacts as a file (owner, 2026-12-01): open to anyone the link is sent to */}
-      <Stack.Screen name="help-contacts" />
     </Stack>
+    {/* the pop-ups are drawn again in a new language too (the React Compiler keeps their texts otherwise) */}
+    <ToastHost key={`toast-${lang}`} />
+    <AlertHost key={`alert-${lang}`} />
+    <ChoiceHost key={`choice-${lang}`} />
+    <SendWindowHost key={`send-${lang}`} />
+    </>
   );
 }
 
@@ -131,10 +130,6 @@ export default function RootLayout() {
         <AuthProvider>
           <Screens />
         </AuthProvider>
-        <ToastHost />
-        <AlertHost />
-        <ChoiceHost />
-        <SendWindowHost />
       </ThemeProvider>
     </GestureHandlerRootView>
   );

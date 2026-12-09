@@ -8,6 +8,9 @@ Do not start building any of it and do not add it to build-plan.md or product-de
 Each idea has many details: first discuss it with the owner, assess the risks (don't break what works well now)
 and the convenience for the user. Only what the owner explicitly approves becomes a decision.
 
+**2026-12-09: the new app.** Every note below, up to 2026-12-03, was written for the OLD app (branch `old-app`).
+Some ideas may still fit the new app (`docs/SPEC.md`): ask the owner before using any of them.
+
 ## New
 
 ### 2026-12-02: Idea: "Check prices against the market" (owner) — ✅ first version BUILT 2026-12-02 (owner said "start", §20)

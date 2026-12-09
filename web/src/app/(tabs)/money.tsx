@@ -1,354 +1,281 @@
-// MONEY TAB (product-decisions.md §10, step 8): for a period: Received · Waiting · Expenses, then Profit and how much
-// to set aside for taxes, then the list of payments and expenses, newest first. Under the Profit block (owner,
-// 2026-11-20): the period chips, then the list filters All · Received · Waiting (who still owes) · Expenses. Sales tax collected is owed to the
-// state: shown on its own, not counted as income or profit (§7).
-import * as Haptics from 'expo-haptics';
+// MONEY (docs/SPEC.md §3). On top «Clients owe me»: late ones first (red), then the ones waiting. Each row has two
+// buttons: «Remind» (one tap → a ready message in the client's language) and «Paid». «Remind everyone» goes through
+// the debtors one by one, one message per client. Below: the totals for any period, Earned (by the day paid) and
+// Spent (expenses), and the payments of that period.
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CreateButton } from '@/components/create-button';
-import { ReportSheet } from '@/components/report-sheet';
-import { whileBusy } from '@/components/toast';
+import DateTimePicker from '@/components/date-field';
+import { EntryRow, lookText } from '@/components/entry-row';
+import { BigButton, Chip } from '@/components/form';
+import { SheetHandle, useSheetDrag } from '@/components/sheet-drag';
+import { showToast } from '@/components/toast';
 import { useDesktop } from '@/components/use-desktop';
+import { Modal } from '@/components/web-modal';
 import { locale, t } from '@/i18n';
-import { parseIso, todayIso } from '@/lib/dates';
-import { CALENDAR_PANE } from '@/lib/layout';
-import { money } from '@/lib/money';
-import { filterMoney, toggleFilter, type MoneyFilter } from '@/lib/money-filter';
-import { fetchMoney, type MoneyEntry, type MoneyReport } from '@/lib/money-report';
+import { fetchSettings, type Settings } from '@/lib/clients';
+import { formatShort, isoDate, parseIso, todayIso } from '@/lib/dates';
+import { fetchMoney, patchEntry, type Entry, type MoneyScreen } from '@/lib/entries';
+import { moneyLook, shortText } from '@/lib/entry-rules';
+import { money, sum } from '@/lib/money';
 import { PERIODS, periodRange, type PeriodKey } from '@/lib/periods';
-import { kindColors, radius, useColors } from '@/theme';
+import { sendReminder } from '@/lib/remind';
+import { GREEN, lookColors, radius, RED, useColors } from '@/theme';
 
-const shortDay = (iso: string) => (iso ? parseIso(iso).toLocaleDateString(locale(), { month: 'short', day: 'numeric' }) : '');
+type Period = { key: PeriodKey | 'custom'; start: string; end: string };
 
-export default function MoneyScreen() {
+/** One message per client: their debts together. */
+function byClient(owed: Entry[]): { key: string; name: string; rows: Entry[]; total: number; late: boolean }[] {
+  const groups = new Map<string, Entry[]>();
+  for (const e of owed) {
+    const key = e.client_id ?? `entry:${e.id}`;
+    groups.set(key, [...(groups.get(key) ?? []), e]);
+  }
+  return [...groups.entries()].map(([key, rows]) => ({
+    key,
+    name: rows[0].client_name || t('No client'),
+    rows,
+    total: sum(rows.map((r) => r.amount)),
+    late: rows.some((r) => r.late),
+  }));
+}
+
+export default function MoneyScreenView() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const desktop = useDesktop();
-  const [period, setPeriod] = useState<PeriodKey>('month');
-  const [report, setReport] = useState<MoneyReport | null>(null);
+  const today = todayIso();
+  const [period, setPeriod] = useState<Period>(() => ({ key: 'month', ...periodRange('month', today) }));
+  const [data, setData] = useState<MoneyScreen | null>(null);
+  const [settings, setSettings] = useState<Settings | null>(null);
   const [error, setError] = useState('');
-  const [refreshing, setRefreshing] = useState(false);
-  const [on, setOn] = useState<MoneyFilter[]>([]); // several at once; none = All
-  const tap = (f: MoneyFilter) => setOn((now) => toggleFilter(now, f));
-  const listTitle = on.length ? on.map((f) => t(SECTION[f])).join(' + ') : t('Payments and expenses');
-  const [reporting, setReporting] = useState(false); // 📄 the report window
+  const [remindAll, setRemindAll] = useState(false);
 
-  // the loader card only the first time; a new period or coming back updates the numbers quietly
-  const loaded = useRef(false);
-  const load = useCallback(async (key: PeriodKey) => {
-    const { start, end } = periodRange(key, todayIso());
-    try {
-      const work = fetchMoney(start, end);
-      setReport(await (loaded.current ? work : whileBusy(work)));
-      loaded.current = true;
-      setError('');
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load.');
-    }
-  }, []);
+  const load = useCallback(() => {
+    fetchMoney(period.start, period.end)
+      .then((d) => {
+        setData(d);
+        setError('');
+      })
+      .catch((e) => setError(t(e instanceof Error ? e.message : 'Could not load.')));
+  }, [period.start, period.end]);
 
   useFocusEffect(
     useCallback(() => {
-      load(period);
-    }, [load, period]),
+      load();
+      fetchSettings()
+        .then(setSettings)
+        .catch(() => {});
+    }, [load]),
   );
 
-  const choose = (key: PeriodKey) => setPeriod(key); // the old numbers stay until the new ones arrive (no jumping)
+  const pick = (key: PeriodKey | 'custom') =>
+    setPeriod((p) => (key === 'custom' ? { ...p, key } : { key, ...periodRange(key, today) }));
 
-  const open = (e: MoneyEntry) => {
-    if (e.type === 'expense') return router.push({ pathname: '/expense', params: { id: e.id } });
-    router.push({ pathname: '/job/[id]', params: { id: e.id } });
+  const markPaid = async (e: Entry) => {
+    try {
+      await patchEntry(e.id, { money_status: 'paid', paid_at: today });
+      load();
+      showToast({
+        text: t('Paid: {amount}', { amount: money(e.amount) }),
+        action: {
+          label: t('Undo'),
+          onPress: () => {
+            patchEntry(e.id, { money_status: 'waiting', due_date: e.due_date })
+              .then(load)
+              .catch(() => {});
+          },
+        },
+      });
+    } catch (err) {
+      showToast({ text: t(err instanceof Error ? err.message : 'Something went wrong.') });
+    }
   };
 
-  const r = report;
-  // the pieces: on a phone they all scroll in the list (like the iPhone app); on a computer (web, owner 2026-11-30)
-  // the filters stand on top, the totals on the left and the list on the right
-  const top = (
-    <>
-      <Text style={[styles.periodName, { color: colors.muted }]}>{t(PERIODS.find((p) => p.key === period)?.label ?? '')}</Text>
-
-      {!!error && (
-        <Pressable onPress={() => load(period)} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.line }]}>
-          <Text style={[styles.note, { color: kindColors.unpaid }]}>
-            {t(error)} {t('Tap to try again.')}
-          </Text>
-        </Pressable>
-      )}
-
-    </>
-  );
-  const summary = r ? (
-    <>
-          <View style={styles.row3}>
-            <Big label={t('Received')} value={money(r.received)} color={kindColors.invoice} />
-            <Big
-              label={t('Waiting')}
-              value={money(r.waiting)}
-              color={r.waiting > 0 ? kindColors.unpaid : colors.text}
-              sub={r.overdue_count ? t('{n} late', { n: r.overdue_count }) : undefined}
-            />
-            <Big
-              label={t('Expenses')}
-              value={money(r.expenses)}
-              color={colors.text}
-              sub={r.expenses ? `${t('General')} ${money(r.expenses_general ?? 0)} · ${t('Clients')} ${money(r.expenses_clients ?? 0)}` : undefined}
-              subColor={colors.muted}
-            />
-          </View>
-
-          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.line }]}>
-            <Text style={[styles.label, { color: colors.muted }]}>{t('Profit')}</Text>
-            <Text style={[styles.profit, { color: r.profit < 0 ? kindColors.unpaid : colors.text }]}>{money(r.profit)}</Text>
-            <Text style={[styles.note, { color: colors.muted }]}>
-              {r.products_cost
-                ? t('Received minus expenses, sales tax and the purchase cost of products sold.')
-                : t('Received minus expenses{tax}.', { tax: r.sales_tax ? t(' and sales tax') : '' })}
-            </Text>
-            {r.set_aside > 0 && (
-              <Text style={[styles.line, { color: colors.text }]}>
-                {t('Set aside for taxes ({pct}%): {amount}', { pct: r.setaside_pct, amount: money(r.set_aside) })}
-              </Text>
-            )}
-            {r.sales_tax > 0 && (
-              <Text style={[styles.line, { color: colors.text }]}>
-                {t('Sales tax collected: {amount} (owed to the state, not your income)', { amount: money(r.sales_tax) })}
-              </Text>
-            )}
-          </View>
-
-          {/* PRODUCTS (§10b): income with its own profit, apart from work and expenses */}
-          {!!r.products_sold && (
-            <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.line }]}>
-              <Text style={[styles.label, { color: colors.muted }]}>📦 {t('PRODUCTS')}</Text>
-              <Text style={[styles.line, { color: colors.text }]}>{t('Sold: {amount}', { amount: money(r.products_sold) })}</Text>
-              <Text style={[styles.line, { color: colors.text }]}>{t('Purchase cost: {amount}', { amount: money(r.products_cost ?? 0) })}</Text>
-              <Text style={[styles.line, { color: (r.products_profit ?? 0) < 0 ? kindColors.unpaid : colors.text, fontWeight: '800' }]}>
-                {t('Profit from products: {amount}', { amount: money(r.products_profit ?? 0) })}
-              </Text>
-            </View>
-          )}
-
-    </>
-  ) : null;
-  const filters = r ? (
-    <>
-          <View style={styles.periods}>
-            {PERIODS.map((p) => {
-              const on = p.key === period;
-              return (
-                <Pressable
-                  key={p.key}
-                  onPress={() => choose(p.key)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: on }}
-                  style={[styles.chip, { borderColor: on ? colors.accent : colors.line, backgroundColor: on ? colors.accent : colors.card }]}>
-                  <Text style={[styles.chipText, { color: on ? colors.onAccent : colors.text }]}>{t(p.label)}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-          <View style={styles.chips}>
-            {CHIPS.map((c) => {
-              const active = c.key === 'all' ? !on.length : on.includes(c.key);
-              const color = c.key === 'received' ? kindColors.invoice : c.key === 'waiting' ? kindColors.unpaid : c.key === 'general' || c.key === 'clients' ? kindColors.expense : colors.text;
-              return (
-                <Pressable
-                  key={c.key}
-                  onPress={() => {
-                    Haptics.selectionAsync();
-                    if (c.key === 'all') setOn([]);
-                    else tap(c.key);
-                  }}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                  style={[styles.fchip, { borderColor: active ? color : colors.line, backgroundColor: active ? color : colors.card }]}>
-                  <Text style={[styles.fchipText, { color: active ? (c.key === 'all' ? colors.bg : '#FFFFFF') : colors.text }]}>{t(c.label)}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-          {on.includes('waiting') && (
-            <Text style={[styles.note, { color: colors.muted }]}>{t('Waiting = all invoices sent and not paid yet, any date.')}</Text>
-          )}
-    </>
-  ) : null;
-  const title = r ? <Text style={[styles.section, { color: colors.text }]}>{listTitle}</Text> : null;
-  const header = desktop ? (
-    <View style={styles.gap}>{title}</View>
-  ) : (
-    <View style={styles.gap}>
-      {top}
-      {summary}
-      {filters}
-      {title}
-    </View>
-  );
-
-  const list = (
-      <FlatList
-        data={r ? filterMoney(r.entries, r.waiting_entries ?? [], on) : []}
-        keyExtractor={(e) => `${e.type}-${e.id}`}
-        ListHeaderComponent={header}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 10, gap: 8, paddingBottom: insets.bottom + 140 }}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={async () => {
-              setRefreshing(true);
-              await load(period);
-              setRefreshing(false);
-            }}
-          />
-        }
-        renderItem={({ item: e }) => {
-          const sub =
-            e.type === 'payment'
-              ? [e.number, e.method].filter(Boolean).join(' · ')
-              : e.type === 'waiting'
-              ? [e.number, e.late ? t('late') : e.due_date ? t('due {day}', { day: shortDay(e.due_date) }) : ''].filter(Boolean).join(' · ')
-              : [t('Expense'), e.client_name].filter(Boolean).join(' · ');
-          return (
-            <Pressable
-              onPress={() => open(e)}
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.entry, { backgroundColor: pressed ? colors.line : colors.card, borderColor: colors.line }]}>
-              <Text style={[styles.date, { color: colors.muted }]}>{shortDay(e.date)}</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.entryTitle, { color: colors.text }]} numberOfLines={1}>
-                  {e.title || (e.type === 'expense' ? t('Expense') : t('Payment'))}
-                </Text>
-                {!!sub && (
-                  <Text style={[styles.entrySub, { color: colors.muted }]} numberOfLines={1}>
-                    {sub}
-                  </Text>
-                )}
-              </View>
-              <Text
-                style={[styles.amount, { color: e.type === 'waiting' ? kindColors.unpaid : e.amount >= 0 ? kindColors.invoice : colors.text }]}>
-                {e.type === 'waiting' ? money(e.amount) : e.amount >= 0 ? `+${money(e.amount)}` : `−${money(-e.amount)}`}
-              </Text>
-            </Pressable>
-          );
-        }}
-        ListEmptyComponent={
-          r ? (
-            <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.line }]}>
-              <Text style={[styles.note, { color: colors.muted }]}>
-                {on.length === 1 ? t(EMPTY[on[0]]) : on.length ? t('Nothing for these filters in this period.') : t(EMPTY_ALL)}
-              </Text>
-            </View>
-          ) : error ? undefined : (
-            <Text style={[styles.note, { color: colors.muted, textAlign: 'center', marginTop: 20 }]}>{t('Loading…')}</Text>
-          )
-        }
-      />
-  );
+  const owed = useMemo(() => data?.owed ?? [], [data]);
+  const groups = useMemo(() => byClient(owed.filter((e) => Number(e.amount) > 0)), [owed]); // no reminder about $0
+  const open = (e: Entry) => router.push({ pathname: '/entry/[id]', params: { id: e.id } });
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.bg, paddingTop: insets.top + 6 }]}>
-      <View style={styles.titleRow}>
-        <Text style={[styles.title, { color: colors.text }]}>{t('Money')}</Text>
-        <Pressable
-          onPress={() => setReporting(true)}
-          accessibilityRole="button"
-          style={({ pressed }) => [styles.reportBtn, { borderColor: colors.line, backgroundColor: pressed ? colors.line : colors.card }]}>
-          <Text style={[styles.reportText, { color: colors.accent }]}>📄 {t('Report')}</Text>
-        </Pressable>
-      </View>
-      {desktop ? (
-        <>
-          <View style={[styles.desktopTop, { borderBottomColor: colors.line }]}>
-            {top}
-            {filters}
+      <Text style={[styles.title, { color: colors.text }]}>{t('Money')}</Text>
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: insets.bottom + 40 }}>
+        {!!error && <Text style={styles.error}>{error}</Text>}
+
+        {/* who owes me */}
+        <View style={[styles.card, { backgroundColor: colors.card }]}>
+          <Text style={[styles.cardTitle, { color: colors.text }]}>{t('Clients owe me')}</Text>
+          <Text style={[styles.big, { color: (data?.late_total ?? 0) > 0 ? RED : colors.text }]}>{money(data?.owed_total ?? 0)}</Text>
+          {(data?.late_total ?? 0) > 0 && (
+            <Text style={[styles.lateLine, { color: RED }]}>{t('late: {amount}', { amount: money(data?.late_total ?? 0) })}</Text>
+          )}
+          {groups.length > 1 && <BigButton kind="second" title={`📨 ${t('Remind everyone ({n})', { n: groups.length })}`} onPress={() => setRemindAll(true)} />}
+          {data && owed.length === 0 && <Text style={[styles.muted, { color: colors.muted }]}>{t('Nobody owes you. 👍')}</Text>}
+        </View>
+
+        {owed.map((e) => {
+          const look = moneyLook(e, today);
+          const color = lookColors[look];
+          return (
+            <View key={e.id} style={[styles.debt, { backgroundColor: colors.card, borderColor: look === 'late' ? RED : colors.line }]}>
+              <Pressable onPress={() => open(e)} accessibilityRole="button" style={styles.debtHead}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text numberOfLines={1} style={[styles.debtName, { color: colors.text }]}>{e.client_name || shortText(e.description) || t('No client')}</Text>
+                  <Text numberOfLines={1} style={[styles.muted, { color: colors.muted }]}>
+                    {[formatShort(e.entry_date, locale()), e.client_name ? shortText(e.description, 40) : ''].filter(Boolean).join(' · ')}
+                  </Text>
+                </View>
+                <View style={{ alignItems: 'flex-end', gap: 2 }}>
+                  <Text style={[styles.debtSum, { color: look === 'late' || !(Number(e.amount) > 0) ? RED : colors.text }]}>
+                    {Number(e.amount) > 0 ? money(e.amount) : t('Amount?')}
+                  </Text>
+                  <Text style={[styles.mark, { color }]}>{lookText(look, e)}</Text>
+                </View>
+              </Pressable>
+              <View style={styles.debtButtons}>
+                <Pressable
+                  onPress={() => (Number(e.amount) > 0 ? void sendReminder([e], settings, desktop) : open(e))}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [styles.debtBtn, { borderColor: colors.accent, backgroundColor: pressed ? colors.line : colors.card }]}>
+                  <Text style={[styles.debtBtnText, { color: colors.accent }]}>{Number(e.amount) > 0 ? `📨 ${t('Remind')}` : `✏️ ${t('Add amount')}`}</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => void markPaid(e)}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [styles.debtBtn, { borderColor: GREEN, backgroundColor: pressed ? colors.line : colors.card }]}>
+                  <Text style={[styles.debtBtnText, { color: GREEN }]}>✓ {t('Paid')}</Text>
+                </Pressable>
+              </View>
+            </View>
+          );
+        })}
+
+        {/* any period: earned and spent */}
+        <Text style={[styles.section, { color: colors.muted }]}>{t('FOR A PERIOD')}</Text>
+        <View style={styles.chips}>
+          {PERIODS.map((p) => (
+            <Chip key={p.key} label={t(p.label)} active={period.key === p.key} onPress={() => pick(p.key)} />
+          ))}
+          <Chip label={t('From — to')} active={period.key === 'custom'} onPress={() => pick('custom')} />
+        </View>
+        {period.key === 'custom' && (
+          <View style={styles.range}>
+            <Text style={[styles.muted, { color: colors.muted }]}>{t('From')}</Text>
+            <DateTimePicker value={parseIso(period.start)} mode="date" onValueChange={(_, d) => setPeriod((p) => ({ ...p, start: isoDate(d) }))} />
+            <Text style={[styles.muted, { color: colors.muted }]}>{t('to')}</Text>
+            <DateTimePicker value={parseIso(period.end)} mode="date" onValueChange={(_, d) => setPeriod((p) => ({ ...p, end: isoDate(d) }))} />
           </View>
-          <View style={styles.desktopRow}>
-            <ScrollView style={{ width: CALENDAR_PANE, flexGrow: 0 }} contentContainerStyle={{ padding: 16, gap: 10 }}>
-              {summary}
-            </ScrollView>
-            <View style={[styles.desktopList, { borderLeftColor: colors.line }]}>{list}</View>
-          </View>
-        </>
-      ) : (
-        list
-      )}
-      <CreateButton />
-      <ReportSheet visible={reporting} filters={on} period={period} onClose={() => setReporting(false)} />
+        )}
+        {period.start > period.end ? (
+          <Text style={styles.error}>{t('The first day must be before the last one.')}</Text>
+        ) : (
+          <>
+            <View style={styles.sums}>
+              <View style={[styles.sum, { backgroundColor: colors.card }]}>
+                <Text style={[styles.sumLabel, { color: colors.muted }]}>{t('EARNED')}</Text>
+                <Text style={[styles.sumValue, { color: GREEN }]}>{money(data?.earned ?? 0)}</Text>
+              </View>
+              <Pressable onPress={() => router.push('/expenses')} accessibilityRole="button" style={[styles.sum, { backgroundColor: colors.card }]}>
+                <Text style={[styles.sumLabel, { color: colors.muted }]}>{t('SPENT')}</Text>
+                <Text style={[styles.sumValue, { color: colors.text }]}>{money(data?.spent ?? 0)}</Text>
+              </Pressable>
+            </View>
+            {(data?.paid ?? []).length > 0 && <Text style={[styles.section, { color: colors.muted }]}>{t('PAYMENTS')}</Text>}
+            {(data?.paid ?? []).map((e) => (
+              <EntryRow key={e.id} entry={e} showDate onPress={() => open(e)} />
+            ))}
+            {data && data.paid.length === 0 && <Text style={[styles.muted, { color: colors.muted }]}>{t('No payments in this period.')}</Text>}
+          </>
+        )}
+      </ScrollView>
+
+      <RemindAll visible={remindAll} groups={groups} settings={settings} desktop={desktop} onClose={() => setRemindAll(false)} />
     </View>
   );
 }
 
-const CHIPS: { key: MoneyFilter | 'all'; label: string }[] = [
-  { key: 'all', label: 'All' },
-  { key: 'received', label: 'Received' },
-  { key: 'waiting', label: 'Waiting' },
-  { key: 'general', label: 'General expenses' },
-  { key: 'clients', label: 'Client expenses' },
-];
-
-const SECTION: Record<MoneyFilter, string> = {
-  received: 'Received',
-  waiting: 'Waiting for money',
-  general: 'General expenses',
-  clients: 'Client expenses',
-};
-const EMPTY_ALL = 'No payments or expenses in this period. When you mark an invoice Paid, it shows here.';
-const EMPTY: Record<MoneyFilter, string> = {
-  received: 'No payments in this period.',
-  waiting: 'Nobody owes you. 👍',
-  general: 'No general expenses in this period.',
-  clients: 'No client expenses in this period.',
-};
-
-function Big(props: { label: string; value: string; color: string; sub?: string; subColor?: string }) {
-  const { label, value, color, sub, subColor = kindColors.unpaid } = props;
+/** «Remind everyone»: the debtors one under another; each tap sends one message (free: through the phone's own
+ *  Messages / mail). Sent ones get a ✓. */
+function RemindAll(props: {
+  visible: boolean;
+  groups: ReturnType<typeof byClient>;
+  settings: Settings | null;
+  desktop: boolean;
+  onClose: () => void;
+}) {
+  const { visible, groups, settings, desktop, onClose } = props;
   const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const drag = useSheetDrag(onClose, visible);
+  const [sent, setSent] = useState<Set<string>>(new Set());
+  const send = async (g: (typeof groups)[number]) => {
+    if (await sendReminder(g.rows, settings, desktop)) setSent((s) => new Set(s).add(g.key));
+  };
   return (
-    <View style={[styles.big, { backgroundColor: colors.card, borderColor: colors.line }]}>
-      <Text style={[styles.label, { color: colors.muted }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
-        {label}
-      </Text>
-      <Text style={[styles.bigValue, { color }]} numberOfLines={1} adjustsFontSizeToFit>
-        {value}
-      </Text>
-      {!!sub && <Text style={[styles.bigSub, { color: subColor }]}>{sub}</Text>}
-    </View>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <View style={styles.wrap}>
+        <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: colors.backdrop }]} onPress={onClose} />
+        <Animated.View style={[styles.sheet, { backgroundColor: colors.card, paddingBottom: insets.bottom + 16 }, drag.style]}>
+          <SheetHandle drag={drag} />
+          <Text style={[styles.cardTitle, { color: colors.text }]}>{t('Remind everyone')}</Text>
+          <Text style={[styles.muted, { color: colors.muted }]}>{t('Tap each one: the message opens ready, in the client’s language. Send it and come back.')}</Text>
+          <ScrollView style={{ maxHeight: 420 }} contentContainerStyle={{ gap: 8 }}>
+            {groups.map((g) => {
+              const done = sent.has(g.key);
+              return (
+                <View key={g.key} style={[styles.groupRow, { borderColor: g.late ? RED : colors.line, backgroundColor: colors.bg }]}>
+                  <View style={{ flex: 1 }}>
+                    <Text numberOfLines={1} style={[styles.debtName, { color: colors.text }]}>{g.name}</Text>
+                    <Text style={[styles.muted, { color: g.late ? RED : colors.muted }]}>
+                      {money(g.total)}
+                      {g.rows.length > 1 ? ` · ${t('{n} entries', { n: g.rows.length })}` : ''}
+                    </Text>
+                  </View>
+                  <Pressable
+                    onPress={() => void send(g)}
+                    accessibilityRole="button"
+                    style={({ pressed }) => [styles.groupBtn, { borderColor: done ? GREEN : colors.accent, backgroundColor: pressed ? colors.line : colors.card }]}>
+                    <Text style={[styles.debtBtnText, { color: done ? GREEN : colors.accent }]}>{done ? `✓ ${t('Sent')}` : `📨 ${t('Remind')}`}</Text>
+                  </Pressable>
+                </View>
+              );
+            })}
+          </ScrollView>
+          <BigButton kind="quiet" title={t('Done')} onPress={onClose} />
+        </Animated.View>
+      </View>
+    </Modal>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  // web, computer
-  desktopTop: { gap: 8, paddingHorizontal: 16, paddingBottom: 10, borderBottomWidth: StyleSheet.hairlineWidth },
-  desktopRow: { flex: 1, flexDirection: 'row' },
-  desktopList: { flex: 1, borderLeftWidth: StyleSheet.hairlineWidth },
-  title: { fontSize: 32, fontWeight: '800', letterSpacing: -0.5 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
-  reportBtn: { borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 14, height: 36, justifyContent: 'center' },
-  reportText: { fontSize: 15, fontWeight: '700' },
-  gap: { gap: 10, marginBottom: 2 },
-  periodName: { fontSize: 15, fontWeight: '700' },
-  periods: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { paddingHorizontal: 12, height: 34, borderRadius: radius.pill, borderWidth: 1, justifyContent: 'center' },
-  chipText: { fontSize: 14, fontWeight: '700' },
-  row3: { flexDirection: 'row', gap: 8 },
-  big: { flex: 1, borderRadius: radius.md, borderWidth: 1, padding: 10, gap: 2 },
-  bigValue: { fontSize: 20, fontWeight: '800' },
-  bigSub: { fontSize: 12, fontWeight: '700' },
-  card: { borderRadius: radius.md, borderWidth: 1, padding: 14, gap: 4 },
-  label: { fontSize: 13, fontWeight: '700' },
-  profit: { fontSize: 34, fontWeight: '800', letterSpacing: -0.5 },
-  note: { fontSize: 13 },
-  line: { fontSize: 15, fontWeight: '600', marginTop: 4 },
-  section: { fontSize: 17, fontWeight: '700' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  fchip: { paddingHorizontal: 12, height: 32, borderRadius: radius.pill, borderWidth: 1, justifyContent: 'center' },
-  fchipText: { fontSize: 13, fontWeight: '600' },
-  entry: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: radius.md, borderWidth: 1, padding: 12 },
-  date: { width: 52, fontSize: 13, fontWeight: '700' },
-  entryTitle: { fontSize: 16, fontWeight: '700' },
-  entrySub: { fontSize: 13, marginTop: 2 },
-  amount: { fontSize: 16, fontWeight: '800' },
+  title: { fontSize: 32, fontWeight: '800', letterSpacing: -0.5, paddingHorizontal: 16 },
+  card: { borderRadius: radius.md, padding: 14, gap: 6 },
+  cardTitle: { fontSize: 20, fontWeight: '800' },
+  big: { fontSize: 34, fontWeight: '800' },
+  lateLine: { fontSize: 15, fontWeight: '700', marginBottom: 4 },
+  muted: { fontSize: 14 },
+  debt: { borderRadius: radius.md, borderWidth: 1, padding: 12, gap: 10 },
+  debtHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  debtName: { fontSize: 17, fontWeight: '800' },
+  debtSum: { fontSize: 18, fontWeight: '800' },
+  mark: { fontSize: 13, fontWeight: '700' },
+  debtButtons: { flexDirection: 'row', gap: 8 },
+  debtBtn: { flex: 1, height: 44, borderRadius: radius.md, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  debtBtnText: { fontSize: 16, fontWeight: '800' },
+  section: { fontSize: 12, fontWeight: '700', letterSpacing: 0.6, marginTop: 10 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  range: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
+  sums: { flexDirection: 'row', gap: 8 },
+  sum: { flex: 1, borderRadius: radius.md, padding: 12, gap: 2 },
+  sumLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.6 },
+  sumValue: { fontSize: 24, fontWeight: '800' },
+  wrap: { flex: 1, justifyContent: 'flex-end' },
+  sheet: { borderTopLeftRadius: radius.lg + 6, borderTopRightRadius: radius.lg + 6, paddingHorizontal: 16, paddingTop: 10, gap: 10 },
+  groupRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: radius.md, padding: 12 },
+  groupBtn: { height: 42, paddingHorizontal: 14, borderRadius: radius.md, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  error: { color: '#E5484D', fontSize: 14, fontWeight: '600' },
 });

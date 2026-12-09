@@ -1,134 +1,107 @@
-// THE CLIENT'S PAGE (product-decisions.md §9b):
-//   name · Call / Text / Navigate / Share · Paid total / Owes now · contacts, language, notes · their jobs, newest first.
-// HISTORY (their jobs): filter buttons (All · Invoices · Estimates · Tasks · Owes), grouped by month, 20 at a time ("Show more"),
-// so a client with hundreds of jobs stays easy to read and fast.
-// The ＋ here pre-fills this client (the questionnaire starts at "check the client's info"). ✏️ Edit → edit-client.
+// THE CLIENT'S PAGE (docs/SPEC.md §3): the name, Call · Text · Route (or Email · Route on a computer), what they owe
+// now and what they paid in all, the phone, the addresses, the language (for documents and reminders), notes, and
+// the history of their entries, newest first. ＋ New entry for this client. ✏️ Edit → edit-client.
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { DayRow } from '@/components/calendar/day-list';
 import { ContactBar } from '@/components/contact-bar';
-import { CreateButton } from '@/components/create-button';
 import { EditButton } from '@/components/edit-button';
+import { EntryRow } from '@/components/entry-row';
+import { BigButton } from '@/components/form';
 import { LANGUAGES, locale, t } from '@/i18n';
-import { Chip } from '@/components/form';
-import { addressOptions, clientCard, clientMoney, filterJobs, JOB_FILTERS, monthGroups, splitByToday, type JobFilter } from '@/lib/client-tools';
-import { formatDay, todayIso } from '@/lib/dates';
+import { addressOptions } from '@/lib/client-tools';
+import { capitalize } from '@/lib/dates';
 import { getClient, type Client } from '@/lib/clients';
-import { CLIENT_COPY } from '@/lib/features';
-import { fetchClientItems } from '@/lib/items';
-import { money } from '@/lib/money';
-import { kindColors, radius, useColors } from '@/theme';
-import type { Item } from '@/types';
+import { fetchClientEntries, type Entry } from '@/lib/entries';
+import { clientSums, newestFirst } from '@/lib/entry-rules';
 import { goBack } from '@/lib/go-back';
+import { money } from '@/lib/money';
+import { radius, RED, useColors } from '@/theme';
 
-const PAGE = 20;
-const FILTER_LABEL: Record<JobFilter, string> = { all: 'All', invoice: 'Invoices', estimate: 'Estimates', task: 'Tasks', owes: 'Owes' };
+const PAGE = 30;
 const monthName = (month: string) =>
-  new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1, 1).toLocaleString(locale(), { month: 'long', year: 'numeric' });
+  capitalize(new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1, 1).toLocaleString(locale(), { month: 'long', year: 'numeric' }));
 
 export default function ClientScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [client, setClient] = useState<Client | null>(null);
-  const [items, setItems] = useState<Item[]>([]);
+  const [entries, setEntries] = useState<Entry[]>([]);
   const [error, setError] = useState('');
+  const [shownCount, setShownCount] = useState(PAGE);
 
   useFocusEffect(
     useCallback(() => {
-      Promise.all([getClient(id), fetchClientItems(id)])
-        .then(([c, its]) => {
+      Promise.all([getClient(id), fetchClientEntries(id)])
+        .then(([c, rows]) => {
           setClient(c);
-          setItems(its);
+          setEntries(rows);
           setError('');
         })
         .catch((e) => setError(t(e instanceof Error ? e.message : 'Could not load.')));
     }, [id]),
   );
 
-  const sums = useMemo(() => clientMoney(items), [items]);
-  const [filter, setFilter] = useState<JobFilter>('all');
-  const [shownCount, setShownCount] = useState(PAGE);
-  // Upcoming (after today, a repeating series once) and History (today and before, newest first)
-  const today = todayIso();
-  const split = useMemo(() => splitByToday(filterJobs(items, filter), today), [items, filter, today]);
-  const countFor = (f: JobFilter) => {
-    const s = splitByToday(filterJobs(items, f), today);
-    return s.upcoming.length + s.history.length;
-  };
-  const filtered = split.history;
-  const groups = useMemo(() => monthGroups(filtered.slice(0, shownCount)), [filtered, shownCount]);
-  const choose = (f: JobFilter) => {
-    setFilter(f);
-    setShownCount(PAGE);
-  };
-
+  const sums = useMemo(() => clientSums(entries), [entries]);
+  const history = useMemo(() => newestFirst(entries), [entries]);
+  const groups = useMemo(() => {
+    const out: { month: string; rows: Entry[] }[] = [];
+    for (const e of history.slice(0, shownCount)) {
+      const m = e.entry_date.slice(0, 7);
+      if (out[out.length - 1]?.month !== m) out.push({ month: m, rows: [] });
+      out[out.length - 1].rows.push(e);
+    }
+    return out;
+  }, [history, shownCount]);
+  const places = client ? addressOptions(client.address, client.addresses) : [];
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.bg, paddingTop: insets.top + 4 }]}>
       <View style={styles.top}>
         <Pressable onPress={() => goBack('/clients')} hitSlop={12} accessibilityRole="button">
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.topBtn, { color: colors.accent }]}>‹ {t('Clients')}</Text>
+          <Text style={[styles.topBtn, { color: colors.accent }]}>‹ {t('Back')}</Text>
         </Pressable>
-        {client && (
-          <EditButton onPress={() => router.push({ pathname: '/edit-client', params: { id: client.id } })} />
-        )}
+        {client && <EditButton onPress={() => router.push({ pathname: '/edit-client', params: { id: client.id } })} />}
       </View>
 
       {!client ? (
         error ? (
-          <Text style={[styles.error, { color: kindColors.unpaid }]}>{error}</Text>
+          <Text style={[styles.error, { color: RED }]}>{error}</Text>
         ) : (
           <ActivityIndicator style={{ marginTop: 40 }} />
         )
       ) : (
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, gap: 12, paddingBottom: insets.bottom + 140 }}>
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, gap: 12, paddingBottom: insets.bottom + 40 }}>
           <Text style={[styles.name, { color: colors.text }]}>{client.name}</Text>
 
-          <ContactBar
-            phone={client.phone}
-            email={client.email}
-            address={client.address}
-            addresses={addressOptions(client.address, client.addresses)}
-            share={clientCard(client, t('Other'))}
-          />
+          <ContactBar phone={client.phone} email={client.email} address={client.address} addresses={places} />
 
           <View style={styles.sums}>
             <View style={[styles.sum, { backgroundColor: colors.card }]}>
-              <Text style={[styles.sumLabel, { color: colors.muted }]}>{t('PAID TOTAL')}</Text>
-              <Text style={[styles.sumValue, { color: colors.text }]}>{money(sums.paid)}</Text>
+              <Text style={[styles.sumLabel, { color: colors.muted }]}>{t('OWES NOW')}</Text>
+              <Text style={[styles.sumValue, { color: sums.owes > 0 ? RED : colors.text }]}>{money(sums.owes)}</Text>
             </View>
             <View style={[styles.sum, { backgroundColor: colors.card }]}>
-              <Text style={[styles.sumLabel, { color: colors.muted }]}>{t('OWES NOW')}</Text>
-              <Text style={[styles.sumValue, { color: sums.owes > 0 ? kindColors.unpaid : colors.text }]}>{money(sums.owes)}</Text>
+              <Text style={[styles.sumLabel, { color: colors.muted }]}>{t('PAID IN ALL')}</Text>
+              <Text style={[styles.sumValue, { color: colors.text }]}>{money(sums.paid)}</Text>
             </View>
           </View>
 
           <View style={[styles.card, { backgroundColor: colors.card }]}>
-            {[
-              ['📞', client.phone],
-              ['✉️', client.email],
-            ]
-              .filter(([, v]) => v)
-              .map(([icon, v]) => (
-                <Text key={icon} style={[styles.info, { color: colors.text }]} selectable>
-                  {icon} {v}
-                </Text>
-              ))}
-            {addressOptions(client.address, client.addresses).map((a) => (
+            {!!client.phone && <Text style={[styles.info, { color: colors.text }]} selectable>📞 {client.phone}</Text>}
+            {!!client.email && <Text style={[styles.info, { color: colors.text }]} selectable>✉️ {client.email}</Text>}
+            {places.map((a) => (
               <Text key={a.address} style={[styles.info, { color: colors.text }]} selectable>
                 📍 {a.main ? '' : `${a.label || t('Other')}: `}
                 {a.address}
               </Text>
             ))}
-            {CLIENT_COPY && (
             <Text style={[styles.info, { color: colors.muted }]}>
-              🌐 {client.preferred_language ? t('Also gets a copy in {lang}', { lang: LANGUAGES[client.preferred_language] }) : t('No extra language')}
+              🌐 {client.preferred_language ? t('Language: {lang}', { lang: LANGUAGES[client.preferred_language] }) : t('Language: not set')}
             </Text>
-            )}
             {!!client.notes && (
               <Text style={[styles.info, { color: colors.text }]} selectable>
                 📝 {client.notes}
@@ -136,62 +109,32 @@ export default function ClientScreen() {
             )}
           </View>
 
+          <BigButton title={`＋ ${t('New entry')}`} onPress={() => router.push({ pathname: '/entry/[id]', params: { id: 'new', client: client.id } })} />
+
           <Text style={[styles.section, { color: colors.muted }]}>{t('HISTORY')}</Text>
-          {items.length === 0 ? (
+          {entries.length === 0 && (
             <View style={[styles.card, { backgroundColor: colors.card }]}>
-              <Text style={[styles.info, { color: colors.muted }]}>{t('No jobs yet. Tap ＋ to make an invoice, an estimate or a task for {name}.', { name: client.name })}</Text>
+              <Text style={[styles.info, { color: colors.muted }]}>{t('No entries yet.')}</Text>
             </View>
-          ) : (
-            <>
-              <View style={styles.filters}>
-                {JOB_FILTERS.map((f) => (
-                  <Chip key={f} label={`${t(FILTER_LABEL[f])} ${countFor(f)}`} active={filter === f} onPress={() => choose(f)} />
-                ))}
-              </View>
-              {split.upcoming.length > 0 && (
-                <View style={{ gap: 6 }}>
-                  <Text style={[styles.month, { color: colors.muted }]}>{t('Upcoming')}</Text>
-                  {split.upcoming.map((it) => (
-                    <View key={it.id} style={{ gap: 2 }}>
-                      <Text style={[styles.when, { color: colors.muted }]}>
-                        {formatDay(it.date, locale())}
-                        {it.repeating ? ` · 🔁 ${t('next visit')}` : ''}
-                      </Text>
-                      <DayRow item={it} onPress={() => router.push({ pathname: '/job/[id]', params: { id: it.id } })} />
-                    </View>
-                  ))}
-                </View>
-              )}
-              {filtered.length === 0 && split.upcoming.length === 0 && (
-                <Text style={[styles.info, { color: colors.muted }]}>{t('Nothing here.')}</Text>
-              )}
-              {groups.map((g) => (
-                <View key={g.month} style={{ gap: 6 }}>
-                  <Text style={[styles.month, { color: colors.muted }]}>
-                    {monthName(g.month)} · {g.items.length}
-                    {g.invoiced > 0 ? ` · ${money(g.invoiced)}` : ''}
-                  </Text>
-                  {g.items.map((it) => (
-                    <DayRow key={it.id} item={it} onPress={() => router.push({ pathname: '/job/[id]', params: { id: it.id } })} />
-                  ))}
-                </View>
+          )}
+          {groups.map((g) => (
+            <View key={g.month} style={{ gap: 6 }}>
+              <Text style={[styles.month, { color: colors.muted }]}>{monthName(g.month)}</Text>
+              {g.rows.map((e) => (
+                <EntryRow key={e.id} entry={e} showDate hideClient onPress={() => router.push({ pathname: '/entry/[id]', params: { id: e.id } })} />
               ))}
-              {filtered.length > shownCount && (
-                <Pressable
-                  onPress={() => setShownCount((n) => n + PAGE)}
-                  accessibilityRole="button"
-                  style={({ pressed }) => [styles.more, { borderColor: colors.line, backgroundColor: pressed ? colors.line : colors.card }]}>
-                  <Text style={[styles.moreText, { color: colors.accent }]}>
-                    {t('Show more ({n} left)', { n: filtered.length - shownCount })}
-                  </Text>
-                </Pressable>
-              )}
-            </>
+            </View>
+          ))}
+          {history.length > shownCount && (
+            <Pressable
+              onPress={() => setShownCount((n) => n + PAGE)}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.more, { borderColor: colors.line, backgroundColor: pressed ? colors.line : colors.card }]}>
+              <Text style={[styles.moreText, { color: colors.accent }]}>{t('Show more ({n} left)', { n: history.length - shownCount })}</Text>
+            </Pressable>
           )}
         </ScrollView>
       )}
-
-      {client && <CreateButton clientId={client.id} />}
     </View>
   );
 }
@@ -208,8 +151,6 @@ const styles = StyleSheet.create({
   card: { borderRadius: radius.md, padding: 14, gap: 6 },
   info: { fontSize: 16 },
   section: { fontSize: 12, fontWeight: '700', letterSpacing: 0.6, marginTop: 4 },
-  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  when: { fontSize: 12, fontWeight: '600', marginLeft: 4 },
   month: { fontSize: 13, fontWeight: '700', marginLeft: 4, marginTop: 6 },
   more: { height: 46, borderRadius: radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   moreText: { fontSize: 15, fontWeight: '700' },

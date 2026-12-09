@@ -50,13 +50,14 @@ export function formatMonth(monthKey: string, locale: string) {
 }
 
 export function formatDay(iso: string, locale: string) {
-  return parseIso(iso).toLocaleDateString(locale, { weekday: 'long', month: 'long', day: 'numeric' });
+  return capitalize(parseIso(iso).toLocaleDateString(locale, { weekday: 'long', month: 'long', day: 'numeric' }));
 }
 
 /** Short weekday names, Sunday first. */
+/** The calendar's header, Sunday first: "Sun Mon …", "Вс Пн …". Not one letter: the Russian В would be both Sunday and Tuesday. */
 export function weekdayNames(locale: string) {
   return Array.from({ length: 7 }, (_, i) =>
-    new Date(2023, 0, 1 + i).toLocaleDateString(locale, { weekday: 'narrow' }),
+    capitalize(new Date(2023, 0, 1 + i).toLocaleDateString(locale, { weekday: 'short' }).replace(/\.$/, '')),
   );
 }
 
@@ -65,3 +66,17 @@ export function formatTime(hhmm: string) {
   const [h, m] = hhmm.split(':').map(Number);
   return `${h % 12 || 12}:${pad(m)} ${h < 12 ? 'AM' : 'PM'}`;
 }
+
+/** "Dec 3" in the screen's language. */
+export function formatShort(iso: string, locale: string) {
+  return parseIso(iso).toLocaleDateString(locale, { month: 'short', day: 'numeric' });
+}
+
+/** "14:30" → "2:30 PM" in English, "14:30" in Russian: the clock the screen's language uses. */
+export function formatClock(hhmm: string, locale: string) {
+  const [h, m] = hhmm.split(':').map(Number);
+  return new Date(2000, 0, 1, h, m).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
+}
+
+/** The first letter as a capital ("декабрь 2026 г." → "Декабрь 2026 г."; a CSS capitalize would make "Г."). */
+export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);

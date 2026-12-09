@@ -7,14 +7,12 @@ import { Linking } from 'react-native';
 import { t } from '@/i18n';
 import { api, API_URL, freshToken } from '@/lib/api';
 import { money } from '@/lib/money';
-import type { Item } from '@/types';
 import { Alert } from '@/lib/alert-queue';
 import { fetchFile, saveFile } from '@/lib/web-download';
 
 export type Expense = {
   id: string;
   client_id: string | null;
-  item_id: string | null;
   date: string;
   store: string;
   category: string;
@@ -51,7 +49,7 @@ export async function pickReceiptPhoto(from: 'camera' | 'library'): Promise<stri
   return toJpeg(a.uri, a.width, a.height);
 }
 
-type Similar = Expense & { client_name?: string; invoice_number?: string };
+type Similar = Expense & { client_name?: string };
 
 /** Counted once (§6f): if an expense with the same amount within 3 days exists, ask before saving another one.
  *  true = go on and save. */
@@ -64,7 +62,7 @@ export async function okToSaveReceipt(amount: number, date: string): Promise<boo
   }
   if (!same.length) return true;
   const e = same[0];
-  const where = [e.store || e.description, e.date, e.invoice_number && t('invoice {n}', { n: e.invoice_number }), e.client_name]
+  const where = [e.store || e.description, e.date, e.client_name]
     .filter(Boolean)
     .join(' · ');
   return new Promise((resolve) =>
@@ -107,19 +105,13 @@ export const createExpense = (body: Partial<Expense>) => api<Expense>('/api/expe
 export const patchExpense = (id: string, body: Partial<Expense>) => api<Expense>(`/api/expenses/${id}`, { method: 'PATCH', body });
 export const deleteExpense = (id: string) => api<void>(`/api/expenses/${id}`, { method: 'DELETE' });
 
-/** Expenses for the calendar (owner, 2026-11-20): each shows on its day as 🧾, the amount spent. */
-export async function fetchExpenseItems(start: string, end: string): Promise<Item[]> {
-  const rows = await api<(Expense & { client_name?: string })[]>(`/api/expenses?start=${start}&end=${end}`);
-  return rows.map((e) => ({
-    id: e.id,
-    kind: 'expense',
-    status: 'created',
-    date: e.date,
-    clientName: e.client_name || undefined,
-    title: [e.store, e.description].filter(Boolean).join(' · ') || e.category,
-    amount: Number(e.amount),
-  }));
-}
+export type ListedExpense = Expense & { client_name?: string };
+
+/** The Expenses screen: the expenses of a period, newest first. */
+export const fetchExpenses = (start: string, end: string) =>
+  api<ListedExpense[]>(`/api/expenses?start=${start}&end=${end}`).then((rows) =>
+    [...rows].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)),
+  );
 
 /** A kept receipt (photo or PDF). WEB VERSION: the browser downloads it (lib/web-download.ts). */
 export async function downloadReceipt(e: Expense): Promise<void> {

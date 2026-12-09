@@ -42,7 +42,7 @@ export default function NewPasswordScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.bg }]}>
       <View style={styles.box}>
-        <Text style={[styles.brand, { color: colors.accent }]}>Polyglot Invoice</Text>
+        <Text style={[styles.brand, { color: colors.accent }]}>{t('Handyman’s Notebook')}</Text>
         <Text style={[styles.title, { color: colors.text }]}>{t('New password')}</Text>
         {!!login.access_token && (
           <TextInput

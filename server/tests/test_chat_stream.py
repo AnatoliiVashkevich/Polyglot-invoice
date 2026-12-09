@@ -85,7 +85,7 @@ def test_no_ai_is_said_before_anything_or_midway(monkeypatch):
 
 @pytest.fixture
 def web(monkeypatch):
-    monkeypatch.setattr(main, "_price_area", lambda uid, address: ("Miami, FL", "handyman"))
+    monkeypatch.setattr(main, "_business", lambda uid: {"address": "Miami, FL", "trade": "handyman"})
     main.app.dependency_overrides[auth.current_user] = lambda: "me"
     yield TestClient(main.app)
     main.app.dependency_overrides.clear()
@@ -93,11 +93,11 @@ def web(monkeypatch):
 
 def test_the_endpoint_sends_one_line_per_piece(web, monkeypatch):
     monkeypatch.setattr(ai, "_client", lambda: NS(responses=FakeStream(answer(proceed=True))))
-    r = web.post("/api/ai/chat", json={"talk": [{"role": "user", "content": "да"}], "doc": "task"})
+    r = web.post("/api/ai/chat", json={"talk": [{"role": "user", "content": "да"}]})
     assert r.status_code == 200 and r.headers["content-type"].startswith("application/x-ndjson")
     lines = [json.loads(x) for x in r.text.splitlines()]
     assert all(x["type"] == "delta" for x in lines[:-1]) and "".join(x["text"] for x in lines[:-1]).startswith("Установка")
-    assert lines[-1]["type"] == "done" and lines[-1]["proceed"] is True and lines[-1]["area"] == "Miami, FL"
+    assert lines[-1]["type"] == "done" and lines[-1]["proceed"] is True
 
 
 def test_the_endpoint_no_ai(web, monkeypatch):
@@ -108,21 +108,15 @@ def test_the_endpoint_no_ai(web, monkeypatch):
     assert lines[-1] == {"type": "error", "message": "The AI is not available right now (RuntimeError)."}
 
 
-def test_the_two_tabs_send_their_own_rules(web, monkeypatch):
-    """The chat's two tabs (owner, 2026-12-03): "help with the price" = the owner's 5 rules; "just my words" = only put
-    a free talk he leads (questions, his conditions), a usual middle price where he said none. Both: he can fix everything on the next step."""
+def test_the_free_chat_is_a_talk_the_user_leads(web, monkeypatch):
+    """The free AI chat (docs/SPEC.md §3): the user asks (paint, an area, a usual price), the AI answers; not the
+    price questionnaire."""
     fake = FakeStream(answer())
     monkeypatch.setattr(ai, "_client", lambda: NS(responses=fake))
-    web.post("/api/ai/chat", json={"talk": [{"role": "user", "content": "x"}], "help": "words", "doc": "estimate"})
     web.post("/api/ai/chat", json={"talk": [{"role": "user", "content": "x"}]})
-    words, price = fake.calls[0]["instructions"], fake.calls[1]["instructions"]
-    # the "AI" tab: a free talk he leads (owner: "he asks, gets answers, shapes the description himself")
-    assert "HE LEADS THIS TALK" in words and "IDENTIFY FIRST" not in words and "STAY ON THE GOAL" not in words
-    assert "estimate" in words
-    assert "IDENTIFY FIRST" in price and "STAY ON THE GOAL" in price and "HE LEADS" not in price
-    for rules in (words, price):
-        assert "next step" in rules and "LINE STYLE" in rules and "{doc" not in rules
-    assert web.post("/api/ai/chat", json={"talk": [{"role": "user", "content": "x"}], "help": "x"}).status_code == 422
+    rules = fake.calls[0]["instructions"]
+    assert "HE LEADS THIS TALK" in rules and "IDENTIFY FIRST" not in rules and "AREA OF THE JOB: Miami, FL" in rules
+    assert web.post("/api/ai/chat", json={"talk": []}).status_code == 422
 
 
 def test_the_ai_tab_keeps_the_talk_his_prices_and_the_line_style():
