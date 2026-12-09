@@ -40,7 +40,8 @@ in `docs/decisions.md`), pushed to `main` (17fa53b), and the site runs it.
 - Not checked yet: the real AI translation and a real phone's share window. The owner checks them on the site.
 
 **2026-12-09, later: step 3 is built** (🎤 on the sheet, `docs/PLAN.md` step 3; Claude's choices in
-`docs/decisions.md`). The owner said "Продолжай" without the step 2 test results, so step 3 was built on top.
+`docs/decisions.md`), pushed to `main` (1db6df5), and the site runs it. The owner said "Продолжай" without the step 2
+test results, so step 3 was built on top.
 - What was checked:
   - the server tests (119) and the web checks (103 tests, types, lint);
   - in the local demo (a fake microphone and a fake AI), at phone and computer sizes, in English and Russian:
