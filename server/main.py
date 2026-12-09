@@ -32,6 +32,8 @@ logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("notebook")
 app = FastAPI(title="Master's notebook")
 
+# A crash still answers as JSON with the CORS header (errors.py). It must be added BEFORE CORS, to sit inside it.
+app.add_middleware(errors.CatchServerErrors)
 # The site runs in a browser on another address: the browser asks the server first (WEB_ORIGINS in .env / Render).
 app.add_middleware(
     CORSMiddleware,

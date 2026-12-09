@@ -54,19 +54,35 @@ export function dueFor(choice: DueChoice, today: string, current?: string | null
   return current && current !== today && current !== addDays(today, 7) ? current : addDays(today, 14);
 }
 
-/** What a money button sends to the server. The button that is already on takes the mark off when tapped again.
- *  "No charge" (offered only while the amount is $0) closes the entry as paid with $0. "Waiting" starts with
- *  "due today"; the screen then offers in a week / another day. */
-export function moneyChange(
-  now: MoneyStatus,
-  tapped: 'waiting' | 'paid' | 'free',
-  today: string,
-): { money_status: MoneyStatus; due_date?: string | null; paid_at?: string | null } {
-  const off = { money_status: 'none' as const, due_date: null, paid_at: null };
-  if (tapped === 'free') return { money_status: 'paid', paid_at: today };
-  if (tapped === now) return off;
-  if (tapped === 'waiting') return { money_status: 'waiting', due_date: today, paid_at: null };
-  return { money_status: 'paid', paid_at: today };
+/** The entry's status menu (owner, 2026-12-09): Scheduled (the default: nothing about money yet) · Waiting for
+ *  payment · Paid. No charge is Claude's addition: closed without money, saved as paid with $0. */
+export type MoneyChoice = 'scheduled' | 'waiting' | 'paid' | 'free';
+
+/** What the status menu shows for a saved entry. */
+export function moneyChoiceOf(e: { money_status: MoneyStatus; amount: number | string }): MoneyChoice {
+  if (e.money_status === 'waiting') return 'waiting';
+  if (e.money_status === 'paid') return Number(e.amount) > 0 ? 'paid' : 'free';
+  return 'scheduled';
+}
+
+/** The server's mark for a choice (No charge is paid, with $0). */
+export const statusOf = (c: MoneyChoice): MoneyStatus => (c === 'scheduled' ? 'none' : c === 'waiting' ? 'waiting' : 'paid');
+
+/** The days after a pick: Waiting starts with "pay by today", Paid with "paid today"; a day already set is kept.
+ *  Scheduled clears both; Paid keeps the due day (an invoice still prints it). */
+export function moneyPick(c: MoneyChoice, now: { due_date: string | null; paid_at: string | null }, today: string) {
+  if (c === 'scheduled') return { due_date: null, paid_at: null };
+  if (c === 'waiting') return { due_date: now.due_date || today, paid_at: null };
+  return { due_date: now.due_date, paid_at: now.paid_at || today };
+}
+
+/** Why the entry can't be saved yet ('' = it can): the amount must be a number, and Paid needs an amount (a job
+ *  done for free is "No charge"). Waiting with $0 is allowed: the Money screen then asks "Amount?". */
+export function entryProblem(c: MoneyChoice, amountText: string, hasSheet: boolean): '' | 'amount' | 'paid-amount' {
+  const amount = parseAmount(amountText);
+  if (amount === null) return 'amount';
+  if (c === 'paid' && !amount && !hasSheet) return 'paid-amount';
+  return '';
 }
 
 type Listed = { id: string; entry_date: string; entry_time?: string; created_at?: string };

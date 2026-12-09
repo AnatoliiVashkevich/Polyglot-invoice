@@ -5,13 +5,12 @@ order.
 
 # Stage 1: the base (SPEC.md §1–5)
 
-## Step 1: the notebook (built 2026-12-09, the owner tests it)
+## Step 1: the notebook (built 2026-12-09; the owner's first test: the Save button, the Status menu, the 🎤)
 - **The entry card:** client (pick one, or add a new one quickly), address + 📍 Route, day and time, what was done
-  (🎤 voice), the amount.
-  - ⏳ Waiting for payment, with the due day: today / in a week / another day.
-  - ✓ Paid.
-  - "No charge (close without money)".
-  - It saves by itself.
+  (a round 🎤 next to the field), the amount.
+  - The Status menu, "Scheduled" by default: ⏳ Waiting for payment (pay by today / in a week / another day) ·
+    ✓ Paid · No charge.
+  - "Save entry" at the bottom; Back asks when something changed.
   - A yellow "The date passed. Were you there?" banner and a red "Late" banner with a Remind button.
   - The Estimate and Invoice tabs say "comes in the next step".
 - **Calendar:** the month with colored marks, the day's list, ＋ New entry, and "To check: N" on top (late payments,

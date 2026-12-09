@@ -7,7 +7,10 @@ import {
   daysLate,
   dueChoiceOf,
   dueFor,
-  moneyChange,
+  entryProblem,
+  moneyChoiceOf,
+  moneyPick,
+  statusOf,
   moneyLook,
   newestFirst,
   parseAmount,
@@ -47,12 +50,26 @@ test('due date buttons: today, in a week, another day', () => {
   assert.equal(dueChoiceOf(null, TODAY), '');
 });
 
-test('money buttons: on, off again, no charge', () => {
-  assert.deepEqual(moneyChange('none', 'waiting', TODAY), { money_status: 'waiting', due_date: TODAY, paid_at: null });
-  assert.deepEqual(moneyChange('waiting', 'paid', TODAY), { money_status: 'paid', paid_at: TODAY });
-  assert.deepEqual(moneyChange('paid', 'paid', TODAY), { money_status: 'none', due_date: null, paid_at: null });
-  assert.deepEqual(moneyChange('waiting', 'waiting', TODAY), { money_status: 'none', due_date: null, paid_at: null });
-  assert.deepEqual(moneyChange('none', 'free', TODAY), { money_status: 'paid', paid_at: TODAY });
+test('the status menu: Scheduled by default, the days a pick sets, when the entry can be saved', () => {
+  // the status menu (owner, 2026-12-09): Scheduled is the default, nothing has to be picked
+  assert.equal(moneyChoiceOf({ money_status: 'none', amount: 0 }), 'scheduled');
+  assert.equal(moneyChoiceOf({ money_status: 'waiting', amount: 0 }), 'waiting');
+  assert.equal(moneyChoiceOf({ money_status: 'paid', amount: '150.00' }), 'paid');
+  assert.equal(moneyChoiceOf({ money_status: 'paid', amount: 0 }), 'free');
+  assert.deepEqual(['scheduled', 'waiting', 'paid', 'free'].map((c) => statusOf(c as 'paid')), ['none', 'waiting', 'paid', 'paid']);
+  const none = { due_date: null, paid_at: null };
+  assert.deepEqual(moneyPick('waiting', none, TODAY), { due_date: TODAY, paid_at: null });
+  assert.deepEqual(moneyPick('waiting', { due_date: '2026-12-15', paid_at: null }, TODAY), { due_date: '2026-12-15', paid_at: null });
+  assert.deepEqual(moneyPick('paid', { due_date: '2026-12-15', paid_at: null }, TODAY), { due_date: '2026-12-15', paid_at: TODAY });
+  assert.deepEqual(moneyPick('free', none, TODAY), { due_date: null, paid_at: TODAY });
+  assert.deepEqual(moneyPick('scheduled', { due_date: TODAY, paid_at: TODAY }, TODAY), none);
+  // saving: a wrong amount never; Paid needs an amount (or a sheet); Waiting with $0 is fine (Money asks "Amount?")
+  assert.equal(entryProblem('scheduled', '', false), '');
+  assert.equal(entryProblem('scheduled', 'abc', false), 'amount');
+  assert.equal(entryProblem('paid', '', false), 'paid-amount');
+  assert.equal(entryProblem('paid', '', true), '');
+  assert.equal(entryProblem('paid', '120', false), '');
+  assert.equal(entryProblem('waiting', '', false), '');
 });
 
 test('lists: by day with the time first, newest first, the client sums', () => {

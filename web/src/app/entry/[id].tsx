@@ -1,17 +1,19 @@
 // THE ENTRY CARD (docs/SPEC.md §2): one card per job, three tabs on top: Task · Estimate · Invoice.
-// Task: the client and the address (📍 Route), the day and the time, what to do, and the money: the amount and
-// «Waiting for payment» (due today / in a week / another day) or «Paid». Everything saves by itself.
-// /entry/new?date=…&client=… makes a new entry: it is created on the server with the first thing filled in, so a card
-// opened and left at once makes nothing.
+// Task: the client and the address (📍 Route), the day and the time, what to do, the amount, and the STATUS menu
+// (owner, 2026-12-09): Scheduled (the default, nothing has to be picked) · Waiting for payment (pay by today / in a
+// week / another day) · Paid · No charge. "Save entry" at the bottom saves it; nothing is saved before that, and
+// Back asks when something changed.
+// /entry/new?date=…&client=… makes a new entry for that day (and that client).
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { askChoice } from '@/components/choice-host';
 import { ClientPicker } from '@/components/client-picker';
 import DateTimePicker from '@/components/date-field';
 import { DayButtons } from '@/components/day-buttons';
-import { Chip, Field } from '@/components/form';
+import { BigButton, Chip, Field } from '@/components/form';
 import { GrowingInput } from '@/components/growing-input';
 import { useDesktop } from '@/components/use-desktop';
 import { VoiceButton } from '@/components/voice-button';
@@ -22,7 +24,18 @@ import { fetchSettings, getClient, type Client, type Settings } from '@/lib/clie
 import { formatDay, formatShort, isoDate, pad, parseIso, todayIso } from '@/lib/dates';
 import { defaultTime } from '@/lib/default-time';
 import { createEntry, deleteEntry, getEntry, patchEntry, type Entry, type EntryFields } from '@/lib/entries';
-import { dueChoiceOf, dueFor, moneyChange, moneyLook, parseAmount, type DueChoice, type MoneyStatus } from '@/lib/entry-rules';
+import {
+  dueChoiceOf,
+  dueFor,
+  entryProblem,
+  moneyChoiceOf,
+  moneyLook,
+  moneyPick,
+  parseAmount,
+  statusOf,
+  type DueChoice,
+  type MoneyChoice,
+} from '@/lib/entry-rules';
 import { moneyText } from '@/lib/expense-form';
 import { goBack } from '@/lib/go-back';
 import { money } from '@/lib/money';
@@ -37,13 +50,16 @@ type Form = {
   address: string;
   description: string;
   amount: string; // as typed
-  money_status: MoneyStatus;
+  choice: MoneyChoice;
   due_date: string | null;
   paid_at: string | null;
 };
 
 type Tab = 'task' | 'estimate' | 'invoice';
-type SaveState = 'idle' | 'saving' | 'saved' | 'error';
+
+const ICON: Record<MoneyChoice, string> = { scheduled: '📅', waiting: '⏳', paid: '✓', free: '🤝' };
+const choiceLabel = (c: MoneyChoice) =>
+  c === 'scheduled' ? t('Scheduled') : c === 'waiting' ? t('Waiting for payment') : c === 'paid' ? t('Paid') : t('No charge');
 
 const formOf = (e: Entry): Form => ({
   client_id: e.client_id,
@@ -52,7 +68,7 @@ const formOf = (e: Entry): Form => ({
   address: e.address || '',
   description: e.description || '',
   amount: moneyText(Number(e.amount)),
-  money_status: e.money_status,
+  choice: moneyChoiceOf(e),
   due_date: e.due_date,
   paid_at: e.paid_at,
 });
@@ -63,25 +79,27 @@ const fieldsOf = (f: Form): EntryFields => ({
   entry_time: f.entry_time,
   address: f.address,
   description: f.description,
-  amount: parseAmount(f.amount) ?? 0,
-  money_status: f.money_status,
+  amount: f.choice === 'free' ? 0 : (parseAmount(f.amount) ?? 0),
+  money_status: statusOf(f.choice),
   due_date: f.due_date,
   paid_at: f.paid_at,
 });
 
-/** A new entry is made only once something is filled in (the day alone is not enough). */
-const worthSaving = (f: Form) =>
-  !!(f.client_id || f.description.trim() || f.address.trim() || (parseAmount(f.amount) ?? 0) > 0 || f.money_status !== 'none' || f.entry_time);
-
-/** What the server decided (the due / paid day, the sheet's total) shows, unless it was changed again meanwhile. */
-function withServer(f: Form, row: Entry, waiting: EntryFields): Form {
-  const out = { ...f };
-  if (!('money_status' in waiting)) out.money_status = row.money_status;
-  if (!('due_date' in waiting)) out.due_date = row.due_date;
-  if (!('paid_at' in waiting)) out.paid_at = row.paid_at;
-  if (row.lines.length && !('amount' in waiting)) out.amount = moneyText(Number(row.amount));
-  return out;
+/** Only what changed is sent; with sheet lines the amount is the sheet's total (the server keeps it). */
+function changes(before: Form, after: Form, hasSheet: boolean): EntryFields {
+  const was = fieldsOf(before) as Record<string, unknown>;
+  const now = fieldsOf(after) as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  for (const key of Object.keys(now)) {
+    if (hasSheet && key === 'amount') continue;
+    if (JSON.stringify(was[key]) !== JSON.stringify(now[key])) out[key] = now[key];
+  }
+  return out as EntryFields;
 }
+
+/** A new entry needs something besides the day: a client, an address, a description, an amount, a time or a status. */
+const worthSaving = (f: Form) =>
+  !!(f.client_id || f.description.trim() || f.address.trim() || (parseAmount(f.amount) ?? 0) > 0 || f.choice !== 'scheduled' || f.entry_time);
 
 const blankForm = (date?: string): Form => ({
   client_id: null,
@@ -90,10 +108,12 @@ const blankForm = (date?: string): Form => ({
   address: '',
   description: '',
   amount: '',
-  money_status: 'none',
+  choice: 'scheduled',
   due_date: null,
   paid_at: null,
 });
+
+const same = (a: Form | null, b: Form | null) => JSON.stringify(a) === JSON.stringify(b);
 
 const timeOf = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number);
@@ -108,78 +128,17 @@ export default function EntryScreen() {
   const [isNew] = useState(params.id === 'new');
   const [tab, setTab] = useState<Tab>('task');
   const [entry, setEntry] = useState<Entry | null>(null);
+  // form = what is on the screen; saved = what the server has (for a new entry: the blank card it opened with)
   const [form, setForm] = useState<Form | null>(() => (params.id === 'new' ? blankForm(params.date) : null));
+  const [saved, setSaved] = useState<Form | null>(() => (params.id === 'new' ? blankForm(params.date) : null));
   const [client, setClient] = useState<Client | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [picking, setPicking] = useState(false);
   const [otherDue, setOtherDue] = useState(false);
   const [error, setError] = useState('');
-  const [save, setSave] = useState<SaveState>('idle');
+  const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
-
-  // the save machinery: what changed and is not on the server yet; one request at a time
-  const formRef = useRef<Form | null>(form);
-  const idRef = useRef<string | null>(isNew ? null : params.id);
-  const pending = useRef<EntryFields>({});
-  const running = useRef<Promise<void> | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const saveRef = useRef<SaveState>('idle');
-  const setSaveState = (s: SaveState) => {
-    saveRef.current = s;
-    setSave(s);
-  };
-
-  const flush = useCallback(async () => {
-    if (timer.current) {
-      clearTimeout(timer.current);
-      timer.current = null;
-    }
-    while (running.current) await running.current;
-    const body = pending.current;
-    const now = formRef.current;
-    if (!now || !Object.keys(body).length) return;
-    if (!idRef.current && !worthSaving(now)) return;
-    pending.current = {};
-    setSaveState('saving');
-    const work = (async () => {
-      try {
-        const row = idRef.current ? await patchEntry(idRef.current, body) : await createEntry(fieldsOf(now));
-        if (!idRef.current) {
-          idRef.current = row.id;
-          router.setParams({ id: row.id });
-        }
-        setEntry(row);
-        if (formRef.current) {
-          formRef.current = withServer(formRef.current, row, pending.current);
-          setForm(formRef.current);
-        }
-        setSaveState('saved');
-      } catch (e) {
-        pending.current = { ...body, ...pending.current }; // sent again with the next change, or Retry
-        setSaveError(t(e instanceof Error ? e.message : 'Something went wrong.'));
-        setSaveState('error');
-      }
-    })();
-    running.current = work;
-    await work;
-    if (running.current === work) running.current = null;
-  }, []);
-
-  const change = (patch: Partial<Form>, now = false) => {
-    if (!formRef.current) return;
-    const next = { ...formRef.current, ...patch };
-    formRef.current = next;
-    setForm(next);
-    for (const key of Object.keys(patch) as (keyof Form)[]) {
-      if (key !== 'amount') Object.assign(pending.current, { [key]: next[key] });
-      else {
-        const value = parseAmount(next.amount);
-        if (value !== null) pending.current.amount = value; // a wrong amount is not sent (red frame)
-      }
-    }
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => void flush(), now ? 0 : 800);
-  };
+  const [listening, setListening] = useState(false); // 🎤 recording, or reading the recording: Save waits for the words
 
   // open: a saved entry, or a new one for the day (and the client) it was made from
   useEffect(() => {
@@ -191,10 +150,11 @@ export default function EntryScreen() {
       if (params.client)
         getClient(params.client)
           .then((c) => {
-            if (!alive || !formRef.current) return;
+            if (!alive) return;
             setClient(c);
-            formRef.current = { ...formRef.current, client_id: c.id, address: c.address || '' };
-            setForm(formRef.current);
+            const withClient = (f: Form | null) => f && { ...f, client_id: c.id, address: f.address || c.address || '' };
+            setForm(withClient);
+            setSaved(withClient);
           })
           .catch(() => {});
     } else {
@@ -202,8 +162,8 @@ export default function EntryScreen() {
         .then((e) => {
           if (!alive) return;
           setEntry(e);
-          formRef.current = formOf(e);
-          setForm(formRef.current);
+          setForm(formOf(e));
+          setSaved(formOf(e));
           setOtherDue(dueChoiceOf(e.due_date, todayIso()) === 'other');
           if (e.client_id)
             getClient(e.client_id)
@@ -218,25 +178,40 @@ export default function EntryScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // nothing typed is lost: saved when the page is hidden (another app, the phone locked) and when it closes
-  useEffect(() => {
-    const doc = (globalThis as { document?: Document }).document;
-    const onHide = () => {
-      if (doc?.visibilityState === 'hidden') void flush();
-    };
-    doc?.addEventListener('visibilitychange', onHide);
-    return () => {
-      doc?.removeEventListener('visibilitychange', onHide);
-      void flush();
-    };
-  }, [flush]);
+  const today = todayIso();
+  const hasSheet = !!entry?.lines.length;
+  const changed = !!form && !same(form, saved) && (!isNew || worthSaving(form));
 
-  const leave = async () => {
-    await flush();
-    if (saveRef.current !== 'error') return goBack('/');
-    Alert.alert(t('Not saved'), saveError || t('No connection to the server. Check the internet and try again.'), [
-      { text: t('Try again'), style: 'cancel', onPress: () => void flush() },
-      { text: t('Leave without saving'), style: 'destructive', onPress: () => goBack('/') },
+  const change = (patch: Partial<Form>) => setForm((f) => f && { ...f, ...patch });
+
+  const saveAndLeave = async () => {
+    if (!form || saving) return;
+    const problem = entryProblem(form.choice, form.amount, hasSheet);
+    if (problem) {
+      setSaveError(problem === 'amount' ? t('Check the amount.') : t('Write the amount, or choose “No charge”.'));
+      return;
+    }
+    setSaving(true);
+    setSaveError('');
+    try {
+      if (isNew) await createEntry(fieldsOf(form));
+      else if (saved) {
+        const body = changes(saved, form, hasSheet);
+        if (Object.keys(body).length) await patchEntry(params.id, body);
+      }
+      goBack('/');
+    } catch (e) {
+      setSaveError(t(e instanceof Error ? e.message : 'Something went wrong.'));
+      setSaving(false);
+    }
+  };
+
+  const leave = () => {
+    if (!changed || saving) return goBack('/');
+    Alert.alert(isNew ? t('Save this entry?') : t('Save the changes?'), '', [
+      { text: t('Save'), onPress: () => void saveAndLeave() },
+      { text: t('Don’t save'), style: 'destructive', onPress: () => goBack('/') },
+      { text: t('Cancel'), style: 'cancel' },
     ]);
   };
 
@@ -247,10 +222,8 @@ export default function EntryScreen() {
         text: t('Delete'),
         style: 'destructive',
         onPress: async () => {
-          if (timer.current) clearTimeout(timer.current);
-          pending.current = {};
           try {
-            if (idRef.current) await deleteEntry(idRef.current);
+            await deleteEntry(params.id);
             goBack('/');
           } catch (e) {
             Alert.alert(t(e instanceof Error ? e.message : 'Something went wrong.'));
@@ -262,19 +235,32 @@ export default function EntryScreen() {
   const pickClient = (c: Client) => {
     setPicking(false);
     setClient(c);
-    const address = formRef.current?.address.trim() ? formRef.current.address : c.address || '';
-    change({ client_id: c.id, address }, true);
+    setForm((f) => f && { ...f, client_id: c.id, address: f.address.trim() ? f.address : c.address || '' });
   };
 
-  const today = todayIso();
-  const tapMoney = (tapped: 'waiting' | 'paid' | 'free') => {
-    if (!formRef.current) return;
+  const setChoice = (c: MoneyChoice) => {
     setOtherDue(false);
-    change(moneyChange(formRef.current.money_status, tapped, today), true);
+    setSaveError('');
+    setForm((f) => f && { ...f, choice: c, ...moneyPick(c, f, today), ...(c === 'free' ? { amount: '' } : {}) });
   };
+
+  const pickStatus = async () => {
+    if (!form) return;
+    const freeOk = !hasSheet && !parseAmount(form.amount);
+    const key = await askChoice(t('Status'), [
+      { key: 'scheduled', icon: ICON.scheduled, title: t('Scheduled'), sub: t('No payment yet'), on: form.choice === 'scheduled' },
+      { key: 'waiting', icon: ICON.waiting, title: t('Waiting for payment'), sub: t('The client owes you'), on: form.choice === 'waiting' },
+      { key: 'paid', icon: ICON.paid, title: t('Paid'), sub: t('The money came'), on: form.choice === 'paid' },
+      ...(freeOk || form.choice === 'free'
+        ? [{ key: 'free', icon: ICON.free, title: t('No charge'), sub: t('Done without money'), on: form.choice === 'free' }]
+        : []),
+    ]);
+    if (key) setChoice(key as MoneyChoice);
+  };
+
   const pickDue = (c: DueChoice) => {
     setOtherDue(c === 'other');
-    change({ due_date: dueFor(c, today, formRef.current?.due_date) }, true);
+    setForm((f) => f && { ...f, due_date: dueFor(c, today, f.due_date) });
   };
 
   if (!form) {
@@ -291,8 +277,12 @@ export default function EntryScreen() {
   }
 
   const amountValue = parseAmount(form.amount);
-  const look = moneyLook({ money_status: form.money_status, amount: amountValue ?? 0, entry_date: form.entry_date, due_date: form.due_date }, today);
-  const hasSheet = !!entry?.lines.length;
+  const look = moneyLook(
+    { money_status: statusOf(form.choice), amount: form.choice === 'free' ? 0 : (amountValue ?? 0), entry_date: form.entry_date, due_date: form.due_date },
+    today,
+  );
+  const statusColor =
+    form.choice === 'waiting' ? (look === 'late' ? RED : lookColors.waiting) : form.choice === 'paid' ? GREEN : form.choice === 'free' ? colors.muted : colors.text;
   const places = client ? addressOptions(client.address, client.addresses) : [];
   const debt = {
     entry_date: form.entry_date,
@@ -303,40 +293,12 @@ export default function EntryScreen() {
     client_email: client?.email ?? '',
     client_language: client?.preferred_language ?? '',
   };
-  const moneyButtons = (
-    <View style={styles.moneyRow}>
-      {(['waiting', 'paid'] as const).map((k) => {
-        const on = form.money_status === k;
-        const color = k === 'paid' ? GREEN : look === 'late' ? RED : lookColors.waiting;
-        return (
-          <Pressable
-            key={k}
-            onPress={() => tapMoney(k)}
-            accessibilityRole="button"
-            accessibilityState={{ selected: on }}
-            style={({ pressed }) => [
-              styles.moneyBtn,
-              { borderColor: on ? color : colors.fieldLine, backgroundColor: on ? color : pressed ? colors.line : colors.card },
-            ]}>
-            <Text style={[styles.moneyBtnText, { color: on ? '#FFFFFF' : colors.text }]}>
-              {k === 'paid' ? `✓ ${t('Paid')}` : `⏳ ${t('Waiting for payment')}`}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
 
   return (
     <KeyboardAvoidingView behavior="padding" style={[styles.screen, { backgroundColor: colors.bg }]}>
       <View style={[styles.top, { paddingTop: insets.top + 4 }]}>
         <Pressable onPress={leave} hitSlop={12} accessibilityRole="button">
           <Text style={[styles.topBtn, { color: colors.accent }]}>‹ {t('Back')}</Text>
-        </Pressable>
-        <Pressable onPress={() => save === 'error' && void flush()} disabled={save !== 'error'} accessibilityRole="button">
-          <Text style={[styles.saveText, { color: save === 'error' ? RED : colors.muted }]}>
-            {save === 'saving' ? t('Saving…') : save === 'saved' ? `✓ ${t('Saved')}` : save === 'error' ? `⚠️ ${t('Not saved. Tap to try again.')}` : ''}
-          </Text>
         </Pressable>
       </View>
 
@@ -366,15 +328,15 @@ export default function EntryScreen() {
           </Text>
         </View>
       ) : (
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 60 }]}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: 24 }]}>
           {look === 'past' && (
             <View style={[styles.banner, { backgroundColor: SOFT_YELLOW }]}>
               <Text style={styles.bannerTitle}>{t('The date passed. Were you there?')}</Text>
               <Text style={styles.bannerText}>{t('Mark the money, or change the date.')}</Text>
               <View style={styles.bannerRow}>
-                <Chip label={`⏳ ${t('Waiting for payment')}`} active={false} onPress={() => tapMoney('waiting')} />
-                <Chip label={`✓ ${t('Paid')}`} active={false} onPress={() => tapMoney('paid')} />
-                {!amountValue && !hasSheet && <Chip label={t('No charge')} active={false} onPress={() => tapMoney('free')} />}
+                <Chip label={`⏳ ${t('Waiting for payment')}`} active={false} onPress={() => setChoice('waiting')} />
+                <Chip label={`✓ ${t('Paid')}`} active={false} onPress={() => setChoice('paid')} />
+                {!amountValue && !hasSheet && <Chip label={t('No charge')} active={false} onPress={() => setChoice('free')} />}
               </View>
             </View>
           )}
@@ -440,7 +402,7 @@ export default function EntryScreen() {
             {places.length > 1 && (
               <View style={styles.chips}>
                 {places.map((p) => (
-                  <Chip key={p.address} label={p.main ? t('Main') : p.label || t('Other')} active={form.address.trim() === p.address} onPress={() => change({ address: p.address }, true)} />
+                  <Chip key={p.address} label={p.main ? t('Main') : p.label || t('Other')} active={form.address.trim() === p.address} onPress={() => change({ address: p.address })} />
                 ))}
               </View>
             )}
@@ -450,16 +412,16 @@ export default function EntryScreen() {
           <View style={[styles.card, { backgroundColor: colors.card }]}>
             <Text style={[styles.label, { color: colors.muted }]}>{t('When')}</Text>
             <View style={styles.whenRow}>
-              <DateTimePicker value={parseIso(form.entry_date)} mode="date" onValueChange={(_, d) => change({ entry_date: isoDate(d) }, true)} />
+              <DateTimePicker value={parseIso(form.entry_date)} mode="date" onValueChange={(_, d) => change({ entry_date: isoDate(d) })} />
               {form.entry_time ? (
                 <View style={styles.whenRow}>
-                  <DateTimePicker value={timeOf(form.entry_time)} mode="time" minuteInterval={5} onValueChange={(_, d) => change({ entry_time: `${pad(d.getHours())}:${pad(d.getMinutes())}` }, true)} />
-                  <Pressable onPress={() => change({ entry_time: '' }, true)} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('No time')}>
+                  <DateTimePicker value={timeOf(form.entry_time)} mode="time" minuteInterval={5} onValueChange={(_, d) => change({ entry_time: `${pad(d.getHours())}:${pad(d.getMinutes())}` })} />
+                  <Pressable onPress={() => change({ entry_time: '' })} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('No time')}>
                     <Text style={[styles.link, { color: colors.muted }]}>✕</Text>
                   </Pressable>
                 </View>
               ) : (
-                <Chip label={`＋ ${t('Time')}`} active={false} onPress={() => change({ entry_time: defaultTime(form.entry_date, new Date()) }, true)} />
+                <Chip label={`＋ ${t('Time')}`} active={false} onPress={() => change({ entry_time: defaultTime(form.entry_date, new Date()) })} />
               )}
             </View>
             <Text style={[styles.dayText, { color: colors.text }]}>{formatDay(form.entry_date, locale())}</Text>
@@ -467,28 +429,23 @@ export default function EntryScreen() {
 
           {/* what to do */}
           <View style={{ gap: 6 }}>
-            <View style={styles.labelRow}>
-              <Text style={[styles.label, { color: colors.muted, flex: 1 }]}>{t('What to do')}</Text>
-              <VoiceButton
-                compact
-                label={t('Say it')}
-                onText={(said) => {
-                  const before = formRef.current?.description.trimEnd() ?? '';
-                  change({ description: before ? `${before} ${said}` : said }, true);
-                }}
+            <Text style={[styles.label, { color: colors.muted }]}>{t('What to do')}</Text>
+            <VoiceButton
+              label={t('Say it')}
+              onRecording={setListening}
+              onText={(said) => setForm((f) => f && { ...f, description: f.description.trimEnd() ? `${f.description.trimEnd()} ${said}` : said })}>
+              <GrowingInput
+                value={form.description}
+                onChangeText={(description) => change({ description })}
+                minHeight={90}
+                placeholder={t('e.g. Fix the kitchen faucet, paint the front door')}
+                placeholderTextColor={colors.faint}
+                style={[styles.text, { backgroundColor: colors.field, borderColor: colors.fieldLine, color: colors.text }]}
               />
-            </View>
-            <GrowingInput
-              value={form.description}
-              onChangeText={(description) => change({ description })}
-              minHeight={90}
-              placeholder={t('e.g. Fix the kitchen faucet, paint the front door')}
-              placeholderTextColor={colors.faint}
-              style={[styles.text, { backgroundColor: colors.field, borderColor: colors.fieldLine, color: colors.text }]}
-            />
+            </VoiceButton>
           </View>
 
-          {/* the money */}
+          {/* the money: the amount and the status (Scheduled until something else is picked) */}
           <View style={[styles.card, { backgroundColor: colors.card }]}>
             {hasSheet ? (
               <View style={{ gap: 2 }}>
@@ -496,18 +453,41 @@ export default function EntryScreen() {
                 <Text style={[styles.sheetSum, { color: colors.text }]}>{money(entry?.amount ?? 0)}</Text>
                 <Text style={[styles.hint, { color: colors.muted }]}>{t('From the estimate / invoice lines. Change them there.')}</Text>
               </View>
+            ) : form.choice === 'free' ? (
+              <Text style={[styles.hint, { color: colors.muted }]}>{t('No charge: closed without money.')}</Text>
             ) : (
               <Field
                 label={t('Amount ($)')}
                 value={form.amount}
-                onChangeText={(amount) => change({ amount })}
+                onChangeText={(amount) => {
+                  setSaveError('');
+                  change({ amount });
+                }}
                 keyboardType="decimal-pad"
                 placeholder="0"
-                invalid={amountValue === null || (form.money_status === 'waiting' && !amountValue)}
+                invalid={amountValue === null || ((form.choice === 'waiting' || form.choice === 'paid') && !amountValue)}
               />
             )}
-            {moneyButtons}
-            {form.money_status === 'waiting' && (
+
+            <View style={{ gap: 6 }}>
+              <Text style={[styles.label, { color: colors.muted }]}>{t('Status')}</Text>
+              <Pressable
+                onPress={() => void pickStatus()}
+                accessibilityRole="button"
+                accessibilityLabel={`${t('Status')}: ${choiceLabel(form.choice)}`}
+                style={({ pressed }) => [
+                  styles.status,
+                  { borderColor: form.choice === 'scheduled' ? colors.fieldLine : statusColor, backgroundColor: pressed ? colors.line : colors.field },
+                ]}>
+                <Text style={styles.statusIcon}>{ICON[form.choice]}</Text>
+                <Text numberOfLines={1} style={[styles.statusText, { color: statusColor }]}>
+                  {choiceLabel(form.choice)}
+                </Text>
+                <Text style={[styles.statusArrow, { color: colors.muted }]}>▾</Text>
+              </Pressable>
+            </View>
+
+            {form.choice === 'waiting' && (
               <View style={{ gap: 8 }}>
                 <Text style={[styles.label, { color: look === 'late' ? RED : colors.muted }]}>{t('Pay by')}</Text>
                 <View style={styles.chips}>
@@ -522,33 +502,37 @@ export default function EntryScreen() {
                   ))}
                 </View>
                 {(otherDue || dueChoiceOf(form.due_date, today) === 'other') && (
-                  <DateTimePicker value={parseIso(form.due_date || today)} mode="date" onValueChange={(_, d) => change({ due_date: isoDate(d) }, true)} />
+                  <DateTimePicker value={parseIso(form.due_date || today)} mode="date" onValueChange={(_, d) => change({ due_date: isoDate(d) })} />
                 )}
                 {!!form.due_date && (
                   <Text style={[styles.dayText, { color: look === 'late' ? RED : colors.text }]}>{formatDay(form.due_date, locale())}</Text>
                 )}
               </View>
             )}
-            {form.money_status === 'paid' && (
+            {form.choice === 'paid' && (
               <View style={{ gap: 8 }}>
-                <Text style={[styles.label, { color: colors.muted }]}>{look === 'free' ? t('No charge: closed without money.') : t('When did they pay?')}</Text>
-                {look !== 'free' && <DayButtons value={form.paid_at ?? ''} onChange={(paid_at) => change({ paid_at }, true)} noFuture />}
+                <Text style={[styles.label, { color: colors.muted }]}>{t('When did they pay?')}</Text>
+                <DayButtons value={form.paid_at ?? ''} onChange={(paid_at) => change({ paid_at })} noFuture />
               </View>
-            )}
-            {form.money_status === 'none' && !amountValue && !hasSheet && (
-              <Pressable onPress={() => tapMoney('free')} hitSlop={8} accessibilityRole="button">
-                <Text style={[styles.link, { color: colors.muted }]}>{t('No charge (close without money)')}</Text>
-              </Pressable>
             )}
           </View>
 
-          <Pressable
-            onPress={remove}
-            accessibilityRole="button"
-            style={({ pressed }) => [styles.deleteBtn, { borderColor: colors.line, backgroundColor: pressed ? colors.line : colors.card }]}>
-            <Text style={[styles.deleteText, { color: RED }]}>{t('Delete entry')}</Text>
-          </Pressable>
+          {!isNew && (
+            <Pressable
+              onPress={remove}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.deleteBtn, { borderColor: colors.line, backgroundColor: pressed ? colors.line : colors.card }]}>
+              <Text style={[styles.deleteText, { color: RED }]}>{t('Delete entry')}</Text>
+            </Pressable>
+          )}
         </ScrollView>
+      )}
+
+      {tab === 'task' && (
+        <View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, 12), borderTopColor: colors.line, backgroundColor: colors.bg }]}>
+          {!!saveError && <Text style={styles.error}>{saveError}</Text>}
+          <BigButton title={t('Save entry')} onPress={() => void saveAndLeave()} busy={saving} disabled={listening || (isNew && !worthSaving(form))} />
+        </View>
       )}
 
       <ClientPicker visible={picking} onPick={pickClient} onClose={() => setPicking(false)} />
@@ -560,7 +544,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 8, minHeight: 44, gap: 12 },
   topBtn: { fontSize: 17, fontWeight: '600' },
-  saveText: { fontSize: 14, fontWeight: '600', flexShrink: 1, textAlign: 'right' },
   tabs: { flexDirection: 'row', marginHorizontal: 16, borderRadius: radius.md, padding: 3, gap: 3 },
   tab: { flex: 1, height: 38, borderRadius: radius.sm + 2, alignItems: 'center', justifyContent: 'center' },
   tabText: { fontSize: 15, fontWeight: '700' },
@@ -578,7 +561,6 @@ const styles = StyleSheet.create({
   pickClient: { height: 54, borderRadius: radius.md, borderWidth: 1.5, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
   pickClientText: { fontSize: 17, fontWeight: '700' },
   label: { fontSize: 13, fontWeight: '600' },
-  labelRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   addressRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   routeBtn: { height: 50, paddingHorizontal: 12, borderRadius: radius.md, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   routeText: { fontSize: 15, fontWeight: '700' },
@@ -587,12 +569,14 @@ const styles = StyleSheet.create({
   dayText: { fontSize: 16, fontWeight: '700' },
   text: { borderRadius: radius.md, borderWidth: 1, padding: 12, fontSize: 17, textAlignVertical: 'top' },
   sheetSum: { fontSize: 26, fontWeight: '800' },
-  moneyRow: { flexDirection: 'row', gap: 8 },
-  moneyBtn: { flex: 1, minHeight: 52, borderRadius: radius.md, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-  moneyBtnText: { fontSize: 16, fontWeight: '800', textAlign: 'center' },
+  status: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, borderRadius: radius.md, borderWidth: 1.5, paddingHorizontal: 14 },
+  statusIcon: { fontSize: 18 },
+  statusText: { flex: 1, fontSize: 17, fontWeight: '800' },
+  statusArrow: { fontSize: 18, fontWeight: '700' },
   hint: { fontSize: 14 },
   link: { fontSize: 15, fontWeight: '700' },
   deleteBtn: { height: 48, borderRadius: radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
   deleteText: { fontSize: 16, fontWeight: '700' },
+  bottom: { paddingHorizontal: 16, paddingTop: 10, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
   error: { color: '#E5484D', fontSize: 14, fontWeight: '600' },
 });

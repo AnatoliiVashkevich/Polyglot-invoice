@@ -10,7 +10,8 @@ import { BigButton } from '@/components/form';
 import { t } from '@/i18n';
 import { radius, useColors } from '@/theme';
 
-export type Choice = { key: string; icon?: string; title: string; sub?: string };
+/** on: the current choice (a ✓ instead of the arrow), e.g. the entry's status menu. */
+export type Choice = { key: string; icon?: string; title: string; sub?: string; on?: boolean };
 
 export function ChoiceSheet(props: { visible: boolean; title: string; choices: Choice[]; onPick: (key: string) => void; onClose: () => void }) {
   const { visible, title, choices, onPick, onClose } = props;
@@ -30,13 +31,13 @@ export function ChoiceSheet(props: { visible: boolean; title: string; choices: C
                 key={c.key}
                 onPress={() => onPick(c.key)}
                 accessibilityRole="button"
-                style={({ pressed }) => [styles.row, { borderColor: colors.line, backgroundColor: pressed ? colors.line : colors.bg }]}>
+                style={({ pressed }) => [styles.row, { borderColor: c.on ? colors.accent : colors.line, backgroundColor: pressed ? colors.line : colors.bg }]}>
                 {!!c.icon && <Text style={styles.icon}>{c.icon}</Text>}
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.rowTitle, { color: colors.text }]}>{c.title}</Text>
                   {!!c.sub && <Text style={[styles.sub, { color: colors.muted }]}>{c.sub}</Text>}
                 </View>
-                <Text style={[styles.chevron, { color: colors.muted }]}>›</Text>
+                <Text style={[styles.chevron, { color: c.on ? colors.accent : colors.muted }]}>{c.on ? '✓' : '›'}</Text>
               </Pressable>
             ))}
           </ScrollView>

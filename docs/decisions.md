@@ -16,6 +16,14 @@ their part, with the date.
 - **2026-12-09: Stage 2 added to the spec** (SPEC.md §6, `docs/PLAN.md` steps 7–10): a message window with templates,
   a template editor with translations saved once, Active / Inactive clients, and 🎤 as a separate piece. The owner:
   "Делать после завершения основной базы". The same rule: few screens, no extra statuses or settings.
+- **2026-12-09: the entry card has a "Save entry" button**, fixed at the bottom. Nothing is saved before it (the
+  owner, testing step 1: "Нет кнопки сохранить задачу"). It replaced the saving by itself.
+- **2026-12-09: the money is one STATUS menu, "Scheduled" by default.** A tap opens the list: Waiting for payment /
+  Paid (the owner: "попап в котором написано запланировано, нажал на него выпал список ожидаю оплату и оплачено").
+  A planned visit is saved as it is: nothing has to be picked ("я только запланировал визит я ничего еще из этого не
+  ожидаю"). It replaced the two big money buttons.
+- **2026-12-09: 🎤 is a round button next to the text field** (SPEC §6.4). While recording, the time and the sound
+  show under the field (the owner: "Say it криво, а при нажатии вообще кошмар").
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;
@@ -30,20 +38,20 @@ their part, with the date.
   - Every window is drawn in the app's own style (owner, 2026-11-22: "it should look as our app").
 
 ## Claude's choices in step 1 (the owner may change any)
-- **The money mark:**
+- **The status menu:**
   - ⏳ Waiting for payment: the due day is today, with chips Today / In a week / Another day.
-  - ✓ Paid: the day the money came, today unless changed.
-  - Tapping the lit button again takes the mark off.
-- **"No charge (close without money)"** = paid with $0. The entry shows "No charge".
-- **The yellow banner "The date passed. Were you there?"** shows when the day passed with no mark. Its buttons:
-  Waiting / Paid / No charge.
+  - ✓ Paid: the day the money came, today unless changed. Paid needs an amount: without one, Save says "Write the
+    amount, or choose “No charge”".
+  - 🤝 No charge: a 4th item, offered while the amount is empty. Saved as paid with $0; the entry shows "No charge".
+- **The yellow banner "The date passed. Were you there?"** shows when the day passed and the status is still
+  Scheduled. Its buttons: Waiting / Paid / No charge (then Save).
 - **Red "Late"** shows when the entry is waiting and the due day passed. It is counted each time, not stored.
 - **The calendar's "To check: N"** counts late payments plus passed dates. A tap shows both lists.
-- **No Save button: an entry saves by itself.**
-  - "✓ Saved" shows on top.
-  - A new entry is saved once anything is filled in: a client, an address, a description, an amount, a time or a
-    money mark.
-  - Leaving with a save error asks: "Try again" or "Leave without saving".
+- **Saving:**
+  - "Save entry" saves and goes back. For a new entry it works once anything is filled in: a client, an address, a
+    description, an amount, a time or a status.
+  - ‹ Back with unsaved changes asks: Save / Don't save / Cancel.
+  - Save waits while 🎤 is still recording or reading the words.
 - **Waiting with $0:**
   - The amount field turns red.
   - On Money, the entry shows "Amount?" and "✏️ Add amount" instead of Remind.

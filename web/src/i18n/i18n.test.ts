@@ -20,6 +20,7 @@ export const EXTRA = [
   'Meals', 'Other',
   // the app's own messages
   'No connection to the server. Check the internet and try again.', 'Please check the fields and try again.',
+  'The database is not updated yet. Run server/schema.sql in Supabase.', 'Something went wrong on the server. Try again in a minute.',
   'The AI could not hear it right now.', 'The photo could not be saved.',
   // the server's messages (shown as they come)
   'An account with this email already exists. Please sign in.', 'Could not create the account. Please try again.',

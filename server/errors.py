@@ -11,11 +11,14 @@ import logging
 import re
 import sys
 import time
+import traceback
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
 from fastapi import APIRouter, Header, HTTPException, Request
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
+from starlette.responses import JSONResponse
 
 import auth
 import database as db
@@ -78,12 +81,22 @@ def _too_many(key: str, now: float) -> bool:
     return len(times) > PER_MINUTE
 
 
+def _save(row: dict) -> None:
+    global _last_prune
+    try:
+        store.add(row)
+        now = time.time()
+        if now - _last_prune > 3600:
+            _last_prune = now
+            store.prune(datetime.now(timezone.utc) - timedelta(days=KEEP_DAYS))
+    except Exception:
+        log.exception("could not save an error")   # the table is missing until schema.sql is run
+
+
 @router.post("/api/errors", status_code=204)
 def report_error(body: Report, request: Request, authorization: str | None = Header(None)):
-    global _last_prune
     uid = _user_or_none(authorization)
-    now = time.time()
-    if _too_many(uid or (request.client.host if request.client else "?"), now):
+    if _too_many(uid or (request.client.host if request.client else "?"), time.time()):
         return None
     row = {
         "user_id": uid,
@@ -94,14 +107,58 @@ def report_error(body: Report, request: Request, authorization: str | None = Hea
         "agent": body.agent[:400],
     }
     log.warning("app error (%s) %s: %s", row["kind"], row["page"], row["message"][:300])
-    try:
-        store.add(row)
-        if now - _last_prune > 3600:
-            _last_prune = now
-            store.prune(datetime.now(timezone.utc) - timedelta(days=KEEP_DAYS))
-    except Exception:
-        log.exception("could not save an app error")   # the table is missing until schema.sql is run
+    _save(row)
     return None
+
+
+# ---------- crashes on the server (2026-12-09) ----------
+# PostgREST / Postgres: no such table or column = the database is behind the code (schema.sql not run yet)
+DB_BEHIND = {"PGRST205", "PGRST204", "42P01", "42703"}
+
+
+def problem_text(exc: Exception) -> str:
+    """What the app shows for a crash (the app translates it)."""
+    if getattr(exc, "code", None) in DB_BEHIND:
+        return "The database is not updated yet. Run server/schema.sql in Supabase."
+    return "Something went wrong on the server. Try again in a minute."
+
+
+def save_server_error(path: str, exc: Exception) -> None:
+    """A crash is kept like the app's own errors (kind "server"), so `errors.py recent` shows it too."""
+    if _too_many("server", time.time()):
+        return
+    _save({"user_id": None, "kind": "server", "message": scrub(f"{type(exc).__name__}: {exc}")[:2000],
+           "stack": scrub("".join(traceback.format_exception(exc)))[-6000:], "page": path[:500], "agent": "server"})
+
+
+class CatchServerErrors:
+    """A crash in a route still answers through CORS, as JSON the app can show. FastAPI's own 500 has no CORS
+    header, so the browser hid it and the site said "No connection to the server" (2026-12-09).
+    main.py adds it BEFORE CORSMiddleware: the middleware added last is the outer one."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        started = False
+
+        async def watched(message):
+            nonlocal started
+            if message["type"] == "http.response.start":
+                started = True
+            await send(message)
+
+        try:
+            await self.app(scope, receive, watched)
+        except Exception as exc:
+            if started:   # part of the answer (a stream) already went out: nothing else can be sent
+                raise
+            log.exception("server error on %s", scope.get("path", ""))
+            await run_in_threadpool(save_server_error, scope.get("path", ""), exc)
+            await JSONResponse({"detail": problem_text(exc)}, status_code=500)(scope, receive, send)
 
 
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "recent":

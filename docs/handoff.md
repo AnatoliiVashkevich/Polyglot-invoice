@@ -12,8 +12,20 @@ the site runs it (checked: the site's script has the new texts, and the server a
     English.
 - Not checked yet: the real database and the real AI (receipt photo, voice). The owner checks them on the site.
 
+**2026-12-09, later: the owner's first test on the site** ("Все ок, продолжай"). Fixed after it:
+- the entry card: "Save entry" at the bottom (nothing saves before it), and the Status menu, "Scheduled" by default
+  (decisions.md);
+- 🎤: a round button next to the text field; while recording, the time and the sound show under it (it used to
+  squeeze into the label row and go off the screen);
+- a server crash now answers with a clear message (it looked like "No connection to the server"), and it is logged
+  in `client_errors` (kind "server"; read with `errors.py recent`);
+- the database update (schema.sql) is done: the `entries` table exists.
+- The owner also saw "buttons that go off the screen". A check of every screen at iPhone width in Chromium found
+  none, so it was most likely the 🎤 panel. Ask the owner to look again after this push; if anything still sticks
+  out, ask for a screenshot (iPhone Chrome is WebKit, so it can differ from the test browser).
+
 ## What the owner must do
-1. **Update the database once:** Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
+1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
    - It adds the new `entries` table.
    - It deletes nothing, and the old tables stay as they are. It is safe to run again.
    - Until it is run, the site's calendar shows an error.

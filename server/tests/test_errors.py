@@ -78,3 +78,39 @@ def test_bad_reports_are_refused_and_a_missing_table_breaks_nothing(app_errors, 
 
     monkeypatch.setattr(store, "add", no_table)
     assert web.post("/api/errors", json={"message": "still fine"}).status_code == 204
+
+
+SIGNED_IN = main.auth.current_user   # the routes' own check (the app_errors fixture swaps the module's name later)
+
+
+def test_a_server_crash_still_reaches_the_site_and_is_kept(app_errors, monkeypatch):
+    """FastAPI's own 500 has no CORS header: the browser hid it and the site said "No connection to the server"
+    while the internet was fine (2026-12-09, the new table was not there yet)."""
+    from fastapi.middleware.cors import CORSMiddleware
+
+    store, _ = app_errors
+    origin = next(m for m in main.app.user_middleware if m.cls is CORSMiddleware).kwargs["allow_origins"][0]
+    monkeypatch.setitem(main.app.dependency_overrides, SIGNED_IN, lambda: "user-1")
+    web = TestClient(main.app, raise_server_exceptions=False)
+
+    class NoTable(Exception):
+        code = "PGRST205"   # what Supabase answers for a table schema.sql has not made yet
+
+    def no_table(*a, **k):
+        raise NoTable("Could not find the table 'public.entries' (ann@example.com)")
+
+    monkeypatch.setattr(main.db, "list_rows", no_table)
+    r = web.get("/api/entries?start=2026-12-01&end=2026-12-31", headers={"Origin": origin})
+    assert r.status_code == 500 and r.headers.get("access-control-allow-origin") == origin
+    assert r.json() == {"detail": "The database is not updated yet. Run server/schema.sql in Supabase."}
+    row = store.rows[-1]
+    assert row["kind"] == "server" and row["page"] == "/api/entries" and row["user_id"] is None
+    assert "NoTable" in row["message"] and "ann@example.com" not in row["message"] and "no_table" in row["stack"]
+
+    def boom(*a, **k):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(main.db, "list_rows", boom)
+    r = web.get("/api/attention", headers={"Origin": origin})
+    assert r.status_code == 500 and r.headers.get("access-control-allow-origin") == origin
+    assert r.json() == {"detail": "Something went wrong on the server. Try again in a minute."}

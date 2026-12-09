@@ -1,11 +1,11 @@
-// 🎤 Say it — records the user's words (any of the 5 languages), the server turns them into text (OpenAI), and the
-// text goes to onText (the ✨ box puts it in and makes the lines). Build step 7, product-decisions.md §6r.
-// Tap to start, tap again to stop. Asks for AI consent first, then the iPhone asks for the microphone once.
-// WEB VERSION (owner, 2026-12-01): while recording, a live sound wave + a note that the words come after Stop on
-// purpose (the whole recording is read at once: better with mixed languages), so it never looks broken.
-// The screen stays on while recording (lib/wake-lock.ts).
+// 🎤 Say it: records the user's words (any of the 5 languages), the server turns them into text (OpenAI), and the
+// text goes to onText. Tap to start, tap again (■) to stop. Asks for AI consent first, then the phone asks for the
+// microphone once. The screen stays on while recording (lib/wake-lock.ts).
+// Drawn as a round 🎤 NEXT TO the text field it fills (children), the owner's way (SPEC §6.4, 2026-12-09: "a big 🎤
+// next to the text field", typing always works without it). While recording, a line with the time and a live sound
+// wave shows UNDER the field, full width: in the label row it squeezed and went off the screen (owner, 2026-12-09).
 import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { LiveError, liveSupported, newAudioContext, startLive, type LiveSession } from '@/components/live-voice';
@@ -21,24 +21,20 @@ const MAX_SECONDS = 180; // owner: 3 minutes (§6s, changed 2026-11-20); at the 
 const WARN_SECONDS = 150; // orange with "30 s left"
 const RECORDING = { ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true }; // the sound level for the wave
 
-// compact (owner, 2026-12-03): the smaller button. round: the 🎤 circle next to the assistant chat's text box — while
-// recording it is "■ Send": stopping sends the words at once (no separate Send button). onRecording tells the chat,
-// which hides "Done — next" meanwhile (owner: "I want to tap Done instead of Stop").
-// onWords (owner, 2026-12-03, the assistant chat): the words WHILE he speaks (components/live-voice.ts); onText then
-// gets the final text after ■. Without live words (an old browser, no connection) it records as before.
+// onWords: the words WHILE the user speaks (components/live-voice.ts); onText then gets the final text after ■.
+// Without live words (an old browser, no connection) it records as before. onRecording: true while recording or
+// reading the recording. label: what a screen reader says for the 🎤.
 export function VoiceButton({
   onText,
   onWords,
   label,
-  compact,
-  round,
+  children,
   onRecording,
 }: {
   onText: (text: string) => void;
   onWords?: (soFar: string) => void;
   label?: string;
-  compact?: boolean;
-  round?: boolean;
+  children?: ReactNode;
   onRecording?: (on: boolean) => void;
 }) {
   const colors = useColors();
@@ -178,64 +174,55 @@ export function VoiceButton({
   }, [state.isRecording, recorder]);
 
   const bars = [...Array(Math.max(0, WAVE_BARS - levels.length)).fill(0.08), ...levels];
-  if (round)
-    return (
-      <Pressable
-        onPress={busy ? undefined : liveOn ? stopLiveWords : recording ? stop : start}
-        accessibilityRole="button"
-        accessibilityLabel={recording ? t('Send') : t('Say it')}
-        style={({ pressed }) => [
-          styles.round,
-          recording
-            ? { backgroundColor: '#E5484D', transform: [{ scale: liveOn ? 1 + level * 0.25 : 1 }] } // pulses with his voice
-            : { backgroundColor: pressed ? colors.line : colors.card, borderColor: colors.accent, borderWidth: 2 },
-        ]}>
-        {busy ? (
-          <ActivityIndicator color={colors.accent} />
-        ) : (
-          <Text style={[styles.roundIcon, { color: recording ? '#FFFFFF' : colors.accent }]}>{recording ? '■' : '🎤'}</Text>
-        )}
-      </Pressable>
-    );
+  const late = shown >= WARN_SECONDS;
+  const clock = `${Math.floor(shown / 60)}:${String(shown % 60).padStart(2, '0')}`;
+  const mic = (
+    <Pressable
+      onPress={busy ? undefined : liveOn ? stopLiveWords : recording ? stop : start}
+      accessibilityRole="button"
+      accessibilityLabel={recording ? t('Stop') : (label ?? t('Say it'))}
+      style={({ pressed }) => [
+        styles.round,
+        recording
+          ? { backgroundColor: late ? '#F59E0B' : '#E5484D', transform: [{ scale: liveOn ? 1 + level * 0.25 : 1 }] } // pulses with the voice
+          : { backgroundColor: pressed ? colors.line : colors.card, borderColor: colors.accent, borderWidth: 2 },
+      ]}>
+      {busy ? (
+        <ActivityIndicator color={colors.accent} />
+      ) : (
+        <Text style={[styles.roundIcon, { color: recording ? '#FFFFFF' : colors.accent }]}>{recording ? '■' : '🎤'}</Text>
+      )}
+    </Pressable>
+  );
+  if (!children) return mic;
   return (
     <View style={{ gap: 8 }}>
-      <Pressable
-        onPress={busy ? undefined : liveOn ? stopLiveWords : recording ? stop : start}
-        accessibilityRole="button"
-        accessibilityLabel={recording ? t('Stop') : t('Say it')}
-        style={({ pressed }) => [
-          styles.btn,
-          compact && { height: 44 },
-          recording
-            ? shown >= WARN_SECONDS
-              ? { backgroundColor: '#F59E0B', borderColor: '#F59E0B' }
-              : { backgroundColor: '#E5484D', borderColor: '#E5484D' }
-            : { borderColor: colors.accent, backgroundColor: pressed ? colors.line : colors.card },
-        ]}>
-        {busy ? (
-          <>
-            <ActivityIndicator color={colors.accent} />
-            <Text style={[styles.text, { color: colors.accent }]}>{t('Listening to it…')}</Text>
-          </>
-        ) : recording ? (
-          <Text style={[styles.text, { color: '#FFFFFF' }]}>
-            ● {Math.floor(shown / 60)}:{String(shown % 60).padStart(2, '0')} ·{' '}
-            {shown >= WARN_SECONDS ? t('{n} s left', { n: MAX_SECONDS - shown }) : t('tap to stop')}
-          </Text>
-        ) : (
-          <Text style={[styles.text, { color: colors.accent }]}>🎤 {label ?? t('Say it')}</Text>
-        )}
-      </Pressable>
-      {state.isRecording && ( // the wave + "words after Stop": the recording only (live words show themselves)
+      <View style={styles.row}>
+        <View style={{ flex: 1 }}>{children}</View>
+        {mic}
+      </View>
+      {(recording || busy) && (
         <View style={[styles.listening, { backgroundColor: colors.card, borderColor: colors.line }]}>
-          <View style={styles.wave} accessibilityLabel={t('Recording')}>
-            {bars.map((h, i) => (
-              <View key={i} style={[styles.bar, { height: 4 + h * 32, backgroundColor: seconds >= WARN_SECONDS ? '#F59E0B' : '#E5484D' }]} />
-            ))}
-          </View>
-          <Text style={[styles.note, { color: colors.muted }]}>
-            {t('Your words appear when you stop. The app listens to the whole recording at once, so it understands you better, even when you mix languages.')}
-          </Text>
+          {busy ? (
+            <View style={styles.busyRow}>
+              <ActivityIndicator color={colors.accent} />
+              <Text style={[styles.status, { color: colors.text }]}>{t('Listening to it…')}</Text>
+            </View>
+          ) : (
+            <>
+              <Text style={[styles.status, { color: late ? '#B45309' : '#E5484D' }]}>
+                ● {clock} · {late ? t('{n} s left', { n: MAX_SECONDS - shown }) : t('Tap ■ to stop')}
+              </Text>
+              {state.isRecording && ( // the live words show themselves; the plain recording shows the sound
+                <View style={styles.wave} accessibilityLabel={t('Recording')}>
+                  {bars.map((h, i) => (
+                    <View key={i} style={[styles.bar, { height: 4 + h * 28, backgroundColor: late ? '#F59E0B' : '#E5484D' }]} />
+                  ))}
+                </View>
+              )}
+              <Text style={[styles.note, { color: colors.muted }]}>{t('The words appear when you stop.')}</Text>
+            </>
+          )}
         </View>
       )}
     </View>
@@ -243,12 +230,13 @@ export function VoiceButton({
 }
 
 const styles = StyleSheet.create({
-  round: { width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center' },
-  roundIcon: { fontSize: 22, fontWeight: '800' },
-  btn: { height: 54, borderRadius: radius.md, borderWidth: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  text: { fontSize: 17, fontWeight: '800' },
-  listening: { borderRadius: radius.md, borderWidth: 1, padding: 12, gap: 10 },
-  wave: { height: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  round: { width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center' },
+  roundIcon: { fontSize: 24, fontWeight: '800' },
+  listening: { borderRadius: radius.md, borderWidth: 1, padding: 12, gap: 8 },
+  busyRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  status: { fontSize: 16, fontWeight: '800', textAlign: 'center' },
+  wave: { height: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3, overflow: 'hidden' },
   bar: { width: 4, borderRadius: 2 },
-  note: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
+  note: { fontSize: 14, textAlign: 'center' },
 });
