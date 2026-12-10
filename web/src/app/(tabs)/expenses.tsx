@@ -11,14 +11,14 @@ import { Alert } from '@/lib/alert-queue';
 import { formatShort, todayIso } from '@/lib/dates';
 import { fetchExpenses, pickReceiptPhoto, type ListedExpense } from '@/lib/expenses';
 import { money, sum } from '@/lib/money';
-import { PERIODS, periodRange, type PeriodKey } from '@/lib/periods';
+import { EXPENSES_PERIOD, PERIODS, periodRange, type PeriodKey } from '@/lib/periods';
 import { handOffPhoto } from '@/lib/photo-handoff';
 import { radius, useColors } from '@/theme';
 
 export default function ExpensesScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const [period, setPeriod] = useState<PeriodKey>('month');
+  const [period, setPeriod] = useState<PeriodKey>(EXPENSES_PERIOD);
   const [rows, setRows] = useState<ListedExpense[] | null>(null);
   const [error, setError] = useState('');
 

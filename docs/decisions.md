@@ -38,6 +38,9 @@ their part, with the date.
   the email and the address (a second address line can be added), check them below, then "Apply". It fills the form
   without erasing what is typed. A loader with Cancel, and clear messages for a bad photo, no text found, a broken or
   password-locked PDF. "Делаем максимально быстро на клиенте, сложные серверные доработки — потом, если понадобится."
+- **2026-12-10: the Expenses list opens on "This year"** (it was "This month"). The owner saved receipts with old dates,
+  and "This month" hid them: "Давай по умолчанию год отображать", "Год а не мес". The Money screen still opens on
+  "This month".
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;

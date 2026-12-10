@@ -10,6 +10,10 @@ export const PERIODS: { key: PeriodKey; label: string }[] = [
   { key: 'year', label: 'This year' },
 ];
 
+/** The Expenses list opens on this year (owner, 2026-12-10: receipts with old dates were saved, but "This month" hid
+ *  them: "Год а не мес"). The Money screen keeps its own start. */
+export const EXPENSES_PERIOD: PeriodKey = 'year';
+
 const iso = (y: number, m: number, d: number) => {
   const x = new Date(y, m, d);
   return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
