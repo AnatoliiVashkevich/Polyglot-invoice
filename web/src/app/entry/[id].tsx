@@ -37,7 +37,7 @@ import { Alert } from '@/lib/alert-queue';
 import { addressOptions, callUrl, textUrl } from '@/lib/client-tools';
 import { clientLangOf, signWords } from '@/lib/client-words';
 import { fetchSettings, getClient, type Client, type Settings } from '@/lib/clients';
-import { formatDay, formatShort, isoDate, pad, parseIso, todayIso } from '@/lib/dates';
+import { formatDay, formatShort, formatWhen, isoDate, pad, parseIso, todayIso } from '@/lib/dates';
 import { defaultTime } from '@/lib/default-time';
 import { createEntry, deleteEntry, getEntry, patchEntry, type Entry, type EntryFields } from '@/lib/entries';
 import {
@@ -580,9 +580,10 @@ export default function EntryScreen() {
 
           {clientBlock}
 
-          {/* the address: one tap → the route */}
-          <View style={{ gap: 6 }}>
-            <Text style={[styles.label, { color: colors.muted }]}>{t('Address')}</Text>
+          {/* the blocks, each a card with a heading (owner, 2026-12-10: "все сейчас в разнобой идет") */}
+          {/* where to go: the job's address, one tap → the route (the client's card above stays as it is) */}
+          <View style={[styles.card, { backgroundColor: colors.card }]}>
+            <Text accessibilityRole="header" style={[styles.heading, { color: colors.text }]}>{t('Where to go')}</Text>
             <View style={styles.addressRow}>
               <View style={{ flex: 1 }}>
                 <Field value={form.address} onChangeText={(address) => change({ address })} placeholder={t('Where is the job?')} />
@@ -604,9 +605,10 @@ export default function EntryScreen() {
             )}
           </View>
 
-          {/* the day and the time */}
+          {/* the day and the time: big on top, so the date catches the eye; the fields to change them under it */}
           <View style={[styles.card, { backgroundColor: colors.card }]}>
-            <Text style={[styles.label, { color: colors.muted }]}>{t('When')}</Text>
+            <Text accessibilityRole="header" style={[styles.heading, { color: colors.text }]}>{t('When')}</Text>
+            <Text style={[styles.bigDay, { color: colors.text }]}>{formatWhen(form.entry_date, form.entry_time, locale())}</Text>
             <View style={styles.whenRow}>
               <DateTimePicker value={parseIso(form.entry_date)} mode="date" onValueChange={(_, d) => change({ entry_date: isoDate(d) })} />
               {form.entry_time ? (
@@ -620,12 +622,11 @@ export default function EntryScreen() {
                 <Chip label={`＋ ${t('Time')}`} active={false} onPress={() => change({ entry_time: defaultTime(form.entry_date, new Date()) })} />
               )}
             </View>
-            <Text style={[styles.dayText, { color: colors.text }]}>{formatDay(form.entry_date, locale())}</Text>
           </View>
 
           {/* what to do */}
-          <View style={{ gap: 6 }}>
-            <Text style={[styles.label, { color: colors.muted }]}>{t('What to do')}</Text>
+          <View style={[styles.card, { backgroundColor: colors.card }]}>
+            <Text accessibilityRole="header" style={[styles.heading, { color: colors.text }]}>{t('What to do')}</Text>
             <VoiceButton
               label={t('Say it')}
               onRecording={setListening}
@@ -643,6 +644,7 @@ export default function EntryScreen() {
 
           {/* the money: the amount and the status (Scheduled until something else is picked) */}
           <View style={[styles.card, { backgroundColor: colors.card }]}>
+            <Text accessibilityRole="header" style={[styles.heading, { color: colors.text }]}>{t('Money')}</Text>
             {sheetOn ? (
               <View style={{ gap: 2 }}>
                 <Text style={[styles.label, { color: colors.muted }]}>{t('Amount')}</Text>
@@ -800,6 +802,8 @@ const styles = StyleSheet.create({
   card: { borderRadius: radius.md, padding: 14, gap: 10 },
   clientHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   clientName: { fontSize: 18, fontWeight: '800' },
+  heading: { fontSize: 18, fontWeight: '800' },
+  bigDay: { fontSize: 22, fontWeight: '800' },
   contactRow: { flexDirection: 'row', gap: 8 },
   smallBtn: { flex: 1, height: 40, borderRadius: radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   smallBtnText: { fontSize: 15, fontWeight: '700' },

@@ -41,6 +41,35 @@ their part, with the date.
 - **2026-12-10: the Expenses list opens on "This year"** (it was "This month"). The owner saved receipts with old dates,
   and "This month" hid them: "Давай по умолчанию год отображать", "Год а не мес". The Money screen still opens on
   "This month".
+- **2026-12-10: "📎 Добавить" in the task, instead of sub-clients inside a client.** The owner works for companies
+  (United Port pays; the work is at its client's house) but didn't want "у одного клиента будет 100 адресов":
+  "вместо усложнения приложения интерфейса мы просто добавляем полезную функцию". One button in "Что сделать" opens a
+  list:
+  - 📷 Фото: «Снять или выбрать из галереи»;
+  - 📄 PDF-файл: «Заказ, смета, письмо»;
+  - Куда ехать: «Если платит один, а едете к другому: его адрес и телефон будут в задаче». The owner asked for a short
+    "when to use it" ("Это мне очевидно, потому что я это придумал"). The name: "Другой клиент" was turned down, then
+    "Кто на месте", then "Куда ехать", which is also the block's heading.
+
+  The person is an ordinary client from the list, added once (e.g. with "Fill in from…"). The task's client still
+  pays: the invoice and the reminder go to them.
+- **2026-12-10: the task screen in blocks** (the owner: "нету фокуса… на таких полях, как даты… все сейчас в разнобой
+  идет"). Each block is a white card with a bold heading, in this order:
+  1. the client, as now: who pays ("стандартная будет карточка, не надо ее портить");
+  2. **Куда ехать:** the job's address and 📍 Route, a row of address buttons, and the added person with the phone,
+     Call / Text and Remove;
+  3. **Когда:** the day and the time big ("Четверг, 10 декабря, 9:00"), the date and time fields under it;
+  4. **Что сделать:** the text with the 🎤, the photos, the PDFs and "📎 Добавить";
+  5. **Деньги:** the amount, the status, pay by / when paid.
+
+  "Удалить запись" and "Сохранить запись" stay as they are.
+- **2026-12-10: the address buttons in "Куда ехать":**
+  - The added person's addresses come first ("Ivan Petrov", "Ivan Petrov · Аренда"), then the client's ("Основной"
+    and the others).
+  - Right after the person is added, their main address is chosen, and a tap on another button goes elsewhere ("он
+    изначально выбран… если человек изменит, он поедет в другое место").
+  - Nothing else hides or changes by itself ("никакой автоматизации"): the owner turned down hiding an address shown
+    twice.
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;
@@ -170,3 +199,11 @@ their part, with the date.
 - **A PDF:** its first page; ‹ 1 / 2 › opens the others (what is tapped on another page stays). A password-locked PDF
   says to open it, take a screenshot and choose "Фото или картинка". Files over 25 MB are not opened.
 - **Cancel** stops the reading at once. If something is already tapped, it asks first ("Отменить изменения?").
+
+## Claude's choices in the task blocks and "📎 Добавить" (the owner may change any)
+- **The link between the clients comes from the tasks** (shown to the owner in a picture). The payer's history shows
+  the task with "👤 Ivan Petrov", and Ivan's page shows the same task with "через United Port". Nothing to set up.
+- **What is added is private:** it shows in the task only, never on the estimate, the invoice or their PDF.
+- **The photos and PDFs are kept like the receipt photos**, in the server's file storage.
+- **The client's card has no heading:** it is the top of all three tabs, as before.
+- **Built in three steps** (`docs/PLAN.md`): the blocks first, then the photos and PDFs, then "Куда ехать".

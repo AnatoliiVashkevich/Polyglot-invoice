@@ -78,5 +78,10 @@ export function formatClock(hhmm: string, locale: string) {
   return new Date(2000, 0, 1, h, m).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
 }
 
+/** The task's day, big on its "When" block: "Четверг, 10 декабря, 9:00", "Thursday, December 10, 9:00 AM"; no time, no clock. */
+export function formatWhen(iso: string, hhmm: string, locale: string) {
+  return hhmm ? `${formatDay(iso, locale)}, ${formatClock(hhmm, locale)}` : formatDay(iso, locale);
+}
+
 /** The first letter as a capital ("декабрь 2026 г." → "Декабрь 2026 г."; a CSS capitalize would make "Г."). */
 export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);

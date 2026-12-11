@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { addDays, addMonths, formatDay, formatMonth, formatTime, monthGrid, monthOf, weekdayNames, weeksIn } from './dates.ts';
+import { addDays, addMonths, formatDay, formatMonth, formatTime, formatWhen, monthGrid, monthOf, weekdayNames, weeksIn } from './dates.ts';
 
 test('a month shows only the weeks it needs (no extra row of next month)', () => {
   assert.equal(weeksIn('2026-11'), 5); // starts on Sunday, 30 days
@@ -39,4 +39,11 @@ test('month, day and weekday names for the calendar', () => {
   assert.equal(formatDay('2026-11-19', 'en-US'), 'Thursday, November 19');
   assert.deepEqual(weekdayNames('en-US'), ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
   assert.deepEqual(weekdayNames('ru-RU'), ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб']);
+});
+
+test("the task's When block shows the day big: weekday, date, and the time when there is one", () => {
+  assert.equal(formatWhen('2026-12-10', '09:00', 'ru-RU'), 'Четверг, 10 декабря, 9:00');
+  assert.equal(formatWhen('2026-12-10', '', 'ru-RU'), 'Четверг, 10 декабря');
+  // English puts a thin space before PM
+  assert.equal(formatWhen('2026-12-10', '14:30', 'en-US').replace(/\s/g, ' '), 'Thursday, December 10, 2:30 PM');
 });

@@ -275,6 +275,7 @@ const es: Record<string, string> = {
   "When": "Cuándo",
   "When did they pay?": "¿Cuándo pagaron?",
   "Where is the job?": "¿Dónde es el trabajo?",
+  "Where to go": "A dónde ir",
   "Which address?": "¿Qué dirección?",
   "Who is the client?": "¿Quién es el cliente?",
   "Without a receipt": "Sin recibo",

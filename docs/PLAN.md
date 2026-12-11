@@ -43,6 +43,18 @@ order.
 - The AI's questions show in that list (an unclear word; "is this purchase already in the whole price?").
 - Server: the existing `POST /api/ai/lines`; a line keeps `ai_price` (the grey mark).
 
+## Next: the task screen in blocks and "📎 Добавить" (the owner, 2026-12-10; see `docs/decisions.md`)
+Three small steps, each tested on the site:
+- **a) The blocks** (built 2026-12-10; waiting for the owner's test). The new order, a white card with a bold heading
+  for each: the client · Куда ехать · Когда (the day and the time big) · Что сделать · Деньги. The address buttons
+  move into "Куда ехать". The same fields, in a clearer order.
+- **b) 📎 Добавить → Фото and PDF-файл.** The button is in "Что сделать". A photo shows as a small picture and a PDF
+  as a row; a tap opens it, and ✕ removes it. Server: the files are kept like the receipt photos, and the task keeps
+  their list.
+- **c) 📎 Добавить → Куда ехать.** Pick a client from the list (or add a new one). Their addresses come first in the
+  row, with the main one chosen; their phone has Call / Text, plus Remove. The link shows in both clients'
+  histories.
+
 ## Step 4: one invoice for several jobs
 - At the bottom of the sheet: "＋ Add other unpaid jobs of this client" (check boxes). When that invoice is paid, all
   its jobs become paid.

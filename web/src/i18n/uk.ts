@@ -274,6 +274,7 @@ const uk: Record<string, string> = {
   "When": "Коли",
   "When did they pay?": "Коли заплатили?",
   "Where is the job?": "Де робота?",
+  "Where to go": "Куди їхати",
   "Which address?": "Яка адреса?",
   "Who is the client?": "Хто клієнт?",
   "Without a receipt": "Без чека",
