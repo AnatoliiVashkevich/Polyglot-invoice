@@ -34,7 +34,7 @@ import {
 import { radius, useColors } from '@/theme';
 import { Alert } from '@/lib/alert-queue';
 import { goBack } from '@/lib/go-back';
-import { takePhoto as takeHandedPhoto } from '@/lib/photo-handoff';
+import { handedPhoto, letGoPhoto } from '@/lib/photo-handoff';
 
 type Source = { uri: string; headers?: Record<string, string> };
 
@@ -45,7 +45,7 @@ export default function ExpenseScreen() {
   const [editing, setEditing] = useState<Expense | null>(null);
   const [loading, setLoading] = useState(!!editId);
 
-  const [handed] = useState(() => (photoParam ? takeHandedPhoto() : null)); // taken on the Expenses screen
+  const [handed] = useState(() => (photoParam ? handedPhoto() : null)); // taken on the Expenses screen
   const [newPhoto, setNewPhoto] = useState(handed ?? ''); // a photo taken now, not saved yet
   const [saved, setSaved] = useState<Source | null>(null); // the kept photo of a saved expense
   const [reading, setReading] = useState(false);
@@ -121,8 +121,9 @@ export default function ExpenseScreen() {
     await aiRead(uri);
   };
 
-  // a photo taken on the Expenses screen: read at once
+  // a photo taken on the Expenses screen: on the screen now (let it go), and read at once
   useEffect(() => {
+    letGoPhoto();
     if (handed) Promise.resolve(handed).then(aiRead);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
