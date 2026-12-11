@@ -30,7 +30,8 @@ in `docs/decisions.md`), pushed to `main` (17fa53b), and the site runs it.
 - How the deploy was checked: the server's PDF address asks for a login (401, not 404), and the site's
   `/_expo/static/js/web/__common-*.js` has the new texts. The app's texts are in that `__common` file, not in the first
   script of `index.html`. Each screen's code is in its own file (the entry card: `[id]-<hash>.js`), named inside
-  `entry-*.js`: a change to one screen only changes that file, so check it there.
+  `entry-*.js`: a change to one screen only changes that file, so check it there. Fetch it with `curl -g`: without
+  it, curl reads `[id]` as a pattern and gets nothing.
   - In these files the Russian letters are written as `\u…` codes: search for the English text (e.g. `Fill in from`),
     never the Russian. Render's own status for a commit (it says "success" when done) is in the GitHub API:
     `https://api.github.com/repos/AnatoliiVashkevich/Polyglot-invoice/deployments` → the deployment's `statuses`.
@@ -99,8 +100,8 @@ its text: tap the name, the phone, the email, the address, then "Примени�
   - "Как сделать файл контакта?" is back in "Заполнить из…" (the owner missed it; the pictures are from `old-app`);
   - Расходы open on "Этот год";
   - a receipt photo taken on the Expenses screen no longer gets lost.
-- **Step b (📎 Добавить → Фото / PDF-файл) is built and committed, NOT pushed yet.** Ask the owner «Выкладываю на
-  сайт?» before pushing.
+- **Step b (📎 Добавить → Фото / PDF-файл) is on the site** (bc8288e, pushed on the owner's "Да"). Checked: the
+  server's `/api/entries/x/files` asks for a login (401), and the entry card's file (`[id]-*.js`) has the new code.
   - Server: `/api/entries/{id}/files` (list, add, open, remove). The files are in the storage bucket `job-files`,
     made on the first file: no SQL to run.
   - Checked: the tests (server 127, web 125, types, lint). In the local demo, in Russian:
@@ -148,7 +149,7 @@ its text: tap the name, the phone, the email, the address, then "Примени�
 
 6. **Test the task screen on the phone** (no database update needed):
    - Open a task: the blocks Куда ехать · Когда · Что сделать · Деньги.
-   - Once step b is on the site: Что сделать → 📎 Добавить → Фото (take one or pick one), then 📄 PDF-файл. Tap
+   - Что сделать → 📎 Добавить → Фото (take one or pick one), then 📄 PDF-файл. Tap
      Сохранить запись and open the task again: they are there. A tap on the photo opens it big; ✕ removes it
      (Отменить in the note).
 
