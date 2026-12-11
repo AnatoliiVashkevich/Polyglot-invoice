@@ -27,7 +27,7 @@ test('🎤: work said without a price waits for the choice: with AI prices (mark
   assert.equal(offersPrices(lines), true);
   assert.equal(needsLook(lines), true);
   assert.deepEqual(sheetFrom(lines, {}, true), [
-    { text: 'Sink installation', qty: 1, price: 180, kind: 'work', ai_price: true },
+    { text: 'Sink installation', qty: 1, price: 175, kind: 'work', ai_price: true },
     { text: 'P-trap', qty: 1, price: 0, kind: 'material' }, // no store prices from the AI
     { text: 'Door painting', qty: 2, price: 120, kind: 'work' }, // a price said stays
   ]);
@@ -36,13 +36,13 @@ test('🎤: work said without a price waits for the choice: with AI prices (mark
   assert.equal(offersPrices([{ text: 'Odd job', qty: 1, price: 0, kind: 'work', market: { low: 0, high: 0 } }]), false);
 });
 
-test('🎤: the AI price is its low price + 20% of the range, rounded (the owner: the middle looked too high)', () => {
-  assert.equal(aiPrice({ low: 150, high: 300 }), 180);
-  assert.equal(aiPrice({ low: 100, high: 250 }), 130);
-  assert.equal(aiPrice({ low: 80, high: 400 }), 145); // 144 → to $5
+test('🎤: the AI price is its low price + 16.36% of the range, to the dollar (not round, like a real price)', () => {
+  assert.equal(aiPrice({ low: 80, high: 400 }), 132); // 132.35
+  assert.equal(aiPrice({ low: 200, high: 450 }), 241); // 240.90
+  assert.equal(aiPrice({ low: 150, high: 300 }), 175); // 174.54
   assert.equal(aiPrice({ low: 120, high: 120 }), 120); // one price: that price
-  assert.equal(aiPrice({ low: 3, high: 8 }), 4); // under $10: to a dollar
-  assert.equal(aiPrice({ low: 0, high: 50 }), 10);
+  assert.equal(aiPrice({ low: 3, high: 8 }), 4); // 3.82
+  assert.equal(aiPrice({ low: 0, high: 50 }), 8); // 8.18
 });
 
 test('🎤: the AI’s questions are answered in the list; nothing changes until the user picks', () => {

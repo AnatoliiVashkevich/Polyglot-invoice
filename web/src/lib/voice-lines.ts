@@ -38,11 +38,12 @@ export function firstAnswer(line: AiLine): Answer | null {
 
 const hasRange = (l: AiLine) => !l.price && !!l.market && l.market.high > 0;
 
-/** The AI's price for one: its low price plus 20% of the way to its high one (owner, 2026-12-10: the middle looked
- *  too high; $150–300 → $180), rounded to $5 (to a dollar under $10). */
+/** The AI's price for one: its low price plus 16.36% of the way to its high one, to the dollar (owner, 2026-12-10:
+ *  the middle looked too high, and a price that isn't round looks like a real one: $80–400 → $132). */
+export const AI_PRICE_SHARE = 0.1636;
+
 export function aiPrice(market: { low: number; high: number }): number {
-  const price = market.low + 0.2 * (market.high - market.low);
-  return price >= 10 ? Math.round(price / 5) * 5 : Math.round(price);
+  return Math.round(market.low + AI_PRICE_SHARE * (market.high - market.low));
 }
 
 /** Some work has no price and the AI has one to suggest: the two buttons (with / without AI prices). */
