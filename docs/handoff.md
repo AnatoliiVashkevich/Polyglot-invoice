@@ -1,6 +1,7 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-09 ("Fill in from…" on the client screen). Update this file at the end of every session.
+Last updated: 2026-12-10 (the task screen in blocks; 📎 photos and PDFs in the task). Update this file at the end of
+every session.
 
 ## Status
 **2026-12-09: step 1 of the new app "Блокнот мастера" is built** (`docs/PLAN.md` step 1), pushed to `main`, and
@@ -91,6 +92,28 @@ its text: tap the name, the phone, the email, the address, then "Примени�
 - Pushed to `main` on the owner's word ("Выкати ее на сайт, пожалуйста"), and the site runs it: Render finished at
   15:55 UTC, the client screen's file has the new code, and the text reader's file (`index-*.js`, 18 KB) downloads.
 
+**2026-12-10: the task screen, step by step** (the owner's design, made in pictures together; `docs/PLAN.md` "Next",
+`docs/decisions.md`).
+- On the site (pushed on the owner's word "Окей, давай, выкладывай"):
+  - step a: the blocks Куда ехать · Когда (the day big) · Что сделать · Деньги;
+  - "Как сделать файл контакта?" is back in "Заполнить из…" (the owner missed it; the pictures are from `old-app`);
+  - Расходы open on "Этот год";
+  - a receipt photo taken on the Expenses screen no longer gets lost.
+- **Step b (📎 Добавить → Фото / PDF-файл) is built and committed, NOT pushed yet.** Ask the owner «Выкладываю на
+  сайт?» before pushing.
+  - Server: `/api/entries/{id}/files` (list, add, open, remove). The files are in the storage bucket `job-files`,
+    made on the first file: no SQL to run.
+  - Checked: the tests (server 127, web 125, types, lint). In the local demo, in Russian:
+    - a photo and a PDF added, saved, and shown again on reopening (the photo comes from the server);
+    - the photo big, the PDF in a new tab;
+    - ✕ with Undo, and Save removes it;
+    - a new task with only a photo;
+    - no internet while saving: a clear message and no second task; Save again sends only the file;
+    - Back asks "Сохранить изменения?".
+  - Not checked: the real Supabase storage (its bucket is made on the first file) and a real iPhone (the camera, the
+    gallery). The owner checks them on the site.
+- Next: step c (📎 → Куда ехать). It needs a new column, so the owner will run `server/schema.sql` once.
+
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
    - It adds the new `entries` table.
@@ -123,6 +146,12 @@ its text: tap the name, the phone, the email, the address, then "Примени�
    - ⚙️ (top right on the calendar): the app's language, the business info, and "How clients pay you" (it goes into
      reminders).
 
+6. **Test the task screen on the phone** (no database update needed):
+   - Open a task: the blocks Куда ехать · Когда · Что сделать · Деньги.
+   - Once step b is on the site: Что сделать → 📎 Добавить → Фото (take one or pick one), then 📄 PDF-файл. Tap
+     Сохранить запись and open the task again: they are there. A tap on the photo opens it big; ✕ removes it
+     (Отменить in the note).
+
 ## What carries over from the old app
 - Clients, the business info, the signature and expenses carry over (the same tables).
 - The old jobs, tasks, estimates and invoices (table `items`) do NOT show in the new app. They stay in the database,
@@ -131,7 +160,8 @@ its text: tap the name, the phone, the email, the address, then "Примени�
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-1. The owner's test results for steps 2 and 3 and for "Fill in from…", then fixes.
+1. The owner's test of the task blocks and of 📎 photos and PDFs, then step c (📎 → Куда ехать).
+   - Still open: the owner's test results for steps 2 and 3 and for "Fill in from…".
 2. Step 4 (one invoice for several jobs) when the owner says go.
    - The owner's Stage 2 (messages, templates, Active / Inactive clients; SPEC.md §6) comes after the base: PLAN
      steps 7–10. Not started.

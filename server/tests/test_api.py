@@ -20,6 +20,7 @@ class FakeDB:
         self.tables = {t: {} for t in self.OWNER_TABLES}
         self.businesses = {}
         self.photos = {}   # receipt photos: path -> bytes
+        self.job_files = {}   # the tasks' photos and PDFs: path -> bytes
 
     def save_receipt(self, owner, name, data, content_type):
         path = f"{owner}/{name}"
@@ -33,6 +34,25 @@ class FakeDB:
     def delete_receipt(self, owner, path):
         assert path.startswith(f"{owner}/"), "photo of another owner"
         self.photos.pop(path, None)
+
+    # the photos and PDFs added to a task: path -> bytes, listed by folder like the storage does
+    def save_job_file(self, owner, path, data, content_type):
+        assert path.startswith(f"{owner}/"), "file of another owner"
+        self.job_files[path] = data
+        return path
+
+    def list_job_files(self, owner, folder):
+        assert folder.startswith(f"{owner}/"), "file of another owner"
+        return [{"name": p[len(folder) + 1:], "size": len(d)} for p, d in sorted(self.job_files.items()) if p.startswith(f"{folder}/")]
+
+    def load_job_file(self, owner, path):
+        assert path.startswith(f"{owner}/"), "file of another owner"
+        return self.job_files[path]   # KeyError, like the storage's "not found"
+
+    def delete_job_files(self, owner, paths):
+        for p in paths:
+            assert p.startswith(f"{owner}/"), "file of another owner"
+            self.job_files.pop(p, None)
 
     def _rows(self, table, owner):
         assert table in self.OWNER_TABLES and owner, f"query on {table} without an owner"

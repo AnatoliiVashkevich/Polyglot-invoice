@@ -12,10 +12,13 @@
 // must not leave the task empty); a description the user wrote is never changed.
 // "Save entry" at the bottom saves it; nothing is saved before that (a PDF or a signature saves first: they are made
 // from the saved entry), and Back asks when something changed.
+// 📎 Add in "What to do" (owner, 2026-12-10): the task's photos and PDFs (a work order, the place…), only for the
+// user, never on the estimate or the invoice. They wait for "Save entry" too (lib/task-files.ts).
 // /entry/new?date=…&client=… makes a new entry for that day (and that client).
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { askChoice } from '@/components/choice-host';
@@ -53,10 +56,14 @@ import {
   type MoneyChoice,
 } from '@/lib/entry-rules';
 import { moneyText } from '@/lib/expense-form';
+import { toJpeg } from '@/lib/expenses';
 import { goBack } from '@/lib/go-back';
 import { money } from '@/lib/money';
+import { pickFile, PDF_FILE, PICTURE_FILE } from '@/lib/pick-file';
 import { sendReminder } from '@/lib/remind';
 import { describeSheet, draftOf, newKey, parseRate, sheetLines, sheetProblem, sheetTotals, toEdit, type EditLine, type SheetLine } from '@/lib/sheet';
+import { filesChanged, jpegName, kindOf, MAX_FILE_BYTES, shownFiles, type PickedFile, type SavedFile, type ShownFile } from '@/lib/task-files';
+import { imageSize, listTaskFiles, openTaskPdf, photoPictures, removeTaskFile, sendTaskFile, type Picture } from '@/lib/task-files-api';
 import { googleMapsUrl, openUrl } from '@/lib/web-links';
 import { GREEN, lookColors, radius, RED, SOFT_RED, SOFT_YELLOW, useColors } from '@/theme';
 
@@ -176,6 +183,14 @@ export default function EntryScreen() {
   const [busy, setBusy] = useState<'' | 'pdf' | 'check' | 'sign'>(''); // a sheet button saving first
   const [pdfAsk, setPdfAsk] = useState<PdfAsk | null>(null);
   const [signFor, setSignFor] = useState<Entry | null>(null); // the saved entry the client is signing
+  // 📎 the task's photos and PDFs: the saved ones, those marked to remove and those picked now (both wait for Save)
+  const [files, setFiles] = useState<SavedFile[]>([]);
+  const [removed, setRemoved] = useState<string[]>([]);
+  const [picked, setPicked] = useState<PickedFile[]>([]);
+  const [pictures, setPictures] = useState<Record<string, Picture>>({}); // a saved photo's picture (with the sign-in)
+  const [filesError, setFilesError] = useState(false);
+  const [bigPhoto, setBigPhoto] = useState<ShownFile | null>(null);
+  const screen = useWindowDimensions();
 
   // open: a saved entry, or a new one for the day (and the client) it was made from
   useEffect(() => {
@@ -208,6 +223,14 @@ export default function EntryScreen() {
               .catch(() => {});
         })
         .catch((e) => alive && setError(t(e instanceof Error ? e.message : 'Could not load.')));
+      listTaskFiles(params.id as string)
+        .then(async (fs) => {
+          const pics = await photoPictures(params.id as string, fs);
+          if (!alive) return;
+          setFiles(fs);
+          setPictures(pics);
+        })
+        .catch(() => alive && setFilesError(true));
     }
     return () => {
       alive = false;
@@ -217,7 +240,8 @@ export default function EntryScreen() {
 
   const today = todayIso();
   const pending = form && saved ? changes(saved, form) : {}; // what Save would send
-  const changed = !!form && Object.keys(pending).length > 0 && (!isNew || worthSaving(form));
+  const filesPending = filesChanged(removed, picked); // 📎 files to send or to remove
+  const changed = !!form && ((Object.keys(pending).length > 0 && (!isNew || worthSaving(form))) || filesPending);
   const sheetOn = !!form && sheetLines(form.lines).length > 0; // the sheet has lines: the amount is its total
 
   const change = (patch: Partial<Form>) => setForm((f) => f && { ...f, ...patch });
@@ -272,14 +296,86 @@ export default function EntryScreen() {
     setSaving(true);
     setSaveError('');
     try {
-      if (!id) await createEntry(fieldsOf(form));
-      else if (Object.keys(pending).length) await patchEntry(id, pending);
+      let entryId = id;
+      if (!id || Object.keys(pending).length) {
+        const e = id ? await patchEntry(id, pending) : await createEntry(fieldsOf(form));
+        entryId = e.id;
+        if (filesPending) apply(e); // saved: if a file then fails, Save again sends only the files (not a second entry)
+      }
+      if (entryId && filesPending) await saveFiles(entryId);
       goBack('/');
     } catch (e) {
       setSaveError(t(e instanceof Error ? e.message : 'Something went wrong.'));
       setSaving(false);
     }
   };
+
+  /** 📎 "Save entry": the marked files go away, the picked ones go up. Each one done leaves its list, so after an
+   *  error Save again does only what is left. */
+  const saveFiles = async (entryId: string) => {
+    for (const name of removed) {
+      await removeTaskFile(entryId, name);
+      setRemoved((r) => r.filter((n) => n !== name));
+      setFiles((fs) => fs.filter((f) => f.name !== name));
+    }
+    for (const p of picked) {
+      const f = await sendTaskFile(entryId, p.uri, p.title);
+      setPicked((ps) => ps.filter((x) => x.key !== p.key));
+      setFiles((fs) => [...fs, f]);
+      setPictures((ps) => ({ ...ps, [f.name]: { uri: p.uri } }));
+    }
+  };
+
+  /** 📎 Add: a photo (the camera or the gallery) or a PDF. It shows at once and goes up with "Save entry". The file
+   *  window opens right after the tap on the choice (browsers allow it only then). */
+  const addFile = async () => {
+    const what = await askChoice(t('Add to the task'), [
+      { key: 'photo', icon: '📷', title: t('Photo'), sub: t('Take one or choose from the gallery') },
+      { key: 'pdf', icon: '📄', title: t('A PDF file'), sub: t('An order, an estimate, a letter') },
+    ]);
+    if (!what) return;
+    const file = await pickFile(what === 'pdf' ? PDF_FILE : PICTURE_FILE);
+    if (!file) return;
+    const kind = kindOf(file);
+    if (!kind) return Alert.alert(t('Please choose a photo or a PDF.'));
+    if (file.size > MAX_FILE_BYTES) return Alert.alert(t('The file is too big (20 MB at most).'));
+    const uri = URL.createObjectURL(file);
+    if (kind === 'pdf') return setPicked((ps) => [...ps, { key: newKey(), uri, kind, title: file.name || 'file.pdf' }]);
+    try {
+      // a photo goes up as a JPEG, at most 1800 px: quicker over the phone
+      const { width, height } = await imageSize(uri);
+      if (!width) throw new Error('unreadable');
+      const jpeg = await toJpeg(uri, width, height);
+      setPicked((ps) => [...ps, { key: newKey(), uri: jpeg, kind, title: jpegName(file.name) }]);
+    } catch {
+      Alert.alert(t('This photo could not be opened. Please choose another one.'));
+    } finally {
+      URL.revokeObjectURL(uri);
+    }
+  };
+
+  /** ✕ on a file: off the screen at once, Undo in the note; a saved one goes away with "Save entry". */
+  const takeAway = (f: ShownFile) => {
+    const name = f.saved;
+    const p = picked.find((x) => x.key === f.key);
+    if (name) setRemoved((r) => [...r, name]);
+    else setPicked((ps) => ps.filter((x) => x.key !== f.key));
+    const undo = () => {
+      if (name) setRemoved((r) => r.filter((n) => n !== name));
+      else if (p) setPicked((ps) => [...ps, p]);
+    };
+    showToast({ text: f.kind === 'photo' ? t('Photo removed') : t('File removed'), action: { label: t('Undo'), onPress: undo } });
+  };
+
+  /** A photo opens big; a PDF in a new tab (a picked one straight from the phone). */
+  const openFile = (f: ShownFile) => {
+    if (f.kind === 'photo') return setBigPhoto(f);
+    if (f.uri) return void globalThis.open?.(f.uri, '_blank');
+    const file = files.find((x) => x.name === f.saved);
+    if (file && id) openTaskPdf(id, file).catch((e) => Alert.alert(t(e instanceof Error ? e.message : 'Something went wrong.')));
+  };
+
+  const pictureOf = (f: ShownFile): Picture | undefined => (f.uri ? { uri: f.uri } : pictures[f.saved ?? '']);
 
   /** The saved entry on the screen (after "save and stay"). */
   const apply = (e: Entry) => {
@@ -447,6 +543,10 @@ export default function EntryScreen() {
   const signedChange = !!entry?.client_signed && ('lines' in pending || 'tax_rate' in pending || 'client_id' in pending);
   const words = signWords(clientLang, { number: signFor?.est_number, total: Number(signFor?.total ?? 0) });
   const hasLines = sheetLines(shownLines).length > 0;
+  // 📎 the task's files on the screen
+  const shown = shownFiles(files, removed, picked);
+  const shownPhotos = shown.filter((f) => f.kind === 'photo');
+  const shownPdfs = shown.filter((f) => f.kind === 'pdf');
 
   // the client: the same block on the Task, Estimate and Invoice tabs (owner, 2026-12-09)
   const clientBlock =
@@ -640,6 +740,42 @@ export default function EntryScreen() {
                 style={[styles.text, { backgroundColor: colors.field, borderColor: colors.fieldLine, color: colors.text }]}
               />
             </VoiceButton>
+            {/* 📎 the photos and PDFs: a tap opens one, ✕ takes it away (Undo in the note) */}
+            {shownPhotos.length > 0 && (
+              <View style={styles.photos}>
+                {shownPhotos.map((f) => (
+                  <View key={f.key}>
+                    <Pressable onPress={() => openFile(f)} accessibilityRole="imagebutton" accessibilityLabel={t('Photo')}>
+                      {/* from the top left, as in the picture the owner approved: a work order shows its heading */}
+                      <Image
+                        source={pictureOf(f)}
+                        style={[styles.photo, { borderColor: colors.line, backgroundColor: colors.field }]}
+                        contentFit="cover"
+                        contentPosition="left top"
+                      />
+                    </Pressable>
+                    <Pressable onPress={() => takeAway(f)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Remove')} style={styles.photoX}>
+                      <Text style={styles.photoXText}>✕</Text>
+                    </Pressable>
+                  </View>
+                ))}
+              </View>
+            )}
+            {shownPdfs.map((f) => (
+              <View key={f.key} style={[styles.pdfRow, { borderColor: colors.line, backgroundColor: colors.field }]}>
+                <Pressable onPress={() => openFile(f)} accessibilityRole="button" style={styles.pdfOpen}>
+                  <Text style={styles.pdfIcon}>📄</Text>
+                  <Text numberOfLines={1} style={[styles.pdfTitle, { color: colors.text }]}>
+                    {f.title}
+                  </Text>
+                </Pressable>
+                <Pressable onPress={() => takeAway(f)} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Remove')}>
+                  <Text style={[styles.link, { color: colors.muted }]}>✕</Text>
+                </Pressable>
+              </View>
+            ))}
+            {filesError && <Text style={[styles.hint, { color: colors.muted }]}>{t('The photos and files could not be loaded.')}</Text>}
+            <BigButton kind="second" title={`📎 ${t('Add')}`} onPress={() => void addFile()} />
           </View>
 
           {/* the money: the amount and the status (Scheduled until something else is picked) */}
@@ -729,7 +865,7 @@ export default function EntryScreen() {
       <View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, 12), borderTopColor: colors.line, backgroundColor: colors.bg }]}>
         {signedChange && <Text style={styles.warnLine}>⚠️ {t('The client signed the old version. Saving removes the signature.')}</Text>}
         {!!saveError && <Text style={styles.error}>{saveError}</Text>}
-        <BigButton title={t('Save entry')} onPress={() => void saveAndLeave()} busy={saving} disabled={listening || !!busy || (isNew && !worthSaving(form))} />
+        <BigButton title={t('Save entry')} onPress={() => void saveAndLeave()} busy={saving} disabled={listening || !!busy || (isNew && !worthSaving(form) && !picked.length)} />
       </View>
 
       <ClientPicker visible={picking} onPick={pickClient} onClose={() => setPicking(false)} />
@@ -767,6 +903,26 @@ export default function EntryScreen() {
             }}
           />
         )}
+      </Modal>
+      {/* 📎 a photo of the task, big (like the receipt photo on an expense) */}
+      <Modal visible={!!bigPhoto} animationType="fade" onRequestClose={() => setBigPhoto(null)}>
+        <View style={styles.big}>
+          <ScrollView
+            maximumZoomScale={6}
+            minimumZoomScale={1}
+            centerContent
+            showsHorizontalScrollIndicator={false}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ width: screen.width, height: screen.height }}>
+            {bigPhoto && <Image source={pictureOf(bigPhoto)} style={{ width: screen.width, height: screen.height }} contentFit="contain" />}
+          </ScrollView>
+          <View style={[styles.bigBar, { top: insets.top + 8 }]}>
+            <Pressable onPress={() => setBigPhoto(null)} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('Close')} style={styles.bigBtn}>
+              <Text style={styles.bigBtnText}>✕</Text>
+            </Pressable>
+          </View>
+          <Text style={[styles.bigHint, { bottom: insets.bottom + 16 }]}>{t('Pinch to zoom')}</Text>
+        </View>
       </Modal>
     </KeyboardAvoidingView>
   );
@@ -817,6 +973,19 @@ const styles = StyleSheet.create({
   whenRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 },
   dayText: { fontSize: 16, fontWeight: '700' },
   text: { borderRadius: radius.md, borderWidth: 1, padding: 12, fontSize: 17, textAlignVertical: 'top' },
+  photos: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  photo: { width: 86, height: 86, borderRadius: radius.sm + 4, borderWidth: 1 },
+  photoX: { position: 'absolute', top: 4, right: 4, width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
+  photoXText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
+  pdfRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: 14 },
+  pdfOpen: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50 },
+  pdfIcon: { fontSize: 22 },
+  pdfTitle: { flex: 1, fontSize: 16, fontWeight: '600' },
+  big: { flex: 1, backgroundColor: '#000' },
+  bigBar: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', justifyContent: 'flex-end' },
+  bigBtn: { backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: radius.pill, paddingHorizontal: 14, height: 38, justifyContent: 'center' },
+  bigBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+  bigHint: { position: 'absolute', alignSelf: 'center', color: 'rgba(255,255,255,0.7)', fontSize: 13 },
   sheetSum: { fontSize: 26, fontWeight: '800' },
   status: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, borderRadius: radius.md, borderWidth: 1.5, paddingHorizontal: 14 },
   statusIcon: { fontSize: 18 },

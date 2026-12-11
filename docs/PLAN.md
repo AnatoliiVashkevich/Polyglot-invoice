@@ -48,9 +48,10 @@ Three small steps, each tested on the site:
 - **a) The blocks** (built 2026-12-10; waiting for the owner's test). The new order, a white card with a bold heading
   for each: the client · Куда ехать · Когда (the day and the time big) · Что сделать · Деньги. The address buttons
   move into "Куда ехать". The same fields, in a clearer order.
-- **b) 📎 Добавить → Фото and PDF-файл.** The button is in "Что сделать". A photo shows as a small picture and a PDF
-  as a row; a tap opens it, and ✕ removes it. Server: the files are kept like the receipt photos, and the task keeps
-  their list.
+- **b) 📎 Добавить → Фото and PDF-файл** (built 2026-12-10; waiting for the owner's test). The button is in "Что
+  сделать". A photo shows as a small picture and a PDF as a row; a tap opens it, and ✕ removes it (Undo in the note).
+  Like every field, the files wait for "Сохранить запись". Server: each task's files are in its own folder in the
+  file storage (no new table, no SQL to run); deleting the task deletes them.
 - **c) 📎 Добавить → Куда ехать.** Pick a client from the list (or add a new one). Their addresses come first in the
   row, with the main one chosen; their phone has Call / Text, plus Remove. The link shows in both clients'
   histories.

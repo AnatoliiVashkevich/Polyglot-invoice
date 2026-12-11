@@ -128,26 +128,31 @@ def update_business(user_id, data: dict) -> dict | None:
 
 
 # =====================================================================================================
-# Receipt photos (Supabase Storage, a PRIVATE bucket). Paths always start with the owner's id.
+# Files (Supabase Storage, PRIVATE buckets made on first use): the receipt photos, and the photos and PDFs added to a
+# task. Paths always start with the owner's id.
 # =====================================================================================================
 RECEIPTS = "receipts"
-_bucket_ready = False
+JOB_FILES = "job-files"
+_ready_buckets: set[str] = set()
+
+
+def _bucket(name: str):
+    if name not in _ready_buckets:
+        try:
+            supabase.storage.create_bucket(name, options={"public": False})
+        except Exception:
+            pass   # already there
+        _ready_buckets.add(name)
+    return supabase.storage.from_(name)
 
 
 def _receipts():
-    global _bucket_ready
-    if not _bucket_ready:
-        try:
-            supabase.storage.create_bucket(RECEIPTS, options={"public": False})
-        except Exception:
-            pass   # already there
-        _bucket_ready = True
-    return supabase.storage.from_(RECEIPTS)
+    return _bucket(RECEIPTS)
 
 
 def _own_path(owner, path: str) -> str:
     if not owner or not path.startswith(f"{owner}/"):
-        raise RuntimeError("Receipt photo of another owner - refused")
+        raise RuntimeError("A file of another owner - refused")
     return path
 
 
@@ -163,3 +168,24 @@ def load_receipt(owner, path: str) -> bytes:
 
 def delete_receipt(owner, path: str) -> None:
     _receipts().remove([_own_path(owner, path)])
+
+
+# the photos and PDFs added to a task ("📎 Добавить"): <owner>/<entry id>/<file name>; the folder is the list
+def save_job_file(owner, path: str, data: bytes, content_type: str) -> str:
+    _bucket(JOB_FILES).upload(_own_path(owner, path), data, {"content-type": content_type, "upsert": "false"})
+    return path
+
+
+def list_job_files(owner, folder: str) -> list[dict]:
+    """The files in a task's folder, by name (names start with the time they were added): [{"name", "size"}]."""
+    items = _bucket(JOB_FILES).list(_own_path(owner, folder), {"limit": 100, "sortBy": {"column": "name", "order": "asc"}})
+    return [{"name": i["name"], "size": int((i.get("metadata") or {}).get("size") or 0)} for i in items if i.get("id")]
+
+
+def load_job_file(owner, path: str) -> bytes:
+    return _bucket(JOB_FILES).download(_own_path(owner, path))
+
+
+def delete_job_files(owner, paths: list[str]) -> None:
+    if paths:
+        _bucket(JOB_FILES).remove([_own_path(owner, p) for p in paths])

@@ -6,8 +6,10 @@ itself behind the user's back. Every route below /api (except sign-in) needs the
 and only sees that user's rows.
 """
 import asyncio
+import base64
 import json
 import logging
+import re
 import uuid
 from datetime import date, datetime, timezone
 from decimal import Decimal
@@ -491,6 +493,93 @@ def patch_entry(entry_id: str, body: EntryFields, uid: str = Depends(auth.curren
 def delete_entry(entry_id: str, uid: str = Depends(auth.current_user)):
     _entry_or_404(entry_id, uid)
     db.delete_row("entries", entry_id, uid)
+    try:   # the task's photos and PDFs go with it
+        folder = f"{uid}/{entry_id}"
+        db.delete_job_files(uid, [f"{folder}/{f['name']}" for f in db.list_job_files(uid, folder)])
+    except Exception as e:
+        log.warning("the task's files were not removed: %s", e)
+
+
+# ---------- 📎 the photos and PDFs added to a task (owner, 2026-12-10) ----------
+# Kept in storage, in the task's own folder: <owner>/<entry id>/<added at, ms>-<4 hex>-<the file's name>.<ext>, the
+# name in base64url (any language, safe in a storage path). No table: the folder is the list. Private: shown in the
+# task only, never on the estimate, the invoice or their PDF.
+JOB_FILE_TYPES = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf"}
+MAX_JOB_FILE_BYTES = 20 * 1024 * 1024
+MAX_JOB_FILES = 40
+JOB_FILE_NAME = re.compile(r"^\d{17}-[0-9a-f]{4}-[A-Za-z0-9_-]*\.(jpg|png|webp|pdf)$")
+
+
+def _job_file_name(original: str, ext: str) -> str:
+    stem = original.replace("\\", "/").rsplit("/", 1)[-1]
+    stem = " ".join((stem.rsplit(".", 1)[0] if "." in stem else stem).split())[:60]
+    coded = base64.urlsafe_b64encode(stem.encode("utf-8")).decode("ascii").rstrip("=")
+    added = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S%f")[:17]
+    return f"{added}-{uuid.uuid4().hex[:4]}-{coded}.{ext}"
+
+
+def _job_file(name: str, size: int) -> dict:
+    """What the app shows: the kind (a photo is a picture, a PDF a row with its title) and the file's own name."""
+    stem, ext = name.rsplit(".", 1)
+    coded = stem.split("-", 2)[2]
+    try:
+        title = base64.urlsafe_b64decode(coded + "=" * (-len(coded) % 4)).decode("utf-8")
+    except ValueError:
+        title = ""
+    kind = "pdf" if ext == "pdf" else "photo"
+    return {"name": name, "kind": kind, "title": f"{title or ('file' if kind == 'pdf' else 'photo')}.{ext}", "size": size}
+
+
+def _job_files(uid: str, entry_id: str) -> list[dict]:
+    return [_job_file(f["name"], f["size"]) for f in db.list_job_files(uid, f"{uid}/{entry_id}") if JOB_FILE_NAME.match(f["name"])]
+
+
+@app.get("/api/entries/{entry_id}/files")
+def job_files(entry_id: str, uid: str = Depends(auth.current_user)):
+    _entry_or_404(entry_id, uid)
+    return _job_files(uid, entry_id)
+
+
+@app.post("/api/entries/{entry_id}/files")
+async def add_job_file(entry_id: str, file: UploadFile = File(...), uid: str = Depends(auth.current_user)):
+    _entry_or_404(entry_id, uid)
+    data = await file.read(MAX_JOB_FILE_BYTES + 1)
+    if len(data) > MAX_JOB_FILE_BYTES:
+        raise HTTPException(413, "The file is too big (20 MB at most).")
+    if not data:
+        raise HTTPException(400, "The file is empty.")
+    mime = _sniff(data)   # what the file really is (the label sent with it can be wrong)
+    if mime == "image/heic":
+        raise HTTPException(415, "This photo format (HEIC) can't be read. Please update the app and try again.")
+    if mime not in JOB_FILE_TYPES:
+        raise HTTPException(415, "Please choose a photo or a PDF.")
+    if len(_job_files(uid, entry_id)) >= MAX_JOB_FILES:
+        raise HTTPException(409, "This task has too many files.")
+    name = _job_file_name(file.filename or "", JOB_FILE_TYPES[mime])
+    db.save_job_file(uid, f"{uid}/{entry_id}/{name}", data, mime)
+    return _job_file(name, len(data))
+
+
+@app.get("/api/entries/{entry_id}/files/{name}")
+def job_file(entry_id: str, name: str, uid: str = Depends(auth.current_user)):
+    _entry_or_404(entry_id, uid)
+    if not JOB_FILE_NAME.match(name):
+        raise HTTPException(404, "No such file.")
+    try:
+        data = db.load_job_file(uid, f"{uid}/{entry_id}/{name}")
+    except Exception as e:
+        log.warning("task file not loaded: %s", e)
+        raise HTTPException(404, "No such file.")
+    mime = next(m for m, ext in JOB_FILE_TYPES.items() if name.endswith(f".{ext}"))
+    return Response(data, media_type=mime, headers={"Cache-Control": "private, max-age=86400"})
+
+
+@app.delete("/api/entries/{entry_id}/files/{name}", status_code=204)
+def remove_job_file(entry_id: str, name: str, uid: str = Depends(auth.current_user)):
+    _entry_or_404(entry_id, uid)
+    if not JOB_FILE_NAME.match(name):
+        raise HTTPException(404, "No such file.")
+    db.delete_job_files(uid, [f"{uid}/{entry_id}/{name}"])
 
 
 # ---------- 📄 the estimate / invoice PDF (SPEC §2) ----------

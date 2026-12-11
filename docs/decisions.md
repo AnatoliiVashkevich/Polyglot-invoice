@@ -210,6 +210,15 @@ their part, with the date.
 - **The link between the clients comes from the tasks** (shown to the owner in a picture). The payer's history shows
   the task with "👤 Ivan Petrov", and Ivan's page shows the same task with "через United Port". Nothing to set up.
 - **What is added is private:** it shows in the task only, never on the estimate, the invoice or their PDF.
-- **The photos and PDFs are kept like the receipt photos**, in the server's file storage.
+- **The photos and PDFs are kept like the receipt photos**, in the server's file storage: each task has its own folder
+  there, so this needs no new table and no SQL. Deleting the task deletes its files.
+- **The files wait for "Сохранить запись" too**, like every field of the task. A picked photo or PDF shows at once and
+  goes up with Save; ✕ takes one off the screen (Undo in the note), and Save removes it. Back without saving leaves
+  the task as it was.
+- **A new task can be saved with only a photo**, e.g. a photo of a work order, with the rest filled in later.
+- **A photo goes up smaller:** a JPEG of at most 1800 px, like the receipt photos, so it is quicker over the phone. A
+  PDF goes as it is. Up to 20 MB a file and 40 files a task.
+- **A photo opens big on a black screen**, like the receipt photo; a PDF opens in a new tab.
+- **The small pictures show the top left corner**, as in the approved picture: a work order shows its heading.
 - **The client's card has no heading:** it is the top of all three tabs, as before.
 - **Built in three steps** (`docs/PLAN.md`): the blocks first, then the photos and PDFs, then "Куда ехать".

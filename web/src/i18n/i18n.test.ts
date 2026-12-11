@@ -36,6 +36,8 @@ export const EXTRA = [
   "I couldn't read this receipt. Please take a clearer photo, or type it in.", 'No AI key on the server.',
   'The AI could not read it.', 'The AI could not read the receipt right now.', 'The AI is not available right now.',
   'The recording is empty.', 'The signature must be a picture.',
+  // 📎 the task's photos and PDFs (server/main.py, lib/task-files-api.ts)
+  'The file is empty.', 'This task has too many files.', 'No such file.', 'The file could not be saved.',
 ];
 
 const LITERAL = /\bt\(\s*('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`[^`$\\]*`)/g;
