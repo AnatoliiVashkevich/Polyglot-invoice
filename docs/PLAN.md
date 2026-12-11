@@ -102,3 +102,5 @@ Three small steps, each tested on the site:
 - The iPhone app, made again from `web/`.
 - Carrying chosen old records (old jobs and invoices) over into the new app, if the owner wants that.
 - A short user guide.
+- A job over several days (the owner's idea, 2026-12-10): a start day and an end day in one task, so a long job
+  needs no new task each day. Not now. The owner: a status like "В работе" next to paid / unpaid gets confusing.
