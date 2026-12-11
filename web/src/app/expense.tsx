@@ -13,6 +13,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Linking, Pressable, ScrollView
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BigButton, Chip, Field } from '@/components/form';
+import { FormBar } from '@/components/form-bar';
 import { t } from '@/i18n';
 import { askAiConsent } from '@/lib/ai';
 import { isoDate, parseIso, todayIso } from '@/lib/dates';
@@ -329,10 +330,10 @@ export default function ExpenseScreen() {
         </ScrollView>
       )}
 
-      <View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, 12), borderTopColor: colors.line }]}>
+      <FormBar>
         {!!error && <Text style={styles.error}>{error}</Text>}
         <BigButton title={editing ? t('Save changes') : t('Save expense')} onPress={save} busy={busy} disabled={loading || reading} />
-      </View>
+      </FormBar>
 
       <Modal visible={bigPhoto && !!shownPhoto && !shownPdf} animationType="fade" onRequestClose={() => setBigPhoto(false)}>
         <View style={styles.big}>
@@ -390,7 +391,6 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   text: { minHeight: 70, borderRadius: radius.md, borderWidth: 1, padding: 12, fontSize: 16, textAlignVertical: 'top' },
   search: { marginHorizontal: 16, height: 46, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: 14, fontSize: 17 },
-  bottom: { paddingHorizontal: 16, paddingTop: 10, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
   error: { color: '#E5484D', fontSize: 14, fontWeight: '600' },
   big: { flex: 1, backgroundColor: '#000' },
   bigBar: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between' },

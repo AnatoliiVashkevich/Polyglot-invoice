@@ -26,6 +26,7 @@ import { ClientPicker } from '@/components/client-picker';
 import DateTimePicker from '@/components/date-field';
 import { DayButtons } from '@/components/day-buttons';
 import { BigButton, Chip, Field } from '@/components/form';
+import { FormBar } from '@/components/form-bar';
 import { GrowingInput } from '@/components/growing-input';
 import { PdfWindow, type PdfAsk } from '@/components/pdf-window';
 import { SheetEditor } from '@/components/sheet-editor';
@@ -862,11 +863,11 @@ export default function EntryScreen() {
         </ScrollView>
       )}
 
-      <View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, 12), borderTopColor: colors.line, backgroundColor: colors.bg }]}>
+      <FormBar>
         {signedChange && <Text style={styles.warnLine}>⚠️ {t('The client signed the old version. Saving removes the signature.')}</Text>}
         {!!saveError && <Text style={styles.error}>{saveError}</Text>}
         <BigButton title={t('Save entry')} onPress={() => void saveAndLeave()} busy={saving} disabled={listening || !!busy || (isNew && !worthSaving(form) && !picked.length)} />
-      </View>
+      </FormBar>
 
       <ClientPicker visible={picking} onPick={pickClient} onClose={() => setPicking(false)} />
       <PdfWindow
@@ -995,7 +996,6 @@ const styles = StyleSheet.create({
   link: { fontSize: 15, fontWeight: '700' },
   deleteBtn: { height: 48, borderRadius: radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
   deleteText: { fontSize: 16, fontWeight: '700' },
-  bottom: { paddingHorizontal: 16, paddingTop: 10, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
   error: { color: '#E5484D', fontSize: 14, fontWeight: '600' },
   warnLine: { color: '#92400E', fontSize: 14, fontWeight: '600' },
   signed: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1.5, borderRadius: radius.md, padding: 12 },

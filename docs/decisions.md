@@ -76,6 +76,14 @@ their part, with the date.
     (the iPhone);
   - the texts that named the old app's buttons now name the new ones;
   - "Want all your contacts as clients?" became "…in one file?": the new app adds one client at a time.
+- **2026-12-10: while the phone's keyboard is open, the bottom shows a low "Готово" instead of "Сохранить".** The big
+  button over the keyboard looked like "I'm done typing" ("я много раз уже нажимал на «Сохранить запись», и меня это
+  побешивает"), and it took the room left for typing. "Готово" only hides the keyboard; then "Сохранить" is back in
+  the same place. The same on every screen with "Сохранить" at the bottom: the task, an expense, a client. Claude's
+  way (the owner may change any):
+  - "Сохранить" comes back a moment (0.4 s) after the keyboard goes, so the tap on "Готово" can't land on it;
+  - a date or a time field counts as typing too: on a phone it opens a picker over the screen;
+  - a computer keeps "Сохранить" while typing: it has no keyboard on the screen.
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;

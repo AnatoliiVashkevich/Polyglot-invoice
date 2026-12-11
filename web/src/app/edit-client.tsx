@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { askChoice } from '@/components/choice-host';
 import { BigButton, Chip, Field } from '@/components/form';
+import { FormBar } from '@/components/form-bar';
 import { fieldName, PictureFields } from '@/components/picture-fields';
 import { showToast } from '@/components/toast';
 import { LANGUAGES, t, type Lang } from '@/i18n';
@@ -245,10 +246,10 @@ export default function EditClientScreen() {
         </ScrollView>
       )}
 
-      <View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, 12), borderTopColor: colors.line }]}>
+      <FormBar>
         {!!error && !!fields && <Text style={styles.error}>{error}</Text>}
         {!!fields && <BigButton title={id ? t('Save changes') : t('Save client')} onPress={save} busy={busy} />}
-      </View>
+      </FormBar>
 
       {!!picked && !!fields && (
         <PictureFields
@@ -281,6 +282,5 @@ const styles = StyleSheet.create({
   addrHead: { flexDirection: 'row', alignItems: 'center' },
   deleteBtn: { height: 48, borderRadius: radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
   deleteText: { fontSize: 16, fontWeight: '700' },
-  bottom: { paddingHorizontal: 16, paddingTop: 10, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
   error: { color: '#E5484D', fontSize: 14, fontWeight: '600' },
 });
