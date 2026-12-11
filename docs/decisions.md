@@ -70,6 +70,12 @@ their part, with the date.
     изначально выбран… если человек изменит, он поедет в другое место").
   - Nothing else hides or changes by itself ("никакой автоматизации"): the owner turned down hiding an address shown
     twice.
+- **2026-12-10: the help "Как сделать файл контакта?" is back.** The owner missed it on the new client screen: it
+  stayed in the old app. It is the same page, with the owner's 12 steps and pictures (`/help-contacts`). Claude's way:
+  - it is the last row of the "Заполнить из…" list ("Пошагово, с картинками"), only where a contact file is needed
+    (the iPhone);
+  - the texts that named the old app's buttons now name the new ones;
+  - "Want all your contacts as clients?" became "…in one file?": the new app adds one client at a time.
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;

@@ -82,9 +82,12 @@ export default function EditClientScreen() {
       { key: 'contact', icon: '📇', title: t('Phone contacts'), sub: canPickContact() ? t('Choose a contact') : t('A contact file (.vcf)') },
       { key: 'photo', icon: '🖼', title: t('A photo or a picture'), sub: t('A business card, a screenshot, a paper') },
       { key: 'pdf', icon: '📄', title: t('A PDF file'), sub: t('An estimate, an invoice, a letter') },
+      // where a contact file is needed (the iPhone): the steps to make one (owner, 2026-12-10: the help was missed here)
+      ...(canPickContact() ? [] : [{ key: 'help', icon: '❓', title: t('How do I make a contact file?'), sub: t('Step by step, with pictures') }]),
     ]);
     if (from === 'contact') void fromContacts();
     else if (from === 'photo' || from === 'pdf') void pickPicture(from === 'pdf');
+    else if (from === 'help') router.push('/help-contacts');
   };
 
   // Android's Chrome opens the phone's contacts; elsewhere (the iPhone) a contact file saved from Contacts

@@ -93,6 +93,8 @@ function Screens() {
       {/* web: the pages the letters' links and Google come back to, signed in or not (owner, 2026-11-30) */}
       <Stack.Screen name="auth-callback" />
       <Stack.Screen name="new-password" />
+      {/* "How do I make a contact file?": open to everyone, so the link can be sent to a new user */}
+      <Stack.Screen name="help-contacts" />
     </Stack>
     {/* the pop-ups are drawn again in a new language too (the React Compiler keeps their texts otherwise) */}
     <ToastHost key={`toast-${lang}`} />
