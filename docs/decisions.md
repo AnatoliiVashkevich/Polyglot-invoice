@@ -84,6 +84,10 @@ their part, with the date.
   - "Сохранить" comes back a moment (0.4 s) after the keyboard goes, so the tap on "Готово" can't land on it;
   - a date or a time field counts as typing too: on a phone it opens a picker over the screen;
   - a computer keeps "Сохранить" while typing: it has no keyboard on the screen.
+- **2026-12-10: "Вставить с ценами ИИ" puts the AI's low price plus 20% of its range** (it was the middle). The
+  owner: the AI's prices "выглядят какими-то безумными… возможно, я просто занижаю цены, но ничего не могу с этим
+  чувством поделать"; first "по нижнему краю", then "нижняя цена плюс 20% от разницы между верхней и нижней". The
+  range shown in the list stays as the AI gives it (e.g. "$150–300"); the line gets $180 (rounded to $5).
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;
@@ -171,8 +175,8 @@ their part, with the date.
   removes it if the voice already says the same work).
 - **Prices said → straight onto the sheet**, with "Lines added: N · Undo".
 - **Work said without a price → the list first** ("The AI understood it like this:"), with the AI's usual price
-  range on each line, then "Insert with AI prices" or "Insert without prices". The AI's price is the middle of the
-  range, rounded to $5.
+  range on each line, then "Insert with AI prices" or "Insert without prices". The AI's price is its low price plus
+  20% of the range, rounded to $5 (the owner, 2026-12-10; it was the middle).
 - **The AI suggests prices for work only.** Purchases and goods said without a price stay empty (their price is on
   the receipt).
 - **An AI price is grey on the sheet until the user types the price.** A note above the totals says "Grey prices are

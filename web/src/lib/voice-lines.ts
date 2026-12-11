@@ -2,7 +2,7 @@
 // POST /api/ai/lines, ai.text_to_lines, in the words and language the user spoke) → the sheet's lines.
 //   prices said            → the lines go straight onto the sheet
 //   work without a price   → first a list with the AI's usual price range, and two buttons: "Insert with AI prices"
-//                            (the middle of the range, grey on the sheet until the user types the price) or "Insert
+//                            (near the low end of the range, grey on the sheet until the user types the price) or "Insert
 //                            without prices"
 //   the AI is not sure     → its question shows in that list: an unclear word (my words / the AI's guess), or "is this
 //                            purchase already in the whole price?" (extra / already included)
@@ -38,10 +38,11 @@ export function firstAnswer(line: AiLine): Answer | null {
 
 const hasRange = (l: AiLine) => !l.price && !!l.market && l.market.high > 0;
 
-/** The AI's price for one: the middle of its range, rounded to $5 (to a dollar under $10). */
+/** The AI's price for one: its low price plus 20% of the way to its high one (owner, 2026-12-10: the middle looked
+ *  too high; $150–300 → $180), rounded to $5 (to a dollar under $10). */
 export function aiPrice(market: { low: number; high: number }): number {
-  const middle = (market.low + market.high) / 2;
-  return middle >= 10 ? Math.round(middle / 5) * 5 : Math.round(middle);
+  const price = market.low + 0.2 * (market.high - market.low);
+  return price >= 10 ? Math.round(price / 5) * 5 : Math.round(price);
 }
 
 /** Some work has no price and the AI has one to suggest: the two buttons (with / without AI prices). */
