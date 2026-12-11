@@ -250,6 +250,10 @@ class Line(BaseModel):
     kind: Literal["work", "material", "product", "discount"] = "work"
     pct: float | None = Field(None, ge=0, le=100)   # a discount line: % of the subtotal (else price is the amount)
     ai_price: bool | None = None   # a price the AI suggested and the user hasn't changed yet (shown grey)
+    # the AI's usual price range for one (🎤 work said without a price): a hint under the price in the app, kept when
+    # the price is changed, never on the PDF (owner, 2026-12-10)
+    ai_low: float | None = Field(None, ge=0, le=1000000)
+    ai_high: float | None = Field(None, ge=0, le=1000000)
     # translations for the PDF: {"en": {"src": the text it was made from, "text": the translation, "hand": True}}
     tr: dict[str, dict[str, str | bool | int]] | None = None
 

@@ -17,8 +17,18 @@ export type SheetLine = {
   kind: LineKind;
   pct?: number | null;
   ai_price?: boolean | null;
+  /** the AI's usual price range for one (🎤 work said without a price): a hint under the price, kept when the price
+   *  is changed, never on the PDF (owner, 2026-12-10) */
+  ai_low?: number | null;
+  ai_high?: number | null;
   tr?: Translations | null;
 };
+
+/** The AI's price range for one, to show under the line's price; null when the AI gave none. */
+export function aiRange(line: Pick<SheetLine, 'ai_low' | 'ai_high'>): { low: number; high: number } | null {
+  const high = Number(line.ai_high) || 0;
+  return high > 0 ? { low: Number(line.ai_low) || 0, high } : null;
+}
 
 /** A line on the screen: the quantity and the price as typed. key = only for the list on the screen. */
 export type EditLine = Omit<SheetLine, 'qty' | 'price'> & { key: string; qty: string; price: string };

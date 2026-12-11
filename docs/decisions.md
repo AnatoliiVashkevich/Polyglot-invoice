@@ -89,6 +89,11 @@ their part, with the date.
   но ничего не могу с этим чувством поделать". First "по нижнему краю", then "плюс 20% от разницы", then 16.36% and no
   rounding to $5, "чтобы цифры были не круглыми" (the AI gives round prices like 150 and 300); to the dollar, "чтобы не
   было копеек". The range shown in the list stays as the AI gives it: "$80–400" puts $132 in the line.
+- **2026-12-10: the AI's range stays under the line's price on the sheet**, in small grey: "ИИ: $150–300" (the
+  owner: "человек может посмотреть, подумать… увеличить или уменьшить стоимость, отталкиваясь от предложенной цены").
+  - Only for lines the AI gave a range for: work said by 🎤 without a price, after either "Вставить с ценами ИИ" or
+    "Вставить без цен". Lines typed by hand or with a price said have none.
+  - It stays when the price is changed, is saved with the line, and never goes on the PDF.
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;

@@ -27,11 +27,12 @@ test('🎤: work said without a price waits for the choice: with AI prices (mark
   assert.equal(offersPrices(lines), true);
   assert.equal(needsLook(lines), true);
   assert.deepEqual(sheetFrom(lines, {}, true), [
-    { text: 'Sink installation', qty: 1, price: 175, kind: 'work', ai_price: true },
+    { text: 'Sink installation', qty: 1, price: 175, kind: 'work', ai_price: true, ai_low: 150, ai_high: 300 },
     { text: 'P-trap', qty: 1, price: 0, kind: 'material' }, // no store prices from the AI
     { text: 'Door painting', qty: 2, price: 120, kind: 'work' }, // a price said stays
   ]);
-  assert.deepEqual(sheetFrom(lines, {}, false)[0], { text: 'Sink installation', qty: 1, price: 0, kind: 'work' });
+  // without AI prices: no price, but the range stays as a hint under it
+  assert.deepEqual(sheetFrom(lines, {}, false)[0], { text: 'Sink installation', qty: 1, price: 0, kind: 'work', ai_low: 150, ai_high: 300 });
   // a range of 0 – 0 is no suggestion
   assert.equal(offersPrices([{ text: 'Odd job', qty: 1, price: 0, kind: 'work', market: { low: 0, high: 0 } }]), false);
 });

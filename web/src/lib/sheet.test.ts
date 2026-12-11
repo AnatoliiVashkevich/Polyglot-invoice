@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { blockSum, describeSheet, draftOf, fromEdit, lineAmount, parsePrice, parseQty, parseRate, sheetLines, sheetProblem, sheetTotals, toEdit, withPrice, type EditLine } from './sheet.ts';
+import { aiRange, blockSum, describeSheet, draftOf, fromEdit, lineAmount, parsePrice, parseQty, parseRate, sheetLines, sheetProblem, sheetTotals, toEdit, withPrice, type EditLine } from './sheet.ts';
 
 const line = (text: string, qty: string, price: string, kind: EditLine['kind'] = 'work', key = text): EditLine => ({ key, text, qty, price, kind });
 
@@ -58,6 +58,16 @@ test('the sheet: a price from the AI stays marked (grey) until the user types th
   const typed = withPrice(ai, '200');
   assert.equal('ai_price' in typed, false);
   assert.deepEqual(fromEdit(typed), { text: 'Sink installation', qty: 1, price: 200, kind: 'work' });
+});
+
+test('the sheet: the AI’s price range stays under the price, also after the user types a price of his own', () => {
+  const ai = toEdit({ text: 'Sink installation', qty: 1, price: 175, kind: 'work', ai_price: true, ai_low: 150, ai_high: 300 }, 'k');
+  assert.deepEqual(aiRange(ai), { low: 150, high: 300 });
+  const typed = withPrice(ai, '200');
+  assert.deepEqual(aiRange(typed), { low: 150, high: 300 });
+  assert.deepEqual(fromEdit(typed), { text: 'Sink installation', qty: 1, price: 200, kind: 'work', ai_low: 150, ai_high: 300 });
+  assert.equal(aiRange(line('Hinges', '2', '15', 'material')), null); // typed by hand: no range
+  assert.equal(aiRange({ ai_low: 0, ai_high: 0 }), null);
 });
 
 test('the sheet: a task with no description gets the lines’ texts, block by block', () => {

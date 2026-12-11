@@ -250,6 +250,16 @@ def test_one_discount_line_keeps_its_amount(api):
     assert kinds == ["work", "discount"] and e["amount"] == 450
 
 
+def test_a_line_keeps_the_ais_price_range_also_after_a_price_of_his_own(api):
+    e = new_entry(api, lines=[{"text": "Sink installation", "price": 175, "ai_price": True, "ai_low": 150, "ai_high": 300}])
+    assert {k: e["lines"][0][k] for k in ("price", "ai_price", "ai_low", "ai_high")} == \
+        {"price": 175, "ai_price": True, "ai_low": 150, "ai_high": 300}
+    mine = api.patch(f"/api/entries/{e['id']}", json={"lines": [
+        {"text": "Sink installation", "price": 200, "ai_low": 150, "ai_high": 300}]}).json()["lines"][0]
+    assert (mine["price"], mine["ai_low"], mine["ai_high"], mine.get("ai_price")) == (200, 150, 300, None)
+    assert api.patch(f"/api/entries/{e['id']}", json={"lines": [{"text": "x", "ai_low": -5}]}).status_code == 422
+
+
 # ---------- one invoice for several jobs ----------
 def test_paying_an_invoice_with_other_entries_pays_them_too(api):
     cid = new_client(api)["id"]

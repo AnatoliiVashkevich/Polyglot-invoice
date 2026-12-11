@@ -62,7 +62,9 @@ export function sheetFrom(lines: AiLine[], answers: Partial<Record<number, Answe
     const answer = answers[i] ?? firstAnswer(l);
     if (l.ask_included && answer === 'included') return; // already in the whole price: no line of its own
     const guess = withAiPrices && hasRange(l) ? aiPrice(l.market!) : 0;
-    out.push({ text: textWith(l, answer), qty: l.qty || 1, price: l.price || guess, kind: l.kind, ...(guess ? { ai_price: true } : {}) });
+    // the range stays on the line as a hint under the price, with or without AI prices (owner, 2026-12-10)
+    const range = hasRange(l) ? { ai_low: l.market!.low, ai_high: l.market!.high } : {};
+    out.push({ text: textWith(l, answer), qty: l.qty || 1, price: l.price || guess, kind: l.kind, ...(guess ? { ai_price: true } : {}), ...range });
   });
   return out;
 }

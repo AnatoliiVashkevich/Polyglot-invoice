@@ -12,7 +12,7 @@ import { GrowingInput } from '@/components/growing-input';
 import { showToast } from '@/components/toast';
 import { t } from '@/i18n';
 import { money } from '@/lib/money';
-import { BLOCKS, blockSum, lineAmount, newKey, parsePrice, parseRate, withPrice, type Block, type EditLine } from '@/lib/sheet';
+import { aiRange, BLOCKS, blockSum, lineAmount, newKey, parsePrice, parseRate, withPrice, type Block, type EditLine } from '@/lib/sheet';
 import type { Totals } from '@/lib/invoice-math';
 import { radius, useColors } from '@/theme';
 
@@ -82,6 +82,7 @@ export function SheetEditor({
 
             {mine.map((line) => {
               const amount = lineAmount(line);
+              const range = aiRange(line);
               return (
                 <View key={line.key} style={[styles.line, { borderColor: colors.line }]}>
                   <View style={styles.lineTop}>
@@ -132,6 +133,12 @@ export function SheetEditor({
                       {amount ? `= ${money(amount)}` : ''}
                     </Text>
                   </View>
+                  {/* the AI's usual range for one, under the price: to go up or down from (owner, 2026-12-10) */}
+                  {range && (
+                    <Text style={[styles.aiRange, { color: colors.muted }]}>
+                      {t('AI')}: {money(range.low)}–{money(range.high).slice(1)}
+                    </Text>
+                  )}
                 </View>
               );
             })}
@@ -211,6 +218,7 @@ const styles = StyleSheet.create({
   add: { height: 44, borderRadius: radius.md, borderWidth: 1.5, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
   addText: { fontSize: 16, fontWeight: '700' },
   aiNote: { fontSize: 14, textAlign: 'center', marginBottom: -4 },
+  aiRange: { fontSize: 13, marginTop: -4, marginLeft: 82 }, // under the price box: the quantity (60) + "×" and the gaps
   sumRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
   sumLabel: { fontSize: 15, fontWeight: '600' },
   sumValue: { fontSize: 15, fontWeight: '700' },
