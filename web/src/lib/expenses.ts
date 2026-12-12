@@ -7,6 +7,7 @@ import { Linking } from 'react-native';
 import { t } from '@/i18n';
 import { api, API_URL, freshToken } from '@/lib/api';
 import { money } from '@/lib/money';
+import { changesData, forgetAll, recall } from '@/lib/remembered';
 import { Alert } from '@/lib/alert-queue';
 import { fetchFile, saveFile } from '@/lib/web-download';
 
@@ -91,7 +92,9 @@ async function upload<T>(path: string, uri: string, fallback: string): Promise<T
     const detail = await res.json().catch(() => null);
     throw new Error(typeof detail?.detail === 'string' ? detail.detail : fallback);
   }
-  return (await res.json()) as T;
+  const answer = (await res.json()) as T;
+  if (changesData('POST', path)) forgetAll(); // a kept list of expenses would miss the photo's 🧾
+  return answer;
 }
 
 /** The AI reads the photo: store, date, total, category, what was bought. The user checks it. */
@@ -107,11 +110,17 @@ export const deleteExpense = (id: string) => api<void>(`/api/expenses/${id}`, { 
 
 export type ListedExpense = Expense & { client_name?: string };
 
+const expensesPath = (start: string, end: string) => `/api/expenses?start=${start}&end=${end}`;
+const newestFirst = (rows: ListedExpense[]) => [...rows].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+
 /** The Expenses screen: the expenses of a period, newest first. */
-export const fetchExpenses = (start: string, end: string) =>
-  api<ListedExpense[]>(`/api/expenses?start=${start}&end=${end}`).then((rows) =>
-    [...rows].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)),
-  );
+export const fetchExpenses = (start: string, end: string) => api<ListedExpense[]>(expensesPath(start, end)).then(newestFirst);
+
+/** The same list as last asked while the site is open (lib/remembered.ts), or undefined. */
+export const knownExpenses = (start: string, end: string) => {
+  const rows = recall<ListedExpense[]>(expensesPath(start, end));
+  return rows && newestFirst(rows);
+};
 
 /** A kept receipt (photo or PDF). WEB VERSION: the browser downloads it (lib/web-download.ts). */
 export async function downloadReceipt(e: Expense): Promise<void> {

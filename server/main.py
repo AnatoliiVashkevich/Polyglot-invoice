@@ -11,6 +11,7 @@ import json
 import logging
 import re
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import Literal
@@ -67,6 +68,17 @@ def _time(v):
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
+
+
+# A screen's database reads go at the same time (owner, 2026-12-12: "нажимаю на вкладку… опять довольно долго жду").
+# Each read is a trip to Supabase, so the screen waits for the longest one, not for all of them in a row.
+_reads = ThreadPoolExecutor(max_workers=8, thread_name_prefix="db-read")
+
+
+def _together(*reads):
+    """Runs independent reads (functions without arguments) at the same time; their answers in the same order."""
+    futures = [_reads.submit(read) for read in reads]
+    return [f.result() for f in futures]
 
 
 @app.get("/api/health")
@@ -174,7 +186,8 @@ def list_clients(uid: str = Depends(auth.current_user)):
     owes: dict[str, Decimal] = {}
     late: set[str] = set()
     last_used: dict[str, str] = {}
-    for e in db.list_rows("entries", uid):
+    entries, clients = _together(lambda: db.list_rows("entries", uid), lambda: db.list_rows("clients", uid))
+    for e in entries:
         cid = e.get("client_id")
         if not cid:
             continue
@@ -185,7 +198,7 @@ def list_clients(uid: str = Depends(auth.current_user)):
             if e.get("due_date") and str(e["due_date"]) < today:
                 late.add(cid)
     rows = [{**c, "owes": float(owes.get(c["id"], 0)), "late": c["id"] in late, "last_used": last_used.get(c["id"], "")}
-            for c in db.list_rows("clients", uid)]
+            for c in clients]
     return sorted(rows, key=lambda c: c["name"].lower())
 
 
@@ -314,11 +327,14 @@ def _sums(row: dict) -> dict:
     return {k: float(t[k]) for k in ("subtotal", "tax", "total")}
 
 
-def _shown(rows: list[dict], uid: str) -> list[dict]:
+def _shown(rows: list[dict], uid: str, clients: list[dict] | None = None) -> list[dict]:
     """What the app shows: + the client's name and phone, the sums, and the two marks computed on the fly:
     late = money waited for past its due date; past = the day passed and nothing about money is marked yet.
-    The client's signature picture stays on the server (only the PDF prints it): client_signed says it is there."""
-    clients = {c["id"]: c for c in db.list_rows("clients", uid)} if rows else {}
+    The client's signature picture stays on the server (only the PDF prints it): client_signed says it is there.
+    clients: this user's clients when the caller has read them already (read here otherwise)."""
+    if clients is None:
+        clients = db.list_rows("clients", uid) if rows else []
+    clients = {c["id"]: c for c in clients}
     today = db.today_local()
     out = []
     for r in rows:
@@ -435,10 +451,12 @@ def list_entries(start: str | None = None, end: str | None = None, client_id: st
     except ValueError:
         raise HTTPException(422, "Bad date.")
     eq = {"client_id": client_id} if client_id else {}
-    rows = db.list_rows("entries", uid, order="entry_date", gte={"entry_date": s} if s else None,
-                        lte={"entry_date": e} if e else None, **eq)
+    rows, clients = _together(
+        lambda: db.list_rows("entries", uid, order="entry_date", gte={"entry_date": s} if s else None,
+                             lte={"entry_date": e} if e else None, **eq),
+        lambda: db.list_rows("clients", uid))
     rows.sort(key=lambda r: (str(r.get("entry_date") or ""), r.get("entry_time") or "99:99", str(r.get("created_at") or "")))
-    return _shown(rows, uid)
+    return _shown(rows, uid, clients)
 
 
 @app.post("/api/entries", status_code=201)
@@ -460,7 +478,8 @@ def create_entry(body: EntryFields, uid: str = Depends(auth.current_user)):
 
 @app.get("/api/entries/{entry_id}")
 def get_entry(entry_id: str, uid: str = Depends(auth.current_user)):
-    return _shown([_entry_or_404(entry_id, uid)], uid)[0]
+    row, clients = _together(lambda: _entry_or_404(entry_id, uid), lambda: db.list_rows("clients", uid))
+    return _shown([row], uid, clients)[0]
 
 
 @app.patch("/api/entries/{entry_id}")
@@ -673,11 +692,13 @@ def attention(uid: str = Depends(auth.current_user)):
     """The calendar's loose ends (SPEC §3): the day passed and nothing about money is marked ("Were you there?"),
     and money waited for past its due date."""
     today = db.today_local()
-    past = [r for r in db.list_rows("entries", uid, order="entry_date", money_status="none")
-            if str(r.get("entry_date") or "") < today]
-    late = [r for r in db.list_rows("entries", uid, order="due_date", money_status="waiting")
-            if r.get("due_date") and str(r["due_date"]) < today]
-    return {"past": _shown(past, uid), "late": _shown(late, uid)}
+    unmarked, waiting, clients = _together(
+        lambda: db.list_rows("entries", uid, order="entry_date", money_status="none"),
+        lambda: db.list_rows("entries", uid, order="due_date", money_status="waiting"),
+        lambda: db.list_rows("clients", uid))
+    past = [r for r in unmarked if str(r.get("entry_date") or "") < today]
+    late = [r for r in waiting if r.get("due_date") and str(r["due_date"]) < today]
+    return {"past": _shown(past, uid, clients), "late": _shown(late, uid, clients)}
 
 
 # =====================================================================================================
@@ -691,11 +712,14 @@ def money_screen(start: str, end: str, uid: str = Depends(auth.current_user)):
         raise HTTPException(422, "Bad date.")
     if not s or not e or s > e:
         raise HTTPException(422, "Bad period.")
-    owed = _shown(db.list_rows("entries", uid, order="due_date", money_status="waiting"), uid)
+    waiting, paid_rows, spent, clients = _together(
+        lambda: db.list_rows("entries", uid, order="due_date", money_status="waiting"),
+        lambda: db.list_rows("entries", uid, order="paid_at", money_status="paid", gte={"paid_at": s}, lte={"paid_at": e}),
+        lambda: db.list_rows("expenses", uid, order="date", gte={"date": s}, lte={"date": e}),
+        lambda: db.list_rows("clients", uid))
+    owed = _shown(waiting, uid, clients)
     owed.sort(key=lambda r: (not r["late"], str(r.get("due_date") or ""), str(r.get("entry_date") or "")))
-    paid = _shown(db.list_rows("entries", uid, order="paid_at", money_status="paid",
-                               gte={"paid_at": s}, lte={"paid_at": e}), uid)
-    spent = db.list_rows("expenses", uid, order="date", gte={"date": s}, lte={"date": e})
+    paid = _shown(paid_rows, uid, clients)
 
     def total(rows, key="amount"):
         return float(sum((dec(r.get(key)) for r in rows), Decimal(0)))
@@ -736,8 +760,10 @@ def list_expenses(start: str | None = None, end: str | None = None, uid: str = D
         s, e = _date(start), _date(end)
     except ValueError:
         raise HTTPException(422, "Bad date.")
-    rows = db.list_rows("expenses", uid, order="date", gte={"date": s} if s else None, lte={"date": e} if e else None)
-    names = {c["id"]: c["name"] for c in db.list_rows("clients", uid)} if rows else {}
+    rows, clients = _together(
+        lambda: db.list_rows("expenses", uid, order="date", gte={"date": s} if s else None, lte={"date": e} if e else None),
+        lambda: db.list_rows("clients", uid))
+    names = {c["id"]: c["name"] for c in clients}
     return [{**r, "client_name": names.get(r.get("client_id"), "")} for r in rows]
 
 

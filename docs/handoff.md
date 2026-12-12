@@ -1,7 +1,6 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-11 (the AI's prices come every time; "Готово" over the keyboard). Update this file at the end of
-every session.
+Last updated: 2026-12-12 (the tabs open at once). Update this file at the end of every session.
 
 ## Status
 **2026-12-09: step 1 of the new app "Блокнот мастера" is built** (`docs/PLAN.md` step 1), pushed to `main`, and
@@ -132,6 +131,24 @@ its text: tap the name, the phone, the email, the address, then "Примени�
   time (it was the same before).
 - The owner also had an idea, not now: a job over several days, with a start date and an end date (PLAN "Later").
 
+**2026-12-12: the tabs open at once** (the owner: each tab's first open waited; `docs/decisions.md`). Committed, NOT
+on the site yet (waiting for the owner's word to push).
+- Web:
+  - `lib/remembered.ts` keeps each GET answer while the site is open; a saved change forgets them all;
+  - `lib/preload.ts` loads the tabs not opened yet after the first screen, and again 1.5 s after a change;
+  - the tabs start from what was kept;
+  - `app.json` `asyncRoutes: false`: all the code in one file at the start. The total is the same as before: the old
+    root `_layout` file alone was 1 MB.
+  - `api()` renews a token about to expire first, and parallel requests share one renewal.
+- Server: `_together` in `main.py` runs a screen's database reads at the same time; `_shown` takes the clients
+  already read.
+- Checked:
+  - the tests (server 134, web 133, types, lint);
+  - a demo with a slow fake server (`DB_DELAY` 0.12 s a read, `REQ_DELAY` 0.2 s a request, `SEQUENTIAL=1` = the old
+    server): the old build 1.0–1.3 s a tab, the new one at once;
+  - after "Paid" was saved, Money and Clients never showed the old numbers;
+  - the other screens open (new client, settings, help, a client, an expense, a new task).
+
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
    - It adds the new `entries` table.
@@ -182,7 +199,8 @@ its text: tap the name, the phone, the email, the address, then "Примени�
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. The owner's test of the AI's prices (item 7 above).
+0. The owner's word to push "the tabs open at once", then their test: open the site, wait for the calendar, then tap
+   Клиенты, Деньги, Расходы (each should show at once). Also the owner's test of the AI's prices (item 7 above).
 1. The owner's test of the task blocks and of 📎 photos and PDFs, then step c (📎 → Куда ехать).
    - Still open: the owner's test results for steps 2 and 3 and for "Fill in from…".
 2. Step 4 (one invoice for several jobs) when the owner says go.

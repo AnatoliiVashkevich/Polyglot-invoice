@@ -3,6 +3,7 @@
 import { api } from '@/lib/api';
 import type { Lang } from '@/i18n';
 import type { MoneyStatus } from '@/lib/entry-rules';
+import { recall } from '@/lib/remembered';
 import type { SheetLine } from '@/lib/sheet';
 
 export type Entry = {
@@ -45,6 +46,8 @@ export type EntryFields = Partial<
 >;
 
 export const fetchEntries = (start: string, end: string) => api<Entry[]>(`/api/entries?start=${start}&end=${end}`);
+/** The same answers as last asked while the site is open (lib/remembered.ts), or undefined. */
+export const knownEntries = (start: string, end: string) => recall<Entry[]>(`/api/entries?start=${start}&end=${end}`);
 export const fetchClientEntries = (clientId: string) => api<Entry[]>(`/api/entries?client_id=${encodeURIComponent(clientId)}`);
 export const getEntry = (id: string) => api<Entry>(`/api/entries/${id}`);
 export const createEntry = (body: EntryFields) => api<Entry>('/api/entries', { method: 'POST', body });
@@ -53,6 +56,7 @@ export const deleteEntry = (id: string) => api<void>(`/api/entries/${id}`, { met
 
 /** The calendar's loose ends: the day passed with no money marked, and money late. */
 export const fetchAttention = () => api<{ past: Entry[]; late: Entry[] }>('/api/attention');
+export const knownAttention = () => recall<{ past: Entry[]; late: Entry[] }>('/api/attention');
 
 export type MoneyScreen = {
   owed: Entry[]; // waiting for money, late first
@@ -65,3 +69,4 @@ export type MoneyScreen = {
 };
 
 export const fetchMoney = (start: string, end: string) => api<MoneyScreen>(`/api/money?start=${start}&end=${end}`);
+export const knownMoney = (start: string, end: string) => recall<MoneyScreen>(`/api/money?start=${start}&end=${end}`);

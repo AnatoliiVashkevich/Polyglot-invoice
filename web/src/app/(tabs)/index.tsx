@@ -2,7 +2,7 @@
 // list under it, ＋ New entry for that day. On top, the loose ends: entries whose day passed with no money marked
 // ("Were you there?") and late payments; a tap shows them. ⚙️ Settings at the top right.
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,8 +11,9 @@ import { EntryRow } from '@/components/entry-row';
 import { BigButton } from '@/components/form';
 import { locale, t } from '@/i18n';
 import { addMonths, capitalize, formatDay, monthOf, todayIso, weekdayNames } from '@/lib/dates';
-import { fetchAttention, fetchEntries, type Entry } from '@/lib/entries';
+import { fetchAttention, fetchEntries, knownAttention, knownEntries, type Entry } from '@/lib/entries';
 import { byDay, moneyLook, shortText, threeMonthRange } from '@/lib/entry-rules';
+import { preloadTabs, tabOpened } from '@/lib/preload';
 import { lookColors, radius, RED, SOFT_RED, useColors } from '@/theme';
 
 const SIGN = { late: '!', paid: '✓', free: '✓', past: '?', waiting: '', none: '' } as const;
@@ -38,8 +39,12 @@ export default function CalendarScreen() {
   const today = todayIso();
   const [month, setMonth] = useState(monthOf(today));
   const [day, setDay] = useState(today);
-  const [entries, setEntries] = useState<Entry[]>([]);
-  const [loose, setLoose] = useState<{ past: Entry[]; late: Entry[] }>({ past: [], late: [] });
+  // when another tab was the first screen, this one was loaded quietly (lib/preload.ts): shown at once, then asked again
+  const [entries, setEntries] = useState<Entry[]>(() => {
+    const { start, end } = threeMonthRange(monthOf(today));
+    return knownEntries(start, end) ?? [];
+  });
+  const [loose, setLoose] = useState<{ past: Entry[]; late: Entry[] }>(() => knownAttention() ?? { past: [], late: [] });
   const [showLoose, setShowLoose] = useState(false);
   const [error, setError] = useState('');
   const [width, setWidth] = useState(0);
@@ -50,12 +55,15 @@ export default function CalendarScreen() {
       .then((rows) => {
         setEntries(rows);
         setError('');
+        preloadTabs(); // the first screen has its data: the other tabs now, quietly
       })
       .catch((e) => setError(t(e instanceof Error ? e.message : 'Could not load.')));
     fetchAttention()
       .then(setLoose)
       .catch(() => {});
   }, []);
+
+  useEffect(() => tabOpened('calendar'), []);
 
   // coming back from an entry: the month and the loose ends are read again
   useFocusEffect(

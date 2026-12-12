@@ -1,7 +1,7 @@
 // CLIENTS (docs/SPEC.md §3): one search box (name, phone, email or address) and the list A–Z. Each row: the name, the
 // phone, and what they owe (red when late). Tap → the client's page. ＋ New client.
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,19 +9,22 @@ import { BigButton } from '@/components/form';
 import { whileBusy } from '@/components/toast';
 import { t } from '@/i18n';
 import { matches } from '@/lib/client-tools';
-import { fetchClients, type Client } from '@/lib/clients';
+import { fetchClients, knownClients, type Client } from '@/lib/clients';
 import { money, sum } from '@/lib/money';
+import { preloadTabs, tabOpened } from '@/lib/preload';
 import { radius, RED, useColors } from '@/theme';
 
 export default function ClientsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const [clients, setClients] = useState<Client[] | null>(null);
+  // loaded quietly after the first screen (lib/preload.ts): shown at once, then asked again
+  const [clients, setClients] = useState<Client[] | null>(() => knownClients() ?? null);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
 
-  // the loader card only the first time; coming back to the tab updates the list quietly
-  const loaded = useRef(false);
+  // the loader card only while there is nothing to show; coming back to the tab updates the list quietly
+  const loaded = useRef(clients !== null);
+  useEffect(() => tabOpened('clients'), []);
   useFocusEffect(
     useCallback(() => {
       (loaded.current ? fetchClients() : whileBusy(fetchClients()))
@@ -29,6 +32,7 @@ export default function ClientsScreen() {
           loaded.current = true;
           setClients(c);
           setError('');
+          preloadTabs(); // the first screen has its data: the other tabs now, quietly
         })
         .catch((e) => setError(t(e instanceof Error ? e.message : 'Could not load.')));
     }, []),

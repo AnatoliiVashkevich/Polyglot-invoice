@@ -2,6 +2,7 @@
 import { api } from '@/lib/api';
 import type { Lang } from '@/i18n';
 import type { ClientAddress } from '@/lib/client-tools';
+import { recall } from '@/lib/remembered';
 
 export type Client = {
   id: string;
@@ -33,6 +34,8 @@ export type Settings = {
 };
 
 export const fetchClients = () => api<Client[]>('/api/clients');
+/** The same answer as last asked while the site is open (lib/remembered.ts), or undefined. */
+export const knownClients = () => recall<Client[]>('/api/clients');
 
 export const getClient = (id: string) => api<Client>(`/api/clients/${id}`);
 
@@ -53,6 +56,7 @@ export const storeClient = (fields: ClientFields, id?: string) =>
 export const deleteClient = (id: string) => api<void>(`/api/clients/${id}`, { method: 'DELETE' });
 
 export const fetchSettings = () => api<Settings>('/api/settings');
+export const knownSettings = () => recall<Settings>('/api/settings');
 
 export const saveSettings = (body: Partial<Settings>) => api<Settings>('/api/settings', { method: 'PATCH', body });
 

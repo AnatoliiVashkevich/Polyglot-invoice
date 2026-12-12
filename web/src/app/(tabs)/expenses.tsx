@@ -1,7 +1,7 @@
 // EXPENSES (docs/SPEC.md §3): the main button «📷 Take a photo of a receipt» (the AI reads the amount, the store and
 // the date; the user checks it), «＋ Without a receipt», and the list of a period with its total.
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,19 +9,25 @@ import { BigButton, Chip } from '@/components/form';
 import { locale, t } from '@/i18n';
 import { Alert } from '@/lib/alert-queue';
 import { formatShort, todayIso } from '@/lib/dates';
-import { fetchExpenses, pickReceiptPhoto, type ListedExpense } from '@/lib/expenses';
+import { fetchExpenses, knownExpenses, pickReceiptPhoto, type ListedExpense } from '@/lib/expenses';
 import { money, sum } from '@/lib/money';
 import { EXPENSES_PERIOD, PERIODS, periodRange, type PeriodKey } from '@/lib/periods';
 import { handOffPhoto } from '@/lib/photo-handoff';
+import { preloadTabs, tabOpened } from '@/lib/preload';
 import { radius, useColors } from '@/theme';
 
 export default function ExpensesScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const [period, setPeriod] = useState<PeriodKey>(EXPENSES_PERIOD);
-  const [rows, setRows] = useState<ListedExpense[] | null>(null);
+  // loaded quietly after the first screen (lib/preload.ts): shown at once, then asked again
+  const [rows, setRows] = useState<ListedExpense[] | null>(() => {
+    const { start, end } = periodRange(EXPENSES_PERIOD, todayIso());
+    return knownExpenses(start, end) ?? null;
+  });
   const [error, setError] = useState('');
 
+  useEffect(() => tabOpened('expenses'), []);
   useFocusEffect(
     useCallback(() => {
       const { start, end } = periodRange(period, todayIso());
@@ -29,6 +35,7 @@ export default function ExpensesScreen() {
         .then((r) => {
           setRows(r);
           setError('');
+          preloadTabs(); // the first screen has its data: the other tabs now, quietly
         })
         .catch((e) => setError(t(e instanceof Error ? e.message : 'Could not load.')));
     }, [period]),

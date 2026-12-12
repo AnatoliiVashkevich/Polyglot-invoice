@@ -3,7 +3,7 @@
 // the debtors one by one, one message per client. Below: the totals for any period, Earned (by the day paid) and
 // Spent (expenses), and the payments of that period.
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -15,12 +15,13 @@ import { showToast } from '@/components/toast';
 import { useDesktop } from '@/components/use-desktop';
 import { Modal } from '@/components/web-modal';
 import { locale, t } from '@/i18n';
-import { fetchSettings, type Settings } from '@/lib/clients';
+import { fetchSettings, knownSettings, type Settings } from '@/lib/clients';
 import { formatShort, isoDate, parseIso, todayIso } from '@/lib/dates';
-import { fetchMoney, patchEntry, type Entry, type MoneyScreen } from '@/lib/entries';
+import { fetchMoney, knownMoney, patchEntry, type Entry, type MoneyScreen } from '@/lib/entries';
 import { moneyLook, shortText } from '@/lib/entry-rules';
 import { money, sum } from '@/lib/money';
-import { PERIODS, periodRange, type PeriodKey } from '@/lib/periods';
+import { MONEY_PERIOD, PERIODS, periodRange, type PeriodKey } from '@/lib/periods';
+import { preloadTabs, tabOpened } from '@/lib/preload';
 import { sendReminder } from '@/lib/remind';
 import { GREEN, lookColors, radius, RED, useColors } from '@/theme';
 
@@ -47,9 +48,10 @@ export default function MoneyScreenView() {
   const insets = useSafeAreaInsets();
   const desktop = useDesktop();
   const today = todayIso();
-  const [period, setPeriod] = useState<Period>(() => ({ key: 'month', ...periodRange('month', today) }));
-  const [data, setData] = useState<MoneyScreen | null>(null);
-  const [settings, setSettings] = useState<Settings | null>(null);
+  const [period, setPeriod] = useState<Period>(() => ({ key: MONEY_PERIOD, ...periodRange(MONEY_PERIOD, today) }));
+  // loaded quietly after the first screen (lib/preload.ts): shown at once, then asked again
+  const [data, setData] = useState<MoneyScreen | null>(() => knownMoney(period.start, period.end) ?? null);
+  const [settings, setSettings] = useState<Settings | null>(() => knownSettings() ?? null);
   const [error, setError] = useState('');
   const [remindAll, setRemindAll] = useState(false);
 
@@ -58,9 +60,12 @@ export default function MoneyScreenView() {
       .then((d) => {
         setData(d);
         setError('');
+        preloadTabs(); // the first screen has its data: the other tabs now, quietly
       })
       .catch((e) => setError(t(e instanceof Error ? e.message : 'Could not load.')));
   }, [period.start, period.end]);
+
+  useEffect(() => tabOpened('money'), []);
 
   useFocusEffect(
     useCallback(() => {

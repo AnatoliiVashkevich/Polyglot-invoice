@@ -3,6 +3,7 @@
 // The address: EXPO_PUBLIC_API_URL (mobile/.env.local) if set; otherwise, while testing, the same PC that runs
 // Expo, port 8000 (the server runs next to Expo on the owner's PC).
 import Constants from 'expo-constants';
+import { askedAt, changesData, forgetAll, remember } from '@/lib/remembered';
 import * as SecureStore from '@/lib/storage';
 
 function serverAddress(): string {
@@ -41,6 +42,7 @@ export async function loadSession(): Promise<Session | null> {
 }
 
 export async function saveSession(s: Session | null) {
+  if (!s || !session) forgetAll(); // signing in or out: nothing kept from another sign-in (a new token keeps them)
   session = s;
   if (s) await SecureStore.setItemAsync(KEY, JSON.stringify(s));
   else await SecureStore.deleteItemAsync(KEY);
@@ -85,12 +87,20 @@ async function errorFrom(res: Response): Promise<ApiError> {
   return new ApiError(message, res.status, detail);
 }
 
-async function refresh(): Promise<boolean> {
-  if (!session?.refresh_token) return false;
-  const res = await send('/api/auth/refresh', { method: 'POST', body: JSON.stringify({ refresh_token: session.refresh_token }) });
-  if (!res.ok) return false;
-  await saveSession((await res.json()) as Session);
-  return true;
+let refreshing: Promise<boolean> | null = null;
+
+/** A new sign-in token. Requests that need one at the same moment (the tabs load together) share one refresh. */
+function refresh(): Promise<boolean> {
+  refreshing ??= (async () => {
+    if (!session?.refresh_token) return false;
+    const res = await send('/api/auth/refresh', { method: 'POST', body: JSON.stringify({ refresh_token: session.refresh_token }) });
+    if (!res.ok) return false;
+    await saveSession((await res.json()) as Session);
+    return true;
+  })().finally(() => {
+    refreshing = null;
+  });
+  return refreshing;
 }
 
 /** Before a download that can't go through api() (the PDF): refreshes the sign-in only when it is about to expire,
@@ -110,15 +120,24 @@ export async function publicRequest<T>(path: string, body: unknown): Promise<T> 
 
 /** A signed-in request. */
 export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
-  const options: RequestInit = { method: init.method ?? 'GET', body: init.body === undefined ? undefined : JSON.stringify(init.body) };
-  let res = await send(path, options, session?.access_token);
-  if (res.status === 401 && (await refresh())) res = await send(path, options, session?.access_token);
+  const method = init.method ?? 'GET';
+  const options: RequestInit = { method, body: init.body === undefined ? undefined : JSON.stringify(init.body) };
+  const asked = askedAt();
+  // a token about to expire is renewed first: no request is sent only to be refused (once an hour)
+  if (session?.expires_at && session.expires_at * 1000 - Date.now() < 60_000) await refresh();
+  const token = session?.access_token;
+  let res = await send(path, options, token);
+  // refused: renewed by another request meanwhile, or renew it now
+  if (res.status === 401 && (session?.access_token !== token || (await refresh()))) res = await send(path, options, session?.access_token);
   if (res.status === 401) {
     await saveSession(null);
     onSignedOut?.();
   }
   if (!res.ok) throw await errorFrom(res);
-  return (res.status === 204 ? undefined : await res.json()) as T;
+  const answer = (res.status === 204 ? undefined : await res.json()) as T;
+  if (method === 'GET') remember(path, answer, asked); // a tab opened later shows it at once (lib/remembered.ts)
+  else if (changesData(method, path)) forgetAll();
+  return answer;
 }
 
 /** A signed-in POST whose answer comes as one JSON object per line, WHILE the server writes it (the assistant chat,

@@ -103,6 +103,18 @@ their part, with the date.
   - a range still missing is asked for on its own, in a second short question to the AI;
   - never when a whole-job price was said, or while the AI asks what a word means;
   - if the second question fails, the lines come as before, without prices.
+- **2026-12-12: the tabs open at once.** The owner: "нажимаю на вкладку… опять довольно долго жду… может быть, нам
+  надо прогружать эти вкладки фоном". The first open of the site is fine ("меня это не напрягает"); the waits while
+  using the app are not. Claude's way (the owner may change any):
+  - after the first screen has its data, the app quietly loads the other tabs; a tab opened for the first time shows
+    them at once and checks the server quietly, as it already did on every later visit;
+  - all the app's code comes when the site opens (it came screen by screen, on the first tap of each);
+  - the server reads what a screen needs from the database all at once, not one after another (Money made 5 reads in
+    a row);
+  - nothing old is shown after a change: a saved change forgets what was loaded, and the tabs not opened yet are
+    loaded again 1.5 s later;
+  - it is kept only while the site is open: a reload or signing out forgets it.
+  - In the demo, with a server as slow as the real one: Clients 1.0 s, Money 1.3 s, Expenses 1.0 s → at once.
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;
