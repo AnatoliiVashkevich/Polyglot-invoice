@@ -119,9 +119,10 @@ its text: tap the name, the phone, the email, the address, then "Примени�
 - On the site:
   - a low "Готово" instead of "Сохранить" while the phone's keyboard is open (b92149e);
   - "Вставить с ценами ИИ" puts the AI's low price + 16.36% of its range, to the dollar (2b1801f).
-- **Committed, NOT on the site yet** (waiting for the owner's word to push):
+- **Also on the site since 2026-12-11** (pushed on the owner's "Да"; Render says "success" for f097674, and the
+  entry card's file has `marginLeft:82` and `.1636`):
   - the AI's range under the line's price on the sheet, "ИИ: $150–300" (f67d356; the owner asked for it);
-  - the AI's prices come every time (server `ai.py`).
+  - the AI's prices come every time (server `ai.py`, f097674).
     - The owner, twice on the site: work said without prices went onto the sheet at $0, without the list.
     - The cause: the AI often gave no range (on the real AI, about half the time), and "A и B" often came back as one
       line.
@@ -168,7 +169,7 @@ its text: tap the name, the phone, the email, the address, then "Примени�
    - Что сделать → 📎 Добавить → Фото (take one or pick one), then 📄 PDF-файл. Tap
      Сохранить запись and open the task again: they are there. A tap on the photo opens it big; ✕ removes it
      (Отменить in the note).
-7. **Test the AI's prices on the phone** (after the push):
+7. **Test the AI's prices on the phone** (on the site now):
    - Смета or Счёт → 🎤 → say work without prices ("замена унитаза и покраска стен").
    - The list "ИИ понял так" shows each job with the AI's range; then tap "Вставить с ценами ИИ".
    - Each line gets a price that isn't round ($80–400 → $132), with "ИИ: $80–400" under it.
@@ -181,7 +182,7 @@ its text: tap the name, the phone, the email, the address, then "Примени�
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. The owner's word to push the AI's prices (f67d356 and the fix after it), then their test (item 7 above).
+0. The owner's test of the AI's prices (item 7 above).
 1. The owner's test of the task blocks and of 📎 photos and PDFs, then step c (📎 → Куда ехать).
    - Still open: the owner's test results for steps 2 and 3 and for "Fill in from…".
 2. Step 4 (one invoice for several jobs) when the owner says go.
