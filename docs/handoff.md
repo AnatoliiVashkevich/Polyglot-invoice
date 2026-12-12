@@ -131,8 +131,8 @@ its text: tap the name, the phone, the email, the address, then "Примени�
   time (it was the same before).
 - The owner also had an idea, not now: a job over several days, with a start date and an end date (PLAN "Later").
 
-**2026-12-12: the tabs open at once** (the owner: each tab's first open waited; `docs/decisions.md`). Committed, NOT
-on the site yet (waiting for the owner's word to push).
+**2026-12-12: the tabs open at once** (the owner: each tab's first open waited; `docs/decisions.md`). On the site
+(499eeba): one code file of 2.76 MB, no files per tab.
 - Web:
   - `lib/remembered.ts` keeps each GET answer while the site is open; a saved change forgets them all;
   - `lib/preload.ts` loads the tabs not opened yet after the first screen, and again 1.5 s after a change;
@@ -148,6 +148,21 @@ on the site yet (waiting for the owner's word to push).
     server): the old build 1.0–1.3 s a tab, the new one at once;
   - after "Paid" was saved, Money and Clients never showed the old numbers;
   - the other screens open (new client, settings, help, a client, an expense, a new task).
+
+**2026-12-12: the owner asked for a review of the screens** ("Ничего сразу не меняй, просто посмотри и попробуй
+предложить"). Claude's suggestions, NOT built, waiting for the owner's pick:
+1. Settings asks before leaving with unsaved changes. Today ‹ Back drops them without a word (`settings.tsx` has no
+   guard; the task, a client and an expense already ask).
+2. Estimate / Invoice: the empty Purchases and Goods blocks fold into one row of small buttons ("＋ Purchase",
+   "＋ Goods"); a block shows once it has a line. Less scrolling down to Total and Send PDF.
+3. Expenses: "＋ Without a receipt" opens a screen that starts with the big "Take a photo of the receipt", and a
+   receipt from the photos or a PDF from email is only behind that button. The idea: the tab's second button becomes
+   "＋ Add expense", and the screen's three big buttons become one row of small ones above the form.
+4. The task's job address shows in full (2 lines); now the end is cut off.
+5. The note on top of Expenses ("Only receipts you add here…") shows only while the list is empty.
+
+Not suggested, because they are the owner's own decisions: the status menu, the big date in "When", where Delete
+and Save are.
 
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
@@ -199,8 +214,9 @@ on the site yet (waiting for the owner's word to push).
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. The owner's word to push "the tabs open at once", then their test: open the site, wait for the calendar, then tap
+0. The owner's test of "the tabs open at once" (on the site): open the site, wait for the calendar, then tap
    Клиенты, Деньги, Расходы (each should show at once). Also the owner's test of the AI's prices (item 7 above).
+   - The owner's pick from the screen review (the 5 suggestions above). Build only what they choose, one at a time.
 1. The owner's test of the task blocks and of 📎 photos and PDFs, then step c (📎 → Куда ехать).
    - Still open: the owner's test results for steps 2 and 3 and for "Fill in from…".
 2. Step 4 (one invoice for several jobs) when the owner says go.
