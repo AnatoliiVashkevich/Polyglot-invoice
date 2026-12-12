@@ -218,6 +218,68 @@ def test_talking_like_to_a_person_one_scope_line_and_the_included_question(api, 
     assert "NEVER invent how a total splits" in rules and "LANGUAGE (most important)" in rules and "Ignore filler" in rules
 
 
+# ---------- 💲 the AI's usual price range for work said without a price (§20) ----------
+class Answers:
+    """The fake AI's answers in order, one per call (the lines first, then the price ranges)."""
+    def __init__(self, *answers):
+        self.answers, self.calls = list(answers), []
+
+    def parse(self, **kw):
+        self.calls.append(kw)
+        answer = self.answers[len(self.calls) - 1]
+        if isinstance(answer, Exception):
+            raise answer
+        return NS(output_parsed=answer)
+
+
+def use_answers(monkeypatch, *answers):
+    fake_ai = Answers(*answers)
+    monkeypatch.setattr(ai, "_client", lambda: NS(responses=fake_ai))
+    return fake_ai
+
+
+def priced(text, price=0, low=0, high=0, kind="work", qty=1, question="", ask_included=False):
+    return ai.AiPricedLine(text=text, qty=qty, price=price, kind=kind, question=question, suggestion="",
+                           ask_included=ask_included, market_low=low, market_high=high)
+
+
+def test_work_said_without_a_price_always_gets_the_ais_range(api, monkeypatch):
+    """Owner, 2026-12-11: "сказал замену унитаза и покраску стен… и цены не подставились": the AI had left the ranges
+    out, so the list with "Insert with AI prices" never showed. The missing ones are asked for on their own (for ONE)."""
+    fake_ai = use_answers(monkeypatch, ai.AiPricedLines(lines=[
+        priced("Замена унитаза"), priced("Покраска стен", low=300, high=900), priced("Покраска комнаты", qty=3),
+        priced("Замена смесителя", price=150), priced("Краска", kind="material")]),
+        ai.AiRanges(items=[ai.AiRange(source="1. Замена унитаза", low=250, high=600),
+                           ai.AiRange(source="2. Покраска комнаты (qty 3)", low=600, high=300)]))   # mixed up: sorted
+    lines = api.post("/api/ai/lines", json={"text": "замена унитаза, покраска стен, три комнаты"}).json()["lines"]
+    assert [line.get("market") for line in lines] == [{"low": 250, "high": 600}, {"low": 300, "high": 900},
+                                                      {"low": 300, "high": 600}, None, None]
+    lines_call, ranges_call = fake_ai.calls
+    assert "EVERY work line without a price has market_low and market_high" in lines_call["instructions"]
+    assert ranges_call["input"] == "1. Замена унитаза\n2. Покраска комнаты (qty 3)" and ranges_call["text_format"] is ai.AiRanges
+    assert "LABOR of ONE" in ranges_call["instructions"] and "small service business" in ranges_call["instructions"]
+
+
+def test_no_range_is_asked_for_prices_said_a_whole_job_price_or_an_unclear_word(api, monkeypatch):
+    for lines in [
+        [priced("Замена смесителя", price=150), priced("Ремонт двери", low=120, high=300)],        # all there already
+        [priced("Замена замка и доработка стола", price=500), priced("Поездка в магазин"),          # a whole-job price
+         priced("Шурупы", price=20, kind="material", question="Шурупы за $20 уже входят в $500?", ask_included=True)],
+        [priced("Пердел", question="Что вы имели в виду под «пердел»?")],                           # the word first
+    ]:
+        fake_ai = use_answers(monkeypatch, ai.AiPricedLines(lines=lines))
+        assert api.post("/api/ai/lines", json={"text": "слова о работе"}).status_code == 200
+        assert len(fake_ai.calls) == 1
+
+
+def test_without_the_range_the_lines_still_come(api, monkeypatch):
+    for second in [RuntimeError("quota"), None, ai.AiRanges(items=[]),
+                   ai.AiRanges(items=[ai.AiRange(source="1. Покраска забора", low=200, high=400)])]:   # another line
+        use_answers(monkeypatch, ai.AiPricedLines(lines=[priced("Замена унитаза")]), second)
+        r = api.post("/api/ai/lines", json={"text": "замена унитаза"})
+        assert r.status_code == 200 and r.json()["lines"] == [{"text": "Замена унитаза", "qty": 1, "price": 0, "kind": "work"}]
+
+
 
 # ---------- 🎤 the whole job (§6v) ----------
 def test_lines_in_the_wrong_alphabet_are_asked_again(api, monkeypatch):

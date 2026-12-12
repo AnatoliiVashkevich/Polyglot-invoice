@@ -94,6 +94,15 @@ their part, with the date.
   - Only for lines the AI gave a range for: work said by 🎤 without a price, after either "Вставить с ценами ИИ" or
     "Вставить без цен". Lines typed by hand or with a price said have none.
   - It stays when the price is changed, is saved with the line, and never goes on the PDF.
+- **2026-12-11: the AI's prices come every time work is said without a price.** The owner on the site, twice: "сказал
+  замену унитаза и подкраску стен… и цены не подставились"; the lines went straight onto the sheet at $0. The list
+  with "Вставить с ценами ИИ" was still there, but the AI often gave no range (on the real AI: about half the time,
+  and "A и B" often came as one line). The owner: "верни прошлую реализацию… единственное, что измени, это расчет".
+  Claude's way (the owner may change any):
+  - the AI checks itself: each task is its own line, and each work line without a price has a range;
+  - a range still missing is asked for on its own, in a second short question to the AI;
+  - never when a whole-job price was said, or while the AI asks what a word means;
+  - if the second question fails, the lines come as before, without prices.
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;

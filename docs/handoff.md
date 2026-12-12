@@ -1,6 +1,6 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-10 (the task screen in blocks; 📎 photos and PDFs in the task). Update this file at the end of
+Last updated: 2026-12-11 (the AI's prices come every time; "Готово" over the keyboard). Update this file at the end of
 every session.
 
 ## Status
@@ -115,6 +115,22 @@ its text: tap the name, the phone, the email, the address, then "Примени�
     gallery). The owner checks them on the site.
 - Next: step c (📎 → Куда ехать). It needs a new column, so the owner will run `server/schema.sql` once.
 
+**2026-12-10 / 11: small changes after the owner's tests** (each in `docs/decisions.md`).
+- On the site:
+  - a low "Готово" instead of "Сохранить" while the phone's keyboard is open (b92149e);
+  - "Вставить с ценами ИИ" puts the AI's low price + 16.36% of its range, to the dollar (2b1801f).
+- **Committed, NOT on the site yet** (waiting for the owner's word to push):
+  - the AI's range under the line's price on the sheet, "ИИ: $150–300" (f67d356; the owner asked for it);
+  - the AI's prices come every time (server `ai.py`).
+    - The owner, twice on the site: work said without prices went onto the sheet at $0, without the list.
+    - The cause: the AI often gave no range (on the real AI, about half the time), and "A и B" often came back as one
+      line.
+    - The fix: a CHECK line in `LINES_RULES`, and `_fill_missing_ranges`, which asks for a missing range on its own.
+    - Checked on the real AI with made-up phrases: 20 out of 20 got their ranges.
+- Known, not changed: with a whole-job price, the AI asks "уже входит в цену?" about a purchase only about half the
+  time (it was the same before).
+- The owner also had an idea, not now: a job over several days, with a start date and an end date (PLAN "Later").
+
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
    - It adds the new `entries` table.
@@ -152,6 +168,10 @@ its text: tap the name, the phone, the email, the address, then "Примени�
    - Что сделать → 📎 Добавить → Фото (take one or pick one), then 📄 PDF-файл. Tap
      Сохранить запись and open the task again: they are there. A tap on the photo opens it big; ✕ removes it
      (Отменить in the note).
+7. **Test the AI's prices on the phone** (after the push):
+   - Смета or Счёт → 🎤 → say work without prices ("замена унитаза и покраска стен").
+   - The list "ИИ понял так" shows each job with the AI's range; then tap "Вставить с ценами ИИ".
+   - Each line gets a price that isn't round ($80–400 → $132), with "ИИ: $80–400" under it.
 
 ## What carries over from the old app
 - Clients, the business info, the signature and expenses carry over (the same tables).
@@ -161,6 +181,7 @@ its text: tap the name, the phone, the email, the address, then "Примени�
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
+0. The owner's word to push the AI's prices (f67d356 and the fix after it), then their test (item 7 above).
 1. The owner's test of the task blocks and of 📎 photos and PDFs, then step c (📎 → Куда ехать).
    - Still open: the owner's test results for steps 2 and 3 and for "Fill in from…".
 2. Step 4 (one invoice for several jobs) when the owner says go.

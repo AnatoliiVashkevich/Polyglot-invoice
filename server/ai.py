@@ -91,6 +91,8 @@ Rules:
   (the user gave the price, a whole-job price exists, material, product, unclear line) both are 0.
 - With no prices said at all, every separate task is its OWN line ("повесил ТВ, собрал диван, поменял замок" =
   3 lines), never one combined line.
+- CHECK before answering, when NO whole-job price was said: every separate task is its own line ("fix the faucet
+  and paint the door" -> 2 lines), and EVERY work line without a price has market_low and market_high above 0.
 - Amounts are US dollars; "1.5k" = 1500.
 - Write each line in the LINE STYLE below, in the SAME language, with fixed spelling, without changing the meaning:
   "съездил в магазин" -> "Поездка в магазин за материалами", "fixed the door thing" -> "Door repair".
@@ -129,6 +131,12 @@ For each line return: source (the line exactly as given), question, suggestion.
 - Don't ask about style, prices or quantities. Ask only when the client could misunderstand or be offended.
 
 """ + LINE_STYLE
+
+# 💲 The usual price range of work said without a price, asked on its own when the lines answer left it out (§20)
+RANGES_RULES = """These are lines of work the professional did or will do, said without a price. For each line give the
+usual US price range for the LABOR of ONE of it in this trade (one piece, room, hour… as the line says; "qty 3" after a
+line = the range for one of the 3): what real workers charge, not the lowest ads, materials not included.
+For each line return: source (the line exactly as given), low and high (whole US dollars, 0 < low <= high)."""
 
 TR_VERSION = 4   # older translations are made again (v1 invented work; v2 no LINE STYLE; v3 could answer in English)
 
@@ -190,6 +198,16 @@ class AiPricedLine(AiLine):
 
 class AiPricedLines(BaseModel):
     lines: list[AiPricedLine]
+
+
+class AiRange(BaseModel):
+    source: str   # the line as given (echoed, so each range stays tied to its own line)
+    low: float
+    high: float
+
+
+class AiRanges(BaseModel):
+    items: list[AiRange]
 
 
 class AiJob(BaseModel):
@@ -263,7 +281,36 @@ def text_to_lines(text: str, trade: str = "") -> list[dict]:
         raise AiUnavailable("The AI is not available right now.") from e
     if not parsed:
         raise AiUnavailable("The AI could not read it.")
-    return clean_lines([line.model_dump() for line in parsed.lines])
+    rows = clean_lines([line.model_dump() for line in parsed.lines])
+    _fill_missing_ranges(rows, trade)
+    return rows
+
+
+def _fill_missing_ranges(rows: list[dict], trade: str) -> None:
+    """💲 Work said without a price gets the AI's usual price range (§20), so the app can offer "Insert with AI
+    prices". The lines answer often left it out (owner, 2026-12-11: "сказал замену унитаза и покраску стен… и цены не
+    подставились"), so the missing ranges are asked for on their own. Never when a whole-job price was said (its
+    "already included?" question shows it) or the AI asks what a line means. No answer: the lines come without them."""
+    if any(r.get("ask_included") for r in rows):
+        return
+    todo = [r for r in rows if r["kind"] == "work" and not r["price"] and "market" not in r and "question" not in r]
+    if not todo:
+        return
+    numbered = "\n".join(f"{i + 1}. {r['text']}" + (f" (qty {r['qty']:g})" if r["qty"] != 1 else "")
+                         for i, r in enumerate(todo))
+    try:
+        res = _client().responses.parse(model=TEXT_MODEL, input=numbered[:12000], text_format=AiRanges,
+                                        instructions=context(trade) + "\n\n" + RANGES_RULES)
+        items = res.output_parsed.items if res.output_parsed else []
+    except Exception as e:   # no key, network, quota…: the lines still come
+        log.warning("AI price ranges failed: %s", e)
+        return
+    if len(items) != len(todo):
+        return
+    for row, item in zip(todo, items):
+        low, high = sorted((_dollars(item.low), _dollars(item.high)))
+        if high > 0 and _norm(_unnumber(item.source)).startswith(_norm(row["text"])):   # never another line's range
+            row["market"] = {"low": low, "high": high}
 
 
 def clean_lines(lines: list[dict]) -> list[dict]:
