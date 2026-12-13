@@ -1,6 +1,7 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-12 (the receipt photo card's two buttons). Update this file at the end of every session.
+Last updated: 2026-12-13 (the receipt date fix and the photo card's buttons are on the site). Update this file at
+the end of every session.
 
 ## Status
 **2026-12-09: step 1 of the new app "Блокнот мастера" is built** (`docs/PLAN.md` step 1), pushed to `main`, and
@@ -32,7 +33,8 @@ in `docs/decisions.md`), pushed to `main` (17fa53b), and the site runs it.
   `entry-*.js`: a change to one screen only changes that file, so check it there. Fetch it with `curl -g`: without
   it, curl reads `[id]` as a pattern and gets nothing.
   - In these files the Russian letters are written as `\u…` codes: search for the English text (e.g. `Fill in from`),
-    never the Russian. Render's own status for a commit (it says "success" when done) is in the GitHub API:
+    never the Russian. Render's own status for a commit (it says "success" when done; `?sha=` takes the full SHA) is
+    in the GitHub API:
     `https://api.github.com/repos/AnatoliiVashkevich/Polyglot-invoice/deployments` → the deployment's `statuses`.
 - What was checked:
   - the server tests (118) and the web checks (98 tests, types, lint);
@@ -200,7 +202,8 @@ approved from a picture; `docs/decisions.md`). On the site (8be63d4, pushed on t
   a screenshot with the keyboard open.
 
 **2026-12-12: a receipt's date is read as printed** (the owner: "дата у нас определяет криво", with his Lowe's
-receipt of 12/11/26; `docs/decisions.md`). Committed, not pushed yet: the owner is asked "Отправить?".
+receipt of 12/11/26; `docs/decisions.md`). On the site (78de08a, pushed on the owner's "Да отправь"; both
+Render deploys say "success").
 - Server: `AiReceipt.date_printed` (the date copied as printed) + `printed_date()` (month/day/year, the year last;
   a first number above 12 = the day; "Dec 11, 2026", "11-DEC-26"); `clean_receipt` takes it first, the AI's own
   `date` only when no full date is printed. The rules lost "never a future date" (the AI then moved the year back);
@@ -215,7 +218,7 @@ receipt of 12/11/26; `docs/decisions.md`). Committed, not pushed yet: the owner 
 
 **2026-12-12: the receipt photo card has two clear buttons** (the owner: "Save / Share" looked like part of "Take a
 new photo" and was drawn crooked; one button should give a choice: photo, gallery or PDF; `docs/decisions.md`).
-Approved from pictures ("Да"). Committed, not pushed yet: it goes with the date fix when the owner says "Отправить".
+Approved from pictures ("Да"). On the site with the date fix (78de08a; the live script has the new texts).
 - Web (`app/expense.tsx`): under the thumbnail, full-width `BigButton`s "🔄 Replace the receipt" (`kind="second"`,
   opens `askChoice`: camera / library / file → the existing `takePhoto`) and "📤 Save / Share" (`kind="quiet"`).
   Next to the thumbnail: the AI's note, or the hint "Tap the receipt to open it.". The big view's ⬇︎ is now
@@ -274,8 +277,9 @@ Approved from pictures ("Да"). Committed, not pushed yet: it goes with the dat
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. Push the receipt date fix and the photo card's buttons when the owner says so; then the owner scans a receipt
-   again and checks the date, and tries "Заменить чек" (photo, gallery, PDF) and "Сохранить / Поделиться".
+0. The owner's test of the receipt date fix and the photo card's buttons (on the site): scan a receipt again and
+   check the date; try "Заменить чек" (photo, gallery, PDF) and "Сохранить / Поделиться". The Lowe's receipt saved
+   as Nov 26 stays as it is: the owner changes its date by hand.
    - The owner's test of the keyboard fix on the iPhone (on the site): tap "What to do" in a task, a field on
      Estimate and on Invoice: each stays above the keyboard, with "Done" just over it.
    - The owner doesn't like the Money screen as a whole (2026-12-12, a screenshot with "SPENT $0" circled): "Не
