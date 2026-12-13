@@ -1,7 +1,8 @@
 // THE ENTRY CARD (docs/SPEC.md §2): one card per job, three tabs on top: Task · Estimate · Invoice.
-// Task: the client and the address (📍 Route), the day and the time, what to do, the amount, and the STATUS menu
-// (owner, 2026-12-09): Scheduled (the default, nothing has to be picked) · Waiting for payment (pay by today / in a
-// week / another day) · Paid · No charge.
+// Task: the client and the address (📍 Route), the day and the time, what to do, the amount, and the attachments.
+// The STATUS (owner, 2026-12-09): Scheduled (the default, nothing has to be picked) · Waiting for payment (pay by today
+// / in a week / another day) · Paid · No charge. It is the bright button at the top, next to Back, on every tab
+// (owner, 2026-12-13: "чтобы легко было его всегда найти, увидеть, отметить"); the Money block keeps the pay-by day.
 // Estimate and Invoice show the same sheet (components/sheet-editor.tsx): Services · Purchases for the client · Goods
 // and the totals, then 📄 Send PDF · In my language · ✍️ Signature (the client signs the estimate). With no lines yet
 // the sheet shows the task as its first line. Once the sheet has lines, the entry's amount is the sheet's total.
@@ -14,8 +15,9 @@
 // must not leave the task empty); a description the user wrote is never changed.
 // "Save entry" at the bottom saves it; nothing is saved before that (a PDF or a signature saves first: they are made
 // from the saved entry), and Back asks when something changed.
-// 📎 Add in "What to do" (owner, 2026-12-10): the task's photos and PDFs (a work order, the place…), only for the
-// user, never on the estimate or the invoice. They wait for "Save entry" too (lib/task-files.ts).
+// 📎 Attachments, a block at the bottom of the task (owner, 2026-12-10 and 2026-12-13): the task's photos and PDFs (a
+// work order, the place…), only for the user, never on the estimate or the invoice. They wait for "Save entry" too
+// (lib/task-files.ts).
 // /entry/new?date=…&client=… makes a new entry for that day (and that client).
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -70,7 +72,7 @@ import { describeSheet, draftOf, newKey, parseRate, sheetLines, sheetProblem, sh
 import { filesChanged, jpegName, kindOf, MAX_FILE_BYTES, shownFiles, type PickedFile, type SavedFile, type ShownFile } from '@/lib/task-files';
 import { imageSize, listTaskFiles, openTaskPdf, photoPictures, removeTaskFile, sendTaskFile, type Picture } from '@/lib/task-files-api';
 import { googleMapsUrl, openUrl } from '@/lib/web-links';
-import { GREEN, lookColors, radius, RED, SOFT_RED, SOFT_YELLOW, useColors } from '@/theme';
+import { GREEN, radius, RED, SOFT_RED, SOFT_YELLOW, useColors } from '@/theme';
 
 type Form = {
   client_id: string | null;
@@ -589,8 +591,9 @@ export default function EntryScreen() {
     { money_status: statusOf(form.choice), amount: form.choice === 'free' ? 0 : (amountValue ?? 0), entry_date: form.entry_date, due_date: form.due_date },
     today,
   );
-  const statusColor =
-    form.choice === 'waiting' ? (look === 'late' ? RED : lookColors.waiting) : form.choice === 'paid' ? GREEN : form.choice === 'free' ? colors.muted : colors.text;
+  // the status's colors (as in the calendar), a shade deeper so the white words on it read well
+  const statusFill =
+    form.choice === 'waiting' ? (look === 'late' ? '#DC2626' : '#D97706') : form.choice === 'paid' ? '#059669' : form.choice === 'free' ? '#475569' : '#2563EB';
   const places = client ? addressOptions(client.address, client.addresses) : [];
   const shownLines = form.lines ?? draftOf(form.description, form.amount); // the sheet (or the task as its first line)
   const totals = sheetTotals(shownLines, form.tax_rate);
@@ -652,6 +655,17 @@ export default function EntryScreen() {
       <View style={[styles.top, { paddingTop: insets.top + 4 }]}>
         <Pressable onPress={leave} hitSlop={12} accessibilityRole="button">
           <Text style={[styles.topBtn, { color: colors.accent }]}>‹ {t('Back')}</Text>
+        </Pressable>
+        {/* the status: bright, top right, the same on every tab and never scrolled away (owner, 2026-12-13: "его не
+            найдешь… более ярко выделен… чтобы легко было его всегда найти, увидеть, отметить") */}
+        <Pressable
+          onPress={() => void pickStatus()}
+          accessibilityRole="button"
+          accessibilityLabel={`${t('Status')}: ${choiceLabel(form.choice)}`}
+          style={({ pressed }) => [styles.statusPill, { backgroundColor: statusFill, opacity: pressed ? 0.85 : 1 }]}>
+          <Text numberOfLines={1} style={styles.statusPillText}>
+            {ICON[form.choice]} {choiceLabel(form.choice)} ▾
+          </Text>
         </Pressable>
       </View>
 
@@ -816,7 +830,76 @@ export default function EntryScreen() {
                 style={[styles.text, { backgroundColor: colors.field, borderColor: colors.fieldLine, color: colors.text }]}
               />
             </VoiceButton>
-            {/* 📎 the photos and PDFs: a tap opens one, ✕ takes it away (Undo in the note) */}
+            {/* ✨ shows once there is text: the empty block stays as it was (owner: "не сильно перегрузить экран"). The
+                owner, 2026-12-13: "Поправить" was not understood, and "Исправить ошибки" would promise that the AI
+                fixes everything ("будут сохранять с косяками документ"): it is a check before the final text, and it
+                can be tapped again ("хочет еще раз нажмет"). */}
+            {!!form.description.trim() && (
+              <BigButton kind="second" title={`✨ ${t('Check the text')}`} onPress={() => void tidyUp()} busy={tidying} disabled={listening} />
+            )}
+          </View>
+
+          {/* the money: the amount, and what goes with the status (the status itself is at the top) */}
+          <View style={[styles.card, { backgroundColor: colors.card }]}>
+            <Text accessibilityRole="header" style={[styles.heading, { color: colors.text }]}>{t('Money')}</Text>
+            {sheetOn ? (
+              <View style={{ gap: 2 }}>
+                <Text style={[styles.label, { color: colors.muted }]}>{t('Amount')}</Text>
+                <Text style={[styles.sheetSum, { color: colors.text }]}>{money(totals.total)}</Text>
+                <Text style={[styles.hint, { color: colors.muted }]}>{t('From the estimate / invoice lines. Change them there.')}</Text>
+              </View>
+            ) : form.choice === 'free' ? (
+              <Text style={[styles.hint, { color: colors.muted }]}>{t('No charge: closed without money.')}</Text>
+            ) : (
+              <Field
+                label={t('Amount ($)')}
+                value={form.amount}
+                onChangeText={(amount) => {
+                  setSaveError('');
+                  change({ amount });
+                }}
+                keyboardType="decimal-pad"
+                placeholder="0"
+                invalid={amountValue === null || ((form.choice === 'waiting' || form.choice === 'paid') && !amountValue)}
+              />
+            )}
+
+            {/* the status itself is at the top, next to Back; here only what goes with it: pay by when, paid when */}
+            {form.choice === 'waiting' && (
+              <View style={{ gap: 8 }}>
+                <Text style={[styles.label, { color: look === 'late' ? RED : colors.muted }]}>{t('Pay by')}</Text>
+                <View style={styles.chips}>
+                  {(
+                    [
+                      ['today', 'Today'],
+                      ['week', 'In a week'],
+                      ['other', 'Another day'],
+                    ] as const
+                  ).map(([k, label]) => (
+                    <Chip key={k} label={t(label)} active={(otherDue ? 'other' : dueChoiceOf(form.due_date, today)) === k} onPress={() => pickDue(k)} />
+                  ))}
+                </View>
+                {(otherDue || dueChoiceOf(form.due_date, today) === 'other') && (
+                  <DateTimePicker value={parseIso(form.due_date || today)} mode="date" onValueChange={(_, d) => change({ due_date: isoDate(d) })} />
+                )}
+                {!!form.due_date && (
+                  <Text style={[styles.dayText, { color: look === 'late' ? RED : colors.text }]}>{formatDay(form.due_date, locale())}</Text>
+                )}
+              </View>
+            )}
+            {form.choice === 'paid' && (
+              <View style={{ gap: 8 }}>
+                <Text style={[styles.label, { color: colors.muted }]}>{t('When did they pay?')}</Text>
+                <DayButtons value={form.paid_at ?? ''} onChange={(paid_at) => change({ paid_at })} noFuture />
+              </View>
+            )}
+          </View>
+
+          {/* 📎 Attachments: the task's photos and PDFs, only for the user, a block of their own at the bottom (owner,
+              2026-12-13: "надо сделать отдельный раздел Attachments… где-то внизу"). A tap opens one, ✕ takes it
+              away (Undo in the note) */}
+          <View style={[styles.card, { backgroundColor: colors.card }]}>
+            <Text accessibilityRole="header" style={[styles.heading, { color: colors.text }]}>{t('Attachments')}</Text>
             {shownPhotos.length > 0 && (
               <View style={styles.photos}>
                 {shownPhotos.map((f) => (
@@ -851,88 +934,7 @@ export default function EntryScreen() {
               </View>
             ))}
             {filesError && <Text style={[styles.hint, { color: colors.muted }]}>{t('The photos and files could not be loaded.')}</Text>}
-            {/* ✨ shows once there is text: the empty block stays as it was (owner: "не сильно перегрузить экран").
-                The words say what they do, one button a row (owner, 2026-12-13, about "Добавить" / "Поправить": "я
-                вообще не понимаю, что это обозначает") */}
-            <View style={styles.buttons}>
-              <BigButton kind="second" title={`📎 ${t('Photo / file')}`} onPress={() => void addFile()} />
-              {!!form.description.trim() && (
-                <BigButton kind="second" title={`✨ ${t('Fix the text')}`} onPress={() => void tidyUp()} busy={tidying} disabled={listening} />
-              )}
-            </View>
-          </View>
-
-          {/* the money: the amount and the status (Scheduled until something else is picked) */}
-          <View style={[styles.card, { backgroundColor: colors.card }]}>
-            <Text accessibilityRole="header" style={[styles.heading, { color: colors.text }]}>{t('Money')}</Text>
-            {sheetOn ? (
-              <View style={{ gap: 2 }}>
-                <Text style={[styles.label, { color: colors.muted }]}>{t('Amount')}</Text>
-                <Text style={[styles.sheetSum, { color: colors.text }]}>{money(totals.total)}</Text>
-                <Text style={[styles.hint, { color: colors.muted }]}>{t('From the estimate / invoice lines. Change them there.')}</Text>
-              </View>
-            ) : form.choice === 'free' ? (
-              <Text style={[styles.hint, { color: colors.muted }]}>{t('No charge: closed without money.')}</Text>
-            ) : (
-              <Field
-                label={t('Amount ($)')}
-                value={form.amount}
-                onChangeText={(amount) => {
-                  setSaveError('');
-                  change({ amount });
-                }}
-                keyboardType="decimal-pad"
-                placeholder="0"
-                invalid={amountValue === null || ((form.choice === 'waiting' || form.choice === 'paid') && !amountValue)}
-              />
-            )}
-
-            <View style={{ gap: 6 }}>
-              <Text style={[styles.label, { color: colors.muted }]}>{t('Status')}</Text>
-              <Pressable
-                onPress={() => void pickStatus()}
-                accessibilityRole="button"
-                accessibilityLabel={`${t('Status')}: ${choiceLabel(form.choice)}`}
-                style={({ pressed }) => [
-                  styles.status,
-                  { borderColor: form.choice === 'scheduled' ? colors.fieldLine : statusColor, backgroundColor: pressed ? colors.line : colors.field },
-                ]}>
-                <Text style={styles.statusIcon}>{ICON[form.choice]}</Text>
-                <Text numberOfLines={1} style={[styles.statusText, { color: statusColor }]}>
-                  {choiceLabel(form.choice)}
-                </Text>
-                <Text style={[styles.statusArrow, { color: colors.muted }]}>▾</Text>
-              </Pressable>
-            </View>
-
-            {form.choice === 'waiting' && (
-              <View style={{ gap: 8 }}>
-                <Text style={[styles.label, { color: look === 'late' ? RED : colors.muted }]}>{t('Pay by')}</Text>
-                <View style={styles.chips}>
-                  {(
-                    [
-                      ['today', 'Today'],
-                      ['week', 'In a week'],
-                      ['other', 'Another day'],
-                    ] as const
-                  ).map(([k, label]) => (
-                    <Chip key={k} label={t(label)} active={(otherDue ? 'other' : dueChoiceOf(form.due_date, today)) === k} onPress={() => pickDue(k)} />
-                  ))}
-                </View>
-                {(otherDue || dueChoiceOf(form.due_date, today) === 'other') && (
-                  <DateTimePicker value={parseIso(form.due_date || today)} mode="date" onValueChange={(_, d) => change({ due_date: isoDate(d) })} />
-                )}
-                {!!form.due_date && (
-                  <Text style={[styles.dayText, { color: look === 'late' ? RED : colors.text }]}>{formatDay(form.due_date, locale())}</Text>
-                )}
-              </View>
-            )}
-            {form.choice === 'paid' && (
-              <View style={{ gap: 8 }}>
-                <Text style={[styles.label, { color: colors.muted }]}>{t('When did they pay?')}</Text>
-                <DayButtons value={form.paid_at ?? ''} onChange={(paid_at) => change({ paid_at })} noFuture />
-              </View>
-            )}
+            <BigButton kind="second" title={`📎 ${t('Add a photo or a file')}`} onPress={() => void addFile()} />
           </View>
 
           {!isNew && (
@@ -1031,6 +1033,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 8, minHeight: 44, gap: 12 },
   topBtn: { fontSize: 17, fontWeight: '600' },
+  statusPill: { flexShrink: 1, minHeight: 40, borderRadius: radius.pill, paddingHorizontal: 16, justifyContent: 'center' },
+  statusPillText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
   tabs: { flexDirection: 'row', marginHorizontal: 16, borderRadius: radius.md, padding: 3, gap: 3 },
   tab: { flex: 1, height: 38, borderRadius: radius.sm + 2, alignItems: 'center', justifyContent: 'center' },
   tabText: { fontSize: 15, fontWeight: '700' },
@@ -1057,7 +1061,6 @@ const styles = StyleSheet.create({
   whenRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 },
   dayText: { fontSize: 16, fontWeight: '700' },
   text: { borderRadius: radius.md, borderWidth: 1, padding: 12, fontSize: 17, textAlignVertical: 'top' },
-  buttons: { gap: 10 },
   photos: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   photo: { width: 86, height: 86, borderRadius: radius.sm + 4, borderWidth: 1 },
   photoX: { position: 'absolute', top: 4, right: 4, width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
@@ -1072,10 +1075,6 @@ const styles = StyleSheet.create({
   bigBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
   bigHint: { position: 'absolute', alignSelf: 'center', color: 'rgba(255,255,255,0.7)', fontSize: 13 },
   sheetSum: { fontSize: 26, fontWeight: '800' },
-  status: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, borderRadius: radius.md, borderWidth: 1.5, paddingHorizontal: 14 },
-  statusIcon: { fontSize: 18 },
-  statusText: { flex: 1, fontSize: 17, fontWeight: '800' },
-  statusArrow: { fontSize: 18, fontWeight: '700' },
   hint: { fontSize: 14 },
   link: { fontSize: 15, fontWeight: '700' },
   deleteBtn: { height: 48, borderRadius: radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginTop: 8 },

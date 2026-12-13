@@ -1,7 +1,8 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-13 (✨ marks the words it didn't catch; the task's buttons; the Expenses screen's three
-buttons; a receipt's "What was bought"). Update this file at the end of every session.
+Last updated: 2026-12-13 (the status at the top, "Вложения", "✨ Проверить текст"; ✨ marks the words it didn't
+catch; the Expenses screen's three buttons; a receipt's "What was bought"). Update this file at the end of every
+session.
 
 ## Status
 **2026-12-09: step 1 of the new app "Блокнот мастера" is built** (`docs/PLAN.md` step 1), pushed to `main`, and
@@ -290,6 +291,20 @@ asked "Так понятнее?".
     unchanged. The sheet: "смесь и тель" asked, not "тюль".
 - Not checked: a real phone's keyboard with the chips (the owner checks on the site).
 
+**2026-12-13, later: the status at the top, "Вложения" at the bottom, "✨ Проверить текст"** (the owner: "статус…
+его не найдешь"; "отдельный раздел Attachments… где-то внизу"; not "Исправить ошибки"; "надо оставить эту
+кнопку"; `docs/decisions.md`). Built in the local demo, committed, NOT pushed: the owner was sent pictures and
+asked "Так нормально?".
+- `app/entry/[id].tsx`:
+  - the status is a colored button at the top right, next to "‹ Назад" (`statusFill`, `styles.statusPill`); a tap
+    opens `pickStatus` as before. The Money block lost its status row and keeps "Оплатить до" / "Когда
+    заплатили?";
+  - the photos, the PDFs and "📎 Добавить фото или файл" moved from "Что сделать" to a new block "Вложения",
+    after Money;
+  - ✨ is "Проверить текст" (the key `Check the text`), the only button under the text, as before only with text.
+- Checked: the web checks (142 tests, types, lint); the demo in Russian: the four colors (Waiting, Late, Paid,
+  Scheduled), the status menu from the top button, a photo added in "Вложения".
+
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
    - It adds the new `entries` table.
@@ -324,7 +339,7 @@ asked "Так понятнее?".
 
 6. **Test the task screen on the phone** (no database update needed):
    - Open a task: the blocks Куда ехать · Когда · Что сделать · Деньги.
-   - Что сделать → 📎 Добавить → Фото (take one or pick one), then 📄 PDF-файл. Tap
+   - Вложения (at the bottom) → 📎 Добавить фото или файл → Фото (take one or pick one), then 📄 PDF-файл. Tap
      Сохранить запись and open the task again: they are there. A tap on the photo opens it big; ✕ removes it
      (Отменить in the note).
 7. **Test the AI's prices on the phone** (on the site now):
@@ -340,7 +355,8 @@ asked "Так понятнее?".
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. The owner's answer on the ✨ pictures ("Так понятнее?"); push only when the owner says so. Then the calendar:
+0. The owner's answer on the pictures of the status at the top, "Вложения" and "✨ Проверить текст" ("Так
+   нормально?"); push only when the owner says so (4 earlier commits wait too). Then the calendar:
    - the owner, 2026-12-13: "в календаре пропало отображение записей за периоды. С такой-то даты по такую-то, за
      этот год, за квартал, за месяц… Может быть, потом добавим фильтры… по статусу". Look at what the old web app
      had (`git show 472a226^:web/src/components/report-sheet.tsx`, the old calendar's filters in 48c18a5), draw it,

@@ -201,9 +201,28 @@ their part, with the date.
   - both ✨ use the bigger AI model (gpt-5.4, like receipts), or the usual one when it fails. On made-up dictations
     the mini one still put in "тюль" for "смесь и тель" and "порог" for "пердел" without asking, and the bigger one
     asked. A tidy is about 850 tokens, a quarter of a receipt. Putting into lines is about 2,400.
-- **2026-12-13: the task's two buttons say what they do.** The owner, about "📎 Добавить" and "✨ Поправить": "я
-  смотрю на них, и я вообще не понимаю, что это обозначает". Claude's way (the owner may change any): "📎 Фото / файл"
-  and "✨ Исправить текст", one button a row (the longer words don't fit side by side).
+- **2026-12-13: the task's buttons say what they do; attachments get their own block.** The owner, about "📎
+  Добавить" and "✨ Поправить": "я смотрю на них, и я вообще не понимаю, что это обозначает". Then: "надо сделать
+  отдельный раздел Attachments… где-то внизу".
+  - The task's photos and PDFs and "📎 Добавить фото или файл" are in a block of their own, "Вложения", at the bottom
+    of the task (after Money). "Что сделать" keeps only the text, 🎤 and ✨.
+  - ✨ stays a button (the owner: "надо оставить эту кнопку. Хочет еще раз нажмет, тогда еще раз отправится"): each
+    tap checks the words in the field as they are now.
+  - Not "Исправить ошибки": with ✨ on it, people would think the AI fixes everything and "будут сохранять с косяками
+    документ"; and it annoys ("Ты не мог, что ли, без ошибок сразу сделать?").
+  - A word fixed with a chip needs no button of its own: it goes to the database with the whole task, by "Сохранить
+    запись" (the owner: "Человек же потом нажмет «Сохранить», ну, основную кнопку").
+  - Claude's way (the owner may change it): "✨ Проверить текст", after the owner's own words "проверка, подправление
+    перед финальной версией".
+- **2026-12-13: the status is the bright button at the top.** The owner: "статус… его не найдешь… Он должен быть как-то
+  более ярко выделен и где-то расположен в таком месте, чтобы легко было его всегда найти, увидеть, отметить".
+  Claude's way (the owner may change any):
+  - the status is a colored button at the top right, next to "‹ Назад", on all three tabs. It stays there while the
+    task scrolls, and a tap opens the same status menu;
+  - its colors are those of the calendar, a shade deeper so the white words read well: blue Scheduled, yellow
+    Waiting, red Late, green Paid, gray No charge;
+  - the Money block keeps the amount and what goes with the status: "Оплатить до" for Waiting and "Когда заплатили?"
+    for Paid.
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;
