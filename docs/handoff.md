@@ -165,7 +165,7 @@ Not suggested, because they are the owner's own decisions: the status menu, the 
 and Save are.
 
 **2026-12-12: "✨ Tidy up" in the task, and typing on the sheet** (the owner's idea from two marked screenshots,
-approved from a picture; `docs/decisions.md`). Committed, NOT on the site yet (waiting for the owner's word to push).
+approved from a picture; `docs/decisions.md`). On the site (8be63d4, pushed on the owner's "Отправь").
 - Web:
   - the task: `tidyUp` in `app/entry/[id].tsx` (the button next to "📎 Add" once there is text; Save waits for it);
   - the sheet: `components/sheet-voice.tsx` is a field with 🎤 + "✨ Put into lines"; the words live in the entry
@@ -230,7 +230,7 @@ approved from a picture; `docs/decisions.md`). Committed, NOT on the site yet (w
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. The owner's word to push "✨ Tidy up", then their test: a task → say or type "What to do" → ✨ Tidy up (and Undo);
+0. The owner's test of "✨ Tidy up" (on the site): a task → say or type "What to do" → ✨ Tidy up (and Undo);
    Estimate → type the work → ✨ Put into lines; 🎤 there now writes the words into the field first.
    - The owner's test of "the tabs open at once" (on the site): open the site, wait for the calendar, then tap
      Клиенты, Деньги, Расходы (each should show at once). Also the owner's test of the AI's prices (item 7 above).
