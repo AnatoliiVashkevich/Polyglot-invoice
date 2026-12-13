@@ -228,9 +228,9 @@ Approved from pictures ("Да"). On the site with the date fix (78de08a; the liv
   the thumbnail: "📤 Сохранить / Поделиться" broke into two crooked lines, so they went full width.
 
 **2026-12-13: a receipt's "What was bought" names the real things** (the owner: "напортачил с описанием", on the
-same Lowe's receipt, after the date fix was on the site; `docs/decisions.md`). Committed, not pushed yet: it goes with
-the three buttons below when the owner says "Отправить". The owner asked whether removing the description saves tokens
-(about 1%: no), so it stays.
+same Lowe's receipt, after the date fix was on the site; `docs/decisions.md`). On the site (7832f02, pushed with
+the three buttons on the owner's "Ок"; both Render deploys say "success"). The owner asked whether removing the
+description saves tokens (about 1%: no), so it stays.
 - Server (`ai.py`): `RECEIPT_MODEL` (env `AI_RECEIPT_MODEL`, default `gpt-5.4`) reads receipts; everything else
   stays on `TEXT_MODEL`. If the bigger model fails (down, or not open to Render's key), `TEXT_MODEL` reads it. `AiReceipt.items_printed`: the item lines as printed, written before the description and not
   kept. The description rule: the main things, the biggest spend first, alike things as one, 8 at most, only what is
@@ -247,7 +247,8 @@ the three buttons below when the owner says "Отправить". The owner aske
     description, about 60 with the old one, 280 with the careful one.
 
 **2026-12-13: the Expenses screen shows the three ways at once** (the owner: "Без чека" led to the same buttons and
-one more; `docs/decisions.md`). Committed, not pushed yet: the owner is asked "Так нормально?".
+one more; `docs/decisions.md`). Approved from pictures ("Да"); on the site (7832f02; the live script has "Type it in
+by hand" and "Add the receipt", and no "Without a receipt").
 - Web:
   - `(tabs)/expenses.tsx`: 📷 / 🖼 / 📄 buttons (each picks at once and hands the file to the form, as the photo did),
     and the link "✏️ Type it in by hand" (the empty form);
@@ -309,8 +310,8 @@ one more; `docs/decisions.md`). Committed, not pushed yet: the owner is asked "�
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. The owner looks at the three buttons (pictures sent); push them with the receipt description fix when the owner
-   says so. Then the owner scans a receipt and checks "What was bought", and tries 🖼 / 📄 / "✏️ Ввести вручную".
+0. The owner's test on the site: scan a receipt and check "What was bought" (it now takes about 6.5 s); try 🖼, 📄
+   and "✏️ Ввести вручную" (→ "📎 Добавить чек").
    - The receipt date fix and the photo card's buttons are on the site: the owner's new scan of the Lowe's receipt
      read Dec 11, 2026 (right). Still to try: "Заменить чек" (photo, gallery, PDF) and "Сохранить / Поделиться".
    - The Lowe's receipt saved as Nov 26 stays as it is: the owner changes its date by hand. If the new scan is saved
