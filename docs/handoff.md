@@ -1,7 +1,7 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-13 (the receipt date fix and the photo card's buttons are on the site). Update this file at
-the end of every session.
+Last updated: 2026-12-13 (a receipt's "What was bought" names the real things). Update this file at the end of every
+session.
 
 ## Status
 **2026-12-09: step 1 of the new app "Блокнот мастера" is built** (`docs/PLAN.md` step 1), pushed to `main`, and
@@ -227,6 +227,21 @@ Approved from pictures ("Да"). On the site with the date fix (78de08a; the liv
   AI, a saved expense, the choice sheet, the big view. The first try put the buttons in the narrow column next to
   the thumbnail: "📤 Сохранить / Поделиться" broke into two crooked lines, so they went full width.
 
+**2026-12-13: a receipt's "What was bought" names the real things** (the owner: "напортачил с описанием", on the
+same Lowe's receipt, after the date fix was on the site; `docs/decisions.md`). Committed, not pushed yet: the owner
+is asked "Отправить?".
+- Server (`ai.py`): `RECEIPT_MODEL` (env `AI_RECEIPT_MODEL`, default `gpt-5.4`) reads receipts; everything else
+  stays on `TEXT_MODEL`. `AiReceipt.items_printed`: the item lines as printed, written before the description and not
+  kept. The description rule: the main things, the biggest spend first, alike things as one, 8 at most, only what is
+  on the receipt.
+- Checked: the tests (server 137, web 138, types, lint); the real AI on the owner's receipt photo (allowed), as the
+  site sends it, kept in memory only (scratchpad `try_desc.py <photo> <times> [variant] [lang]`, 4 reads each):
+  - before (the mini model, the old rule): vague and partly wrong ("caulk", "trim", "brackets", "hardware");
+  - the new rule on the mini model: still wrong things ("grout", "oak flooring", "underlayment");
+  - the bigger model with the old rule: wrong too ("hex concrete anchors", "countertop");
+  - the new rule on the bigger model: 4 of 4 right (also 3 of 3 in Russian), about 6.5 s a read (was 4 s);
+  - the picture's detail "high" / "original" did not help; a made-up PDF receipt still reads (`try_pdf.py`).
+
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
    - It adds the new `entries` table.
@@ -277,9 +292,12 @@ Approved from pictures ("Да"). On the site with the date fix (78de08a; the liv
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. The owner's test of the receipt date fix and the photo card's buttons (on the site): scan a receipt again and
-   check the date; try "Заменить чек" (photo, gallery, PDF) and "Сохранить / Поделиться". The Lowe's receipt saved
-   as Nov 26 stays as it is: the owner changes its date by hand.
+0. Push the receipt description fix when the owner says so; then the owner scans a receipt and checks "What was
+   bought".
+   - The receipt date fix and the photo card's buttons are on the site: the owner's new scan of the Lowe's receipt
+     read Dec 11, 2026 (right). Still to try: "Заменить чек" (photo, gallery, PDF) and "Сохранить / Поделиться".
+   - The Lowe's receipt saved as Nov 26 stays as it is: the owner changes its date by hand. If the new scan is saved
+     too, $302.57 counts twice (the "already saved" check looks 3 days around): the owner keeps only one.
    - The owner's test of the keyboard fix on the iPhone (on the site): tap "What to do" in a task, a field on
      Estimate and on Invoice: each stays above the keyboard, with "Done" just over it.
    - The owner doesn't like the Money screen as a whole (2026-12-12, a screenshot with "SPENT $0" circled): "Не

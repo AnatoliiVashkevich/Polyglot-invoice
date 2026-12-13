@@ -732,6 +732,10 @@ def describe_job(text: str, today: str, trade: str = "") -> dict:
 EXPENSE_CATEGORIES = ["Materials", "Tools", "Gas and vehicle", "Phone and internet", "Advertising", "Insurance",
                       "Office and supplies", "Meals", "Other"]
 MAX_RECEIPT_BYTES = 10 * 1024 * 1024
+# Receipts are read by the bigger model: a long receipt's small print (owner, 2026-12-13: "По-моему он напортачил с
+# описанием"). On the owner's Lowe's receipt the mini model wrote "caulk", "trim", "oak flooring", "grout"; this one
+# named every line right, with ~2.5 s more to wait.
+RECEIPT_MODEL = os.getenv("AI_RECEIPT_MODEL", "gpt-5.4")
 
 
 class AiReceipt(BaseModel):
@@ -741,6 +745,7 @@ class AiReceipt(BaseModel):
     date: str
     amount: float
     category: str
+    items_printed: list[str]   # the AI copies the lines first, then names them in the description (not kept)
     description: str
 
 
@@ -756,7 +761,11 @@ RECEIPT_RULES = """You read a store receipt (a photo or a PDF) for a self-employ
 - amount: the TOTAL actually paid, in dollars, tax included (not the subtotal, not the change, not the card balance).
 - category: exactly one of: {categories}. Building / repair supplies = Materials; tools and equipment = Tools;
   fuel, parking, tolls, car repair = Gas and vehicle.
-- description: what was bought, in a few words, written in {language} ("Tile, grout and screws"); no prices."""
+- items_printed: each item line as printed, with its price, in order ("5113 2X4X8 STUD 23.76"); [] if none.
+- description: what was bought, written in {language}, short: the main things in plain words (8 at most), the biggest
+  spend first, alike things as one (all kinds of screws = "screws"): "Tile, grout, screws and a trowel". Work out the
+  store's short names ("GALV DECK SCR" = galvanized deck screws). Name only what is on the receipt: no vague words
+  ("assorted", "supplies", "items"), no prices."""
 
 
 def read_receipt(image: bytes, mime: str, today: str, trade: str = "", lang: str = "en") -> dict:
@@ -772,7 +781,7 @@ def read_receipt(image: bytes, mime: str, today: str, trade: str = "", lang: str
             else {"type": "input_image", "image_url": encoded})
     try:
         res = _client().responses.parse(
-            model=TEXT_MODEL, instructions=rules, text_format=AiReceipt,
+            model=RECEIPT_MODEL, instructions=rules, text_format=AiReceipt,
             input=[{"role": "user", "content": [{"type": "input_text", "text": "Read this receipt."},
                                                 part]}])
         got = res.output_parsed

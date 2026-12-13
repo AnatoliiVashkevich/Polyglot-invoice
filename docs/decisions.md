@@ -155,6 +155,17 @@ their part, with the date.
   - "Заменить чек" asks where the new one comes from: 📷 take a photo, 🖼 choose from photos, 📄 choose a file (PDF);
   - next to the picture: the AI's note after reading, otherwise "Нажмите на чек, чтобы открыть его.";
   - the receipt opened big: "📤 Сохранить / Поделиться" in place of the bare ⬇︎.
+- **2026-12-13: a receipt's "What was bought" names the real things.** The owner: "По-моему он напортачил с описанием
+  не так ли" (the Lowe's receipt came back as "Assorted building supplies, screws, countersinks, grilles, hardware":
+  no red oak, glue or paint, and the wire mesh was "hardware"). Claude's way (the owner may change any):
+  - the AI first copies each item line as printed, then names the main things from them: plain words, the biggest
+    spend first, alike things as one (all kinds of screws = "screws"), 8 at most, nothing that isn't on the receipt;
+  - receipts are read by the bigger AI model (gpt-5.4; everything else stays on the mini one). With the new rule the
+    mini one still misread the small print ("grout", "oak flooring"). Reading takes about 6.5 seconds instead of 4,
+    and costs a little more;
+  - on the owner's receipt, 4 of 4 reads now give e.g. "Red oak squares, hardware cloth, screws, construction
+    adhesive, return grille, satin paint and countersink set"; in Russian "Дубовый брусок, металлическая сетка,
+    шурупы, клей, краска, решетка вентиляции, зенковки".
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;

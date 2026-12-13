@@ -14,7 +14,8 @@ JPEG = ("r.jpg", JPEG_BYTES, "image/jpeg")
 
 def fake_reader(monkeypatch, **answer):
     base = dict(readable=True, store="Home Depot", date_printed="11/18/26", date="2026-11-18", amount=86.43,
-                category="Materials", description="Плитка и затирка")
+                category="Materials", items_printed=["1001 TILE 12X12 60.00", "1002 GROUT 20.00"],
+                description="Плитка и затирка")
     fake_ai = FakeResponses(answer=ai.AiReceipt(**{**base, **answer}))
     monkeypatch.setattr(ai, "_client", lambda: NS(responses=fake_ai))
     return fake_ai
@@ -61,6 +62,21 @@ def test_the_date_is_read_as_printed_the_us_way():
     assert ai.clean_receipt({"date_printed": "12/01", "date": "2026-12-01"}, today)["date"] == "2026-12-01"
     # the AI is told to copy the date as it is, and how a US date reads
     assert "date_printed" in ai.RECEIPT_RULES and '"12/11/26" = 2026-12-11' in ai.RECEIPT_RULES
+
+
+def test_what_was_bought_is_named_from_the_lines_by_the_bigger_model(api, monkeypatch):
+    """Owner, 2026-12-13: "По-моему он напортачил с описанием" — the long Lowe's receipt came back as "Assorted
+    building supplies, screws, countersinks, grilles, hardware". The AI now copies the item lines first, then names the
+    main things from them, and receipts go to the bigger model (the mini one misread the small print)."""
+    fake_ai = fake_reader(monkeypatch)
+    r = api.post("/api/ai/receipt", files={"photo": JPEG})
+    assert r.status_code == 200 and "items_printed" not in r.json()        # the copied lines are not kept
+    assert fake_ai.calls[0]["model"] == ai.RECEIPT_MODEL
+    fields = list(ai.AiReceipt.model_fields)
+    assert fields.index("items_printed") < fields.index("description")     # the lines are written first
+    for words in ("items_printed: each item line as printed", "spend first", "all kinds of screws",
+                  "Name only what is on the receipt", '"assorted"'):
+        assert words in ai.RECEIPT_RULES, words
 
 
 def test_unreadable_photos_and_bad_files_are_said_plainly(api, monkeypatch):
