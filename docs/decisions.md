@@ -166,6 +166,20 @@ their part, with the date.
   - on the owner's receipt, 4 of 4 reads now give e.g. "Red oak squares, hardware cloth, screws, construction
     adhesive, return grille, satin paint and countersink set"; in Russian "Дубовый брусок, металлическая сетка,
     шурупы, клей, краска, решетка вентиляции, зенковки".
+  - kept, not removed: the owner asked "А нам вообще это описание нужно?", then "Это экономит токены, если мы
+    убираем описание, если нет то пусть будет". Measured on the receipt: the photo is about 3,300 tokens and the
+    description 10–40, so removing it saves about 1%. What costs more is the careful reading (the bigger model).
+    The owner's other ideas, tried on the same receipt: the app's own picture reader (Tesseract) gets the text but
+    not its meaning (and read "LOVE'S"); its text sent to the AI gave wrong things again ("hardwood flooring",
+    "finish nails").
+- **2026-12-13: the Expenses screen shows the three ways at once.** The owner: "мне не нравится надпись без чека а
+  по переходу мы видим те же кнопки но на одну больше, давай сделаем чтоб сразу были видны три кнопки без перехода на
+  доп экран". Claude's way (the owner may change any):
+  - the Expenses screen: "📷 Сфоткать чек", "🖼 Выбрать из фото", "📄 Выбрать файл (PDF)"; under them a small
+    "✏️ Ввести вручную" (in place of "＋ Без чека") for an expense without a receipt;
+  - the form without a receipt: one quiet "📎 Добавить чек" (the same choice as "Заменить чек") in place of the three
+    big buttons and the long hint;
+  - a PDF picked on the site now shows as 📄 (it was an empty picture).
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;

@@ -1,4 +1,5 @@
 // 🧾 Expenses on the server (step 8, §6c): read a receipt photo with the AI, save, keep the photo, show it.
+import * as DocumentPicker from 'expo-document-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { fetch } from 'expo/fetch';
@@ -9,7 +10,10 @@ import { api, API_URL, freshToken } from '@/lib/api';
 import { money } from '@/lib/money';
 import { changesData, forgetAll, recall } from '@/lib/remembered';
 import { Alert } from '@/lib/alert-queue';
+import { isPdf, rememberPdf } from '@/lib/receipt-file';
 import { fetchFile, saveFile } from '@/lib/web-download';
+
+export { isPdf };
 
 export type Expense = {
   id: string;
@@ -31,8 +35,17 @@ export async function toJpeg(uri: string, width = 0, height = 0): Promise<string
   return saved.uri;
 }
 
-/** 📷 A receipt photo from the camera or the photo library, as a JPEG; null = cancelled or no camera permission. */
-export async function pickReceiptPhoto(from: 'camera' | 'library'): Promise<string | null> {
+/** 📷 A receipt from the camera or the photo library (as a JPEG), or 📄 a file: a PDF as it is, a picture as a JPEG.
+ *  null = cancelled or no camera permission. */
+export async function pickReceipt(from: 'camera' | 'library' | 'file'): Promise<string | null> {
+  if (from === 'file') {
+    const doc = await DocumentPicker.getDocumentAsync({ type: ['application/pdf', 'image/*'], copyToCacheDirectory: true });
+    if (doc.canceled || !doc.assets?.[0]) return null;
+    const f = doc.assets[0];
+    if (f.mimeType !== 'application/pdf' && !isPdf(f.name)) return toJpeg(f.uri);
+    rememberPdf(f.uri); // its address doesn't say it is a PDF (the form shows 📄 for it)
+    return f.uri;
+  }
   if (from === 'camera') {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
     if (!perm.granted) {
@@ -129,7 +142,6 @@ export async function downloadReceipt(e: Expense): Promise<void> {
   saveFile(await fetchFile(`${API_URL}/api/expenses/${e.id}/photo`, token), `receipt-${e.date || 'photo'}.${ext}`);
 }
 
-export const isPdf = (pathOrUri: string) => /\.pdf$/i.test(pathOrUri);
 
 /** The saved photo for expo-image (it needs the sign-in header). */
 export async function photoSource(e: Expense) {

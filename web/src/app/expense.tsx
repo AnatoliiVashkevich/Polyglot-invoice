@@ -1,15 +1,14 @@
-// 🧾 NEW EXPENSE and an EXPENSE (/expense?id=…), docs/SPEC.md §3. A photo of the store receipt (taken on the
-// Expenses screen, or here) → the AI reads the store, the date, the total, the category and what was bought → the user
-// checks it → Save. The photo is kept with the expense (proof for taxes). Delete stays at the bottom.
+// 🧾 NEW EXPENSE and an EXPENSE (/expense?id=…), docs/SPEC.md §3. A photo or a PDF of the store receipt (picked on
+// the Expenses screen, or here with "📎 Add the receipt") → the AI reads the store, the date, the total, the category
+// and what was bought → the user checks it → Save. The photo is kept with the expense (proof for taxes). Without a
+// receipt ("✏️ Type it in by hand" on the Expenses screen) the fields are typed. Delete stays at the bottom.
 import { Modal } from '@/components/web-modal';
 import DateTimePicker from '@/components/date-field';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
-import * as DocumentPicker from 'expo-document-picker';
-import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { askChoice } from '@/components/choice-host';
@@ -28,9 +27,9 @@ import {
   okToSaveReceipt,
   patchExpense,
   photoSource,
+  pickReceipt,
   readReceipt,
   savePhoto,
-  toJpeg,
   type Expense,
 } from '@/lib/expenses';
 import { radius, useColors } from '@/theme';
@@ -133,38 +132,18 @@ export default function ExpenseScreen() {
   // 📷 a photo (camera or library) or 📄 a file (PDF or picture from Files) → the AI reads it, if the user agreed to AI
   const takePhoto = async (from: 'camera' | 'library' | 'file') => {
     try {
-      if (from === 'camera') {
-        const perm = await ImagePicker.requestCameraPermissionsAsync();
-        if (!perm.granted) {
-          return Alert.alert(t('Camera is off for this app'), t('To take a photo of a receipt, allow the camera in Settings.'), [
-            { text: t('Not now'), style: 'cancel' },
-            { text: t('Open Settings'), onPress: () => Linking.openSettings() },
-          ]);
-        }
-      }
-      let uri = '';
-      if (from === 'file') {
-        const doc = await DocumentPicker.getDocumentAsync({ type: ['application/pdf', 'image/*'], copyToCacheDirectory: true });
-        if (doc.canceled || !doc.assets?.[0]) return;
-        const f = doc.assets[0];
-        uri = f.mimeType === 'application/pdf' || isPdf(f.name) ? f.uri : await toJpeg(f.uri);
-      } else {
-        const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.8 };
-        const res = from === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
-        if (res.canceled || !res.assets?.[0]) return;
-        const a = res.assets[0];
-        uri = await toJpeg(a.uri, a.width, a.height);
-      }
-      await readPhoto(uri);
+      const uri = await pickReceipt(from);
+      if (uri) await readPhoto(uri);
     } catch (e) {
       Alert.alert(t(e instanceof Error ? e.message : 'Something went wrong.'));
     }
   };
 
-  // 🔄 another receipt in place of this one: a photo, one from the gallery, or a PDF (owner, 2026-12-12: "Нам надо
-  // кнопку, где несколько вариантов будет… сделать фото, либо взять с галереи, или там PDF")
-  const replaceReceipt = async () => {
-    const from = await askChoice(t('Replace the receipt'), [
+  // 📎 a receipt for an expense without one, or 🔄 another in place of this one: a photo, one from the gallery, or a
+  // PDF (owner, 2026-12-12: "Нам надо кнопку, где несколько вариантов будет… сделать фото, либо взять с галереи, или
+  // там PDF")
+  const chooseReceipt = async (title: string) => {
+    const from = await askChoice(title, [
       { key: 'camera', icon: '📷', title: t('Take a photo of the receipt') },
       { key: 'library', icon: '🖼', title: t('Choose from photos') },
       { key: 'file', icon: '📄', title: t('Choose a file (PDF)') },
@@ -283,18 +262,13 @@ export default function ExpenseScreen() {
               </View>
               {/* two separate buttons, as wide as the card, so the words fit in every language (owner, 2026-12-12:
                   the two links looked like one thing and were drawn crooked) */}
-              <BigButton kind="second" title={`🔄 ${t('Replace the receipt')}`} onPress={() => void replaceReceipt()} disabled={reading} />
+              <BigButton kind="second" title={`🔄 ${t('Replace the receipt')}`} onPress={() => void chooseReceipt(t('Replace the receipt'))} disabled={reading} />
               <BigButton kind="quiet" title={`📤 ${t('Save / Share')}`} onPress={() => void shareReceipt()} disabled={reading} />
             </View>
           ) : (
-            <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.line }]}>
-              <BigButton title={`📷 ${t('Take a photo of the receipt')}`} onPress={() => takePhoto('camera')} />
-              <BigButton kind="quiet" title={`🖼 ${t('Choose from photos')}`} onPress={() => takePhoto('library')} />
-              <BigButton kind="quiet" title={`📄 ${t('Choose a file (PDF)')}`} onPress={() => takePhoto('file')} />
-              <Text style={[styles.note, { color: colors.muted }]}>
-                {t('The AI reads the store, the date and the total (a photo or a PDF from an email). You check it. No receipt? Just type it below.')}
-              </Text>
-            </View>
+            // no receipt yet: one button with the three ways (owner, 2026-12-13: the Expenses screen has the three
+            // buttons, and "✏️ Type it in by hand" should not show them all again)
+            <BigButton kind="quiet" title={`📎 ${t('Add the receipt')}`} onPress={() => void chooseReceipt(t('Add the receipt'))} />
           )}
 
           <Field
@@ -382,7 +356,6 @@ const styles = StyleSheet.create({
   topBtn: { fontSize: 17, fontWeight: '600', width: 84 },
   topTitle: { fontSize: 15, fontWeight: '600' },
   content: { padding: 16, gap: 12, paddingBottom: 40 },
-  card: { borderRadius: radius.md, borderWidth: 1, padding: 14, gap: 10 },
   photoCard: { gap: 10, borderRadius: radius.md, borderWidth: 1, padding: 12 },
   photoRow: { flexDirection: 'row', gap: 12, alignItems: 'center' },
   thumb: { width: 84, height: 112, borderRadius: radius.sm },

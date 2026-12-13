@@ -9,5 +9,5 @@ test('the handed photo survives the form being drawn twice, and is gone once the
   assert.equal(handedPhoto(), 'blob:receipt-1'); // the first drawing (React may start it over)
   assert.equal(handedPhoto(), 'blob:receipt-1'); // the drawing that shows
   letGoPhoto();
-  assert.equal(handedPhoto(), null); // the next form ("Without a receipt") starts without it
+  assert.equal(handedPhoto(), null); // the next form ("Type it in by hand") starts without it
 });

@@ -1,5 +1,6 @@
 // EXPENSES (docs/SPEC.md §3): the main button «📷 Take a photo of a receipt» (the AI reads the amount, the store and
-// the date; the user checks it), «＋ Without a receipt», and the list of a period with its total.
+// the date; the user checks it), «🖼 Choose from photos» and «📄 Choose a file (PDF)» right under it, «✏️ Type it in by
+// hand» for an expense without a receipt, and the list of a period with its total.
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -9,7 +10,7 @@ import { BigButton, Chip } from '@/components/form';
 import { locale, t } from '@/i18n';
 import { Alert } from '@/lib/alert-queue';
 import { formatShort, todayIso } from '@/lib/dates';
-import { fetchExpenses, knownExpenses, pickReceiptPhoto, type ListedExpense } from '@/lib/expenses';
+import { fetchExpenses, knownExpenses, pickReceipt, type ListedExpense } from '@/lib/expenses';
 import { money, sum } from '@/lib/money';
 import { EXPENSES_PERIOD, PERIODS, periodRange, type PeriodKey } from '@/lib/periods';
 import { handOffPhoto } from '@/lib/photo-handoff';
@@ -41,10 +42,10 @@ export default function ExpensesScreen() {
     }, [period]),
   );
 
-  // straight from the tap: a browser opens the camera only then
-  const photo = async () => {
+  // straight from the tap: a browser opens the camera or the file picker only then
+  const pick = async (from: 'camera' | 'library' | 'file') => {
     try {
-      const uri = await pickReceiptPhoto('camera');
+      const uri = await pickReceipt(from);
       if (!uri) return;
       handOffPhoto(uri);
       router.push({ pathname: '/expense', params: { photo: '1' } });
@@ -60,8 +61,13 @@ export default function ExpensesScreen() {
         <Text style={[styles.hint, { color: colors.muted }]}>
           {t('Only receipts you add here go to expenses. Things bought for a client on an invoice are not counted as expenses.')}
         </Text>
-        <BigButton title={`📷 ${t('Take a photo of a receipt')}`} onPress={photo} />
-        <BigButton kind="quiet" title={`＋ ${t('Without a receipt')}`} onPress={() => router.push('/expense')} />
+        {/* the three ways at once (owner, 2026-12-13: "Without a receipt" led to the same buttons and one more) */}
+        <BigButton title={`📷 ${t('Take a photo of a receipt')}`} onPress={() => pick('camera')} />
+        <BigButton kind="quiet" title={`🖼 ${t('Choose from photos')}`} onPress={() => pick('library')} />
+        <BigButton kind="quiet" title={`📄 ${t('Choose a file (PDF)')}`} onPress={() => pick('file')} />
+        <Pressable onPress={() => router.push('/expense')} hitSlop={8} accessibilityRole="button" style={styles.byHand}>
+          <Text style={[styles.byHandText, { color: colors.accent }]}>✏️ {t('Type it in by hand')}</Text>
+        </Pressable>
 
         <View style={styles.chips}>
           {PERIODS.map((p) => (
@@ -101,6 +107,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   title: { fontSize: 32, fontWeight: '800', letterSpacing: -0.5, paddingHorizontal: 16 },
   hint: { fontSize: 14 },
+  byHand: { alignSelf: 'center', paddingVertical: 6, paddingHorizontal: 12 },
+  byHandText: { fontSize: 16, fontWeight: '700' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 },
   total: { borderRadius: radius.md, padding: 12, gap: 2 },
   totalLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.6 },
