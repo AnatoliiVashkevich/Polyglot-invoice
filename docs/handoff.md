@@ -343,7 +343,9 @@ Calendar kept the old mark; "в других местах его тоже мен
   code is in `entry-*.js` now, not in a file of its own.
 
 **2026-12-13, later: one button "＋ Добавить расход" on Expenses** (the owner: "Давай сделаем одну кнопку «Добавить
-расход». И по нажатию на нее будет выпадать как раз вот эти 4 варианта"; `docs/decisions.md`). Not pushed yet.
+расход». И по нажатию на нее будет выпадать как раз вот эти 4 варианта"; `docs/decisions.md`). Pushed to `main`
+(43b05c0) on the owner's "Да, давай": Render said success (only the site redeployed), and the site's `entry-*.js` has
+"Add an expense" and no `byHandText` (the old small link's style).
 - `app/(tabs)/expenses.tsx`: the three big buttons and the small "✏️ Ввести вручную" became one "＋ Добавить расход".
   A tap opens the app's list (`askChoice`): 📷 Сфоткать чек, 🖼 Выбрать из фото, 📄 Выбрать файл (PDF), ✏️ Ввести
   вручную. The camera or the file window opens from the tap in the list, as "Заменить чек" and the task's "📎
@@ -408,7 +410,7 @@ Calendar kept the old mark; "в других местах его тоже мен
      month. День → as before.
    - «Требует внимания» → only what is not closed (also in the calendar's bars); «Закрытые» → paid and no charge;
      tap the same chip again → everything.
-11. **Test "＋ Добавить расход" on the phone** (on the site after the push):
+11. **Test "＋ Добавить расход" on the phone** (on the site now):
    - Расходы → ＋ Добавить расход → the list. 📷 Сфоткать чек: the camera opens, and the photo is read into the form.
      Then 🖼 Выбрать из фото, 📄 Выбрать файл (PDF), and ✏️ Ввести вручную (the empty form). Отмена closes the list.
 
@@ -420,7 +422,7 @@ Calendar kept the old mark; "в других местах его тоже мен
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. Ask the owner whether to push "＋ Добавить расход" (item 11), then their test on the site: items 11, 10 (the
+0. The owner's test on the site: items 11 ("＋ Добавить расход", the camera from the list on the iPhone), 10 (the
    calendar's Day / Week / Month and filter) and 9 (a change shows everywhere at once), then 8 (✨ Структурировать
    текст, the chips on a real phone's keyboard) and 6 (the status at the top, Вложения). If the owner still wants
    "с даты по дату", the quarter or the year in the calendar (their first message), ask how before building.
