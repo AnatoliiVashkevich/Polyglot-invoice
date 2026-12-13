@@ -310,8 +310,10 @@ by hand" and "Add the receipt", and no "Without a receipt").
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. The owner's test on the site: scan a receipt and check "What was bought" (it now takes about 6.5 s); try 🖼, 📄
-   and "✏️ Ввести вручную" (→ "📎 Добавить чек").
+0. The owner's test on the site: try 🖼, 📄 and "✏️ Ввести вручную" (→ "📎 Добавить чек").
+   - Done 2026-12-13: the owner's new scan of the Lowe's receipt on the site read $302.57, Lowe's, Dec 11, 2026, and
+     "Red oak square trim, hardware cloth, screws, construction adhesive, return grille, paint and countersink set"
+     (right). The bigger model works with Render's key.
    - The receipt date fix and the photo card's buttons are on the site: the owner's new scan of the Lowe's receipt
      read Dec 11, 2026 (right). Still to try: "Заменить чек" (photo, gallery, PDF) and "Сохранить / Поделиться".
    - The Lowe's receipt saved as Nov 26 stays as it is: the owner changes its date by hand. If the new scan is saved
