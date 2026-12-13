@@ -1,19 +1,24 @@
-// 🎤 ON THE ESTIMATE / INVOICE SHEET (docs/SPEC.md §2, PLAN step 3): a card on top of the sheet. Tap 🎤 and say the
-// work and the prices in your own words ("replaced the faucet 150, the faucet was 80"); the AI puts them into the
-// blocks (lib/voice-lines.ts):
+// 🎤 ON THE ESTIMATE / INVOICE SHEET (docs/SPEC.md §2, PLAN step 3): a card on top of the sheet. Say the work and the
+// prices with 🎤, or type them ("replaced the faucet 150, the faucet was 80"): the words go into the card's field, as
+// in the task's "What to do" (owner, 2026-12-12: "не только голосом… но и текстом"), and "✨ Put into lines" (shown
+// once there are words) gives them to the AI, which puts them into the blocks (lib/voice-lines.ts):
 //   prices said          → the lines go straight onto the sheet (the screen shows "Lines added" with Undo)
 //   work without a price → "The AI understood it like this:" with the AI's usual price range, and two buttons:
 //                          Insert with AI prices (grey on the sheet until the price is typed) / Insert without prices
 //   the AI is not sure   → its question shows in that list, answered with one tap
 // The lines stay in the user's words and language, like typed ones; the PDF translates them for the client.
-import { useEffect, useRef, useState } from 'react';
+// Once the lines are on the sheet the field is empty again; when the AI finds nothing or fails, the words stay in it.
+// The words are kept by the entry screen (draft), so a look at the Task tab doesn't lose them.
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BigButton } from '@/components/form';
+import { GrowingInput } from '@/components/growing-input';
 import { BLOCK_TITLE } from '@/components/sheet-editor';
 import { VoiceButton } from '@/components/voice-button';
 import { t } from '@/i18n';
-import { wordsToLines } from '@/lib/ai';
+import { askAiConsent, wordsToLines } from '@/lib/ai';
+import { addSaid } from '@/lib/ai-text';
 import { Alert } from '@/lib/alert-queue';
 import { money } from '@/lib/money';
 import { BLOCKS, type SheetLine } from '@/lib/sheet';
@@ -30,7 +35,17 @@ function priceText(l: AiLine): string {
   return '—';
 }
 
-export function SheetVoice({ onAdd, onBusy }: { onAdd: (lines: SheetLine[]) => void; onBusy: (on: boolean) => void }) {
+export function SheetVoice({
+  onAdd,
+  onBusy,
+  draft,
+  onDraft,
+}: {
+  onAdd: (lines: SheetLine[]) => void;
+  onBusy: (on: boolean) => void;
+  draft: string; // the words in the field
+  onDraft: Dispatch<SetStateAction<string>>;
+}) {
   const colors = useColors();
   const [recording, setRecording] = useState(false); // recording, or reading the recording
   const [reading, setReading] = useState(false); // the AI is putting the words into lines
@@ -47,7 +62,10 @@ export function SheetVoice({ onAdd, onBusy }: { onAdd: (lines: SheetLine[]) => v
   }, [recording, reading]);
   useEffect(() => () => busyRef.current(false), []);
 
-  const read = async (said: string) => {
+  /** ✨ Put into lines: the field's words → the AI. The field empties once the lines are on the sheet. */
+  const read = async () => {
+    const said = draft.trim();
+    if (!said || reading || !(await askAiConsent())) return;
     setReading(true);
     try {
       const lines = await wordsToLines(said);
@@ -55,11 +73,20 @@ export function SheetVoice({ onAdd, onBusy }: { onAdd: (lines: SheetLine[]) => v
       else if (needsLook(lines)) {
         setAnswers({});
         setFound(lines);
-      } else onAdd(sheetFrom(lines, {}, false));
+      } else {
+        onAdd(sheetFrom(lines, {}, false));
+        onDraft('');
+      }
     } catch {
       Alert.alert(t('The AI could not split it right now.'), said, [
         { text: t('Cancel'), style: 'cancel' },
-        { text: t('Add as one line'), onPress: () => onAdd([{ text: said.trim(), qty: 1, price: 0, kind: 'work' }]) },
+        {
+          text: t('Add as one line'),
+          onPress: () => {
+            onAdd([{ text: said, qty: 1, price: 0, kind: 'work' }]);
+            onDraft('');
+          },
+        },
       ]);
     } finally {
       setReading(false);
@@ -73,6 +100,7 @@ export function SheetVoice({ onAdd, onBusy }: { onAdd: (lines: SheetLine[]) => v
     const insert = (withAiPrices: boolean) => {
       onAdd(sheetFrom(found, answers, withAiPrices));
       setFound(null);
+      onDraft('');
     };
     return (
       <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.accent }]}>
@@ -131,12 +159,19 @@ export function SheetVoice({ onAdd, onBusy }: { onAdd: (lines: SheetLine[]) => v
           <Text style={[styles.hintTitle, { color: colors.text }]}>{t('Putting it into the blocks…')}</Text>
         </View>
       ) : (
-        <VoiceButton label={t('Say the work and prices')} onRecording={setRecording} onText={(said) => void read(said)}>
-          <View style={styles.hint}>
-            <Text style={[styles.hintTitle, { color: colors.text }]}>{t('Say the work and prices')}</Text>
-            <Text style={[styles.hintSub, { color: colors.muted }]}>{t('The AI puts them into the blocks')}</Text>
-          </View>
-        </VoiceButton>
+        <>
+          <VoiceButton label={t('Say the work and prices')} onRecording={setRecording} onText={(said) => onDraft((d) => addSaid(d, said))}>
+            <GrowingInput
+              value={draft}
+              onChangeText={onDraft}
+              minHeight={54}
+              placeholder={t('Say or type the work and prices')}
+              placeholderTextColor={colors.faint}
+              style={[styles.field, { backgroundColor: colors.field, borderColor: colors.fieldLine, color: colors.text }]}
+            />
+          </VoiceButton>
+          {!!draft.trim() && <BigButton kind="second" title={`✨ ${t('Put into lines')}`} onPress={() => void read()} disabled={recording} />}
+        </>
       )}
     </View>
   );
@@ -158,9 +193,8 @@ function AnswerChip({ label, on, onPress }: { label: string; on: boolean; onPres
 
 const styles = StyleSheet.create({
   card: { borderRadius: radius.md, borderWidth: 1.5, padding: 12, gap: 10 },
-  hint: { minHeight: 54, justifyContent: 'center', gap: 2 },
+  field: { borderRadius: radius.md, borderWidth: 1, padding: 12, fontSize: 17, textAlignVertical: 'top' },
   hintTitle: { fontSize: 17, fontWeight: '800' },
-  hintSub: { fontSize: 14 },
   readingRow: { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   title: { fontSize: 17, fontWeight: '800' },
   group: { gap: 6 },

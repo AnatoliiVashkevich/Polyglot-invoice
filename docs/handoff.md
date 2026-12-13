@@ -1,6 +1,6 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-12 (the tabs open at once). Update this file at the end of every session.
+Last updated: 2026-12-12 (✨ Tidy up and typing on the sheet). Update this file at the end of every session.
 
 ## Status
 **2026-12-09: step 1 of the new app "Блокнот мастера" is built** (`docs/PLAN.md` step 1), pushed to `main`, and
@@ -164,6 +164,22 @@ its text: tap the name, the phone, the email, the address, then "Примени�
 Not suggested, because they are the owner's own decisions: the status menu, the big date in "When", where Delete
 and Save are.
 
+**2026-12-12: "✨ Tidy up" in the task, and typing on the sheet** (the owner's idea from two marked screenshots,
+approved from a picture; `docs/decisions.md`). Committed, NOT on the site yet (waiting for the owner's word to push).
+- Web:
+  - the task: `tidyUp` in `app/entry/[id].tsx` (the button next to "📎 Add" once there is text; Save waits for it);
+  - the sheet: `components/sheet-voice.tsx` is a field with 🎤 + "✨ Put into lines"; the words live in the entry
+    screen (`aiDraft`), so the tabs can be switched;
+  - `lib/ai-text.ts` (`addSaid`, `tidied`), and `shortText` drops a list's "- " in one-line rows.
+- Server: `NOTE_RULES` also for typed text and jobs; `_plain_if_one`: one job comes back without "- " (the real AI
+  added one now and then).
+- Checked:
+  - the tests (server 135, web 135, types, lint);
+  - the demo: tidy, Undo, "already tidy", the empty field, Save and the calendar row; on the sheet typed words →
+    lines, the list → Cancel keeps the words, the tab switch keeps them, the AI's error keeps them, 🎤 writes into the
+    field; the task's 🎤 still adds the words as before;
+  - the real AI on 6 made-up phrases (RU, EN, ES): the language and the facts stay, a list for several jobs.
+
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
    - It adds the new `entries` table.
@@ -214,8 +230,10 @@ and Save are.
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. The owner's test of "the tabs open at once" (on the site): open the site, wait for the calendar, then tap
-   Клиенты, Деньги, Расходы (each should show at once). Also the owner's test of the AI's prices (item 7 above).
+0. The owner's word to push "✨ Tidy up", then their test: a task → say or type "What to do" → ✨ Tidy up (and Undo);
+   Estimate → type the work → ✨ Put into lines; 🎤 there now writes the words into the field first.
+   - The owner's test of "the tabs open at once" (on the site): open the site, wait for the calendar, then tap
+     Клиенты, Деньги, Расходы (each should show at once). Also the owner's test of the AI's prices (item 7 above).
    - The owner's pick from the screen review (the 5 suggestions above). Build only what they choose, one at a time.
 1. The owner's test of the task blocks and of 📎 photos and PDFs, then step c (📎 → Куда ехать).
    - Still open: the owner's test results for steps 2 and 3 and for "Fill in from…".

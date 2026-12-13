@@ -59,6 +59,25 @@ def test_no_ai_says_so_and_the_app_keeps_the_text(api, monkeypatch):
 
 def test_empty_text_and_signed_out_are_refused(api):
     assert api.post("/api/ai/lines", json={"text": ""}).status_code == 422
+    assert api.post("/api/ai/note", json={"text": ""}).status_code == 422
+
+
+def test_tidy_up_gives_the_same_words_tidy_one_job_a_line(api, monkeypatch):
+    """✨ Tidy up in the task (owner, 2026-12-12): what was said or typed comes back tidy, in the same language."""
+    fake_ai = use_fake(monkeypatch, answer=ai.AiNote(text="- Поменять смеситель на кухне\n- Покрасить входную дверь\n"))
+    r = api.post("/api/ai/note", json={"text": "ну короче поменять смеситель на кухне потом это дверь входную покрасить"})
+    assert r.status_code == 200 and r.json() == {"text": "- Поменять смеситель на кухне\n- Покрасить входную дверь"}
+    call = fake_ai.calls[0]
+    assert call["model"] == ai.TEXT_MODEL and call["input"].startswith("ну короче поменять смеситель")
+    rules = call["instructions"]
+    assert "Keep his language and EVERY fact" in rules and "add nothing" in rules and 'drop filler words ("ну"' in rules
+    assert 'one per line, each starting with "- "' in rules and "typed in a hurry" in rules
+    use_fake(monkeypatch, answer=ai.AiNote(text="- Повесить телевизор 65 дюймов на бетонную стену."))
+    r = api.post("/api/ai/note", json={"text": "повесить телевизор 65 дюймов на бетонную стену"})
+    assert r.json() == {"text": "Повесить телевизор 65 дюймов на бетонную стену."}   # one job: no list mark
+    use_fake(monkeypatch, error=RuntimeError("quota"))                    # no AI: the words stay as they are
+    r = api.post("/api/ai/note", json={"text": "дверь покрасить"})
+    assert r.status_code == 503 and "not available" in r.json()["detail"]
 
 
 # ---------- step 7 part 2: the PDF in the document language ----------

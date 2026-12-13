@@ -1154,7 +1154,9 @@ def chat_stream(talk: list[dict], area: str = "", trade: str = "", doc: str = "i
 # ---------- 🎤 a note said by voice -> a tidier version to choose (owner, 2026-12-03) ----------
 # The goal of a note is a clear message: he speaks (the words appear while he speaks), then the app offers the same
 # note tidied up; he keeps his own words or takes the tidy one. Nothing is added or left out.
-NOTE_RULES = """You tidy a short personal note that a solo worker dictated by voice (a reminder, a to-do, a thought).
+# The new app's "✨ Tidy up" in the task's "What to do" (owner, 2026-12-12) uses it too: said or typed, on his tap.
+NOTE_RULES = """You tidy a short personal note that a solo worker dictated by voice or typed in a hurry (what to do on a
+job, a reminder, a to-do, a thought).
 Keep his language and EVERY fact (names, numbers, dates, places, amounts); add nothing, guess nothing.
 Fix words that were clearly misheard (by meaning), fix punctuation and capital letters, drop filler words ("ну",
 "короче", "так", "um", "like") and repeats. Trade words and slang are facts, keep them (e.g. "мама" / "папа" = a female
@@ -1182,4 +1184,12 @@ def tidy_note(text: str, trade: str = "") -> str:
         raise AiUnavailable("The AI is not available right now.") from e
     if not parsed:
         raise AiUnavailable("The AI could not read it.")
-    return parsed.text.strip()[:4000]
+    return _plain_if_one(parsed.text.strip()[:4000])
+
+
+def _plain_if_one(note: str) -> str:
+    """ONE thing comes back as a plain sentence: the real AI still put "- " before it now and then (2026-12-12)."""
+    rows = [row for row in note.splitlines() if row.strip()]
+    if len(rows) == 1 and rows[0].lstrip().startswith("- "):
+        return rows[0].lstrip()[2:].strip()
+    return note

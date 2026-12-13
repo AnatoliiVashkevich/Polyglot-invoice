@@ -94,6 +94,8 @@ test('short text and the three months the calendar loads', () => {
   assert.equal(shortText('  Fix the sink\nand the door '), 'Fix the sink');
   assert.equal(shortText('x'.repeat(70), 10), 'xxxxxxxxx…');
   assert.equal(shortText(null), '');
+  assert.equal(shortText('- Поменять смеситель на кухне\n- Покрасить входную дверь'), 'Поменять смеситель на кухне'); // ✨ a list
+  assert.equal(shortText('-5 degrees outside'), '-5 degrees outside'); // a dash without a space is not a list
   assert.deepEqual(threeMonthRange('2026-12'), { start: '2026-11-01', end: '2027-01-31' });
   assert.deepEqual(threeMonthRange('2026-01'), { start: '2025-12-01', end: '2026-02-28' });
 });

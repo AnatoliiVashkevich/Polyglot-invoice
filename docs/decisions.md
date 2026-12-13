@@ -115,6 +115,21 @@ their part, with the date.
     loaded again 1.5 s later;
   - it is kept only while the site is open: a reload or signing out forgets it.
   - In the demo, with a server as slow as the real one: Clients 1.0 s, Money 1.3 s, Expenses 1.0 s → at once.
+- **2026-12-12: "✨ Tidy up" in the task, and the sheet's AI card takes typed words too.** The owner: "в таске наговорил
+  голосом, и ничего не произошло… отдал мне текст кривой, косой"; "не только голосом… но и текстом"; "автоматом его
+  сразу не надо править, но можно такой вариант иметь"; "чтобы не сильно перегрузить экран". Approved from a picture:
+  "Да, давай попробуем с таким решением пойти". Claude's way (the owner may change any):
+  - one rule in both places: 🎤 only writes the words into the field; ✨ asks the AI, and only on the tap;
+  - the task: "✨ Tidy up" (RU "Поправить") next to "📎 Add", shown once "What to do" has text. The AI fixes the
+    words heard wrong and the punctuation, drops "ну, короче", writes one job a line with "- " (one job: a plain
+    sentence), adds nothing, keeps the language. Then "Text tidied up · Undo"; "The text is already tidy." when nothing
+    changes. Text typed or said while the AI works stays as it is. It uses the old app's `ai.tidy_note`;
+  - the sheet: the card is a field with 🎤 ("Say or type the work and prices"). "✨ Put into lines" (RU "Разложить по
+    строкам") shows once there are words; then as before: prices said → straight onto the sheet (Undo), no prices →
+    the list with the AI's prices. The field empties once the lines are in; when the AI finds nothing, fails or the
+    list is cancelled, the words stay. They are kept while the tabs are switched;
+  - so the voice on the sheet no longer goes straight to the AI: one more tap, but the words can be checked first;
+  - one-line rows (calendar, Money) show a list's first job without its "- ".
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;

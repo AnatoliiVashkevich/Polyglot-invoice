@@ -5,8 +5,10 @@
 // Estimate and Invoice show the same sheet (components/sheet-editor.tsx): Services · Purchases for the client · Goods
 // and the totals, then 📄 Send PDF · In my language · ✍️ Signature (the client signs the estimate). With no lines yet
 // the sheet shows the task as its first line. Once the sheet has lines, the entry's amount is the sheet's total.
-// 🎤 on top of the sheet (components/sheet-voice.tsx): the work said by voice → the AI's lines, added after the
-// lines already there (Undo in the note).
+// On top of the sheet (components/sheet-voice.tsx): the work said by 🎤 or typed, then "✨ Put into lines" → the AI's
+// lines, added after the lines already there (Undo in the note).
+// ✨ Tidy up in "What to do" (owner, 2026-12-12): the AI fixes the words heard wrong and writes one job a line, only
+// on the tap (Undo in the note); 🎤 itself only writes the words.
 // The client is shown on all three tabs, the same block (owner, 2026-12-09). A task with no description takes the
 // sheet's lines as its description while the sheet is filled in (owner, 2026-12-09: an invoice made without the task
 // must not leave the task empty); a description the user wrote is never changed.
@@ -17,7 +19,7 @@
 // /entry/new?date=…&client=… makes a new entry for that day (and that client).
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -37,6 +39,8 @@ import { useDesktop } from '@/components/use-desktop';
 import { VoiceButton } from '@/components/voice-button';
 import { Modal } from '@/components/web-modal';
 import { language, LANGUAGES, locale, t } from '@/i18n';
+import { askAiConsent, tidyNote } from '@/lib/ai';
+import { addSaid, tidied } from '@/lib/ai-text';
 import { Alert } from '@/lib/alert-queue';
 import { addressOptions, callUrl, textUrl } from '@/lib/client-tools';
 import { clientLangOf, signWords } from '@/lib/client-words';
@@ -181,6 +185,8 @@ export default function EntryScreen() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [listening, setListening] = useState(false); // 🎤 recording, or reading the recording: Save waits for the words
+  const [tidying, setTidying] = useState(false); // ✨ Tidy up: the AI is at work, Save waits for it
+  const [aiDraft, setAiDraft] = useState(''); // the sheet's words for the AI: kept while the tabs are switched
   const [busy, setBusy] = useState<'' | 'pdf' | 'check' | 'sign'>(''); // a sheet button saving first
   const [pdfAsk, setPdfAsk] = useState<PdfAsk | null>(null);
   const [signFor, setSignFor] = useState<Entry | null>(null); // the saved entry the client is signing
@@ -268,6 +274,44 @@ export default function EntryScreen() {
       text: t('Lines added: {n}', { n: fresh.length }),
       action: { label: t('Undo'), onPress: () => editLines((ls) => ls.filter((l) => !keys.has(l.key))) },
     });
+  };
+
+  // the form as it is now, for an answer that comes later: ✨ never throws away what was typed meanwhile
+  const formNow = useRef(form);
+  useEffect(() => {
+    formNow.current = form;
+  });
+
+  /** ✨ Tidy up (owner, 2026-12-12: "в таске наговорил голосом… отдал мне текст кривой, косой"): the AI fixes the words
+   *  heard wrong and the punctuation, drops "ну, короче" and writes one job a line (server: ai.tidy_note). Only on
+   *  the tap ("автоматом его сразу не надо править"); Undo in the note. Text changed meanwhile stays as it is. */
+  const tidyUp = async () => {
+    const f = formNow.current;
+    if (!f || !f.description.trim() || tidying) return;
+    const before = f.description;
+    const wasAuto = f.autoDesc;
+    if (!(await askAiConsent())) return;
+    setTidying(true);
+    try {
+      const next = tidied(before, await tidyNote(before));
+      if (formNow.current?.description !== before) return;
+      if (next === null) {
+        showToast({ text: t('The text is already tidy.') });
+        return;
+      }
+      change({ description: next, autoDesc: false });
+      showToast({
+        text: t('Text tidied up'),
+        action: {
+          label: t('Undo'),
+          onPress: () => setForm((now) => (now && now.description === next ? { ...now, description: before, autoDesc: wasAuto } : now)),
+        },
+      });
+    } catch (e) {
+      showToast({ text: t(e instanceof Error ? e.message : 'The AI is not available right now.') });
+    } finally {
+      setTidying(false);
+    }
   };
 
   /** Can it be saved? Else the error shows under the button (and the tab with the problem opens). */
@@ -628,7 +672,7 @@ export default function EntryScreen() {
             </View>
           )}
 
-          <SheetVoice onAdd={addLines} onBusy={setListening} />
+          <SheetVoice onAdd={addLines} onBusy={setListening} draft={aiDraft} onDraft={setAiDraft} />
           <SheetEditor
             lines={shownLines}
             onChange={editLines}
@@ -731,10 +775,11 @@ export default function EntryScreen() {
             <VoiceButton
               label={t('Say it')}
               onRecording={setListening}
-              onText={(said) => setForm((f) => f && { ...f, description: f.description.trimEnd() ? `${f.description.trimEnd()} ${said}` : said, autoDesc: false })}>
+              onText={(said) => setForm((f) => f && { ...f, description: addSaid(f.description, said), autoDesc: false })}>
               <GrowingInput
                 value={form.description}
                 onChangeText={(description) => change({ description, autoDesc: !description.trim() })}
+                editable={!tidying}
                 minHeight={90}
                 placeholder={t('e.g. Fix the kitchen faucet, paint the front door')}
                 placeholderTextColor={colors.faint}
@@ -776,7 +821,17 @@ export default function EntryScreen() {
               </View>
             ))}
             {filesError && <Text style={[styles.hint, { color: colors.muted }]}>{t('The photos and files could not be loaded.')}</Text>}
-            <BigButton kind="second" title={`📎 ${t('Add')}`} onPress={() => void addFile()} />
+            {/* ✨ shows once there is text: the empty block stays as it was (owner: "не сильно перегрузить экран") */}
+            <View style={styles.twoButtons}>
+              <View style={styles.half}>
+                <BigButton kind="second" title={`📎 ${t('Add')}`} onPress={() => void addFile()} />
+              </View>
+              {!!form.description.trim() && (
+                <View style={styles.half}>
+                  <BigButton kind="second" title={`✨ ${t('Tidy up')}`} onPress={() => void tidyUp()} busy={tidying} disabled={listening} />
+                </View>
+              )}
+            </View>
           </View>
 
           {/* the money: the amount and the status (Scheduled until something else is picked) */}
@@ -866,7 +921,7 @@ export default function EntryScreen() {
       <FormBar>
         {signedChange && <Text style={styles.warnLine}>⚠️ {t('The client signed the old version. Saving removes the signature.')}</Text>}
         {!!saveError && <Text style={styles.error}>{saveError}</Text>}
-        <BigButton title={t('Save entry')} onPress={() => void saveAndLeave()} busy={saving} disabled={listening || !!busy || (isNew && !worthSaving(form) && !picked.length)} />
+        <BigButton title={t('Save entry')} onPress={() => void saveAndLeave()} busy={saving} disabled={listening || tidying || !!busy ||(isNew && !worthSaving(form) && !picked.length)} />
       </FormBar>
 
       <ClientPicker visible={picking} onPick={pickClient} onClose={() => setPicking(false)} />
@@ -974,6 +1029,8 @@ const styles = StyleSheet.create({
   whenRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 },
   dayText: { fontSize: 16, fontWeight: '700' },
   text: { borderRadius: radius.md, borderWidth: 1, padding: 12, fontSize: 17, textAlignVertical: 'top' },
+  twoButtons: { flexDirection: 'row', gap: 10 },
+  half: { flex: 1 },
   photos: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   photo: { width: 86, height: 86, borderRadius: radius.sm + 4, borderWidth: 1 },
   photoX: { position: 'absolute', top: 4, right: 4, width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },

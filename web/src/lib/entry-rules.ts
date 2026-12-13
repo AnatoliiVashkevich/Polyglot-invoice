@@ -121,9 +121,10 @@ export function clientSums(entries: { money_status: MoneyStatus; amount: number 
   return { owes: owes / 100, paid: paid / 100 };
 }
 
-/** The first line of the description, short, for one-line rows ('' when there is none). */
+/** The first line of the description, short, for one-line rows ('' when there is none). A list's "- " is left out:
+ *  "✨ Tidy up" writes several jobs one a line, each with "- " (owner, 2026-12-12). */
 export function shortText(text: string | null | undefined, max = 60): string {
-  const line = (text ?? '').trim().split('\n')[0].trim();
+  const line = (text ?? '').trim().split('\n')[0].trim().replace(/^[-•*]\s+/, '');
   return line.length > max ? `${line.slice(0, max - 1).trimEnd()}…` : line;
 }
 
