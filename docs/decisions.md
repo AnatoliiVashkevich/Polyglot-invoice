@@ -130,6 +130,15 @@ their part, with the date.
     list is cancelled, the words stay. They are kept while the tabs are switched;
   - so the voice on the sheet no longer goes straight to the AI: one more tap, but the words can be checked first;
   - one-line rows (calendar, Money) show a list's first job without its "- ".
+- **2026-12-12: the keyboard no longer covers the field you type in.** The owner: "когда курсор в поле ввода
+  устанавливаю, и в инвойсе, и в таске, и в эстимейте клавиатура открывается и перекрывает это поле. Так быть не
+  должно". A phone's browser draws its keyboard over the page, and the page kept its full height. Claude's way (the
+  owner may change any):
+  - while the keyboard is open, the app is drawn only above it: the tapped field moves into view, as little as
+    needed, and "Готово" sits just above the keyboard;
+  - a long text: the tapped line stays in view, and so does a new line typed at the end;
+  - the tabs' bar at the bottom hides while the keyboard is open (the search in Клиенты), as in phone apps;
+  - the pop-up windows (choose a client, the signature…) stay as they were; a computer: nothing changes.
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;

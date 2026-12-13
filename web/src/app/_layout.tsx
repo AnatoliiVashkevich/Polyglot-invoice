@@ -14,6 +14,7 @@ import { AlertHost } from '@/components/alert-host';
 import { ChoiceHost } from '@/components/choice-host';
 import { SendWindowHost } from '@/components/send-window';
 import { useDesktop } from '@/components/use-desktop';
+import { useKeyboardRoom } from '@/components/use-keyboard-room';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { PAGE_MAX } from '@/lib/layout';
 import { fetchSettings } from '@/lib/clients';
@@ -126,6 +127,7 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Pro
 
 export default function RootLayout() {
   const scheme = useColorScheme();
+  useKeyboardRoom(); // web, phone: while the keyboard is open, the app is drawn above it (2026-12-12)
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>

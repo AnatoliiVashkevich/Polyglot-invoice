@@ -1,10 +1,13 @@
 // The four screens (docs/SPEC.md §3): Calendar · Clients · Money · Expenses. Settings: the ⚙️ at the top of the
 // Calendar. Phone width → a bar at the bottom; computer width → a menu on the left (lib/layout.ts).
+// While the phone's keyboard is open (the search in Clients), the bar at the bottom hides: the app is then drawn
+// above the keyboard (use-keyboard-room.ts), and the bar would sit on it, taking the room for the list.
 import { TabList, Tabs, TabSlot, TabTrigger, type TabTriggerSlotProps } from 'expo-router/ui';
 import { Pressable, StyleSheet, Text, View, type PressableProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDesktop } from '@/components/use-desktop';
+import { useKeyboardOpen } from '@/components/use-keyboard-room';
 import { t } from '@/i18n';
 import { PAGE_MAX, SIDEBAR_WIDTH } from '@/lib/layout';
 import { radius, useColors } from '@/theme';
@@ -42,6 +45,7 @@ export default function TabsLayout() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const desktop = useDesktop();
+  const keyboard = useKeyboardOpen(); // a phone with its keyboard open (not a date's picker, not a computer)
   const list = (
     <TabList
       style={
@@ -63,7 +67,7 @@ export default function TabsLayout() {
       <View style={{ flex: 1, alignItems: 'center' }}>
         <TabSlot style={{ flex: 1, width: '100%', maxWidth: desktop ? PAGE_MAX : undefined }} />
       </View>
-      {!desktop && list}
+      {!desktop && !keyboard && list}
     </Tabs>
   );
 }

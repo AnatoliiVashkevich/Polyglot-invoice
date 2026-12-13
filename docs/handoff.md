@@ -1,6 +1,6 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-12 (✨ Tidy up and typing on the sheet). Update this file at the end of every session.
+Last updated: 2026-12-12 (the keyboard no longer covers the field). Update this file at the end of every session.
 
 ## Status
 **2026-12-09: step 1 of the new app "Блокнот мастера" is built** (`docs/PLAN.md` step 1), pushed to `main`, and
@@ -180,6 +180,25 @@ approved from a picture; `docs/decisions.md`). On the site (8be63d4, pushed on t
     field; the task's 🎤 still adds the words as before;
   - the real AI on 6 made-up phrases (RU, EN, ES): the language and the facts stay, a list for several jobs.
 
+**2026-12-12: the keyboard no longer covers the field** (the owner: "клавиатура открывается и перекрывает это поле";
+`docs/decisions.md`). Committed, not pushed yet: the owner is asked "Отправить?".
+- Web:
+  - `components/use-keyboard-room.ts` (started in `app/_layout.tsx`): while the keyboard is open, `#root` is pinned
+    to `window.visualViewport` (the part seen above the keyboard), and the focused field is scrolled into it. The
+    pop-ups (drawn outside `#root`) are not touched;
+  - `lib/keyboard.ts` (`keyboardHeight`, `partToSee`, `scrollToSee`) + tests;
+  - `growing-input.tsx`: a new line typed at the end stays in view; `(tabs)/_layout.tsx`: the bottom bar hides
+    while the keyboard is open.
+- Checked:
+  - the tests (server 135, web 138, types, lint);
+  - the demo with a pretend keyboard (scratchpad `fake-kb.js` replaces `visualViewport`; cdp steps `preloadFile`,
+    `tapSel`): the Task's "What to do" (it was under the keyboard; now above it, with "Done" under it), a long text
+    typed at the end, the Estimate's AI field, a line's text and price (letters ↔ digits), the Invoice's price, the
+    keyboard gone while the field keeps the focus, the browser shifting the page (the app follows), the client
+    picker window (unchanged), the Clients search (the tab bar hides, then comes back), a computer (unchanged).
+- Not checked: a real iPhone, whose keyboard can behave differently. If a field is still covered, ask the owner for
+  a screenshot with the keyboard open.
+
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
    - It adds the new `entries` table.
@@ -230,8 +249,10 @@ approved from a picture; `docs/decisions.md`). On the site (8be63d4, pushed on t
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. The owner's test of "✨ Tidy up" (on the site): a task → say or type "What to do" → ✨ Tidy up (and Undo);
-   Estimate → type the work → ✨ Put into lines; 🎤 there now writes the words into the field first.
+0. Push the keyboard fix when the owner says so, then the owner's test on the iPhone: tap "Что сделать" in a task, a
+   field on Смета and on Счёт: each stays above the keyboard, with "Готово" just over the keyboard.
+   - The owner's test of "✨ Tidy up" (on the site): a task → say or type "What to do" → ✨ Tidy up (and Undo);
+     Estimate → type the work → ✨ Put into lines; 🎤 there now writes the words into the field first.
    - The owner's test of "the tabs open at once" (on the site): open the site, wait for the calendar, then tap
      Клиенты, Деньги, Расходы (each should show at once). Also the owner's test of the AI's prices (item 7 above).
    - The owner's pick from the screen review (the 5 suggestions above). Build only what they choose, one at a time.
