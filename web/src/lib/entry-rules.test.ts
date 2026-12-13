@@ -8,15 +8,19 @@ import {
   dueChoiceOf,
   dueFor,
   entryProblem,
+  looseWithNews,
   moneyChoiceOf,
   moneyPick,
+  moneyWithNews,
   statusOf,
   moneyLook,
   newestFirst,
   parseAmount,
   shortText,
   threeMonthRange,
+  withNews,
 } from './entry-rules.ts';
+import type { MoneyStatus } from './entry-rules.ts';
 
 const TODAY = '2026-12-08';
 const e = (over: object) => ({ money_status: 'none' as const, amount: 0, entry_date: TODAY, due_date: null, ...over });
@@ -107,4 +111,84 @@ test('the amount field', () => {
   assert.equal(parseAmount('86,43'), 86.43);
   assert.equal(parseAmount('abc'), null);
   assert.equal(parseAmount('-5'), null);
+});
+
+// 🔄 owner, 2026-12-13: «Оплачено» on the Money tab, and the Calendar showed the old mark for a while
+type Row = {
+  id: string;
+  client_id: string | null;
+  entry_date: string;
+  due_date: string | null;
+  paid_at: string | null;
+  money_status: MoneyStatus;
+  amount: number;
+  late: boolean;
+  past: boolean;
+};
+const row = (id: string, over: Partial<Row> = {}): Row => ({
+  id,
+  client_id: 'ivan',
+  entry_date: '2026-12-08',
+  due_date: null,
+  paid_at: null,
+  money_status: 'none',
+  amount: 0,
+  late: false,
+  past: false,
+  ...over,
+});
+
+test('news: an entry saved or deleted shows in the Calendar and its loose ends at once', () => {
+  const ivan = row('ivan1', { entry_date: '2026-12-01', money_status: 'waiting', amount: 350, due_date: '2026-12-03', late: true });
+  const maria = row('maria1', { client_id: 'maria', money_status: 'waiting', amount: 200, due_date: '2026-12-15' });
+  const ann = row('ann1', { client_id: 'ann', entry_date: '2026-12-05', past: true });
+  const list = [ivan, maria, ann];
+  const months = (x: Row) => x.entry_date >= '2026-11-01' && x.entry_date <= '2027-01-31';
+  const paid = { ...ivan, money_status: 'paid' as const, paid_at: '2026-12-13', late: false };
+
+  assert.deepEqual(withNews(list, { saved: paid }, months), [paid, maria, ann]); // in its old copy's place
+  const fresh = row('new1', { entry_date: '2026-12-20' });
+  assert.deepEqual(withNews(list, { saved: fresh }, months), [...list, fresh]); // a new one joins
+  assert.deepEqual(withNews(list, { saved: { ...maria, entry_date: '2027-03-02' } }, months), [ivan, ann]); // moved away
+  assert.deepEqual(withNews(list, { deleted: 'ann1' }, months), [ivan, maria]);
+  assert.equal(withNews(list, { deleted: 'other' }, months), list); // not about it: the same list, nothing redrawn
+  assert.equal(withNews(list, { saved: row('far', { entry_date: '2025-01-01' }) }, months), list);
+
+  // the loose ends: a late one paid leaves; a day passed with nothing marked joins, by the day
+  const loose = { past: [ann], late: [ivan] };
+  assert.deepEqual(looseWithNews(loose, { saved: paid }), { past: [ann], late: [] });
+  const forgot = row('old1', { entry_date: '2026-12-02', past: true });
+  assert.deepEqual(looseWithNews(loose, { saved: forgot }), { past: [forgot, ann], late: [ivan] });
+  assert.equal(looseWithNews(loose, { saved: maria }), loose);
+});
+
+test('news: the Money tab moves the entry and adds up again, as the server does', () => {
+  const ivan = row('ivan1', { entry_date: '2026-12-01', money_status: 'waiting', amount: 350, due_date: '2026-12-03', late: true });
+  const maria = row('maria1', { client_id: 'maria', money_status: 'waiting', amount: 200.1, due_date: '2026-12-15' });
+  const ann = row('ann1', { client_id: 'ann', money_status: 'paid', amount: 150, paid_at: '2026-12-02' });
+  const data = { owed: [ivan, maria], owed_total: 550.1, late_total: 350, paid: [ann], earned: 150, spent: 86.43, expenses_count: 1 };
+  const paidNow = { ...ivan, money_status: 'paid' as const, paid_at: '2026-12-13', late: false };
+
+  const after = moneyWithNews(data, { saved: paidNow }, '2026-12-01', '2026-12-31');
+  assert.deepEqual(after.owed, [maria]);
+  assert.deepEqual(after.paid, [paidNow, ann]); // newest first
+  assert.equal(after.owed_total, 200.1);
+  assert.equal(after.late_total, 0);
+  assert.equal(after.earned, 500);
+  assert.equal(after.spent, 86.43); // the expenses stay as they were
+
+  // paid on a day outside the period: leaves the debts, not in this period's payments
+  const before = moneyWithNews(data, { saved: { ...paidNow, paid_at: '2026-11-20' } }, '2026-12-01', '2026-12-31');
+  assert.deepEqual(before.paid, [ann]);
+  assert.equal(before.earned, 150);
+
+  // «Undo»: waiting again, late first
+  const undo = moneyWithNews(after, { saved: ivan }, '2026-12-01', '2026-12-31');
+  assert.deepEqual(undo.owed, [ivan, maria]);
+  assert.deepEqual(undo.paid, [ann]);
+  assert.equal(undo.owed_total, 550.1);
+  assert.equal(undo.late_total, 350);
+
+  assert.equal(moneyWithNews(data, { saved: row('x') }, '2026-12-01', '2026-12-31'), data); // not about money
+  assert.deepEqual(moneyWithNews(data, { deleted: 'maria1' }, '2026-12-01', '2026-12-31').owed, [ivan]);
 });

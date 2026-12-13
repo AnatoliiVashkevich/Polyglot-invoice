@@ -3,6 +3,7 @@
 // worked out on the fly. No "@/" imports: tested with plain Node (entry-rules.test.ts).
 import { addDays } from './dates.ts';
 import { parseMoney } from './expense-form.ts';
+import { sum } from './money.ts';
 
 export type MoneyStatus = 'none' | 'waiting' | 'paid';
 
@@ -140,4 +141,52 @@ export function parseAmount(text: string): number | null {
   const s = text.replace(/[$\s]/g, '');
   if (!s || /^0+([.,]0*)?$/.test(s)) return 0;
   return parseMoney(s);
+}
+
+// ---------- 🔄 An entry saved on one screen shows on the others at once ----------
+// Owner, 2026-12-13: «Оплачено» on the Money tab, and the Calendar showed the old mark for a while: "после того, как
+// статус изменился в одном месте, в других местах его тоже менять сразу, не дожидаясь, пока человек перейдет на ту
+// страницу". The server's answer to a change is the entry as it is now: lib/entries.ts passes it to the screens, each
+// puts it in its lists at once, then asks the server again quietly (components/use-fresh.ts).
+
+/** An entry saved (as the server answered) or deleted (its id). */
+export type News<T> = { saved: T; deleted?: undefined } | { deleted: string; saved?: undefined };
+
+/** The list with the news in it: the saved entry takes its old copy's place, joins the list when it belongs there
+ *  now, or leaves it when it no longer does; a deleted one leaves. In `order` when given; the same list when the news
+ *  is not about it. */
+export function withNews<T extends { id: string }>(list: T[], news: News<T>, belongs: (e: T) => boolean, order?: (a: T, b: T) => number): T[] {
+  const saved = news.saved;
+  const id = saved ? saved.id : news.deleted;
+  const had = list.some((e) => e.id === id);
+  if (!saved || !belongs(saved)) return had ? list.filter((e) => e.id !== id) : list;
+  const out = had ? list.map((e) => (e.id === id ? saved : e)) : [...list, saved];
+  return order ? out.sort(order) : out;
+}
+
+type Loose = { id: string; entry_date: string; due_date: string | null; late: boolean; past: boolean };
+
+/** The Calendar's loose ends with the news in them, as the server makes them (server/main.py attention): the day
+ *  passed with no money marked (by the day), and money late (by the due date). */
+export function looseWithNews<T extends Loose>(loose: { past: T[]; late: T[] }, news: News<T>): { past: T[]; late: T[] } {
+  const past = withNews(loose.past, news, (e) => e.past, (a, b) => a.entry_date.localeCompare(b.entry_date));
+  const late = withNews(loose.late, news, (e) => e.late, (a, b) => (a.due_date ?? '').localeCompare(b.due_date ?? ''));
+  return past === loose.past && late === loose.late ? loose : { past, late };
+}
+
+type Owed = Loose & { money_status: MoneyStatus; amount: number; paid_at?: string | null };
+type MoneyLists<T> = { owed: T[]; owed_total: number; late_total: number; paid: T[]; earned: number };
+
+const owedOrder = (a: Owed, b: Owed) =>
+  Number(!a.late) - Number(!b.late) || (a.due_date ?? '').localeCompare(b.due_date ?? '') || a.entry_date.localeCompare(b.entry_date);
+
+/** The Money tab with the news in it, as the server makes it (server/main.py money_screen): who owes (late first, then
+ *  by the due date), the payments of the period start…end (newest first), and their sums. */
+export function moneyWithNews<T extends Owed, M extends MoneyLists<T>>(data: M, news: News<T>, start: string, end: string): M {
+  const inPeriod = (e: T) => !!e.paid_at && e.paid_at.slice(0, 10) >= start && e.paid_at.slice(0, 10) <= end;
+  const owed = withNews(data.owed, news, (e) => e.money_status === 'waiting', owedOrder);
+  const paid = withNews(data.paid, news, (e) => e.money_status === 'paid' && inPeriod(e), (a, b) => (b.paid_at ?? '').localeCompare(a.paid_at ?? ''));
+  if (owed === data.owed && paid === data.paid) return data;
+  const total = (rows: T[]) => sum(rows.map((e) => e.amount));
+  return { ...data, owed, paid, owed_total: total(owed), late_total: total(owed.filter((e) => e.late)), earned: total(paid) } as M;
 }

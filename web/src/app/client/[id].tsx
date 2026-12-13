@@ -10,12 +10,13 @@ import { ContactBar } from '@/components/contact-bar';
 import { EditButton } from '@/components/edit-button';
 import { EntryRow } from '@/components/entry-row';
 import { BigButton } from '@/components/form';
+import { useEntryNews, useReloadOnChange } from '@/components/use-fresh';
 import { LANGUAGES, locale, t } from '@/i18n';
 import { addressOptions } from '@/lib/client-tools';
 import { capitalize } from '@/lib/dates';
 import { getClient, type Client } from '@/lib/clients';
-import { fetchClientEntries, type Entry } from '@/lib/entries';
-import { clientSums, newestFirst } from '@/lib/entry-rules';
+import { fetchClientEntries, type Entry, type EntryNews } from '@/lib/entries';
+import { clientSums, newestFirst, withNews } from '@/lib/entry-rules';
 import { goBack } from '@/lib/go-back';
 import { money } from '@/lib/money';
 import { radius, RED, useColors } from '@/theme';
@@ -33,17 +34,19 @@ export default function ClientScreen() {
   const [error, setError] = useState('');
   const [shownCount, setShownCount] = useState(PAGE);
 
-  useFocusEffect(
-    useCallback(() => {
-      Promise.all([getClient(id), fetchClientEntries(id)])
-        .then(([c, rows]) => {
-          setClient(c);
-          setEntries(rows);
-          setError('');
-        })
-        .catch((e) => setError(t(e instanceof Error ? e.message : 'Could not load.')));
-    }, [id]),
-  );
+  const load = useCallback(() => {
+    Promise.all([getClient(id), fetchClientEntries(id)])
+      .then(([c, rows]) => {
+        setClient(c);
+        setEntries(rows);
+        setError('');
+      })
+      .catch((e) => setError(t(e instanceof Error ? e.message : 'Could not load.')));
+  }, [id]);
+  useFocusEffect(load);
+  // 🔄 an entry saved anywhere: in this list at once (what they owe is added up from it), then asked again quietly
+  useEntryNews(useCallback((news: EntryNews) => setEntries((list) => withNews(list, news, (e) => e.client_id === id)), [id]));
+  useReloadOnChange(load);
 
   const sums = useMemo(() => clientSums(entries), [entries]);
   const history = useMemo(() => newestFirst(entries), [entries]);

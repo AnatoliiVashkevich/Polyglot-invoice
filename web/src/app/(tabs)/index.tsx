@@ -9,10 +9,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MonthPager, type DayMark, type MonthPagerHandle } from '@/components/calendar/month-pager';
 import { EntryRow } from '@/components/entry-row';
 import { BigButton } from '@/components/form';
+import { useEntryNews, useReloadOnChange } from '@/components/use-fresh';
 import { locale, t } from '@/i18n';
 import { addMonths, capitalize, formatDay, monthOf, todayIso, weekdayNames } from '@/lib/dates';
-import { fetchAttention, fetchEntries, knownAttention, knownEntries, type Entry } from '@/lib/entries';
-import { byDay, moneyLook, shortText, threeMonthRange } from '@/lib/entry-rules';
+import { fetchAttention, fetchEntries, knownAttention, knownEntries, type Entry, type EntryNews } from '@/lib/entries';
+import { byDay, looseWithNews, moneyLook, shortText, threeMonthRange, withNews } from '@/lib/entry-rules';
 import { preloadTabs, tabOpened } from '@/lib/preload';
 import { lookColors, radius, RED, SOFT_RED, useColors } from '@/theme';
 
@@ -71,6 +72,18 @@ export default function CalendarScreen() {
       load(month);
     }, [load, month]),
   );
+  // 🔄 saved anywhere (the Money tab's «Оплачено», an entry): shown here at once, then read again quietly
+  useEntryNews(
+    useCallback(
+      (news: EntryNews) => {
+        const { start, end } = threeMonthRange(month);
+        setEntries((list) => withNews(list, news, (e) => e.entry_date >= start && e.entry_date <= end));
+        setLoose((now) => looseWithNews(now, news));
+      },
+      [month],
+    ),
+  );
+  useReloadOnChange(useCallback(() => load(month), [load, month]));
 
   const days = useMemo(() => byDay(entries), [entries]);
   const marks = useMemo(() => {

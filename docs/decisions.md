@@ -224,6 +224,25 @@ their part, with the date.
     Waiting, red Late, green Paid, gray No charge;
   - the Money block keeps the amount and what goes with the status: "Оплатить до" for Waiting and "Когда заплатили?"
     for Paid.
+- **2026-12-13: a change shows on every screen at once.** The owner marked «Оплачено» on the Money tab, and the
+  Calendar showed the old mark until it was tapped: "после того, как статус изменился в одном месте, в других местах
+  его тоже менять сразу, не дожидаясь, пока человек перейдет на ту страницу". Claude's way (the owner may change any):
+  - the entry the server saved goes into the Calendar, the Money tab and the client's page at once (the bar, the
+    loose ends, who owes, the sums), before any screen asks the server again;
+  - then every screen already open asks the server again by itself, even one not on the screen, for what only the
+    server knows (the jobs paid together, what each client owes, a client's new name);
+  - a screen's question waits for a change still on its way: on Render a save takes a moment, and the Calendar's
+    question used to get there first and kept the old marks;
+  - the task being edited is never changed by this: what is on its screen stays until "Сохранить запись".
+- **2026-12-13: the calendar shows a period and a filter** (to draw and show first; not built yet). The owner: "в
+  календаре пропало отображение записей за периоды. С такой-то даты по такую-то, за этот год, за квартал, за месяц";
+  then: "Неделя, месяц… Я не могу за весь месяц записи посмотреть внизу… День, неделя, месяц, статус".
+  - The period: День, Неделя, Месяц. "Если у нас день выбран, в какой строке выбран день, ту неделю мы отображаем":
+    the week is the calendar's row with the chosen day.
+  - The status filter has two choices: "Требует внимания" (all the tasks not closed: scheduled, waiting, late, the
+    day passed) and the closed ones (paid, no charge). The owner: "можно пойти проще на самом деле и сделать всего 2
+    статуса… Требует внимания… все открытые таски, которые не в конечном статусе… А второй в конечном статусе".
+  - The list under the calendar shows the entries of the period, with the filter.
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;

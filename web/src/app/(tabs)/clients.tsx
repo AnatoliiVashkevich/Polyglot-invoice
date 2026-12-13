@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BigButton } from '@/components/form';
 import { whileBusy } from '@/components/toast';
+import { useReloadOnChange } from '@/components/use-fresh';
 import { t } from '@/i18n';
 import { matches } from '@/lib/client-tools';
 import { fetchClients, knownClients, type Client } from '@/lib/clients';
@@ -33,6 +34,18 @@ export default function ClientsScreen() {
           setClients(c);
           setError('');
           preloadTabs(); // the first screen has its data: the other tabs now, quietly
+        })
+        .catch((e) => setError(t(e instanceof Error ? e.message : 'Could not load.')));
+    }, []),
+  );
+  // 🔄 saved anywhere (an entry paid, a client changed): what they owe is asked again at once, quietly
+  useReloadOnChange(
+    useCallback(() => {
+      fetchClients()
+        .then((c) => {
+          loaded.current = true;
+          setClients(c);
+          setError('');
         })
         .catch((e) => setError(t(e instanceof Error ? e.message : 'Could not load.')));
     }, []),

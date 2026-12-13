@@ -3,7 +3,7 @@
 // The address: EXPO_PUBLIC_API_URL (mobile/.env.local) if set; otherwise, while testing, the same PC that runs
 // Expo, port 8000 (the server runs next to Expo on the owner's PC).
 import Constants from 'expo-constants';
-import { askedAt, changesData, forgetAll, remember } from '@/lib/remembered';
+import { askFresh, changesData, forgetAll, sending } from '@/lib/remembered';
 import * as SecureStore from '@/lib/storage';
 
 function serverAddress(): string {
@@ -42,8 +42,9 @@ export async function loadSession(): Promise<Session | null> {
 }
 
 export async function saveSession(s: Session | null) {
-  if (!s || !session) forgetAll(); // signing in or out: nothing kept from another sign-in (a new token keeps them)
-  session = s;
+  const before = session;
+  session = s; // first: the screens that ask again after forgetAll see who is signed in now (components/use-fresh.ts)
+  if (!s || !before) forgetAll(); // signing in or out: nothing kept from another sign-in (a new token keeps them)
   if (s) await SecureStore.setItemAsync(KEY, JSON.stringify(s));
   else await SecureStore.deleteItemAsync(KEY);
 }
@@ -118,11 +119,17 @@ export async function publicRequest<T>(path: string, body: unknown): Promise<T> 
   return (await res.json()) as T;
 }
 
-/** A signed-in request. */
-export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+/** A signed-in request. A question (GET) waits for the changes still on their way, so its answer has them, and a
+ *  change is waited for by the questions asked meanwhile (lib/remembered.ts). */
+export function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
   const method = init.method ?? 'GET';
-  const options: RequestInit = { method, body: init.body === undefined ? undefined : JSON.stringify(init.body) };
-  const asked = askedAt();
+  if (method === 'GET') return askFresh(path, () => call<T>(path, method)); // kept: a tab opened later shows it at once
+  const request = call<T>(path, method, init.body);
+  return changesData(method, path) ? sending(request) : request;
+}
+
+async function call<T>(path: string, method: string, body?: unknown): Promise<T> {
+  const options: RequestInit = { method, body: body === undefined ? undefined : JSON.stringify(body) };
   // a token about to expire is renewed first: no request is sent only to be refused (once an hour)
   if (session?.expires_at && session.expires_at * 1000 - Date.now() < 60_000) await refresh();
   const token = session?.access_token;
@@ -135,8 +142,7 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   }
   if (!res.ok) throw await errorFrom(res);
   const answer = (res.status === 204 ? undefined : await res.json()) as T;
-  if (method === 'GET') remember(path, answer, asked); // a tab opened later shows it at once (lib/remembered.ts)
-  else if (changesData(method, path)) forgetAll();
+  if (changesData(method, path)) forgetAll(); // every kept answer is old now (lib/remembered.ts)
   return answer;
 }
 

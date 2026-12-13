@@ -7,6 +7,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BigButton, Chip } from '@/components/form';
+import { useReloadOnChange } from '@/components/use-fresh';
 import { locale, t } from '@/i18n';
 import { Alert } from '@/lib/alert-queue';
 import { formatShort, todayIso } from '@/lib/dates';
@@ -29,18 +30,18 @@ export default function ExpensesScreen() {
   const [error, setError] = useState('');
 
   useEffect(() => tabOpened('expenses'), []);
-  useFocusEffect(
-    useCallback(() => {
-      const { start, end } = periodRange(period, todayIso());
-      fetchExpenses(start, end)
-        .then((r) => {
-          setRows(r);
-          setError('');
-          preloadTabs(); // the first screen has its data: the other tabs now, quietly
-        })
-        .catch((e) => setError(t(e instanceof Error ? e.message : 'Could not load.')));
-    }, [period]),
-  );
+  const load = useCallback(() => {
+    const { start, end } = periodRange(period, todayIso());
+    fetchExpenses(start, end)
+      .then((r) => {
+        setRows(r);
+        setError('');
+        preloadTabs(); // the first screen has its data: the other tabs now, quietly
+      })
+      .catch((e) => setError(t(e instanceof Error ? e.message : 'Could not load.')));
+  }, [period]);
+  useFocusEffect(load);
+  useReloadOnChange(load); // 🔄 saved anywhere: asked again at once, quietly (components/use-fresh.ts)
 
   // straight from the tap: a browser opens the camera or the file picker only then
   const pick = async (from: 'camera' | 'library' | 'file') => {

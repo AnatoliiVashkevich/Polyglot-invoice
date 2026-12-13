@@ -2,7 +2,7 @@
 // name, phone, email and language, the sums, and two marks worked out on the fly: late and past.
 import { api } from '@/lib/api';
 import type { Lang } from '@/i18n';
-import type { MoneyStatus } from '@/lib/entry-rules';
+import type { MoneyStatus, News } from '@/lib/entry-rules';
 import { recall } from '@/lib/remembered';
 import type { SheetLine } from '@/lib/sheet';
 
@@ -50,9 +50,34 @@ export const fetchEntries = (start: string, end: string) => api<Entry[]>(`/api/e
 export const knownEntries = (start: string, end: string) => recall<Entry[]>(`/api/entries?start=${start}&end=${end}`);
 export const fetchClientEntries = (clientId: string) => api<Entry[]>(`/api/entries?client_id=${encodeURIComponent(clientId)}`);
 export const getEntry = (id: string) => api<Entry>(`/api/entries/${id}`);
-export const createEntry = (body: EntryFields) => api<Entry>('/api/entries', { method: 'POST', body });
-export const patchEntry = (id: string, body: EntryFields) => api<Entry>(`/api/entries/${id}`, { method: 'PATCH', body });
-export const deleteEntry = (id: string) => api<void>(`/api/entries/${id}`, { method: 'DELETE' });
+export const createEntry = (body: EntryFields) => api<Entry>('/api/entries', { method: 'POST', body }).then(told);
+export const patchEntry = (id: string, body: EntryFields) => api<Entry>(`/api/entries/${id}`, { method: 'PATCH', body }).then(told);
+export const deleteEntry = (id: string) => api<void>(`/api/entries/${id}`, { method: 'DELETE' }).then(() => tell({ deleted: id }));
+
+/** 🔄 An entry saved or deleted: every screen puts it in its lists at once (components/use-fresh.ts), before its own
+ *  question to the server comes back (owner, 2026-12-13: the Calendar showed the old mark after «Оплачено»). */
+export type EntryNews = News<Entry>;
+const newsListeners = new Set<(news: EntryNews) => void>();
+
+export function onEntryNews(fn: (news: EntryNews) => void): () => void {
+  newsListeners.add(fn);
+  return () => {
+    newsListeners.delete(fn);
+  };
+}
+
+function tell(news: EntryNews) {
+  for (const fn of newsListeners) {
+    try {
+      fn(news);
+    } catch {} // a screen's trouble never makes a saved change look failed
+  }
+}
+
+function told(e: Entry): Entry {
+  tell({ saved: e });
+  return e;
+}
 
 /** The calendar's loose ends: the day passed with no money marked, and money late. */
 export const fetchAttention = () => api<{ past: Entry[]; late: Entry[] }>('/api/attention');

@@ -13,12 +13,13 @@ import { BigButton, Chip } from '@/components/form';
 import { SheetHandle, useSheetDrag } from '@/components/sheet-drag';
 import { showToast } from '@/components/toast';
 import { useDesktop } from '@/components/use-desktop';
+import { useEntryNews, useReloadOnChange } from '@/components/use-fresh';
 import { Modal } from '@/components/web-modal';
 import { locale, t } from '@/i18n';
 import { fetchSettings, knownSettings, type Settings } from '@/lib/clients';
 import { formatShort, isoDate, parseIso, todayIso } from '@/lib/dates';
-import { fetchMoney, knownMoney, patchEntry, type Entry, type MoneyScreen } from '@/lib/entries';
-import { moneyLook, shortText } from '@/lib/entry-rules';
+import { fetchMoney, knownMoney, patchEntry, type Entry, type EntryNews, type MoneyScreen } from '@/lib/entries';
+import { moneyLook, moneyWithNews, shortText } from '@/lib/entry-rules';
 import { money, sum } from '@/lib/money';
 import { MONEY_PERIOD, PERIODS, periodRange, type PeriodKey } from '@/lib/periods';
 import { preloadTabs, tabOpened } from '@/lib/preload';
@@ -75,6 +76,14 @@ export default function MoneyScreenView() {
         .catch(() => {});
     }, [load]),
   );
+  // 🔄 saved anywhere (an entry paid in the Calendar, «Оплачено» here): moved and added up at once, then asked again
+  useEntryNews(
+    useCallback(
+      (news: EntryNews) => setData((d) => (d ? moneyWithNews(d, news, period.start, period.end) : d)),
+      [period.start, period.end],
+    ),
+  );
+  useReloadOnChange(load);
 
   const pick = (key: PeriodKey | 'custom') =>
     setPeriod((p) => (key === 'custom' ? { ...p, key } : { key, ...periodRange(key, today) }));

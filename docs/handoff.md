@@ -1,8 +1,7 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-13 (the status at the top, "Вложения", "✨ Структурировать текст"; ✨ marks the words it didn't
-catch; the Expenses screen's three buttons; a receipt's "What was bought"). Update this file at the end of every
-session.
+Last updated: 2026-12-13 (a change shows on every screen at once; the calendar's period and filter, to draw; the
+status at the top, "Вложения", "✨ Структурировать текст"). Update this file at the end of every session.
 
 ## Status
 **2026-12-09: step 1 of the new app "Блокнот мастера" is built** (`docs/PLAN.md` step 1), pushed to `main`, and
@@ -306,6 +305,26 @@ text", "Attachments" and no "Fix the text"; the server's `/openapi.json` shows `
 - Checked: the web checks (142 tests, types, lint); the demo in Russian: the four colors (Waiting, Late, Paid,
   Scheduled), the status menu from the top button, a photo added in "Вложения".
 
+**2026-12-13, later: a change shows on every screen at once** (the owner: «Оплачено» on the Money tab, and the
+Calendar kept the old mark; "в других местах его тоже менять сразу, не дожидаясь, пока человек перейдет на ту
+страницу"; `docs/decisions.md`). Committed, NOT pushed yet.
+- Why: on Render a save takes a moment. The Calendar opened during it asked the server first, got the old marks and
+  kept them until its next visit. Shown in the demo with a server that writes 1.5 s late (`WRITE_DELAY=1.5` in the
+  scratchpad's `demo_server.py`).
+- `lib/remembered.ts` + `lib/api.ts`: a question (GET) waits for the changes on their way (at most 10 s), is asked
+  again once if a change was saved while it travelled, and the same question on its way is not sent twice.
+  `/api/clients/tidy` is not a change (only suggestions).
+- `lib/entries.ts`: `createEntry` / `patchEntry` / `deleteEntry` tell the screens (`onEntryNews`); the rules that put
+  the entry in each list are in `lib/entry-rules.ts` (`withNews`, `looseWithNews`, `moneyWithNews`, the sums as the
+  server adds them).
+- `components/use-fresh.ts`: `useEntryNews` (Calendar, Money, the client's page) and `useReloadOnChange` (those and
+  Clients, Expenses): after any change, every open screen asks again, quietly. `saveSession` sets the session before
+  forgetting, so nothing asks again after signing out. The task screen never changes behind the user's back.
+- Checked: the web checks (149 tests, types, lint); in the demo with the slow server: «Оплачено» on the Money tab →
+  the Calendar shows ✓ as soon as it is saved, also right after switching; a task paid from the Calendar →
+  "Сохранить запись" → the Calendar shows ✓ at once; Clients' "Клиенты должны вам" and the client's page ("Должен
+  сейчас") at once. One change = one question per open screen (no doubles).
+
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
    - It adds the new `entries` table.
@@ -353,6 +372,10 @@ text", "Attachments" and no "Fix the text"; the server's `/openapi.json` shows `
    - One job a line; the words the AI isn't sure of are yellow. Tap one: its variants show under the text as chips
      (the keyboard must not cover them). Tap a chip, or erase the word and type: the yellow goes.
    - Смета → 🎤 → ✨ Разложить по строкам: a word it isn't sure of is asked about under its line.
+9. **Test that a change shows everywhere at once** (after it is pushed):
+   - Деньги → ✓ Оплачено on a debt → Календарь: the bar shows ✓ at once; Клиенты: what they owe is less.
+   - Календарь → a task → the status at the top → ✓ Оплачено → Сохранить запись: back in the Calendar it is ✓ at
+     once.
 
 ## What carries over from the old app
 - Clients, the business info, the signature and expenses carry over (the same tables).
@@ -362,12 +385,13 @@ text", "Attachments" and no "Fix the text"; the server's `/openapi.json` shows `
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. The owner's test on the site: item 8 (✨ Структурировать текст, the marked words and their chips on a real
-   phone's keyboard) and item 6 (the status at the top, Вложения). Then the calendar:
-   - the owner, 2026-12-13: "в календаре пропало отображение записей за периоды. С такой-то даты по такую-то, за
-     этот год, за квартал, за месяц… Может быть, потом добавим фильтры… по статусу". Look at what the old web app
-     had (`git show 472a226^:web/src/components/report-sheet.tsx`, the old calendar's filters in 48c18a5), draw it,
-     and ask before building. The status filters are for later.
+0. Ask the owner to push "a change shows everywhere at once" (committed), then their test: item 9, item 8 (✨
+   Структурировать текст, the chips on a real phone's keyboard) and item 6 (the status at the top, Вложения).
+   Then THE CALENDAR'S PERIOD AND FILTER (the owner asked twice; `docs/decisions.md` 2026-12-13): День / Неделя /
+   Месяц, the week = the calendar row with the chosen day; the filter "Требует внимания" (not closed) / closed (paid,
+   no charge); the list under the calendar shows the whole period. Earlier the owner also said "с такой-то даты по
+   такую-то, за этот год, за квартал". Look at the old web app (`git show 472a226^:web/src/components/report-sheet.tsx`,
+   the old calendar's filters in 48c18a5), draw it, and show the picture before building.
    The owner's test on the site: try 🖼, 📄 and "✏️ Ввести вручную" (→ "📎 Добавить чек").
    - Done 2026-12-13: the owner's new scan of the Lowe's receipt on the site read $302.57, Lowe's, Dec 11, 2026, and
      "Red oak square trim, hardware cloth, screws, construction adhesive, return grille, paint and countersink set"
