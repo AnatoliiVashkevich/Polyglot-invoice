@@ -1,7 +1,7 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-13 (a change shows on every screen at once; the calendar's period and filter, to draw; the
-status at the top, "Вложения", "✨ Структурировать текст"). Update this file at the end of every session.
+Last updated: 2026-12-13 (a change shows on every screen at once; the calendar's Day / Week / Month and its filter;
+the status at the top, "Вложения", "✨ Структурировать текст"). Update this file at the end of every session.
 
 ## Status
 **2026-12-09: step 1 of the new app "Блокнот мастера" is built** (`docs/PLAN.md` step 1), pushed to `main`, and
@@ -307,7 +307,7 @@ text", "Attachments" and no "Fix the text"; the server's `/openapi.json` shows `
 
 **2026-12-13, later: a change shows on every screen at once** (the owner: «Оплачено» on the Money tab, and the
 Calendar kept the old mark; "в других местах его тоже менять сразу, не дожидаясь, пока человек перейдет на ту
-страницу"; `docs/decisions.md`). Committed, NOT pushed yet.
+страницу"; `docs/decisions.md`). Pushed with the calendar's period and filter (below).
 - Why: on Render a save takes a moment. The Calendar opened during it asked the server first, got the old marks and
   kept them until its next visit. Shown in the demo with a server that writes 1.5 s late (`WRITE_DELAY=1.5` in the
   scratchpad's `demo_server.py`).
@@ -324,6 +324,16 @@ Calendar kept the old mark; "в других местах его тоже мен
   the Calendar shows ✓ as soon as it is saved, also right after switching; a task paid from the Calendar →
   "Сохранить запись" → the Calendar shows ✓ at once; Clients' "Клиенты должны вам" and the client's page ("Должен
   сейчас") at once. One change = one question per open screen (no doubles).
+
+**2026-12-13, later: the calendar's Day / Week / Month and its filter** (the owner asked twice; no picture first:
+"делать и на сайт пулей все вместе"; `docs/decisions.md`).
+- `lib/calendar-period.ts` (tested): the days of the period (the week = the calendar's row with the chosen day, Sunday
+  to Saturday), the filter ("Требует внимания" = not paid; "Закрытые" = paid or no charge), the list by day.
+- `app/(tabs)/index.tsx`: the switch, the two chips, the list by day with a heading per day, the empty texts, "＋
+  Новая запись на 13 дек." in Week and Month. The filter hides the bars too. `lib/dates.ts formatRange`: "13–19
+  декабря" (the browser's own range format, two dates when it has none).
+- Checked: the web checks (153 tests, types, lint); the demo in Russian at 390 and 320 px and in English: the five
+  views (Day, Week, Month, each filter), a tap on the 8th in Week ("Неделя: 6–12 декабря").
 
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
@@ -376,6 +386,11 @@ Calendar kept the old mark; "в других местах его тоже мен
    - Деньги → ✓ Оплачено on a debt → Календарь: the bar shows ✓ at once; Клиенты: what they owe is less.
    - Календарь → a task → the status at the top → ✓ Оплачено → Сохранить запись: back in the Calendar it is ✓ at
      once.
+10. **Test the calendar's Day / Week / Month and the filter** (on the site after the push):
+   - Under the calendar: Неделя → the week of the chosen day, by day; tap another day → its week. Месяц → the whole
+     month. День → as before.
+   - «Требует внимания» → only what is not closed (also in the calendar's bars); «Закрытые» → paid and no charge;
+     tap the same chip again → everything.
 
 ## What carries over from the old app
 - Clients, the business info, the signature and expenses carry over (the same tables).
@@ -385,13 +400,10 @@ Calendar kept the old mark; "в других местах его тоже мен
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. Ask the owner to push "a change shows everywhere at once" (committed), then their test: item 9, item 8 (✨
-   Структурировать текст, the chips on a real phone's keyboard) and item 6 (the status at the top, Вложения).
-   Then THE CALENDAR'S PERIOD AND FILTER (the owner asked twice; `docs/decisions.md` 2026-12-13): День / Неделя /
-   Месяц, the week = the calendar row with the chosen day; the filter "Требует внимания" (not closed) / closed (paid,
-   no charge); the list under the calendar shows the whole period. Earlier the owner also said "с такой-то даты по
-   такую-то, за этот год, за квартал". Look at the old web app (`git show 472a226^:web/src/components/report-sheet.tsx`,
-   the old calendar's filters in 48c18a5), draw it, and show the picture before building.
+0. The owner's test on the site: items 10 (the calendar's Day / Week / Month and filter) and 9 (a change shows
+   everywhere at once), then 8 (✨ Структурировать текст, the chips on a real phone's keyboard) and 6 (the status at
+   the top, Вложения). If the owner still wants "с даты по дату", the quarter or the year in the calendar (their
+   first message), ask how before building.
    The owner's test on the site: try 🖼, 📄 and "✏️ Ввести вручную" (→ "📎 Добавить чек").
    - Done 2026-12-13: the owner's new scan of the Lowe's receipt on the site read $302.57, Lowe's, Dec 11, 2026, and
      "Red oak square trim, hardware cloth, screws, construction adhesive, return grille, paint and countersink set"

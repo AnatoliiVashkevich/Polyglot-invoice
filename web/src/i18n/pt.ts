@@ -460,5 +460,18 @@ const pt: Record<string, string> = {
   "Could not load the text reader.": "Não foi possível carregar o leitor de texto.",
   "Check the internet and try again.": "Verifique a internet e tente de novo.",
   "Choose another file": "Escolher outro arquivo",
+  // the list under the calendar: Day / Week / Month and the filter (owner, 2026-12-13)
+  "Day": "Dia",
+  "Week": "Semana",
+  "Month": "Mês",
+  "Needs attention": "Requer atenção",
+  "Closed": "Fechados",
+  "Week: {range}": "Semana: {range}",
+  "All of {month}": "Todo o mês de {month}",
+  "Nothing this week.": "Nada nesta semana.",
+  "Nothing this month.": "Nada neste mês.",
+  "Nothing needs attention.": "Nada requer atenção.",
+  "No closed entries.": "Nenhum registro fechado.",
+  "New entry on {day}": "Novo registro para {day}",
 };
 export default pt;

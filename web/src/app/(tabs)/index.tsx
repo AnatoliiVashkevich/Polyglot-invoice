@@ -1,6 +1,7 @@
-// CALENDAR, the main screen (docs/SPEC.md §3): the month with each day's entries as colored bars, the chosen day's
-// list under it, ＋ New entry for that day. On top, the loose ends: entries whose day passed with no money marked
-// ("Were you there?") and late payments; a tap shows them. ⚙️ Settings at the top right.
+// CALENDAR, the main screen (docs/SPEC.md §3): the month with each day's entries as colored bars, and a list under it:
+// the chosen day, its week (the calendar's row) or the whole month, with a filter: "Требует внимания" (not closed) or
+// the closed ones (owner, 2026-12-13). ＋ New entry for the chosen day. On top, the loose ends: entries whose day
+// passed with no money marked ("Were you there?") and late payments; a tap shows them. ⚙️ Settings at the top right.
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -8,10 +9,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MonthPager, type DayMark, type MonthPagerHandle } from '@/components/calendar/month-pager';
 import { EntryRow } from '@/components/entry-row';
-import { BigButton } from '@/components/form';
+import { BigButton, Chip } from '@/components/form';
 import { useEntryNews, useReloadOnChange } from '@/components/use-fresh';
 import { locale, t } from '@/i18n';
-import { addMonths, capitalize, formatDay, monthOf, todayIso, weekdayNames } from '@/lib/dates';
+import { passesFilter, periodDays, periodSections, type CalendarFilter, type CalendarPeriod } from '@/lib/calendar-period';
+import { addMonths, capitalize, formatDay, formatMonth, formatRange, formatShort, monthOf, todayIso, weekdayNames } from '@/lib/dates';
 import { fetchAttention, fetchEntries, knownAttention, knownEntries, type Entry, type EntryNews } from '@/lib/entries';
 import { byDay, looseWithNews, moneyLook, shortText, threeMonthRange, withNews } from '@/lib/entry-rules';
 import { preloadTabs, tabOpened } from '@/lib/preload';
@@ -49,6 +51,9 @@ export default function CalendarScreen() {
   const [showLoose, setShowLoose] = useState(false);
   const [error, setError] = useState('');
   const [width, setWidth] = useState(0);
+  // the list under the calendar: the chosen day, its week or the whole month, and the filter (owner, 2026-12-13)
+  const [period, setPeriod] = useState<CalendarPeriod>('day');
+  const [filter, setFilter] = useState<CalendarFilter>('');
 
   const load = useCallback((m: string) => {
     const { start, end } = threeMonthRange(m);
@@ -85,13 +90,37 @@ export default function CalendarScreen() {
   );
   useReloadOnChange(useCallback(() => load(month), [load, month]));
 
-  const days = useMemo(() => byDay(entries), [entries]);
+  // the filter changes the bars too: the calendar shows what the list shows
+  const days = useMemo(() => byDay(entries.filter((e) => passesFilter(e, filter))), [entries, filter]);
   const marks = useMemo(() => {
     const out = new Map<string, DayMark[]>();
     for (const [d, list] of days) out.set(d, list.map((e) => markOf(e, today)));
     return out;
   }, [days, today]);
-  const dayList = days.get(day) ?? [];
+  const shownDays = periodDays(period, day, month);
+  const sections = periodSections(shownDays, days);
+  const listTitle =
+    period === 'day'
+      ? formatDay(day, locale())
+      : period === 'week'
+        ? t('Week: {range}', { range: formatRange(shownDays[0], shownDays[6], locale()) })
+        : capitalize(t('All of {month}', { month: formatMonth(month, locale()) }));
+  const emptyText =
+    filter === 'open'
+      ? t('Nothing needs attention.')
+      : filter === 'closed'
+        ? t('No closed entries.')
+        : period === 'week'
+          ? t('Nothing this week.')
+          : period === 'month'
+            ? t('Nothing this month.')
+            : t('Nothing on this day.');
+  const periods: { key: CalendarPeriod; label: string }[] = [
+    { key: 'day', label: t('Day') },
+    { key: 'week', label: t('Week') },
+    { key: 'month', label: t('Month') },
+  ];
+  const pickFilter = (f: 'open' | 'closed') => setFilter((now) => (now === f ? '' : f)); // tapped again: everything
   const looseCount = loose.past.length + loose.late.length;
 
   const showMonth = (m: string) => pager.current?.showMonth(m);
@@ -172,13 +201,43 @@ export default function CalendarScreen() {
         </View>
 
         <View style={[styles.pad, { gap: 8, marginTop: 12 }]}>
-          <Text style={[styles.dayTitle, { color: colors.text }]}>{formatDay(day, locale())}</Text>
+          {/* what the list shows: the chosen day, its week (the row) or the whole month; then the filter */}
+          <View style={[styles.switch, { backgroundColor: colors.card, borderColor: colors.line }]}>
+            {periods.map((p) => (
+              <Pressable
+                key={p.key}
+                onPress={() => setPeriod(p.key)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: period === p.key }}
+                style={[styles.switchItem, period === p.key && { backgroundColor: colors.accent }]}>
+                <Text style={[styles.switchText, { color: period === p.key ? colors.onAccent : colors.text }]}>{p.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <View style={styles.chips}>
+            <Chip label={t('Needs attention')} active={filter === 'open'} onPress={() => pickFilter('open')} />
+            <Chip label={t('Closed')} active={filter === 'closed'} onPress={() => pickFilter('closed')} />
+          </View>
+          <Text style={[styles.dayTitle, { color: colors.text }]}>{listTitle}</Text>
           {!!error && <Text style={styles.error}>{error}</Text>}
-          {dayList.map((e) => (
-            <EntryRow key={e.id} entry={e} onPress={() => open(e)} />
+          {sections.map((s) => (
+            <View key={s.day} style={{ gap: 8 }}>
+              {period !== 'day' && (
+                <Text style={[styles.sectionDay, { color: s.day === today ? colors.accent : colors.muted }]}>
+                  {s.day === today ? `${t('Today')} · ` : ''}
+                  {formatDay(s.day, locale())}
+                </Text>
+              )}
+              {s.rows.map((e) => (
+                <EntryRow key={e.id} entry={e} onPress={() => open(e)} />
+              ))}
+            </View>
           ))}
-          {dayList.length === 0 && !error && <Text style={[styles.empty, { color: colors.muted }]}>{t('Nothing on this day.')}</Text>}
-          <BigButton title={`＋ ${t('New entry')}`} onPress={newEntry} />
+          {sections.length === 0 && !error && <Text style={[styles.empty, { color: colors.muted }]}>{emptyText}</Text>}
+          <BigButton
+            title={`＋ ${period === 'day' ? t('New entry') : t('New entry on {day}', { day: formatShort(day, locale()) })}`}
+            onPress={newEntry}
+          />
         </View>
       </ScrollView>
     </View>
@@ -202,6 +261,11 @@ const styles = StyleSheet.create({
   weekdays: { flexDirection: 'row', paddingHorizontal: 4, paddingBottom: 4 },
   weekday: { flex: 1, textAlign: 'center', fontSize: 12, fontWeight: '700' },
   dayTitle: { fontSize: 18, fontWeight: '800' },
+  switch: { flexDirection: 'row', borderWidth: 1, borderRadius: radius.pill, padding: 3 },
+  switchItem: { flex: 1, height: 34, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  switchText: { fontSize: 15, fontWeight: '700' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  sectionDay: { fontSize: 13, fontWeight: '800', letterSpacing: 0.3, marginTop: 6, textTransform: 'uppercase' },
   empty: { fontSize: 15, paddingVertical: 6 },
   error: { color: '#E5484D', fontSize: 14, fontWeight: '600' },
 });

@@ -72,6 +72,15 @@ export function formatShort(iso: string, locale: string) {
   return parseIso(iso).toLocaleDateString(locale, { month: 'short', day: 'numeric' });
 }
 
+/** Two days in the screen's language, as a calendar writes a week: "13–19 декабря", "December 13 – 19",
+ *  "27 декабря – 2 января". */
+export function formatRange(from: string, to: string, locale: string) {
+  const f = new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric' });
+  const a = parseIso(from);
+  const b = parseIso(to);
+  return typeof f.formatRange === 'function' ? f.formatRange(a, b) : `${f.format(a)} – ${f.format(b)}`;
+}
+
 /** "14:30" → "2:30 PM" in English, "14:30" in Russian: the clock the screen's language uses. */
 export function formatClock(hhmm: string, locale: string) {
   const [h, m] = hhmm.split(':').map(Number);

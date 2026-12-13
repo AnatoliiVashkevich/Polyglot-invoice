@@ -460,5 +460,18 @@ const ru: Record<string, string> = {
   "Could not load the text reader.": "Не удалось загрузить распознавание текста.",
   "Check the internet and try again.": "Проверьте интернет и попробуйте снова.",
   "Choose another file": "Выбрать другой файл",
+  // the list under the calendar: Day / Week / Month and the filter (owner, 2026-12-13)
+  "Day": "День",
+  "Week": "Неделя",
+  "Month": "Месяц",
+  "Needs attention": "Требует внимания",
+  "Closed": "Закрытые",
+  "Week: {range}": "Неделя: {range}",
+  "All of {month}": "Весь {month}",
+  "Nothing this week.": "На этой неделе ничего нет.",
+  "Nothing this month.": "В этом месяце ничего нет.",
+  "Nothing needs attention.": "Ничего не требует внимания.",
+  "No closed entries.": "Закрытых записей нет.",
+  "New entry on {day}": "Новая запись на {day}",
 };
 export default ru;

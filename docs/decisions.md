@@ -234,15 +234,25 @@ their part, with the date.
   - a screen's question waits for a change still on its way: on Render a save takes a moment, and the Calendar's
     question used to get there first and kept the old marks;
   - the task being edited is never changed by this: what is on its screen stays until "Сохранить запись".
-- **2026-12-13: the calendar shows a period and a filter** (to draw and show first; not built yet). The owner: "в
-  календаре пропало отображение записей за периоды. С такой-то даты по такую-то, за этот год, за квартал, за месяц";
-  then: "Неделя, месяц… Я не могу за весь месяц записи посмотреть внизу… День, неделя, месяц, статус".
+- **2026-12-13: the calendar shows a period and a filter.** The owner: "в календаре пропало отображение записей за
+  периоды. С такой-то даты по такую-то, за этот год, за квартал, за месяц"; then: "Неделя, месяц… Я не могу за весь
+  месяц записи посмотреть внизу… День, неделя, месяц, статус". No picture first: "не надо рисовать картинку сразу.
+  Можешь делать и на сайт пулей все вместе".
   - The period: День, Неделя, Месяц. "Если у нас день выбран, в какой строке выбран день, ту неделю мы отображаем":
     the week is the calendar's row with the chosen day.
   - The status filter has two choices: "Требует внимания" (all the tasks not closed: scheduled, waiting, late, the
     day passed) and the closed ones (paid, no charge). The owner: "можно пойти проще на самом деле и сделать всего 2
     статуса… Требует внимания… все открытые таски, которые не в конечном статусе… А второй в конечном статусе".
   - The list under the calendar shows the entries of the period, with the filter.
+  - Claude's way (the owner may change any): under the calendar a switch "День | Неделя | Месяц" (День when the app
+    opens), then two chips, "Требует внимания" and "Закрытые": a tap turns one on, a second tap turns it off (then
+    everything shows). The filter changes the calendar's bars too, so the calendar shows what the list shows.
+  - Week and Month list the entries by day, with a small heading for each day that has some ("СЕГОДНЯ · …" in
+    orange); a day with nothing is left out. A tap on a day picks its week; in Month the list stays the month.
+  - "＋ Новая запись" stays at the end of the list; in Week and Month it says the day it is for ("Новая запись на 13
+    дек.").
+  - Not built: "с даты по дату", the quarter and the year from the owner's first message (the last one named the
+    day, the week, the month and the status). The Money tab has them for the money.
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;

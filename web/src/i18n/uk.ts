@@ -460,5 +460,18 @@ const uk: Record<string, string> = {
   "Could not load the text reader.": "Не вдалося завантажити розпізнавання тексту.",
   "Check the internet and try again.": "Перевірте інтернет і спробуйте знову.",
   "Choose another file": "Вибрати інший файл",
+  // the list under the calendar: Day / Week / Month and the filter (owner, 2026-12-13)
+  "Day": "День",
+  "Week": "Тиждень",
+  "Month": "Місяць",
+  "Needs attention": "Потребує уваги",
+  "Closed": "Закриті",
+  "Week: {range}": "Тиждень: {range}",
+  "All of {month}": "Весь {month}",
+  "Nothing this week.": "Цього тижня нічого немає.",
+  "Nothing this month.": "Цього місяця нічого немає.",
+  "Nothing needs attention.": "Ніщо не потребує уваги.",
+  "No closed entries.": "Закритих записів немає.",
+  "New entry on {day}": "Новий запис на {day}",
 };
 export default uk;
