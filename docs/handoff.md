@@ -1,6 +1,6 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-12 (the keyboard no longer covers the field). Update this file at the end of every session.
+Last updated: 2026-12-12 (a receipt's date is read as printed). Update this file at the end of every session.
 
 ## Status
 **2026-12-09: step 1 of the new app "Блокнот мастера" is built** (`docs/PLAN.md` step 1), pushed to `main`, and
@@ -199,6 +199,20 @@ approved from a picture; `docs/decisions.md`). On the site (8be63d4, pushed on t
 - Not checked: a real iPhone, whose keyboard can behave differently. If a field is still covered, ask the owner for
   a screenshot with the keyboard open.
 
+**2026-12-12: a receipt's date is read as printed** (the owner: "дата у нас определяет криво", with his Lowe's
+receipt of 12/11/26; `docs/decisions.md`). Committed, not pushed yet: the owner is asked "Отправить?".
+- Server: `AiReceipt.date_printed` (the date copied as printed) + `printed_date()` (month/day/year, the year last;
+  a first number above 12 = the day; "Dec 11, 2026", "11-DEC-26"); `clean_receipt` takes it first, the AI's own
+  `date` only when no full date is printed. The rules lost "never a future date" (the AI then moved the year back);
+  the server still empties a date after today.
+- Checked: the tests (server 136, web 138, types, lint); the real AI on the owner's receipt photo (the owner allowed
+  it: "Можешь мой чек использовать для тестов"), made ready as the site does (upright, 1800 px, JPEG 0.7), sent from
+  the scratchpad's `try_receipt.py` and kept in memory only: before 4 reads → Nov 26, 2026 ×1 and Dec 11, 2025 ×3;
+  now 10 of 10 → Dec 11, 2026 (with the picture's detail "high" too: no need for it). A made-up clean receipt was
+  read right even before: the small print of a long receipt photo is what confused it.
+- The receipt already saved with the wrong date (Lowe's $302.57, shown as Nov 26) stays as it is: the owner fixes
+  its date by hand (his data is never changed by Claude).
+
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
    - It adds the new `entries` table.
@@ -249,11 +263,13 @@ approved from a picture; `docs/decisions.md`). On the site (8be63d4, pushed on t
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. The owner's test of the keyboard fix on the iPhone (on the site): tap "What to do" in a task, a field on Estimate
-   and on Invoice: each stays above the keyboard, with "Done" just over it.
+0. Push the receipt date fix when the owner says so; then the owner scans a receipt again and checks the date.
+   - The owner's test of the keyboard fix on the iPhone (on the site): tap "What to do" in a task, a field on
+     Estimate and on Invoice: each stays above the keyboard, with "Done" just over it.
    - The owner doesn't like the Money screen as a whole (2026-12-12, a screenshot with "SPENT $0" circled): "Не
      нравится мне этот раздел в целом. Но пока не придумал что делать. Какую информацию и где отображать как
-     называть". Nothing decided. "Spent" = the receipts from Expenses dated in the period (none in December). Also
+     называть". Nothing decided. "Spent" = the receipts from Expenses dated in the period (his December receipt
+     was $0 there because it was saved as Nov 26: the date bug, fixed the same day). Also
      seen: "This month" lists a Nov 30 job, because Earned counts by the day paid. Claude offered to draw 2–3
      variants; wait for the owner's answer and change nothing before it.
    - The owner's screenshot shows the app in English, in Chrome on the iPhone (not the home-screen app).

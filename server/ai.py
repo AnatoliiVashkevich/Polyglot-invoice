@@ -737,17 +737,22 @@ MAX_RECEIPT_BYTES = 10 * 1024 * 1024
 class AiReceipt(BaseModel):
     readable: bool
     store: str
+    date_printed: str
     date: str
     amount: float
     category: str
     description: str
 
 
+# The date: the AI copies it as printed, and printed_date() reads it (owner, 2026-12-12: his Lowe's receipt of
+# 12/11/26 came back as Nov 26, 2026 and as Dec 11, 2025; the AI's own YYYY-MM-DD is only the fallback).
 RECEIPT_RULES = """You read a store receipt (a photo or a PDF) for a self-employed professional ({trade}). Return:
 - readable: false if the photo is not a receipt or is too blurry to read the total; then leave the rest empty / 0.
 - store: the store or company name as printed ("Home Depot", "Shell"), short.
-- date: the purchase date as YYYY-MM-DD. US receipts write month/day/year. Today is {today}; never a future date.
-  "" if there is no date.
+- date_printed: the purchase date exactly as printed, character for character ("12/11/26", "12-11-26",
+  "Dec 11, 2026"); "" if there is no date. Copy it as it is: don't reorder it, don't add or change the year.
+- date: the same date as YYYY-MM-DD. US receipts write month/day/year, the year last: "12/11/26" = 2026-12-11.
+  Today is {today}. "" if there is no date.
 - amount: the TOTAL actually paid, in dollars, tax included (not the subtotal, not the change, not the card balance).
 - category: exactly one of: {categories}. Building / repair supplies = Materials; tools and equipment = Tools;
   fuel, parking, tolls, car repair = Gas and vehicle.
@@ -781,10 +786,39 @@ def read_receipt(image: bytes, mime: str, today: str, trade: str = "", lang: str
     return clean_receipt(got.model_dump(), today)
 
 
-def clean_receipt(r: dict, today: str) -> dict:
-    """The AI's answer within limits: a real past date, a sane amount, a known category."""
+_MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
+_MONTH = r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?"
+
+
+def printed_date(text) -> str:
+    """🧾 A date as printed on a receipt -> YYYY-MM-DD, read the US way, the year last: "12/11/26" = 2026-12-11. A
+    first number above 12 can only be the day ("31/12/26"). "" when there is no full date in it."""
     from datetime import date as _d
-    day = str(r.get("date") or "")[:10]
+    t = str(text or "").lower()
+    found = None
+    if g := re.search(r"\b(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})\b", t):  # 2026-12-11
+        found = (int(g[1]), int(g[2]), int(g[3]))
+    elif g := re.search(r"\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})\b", t):  # 12/11/26, 12-11-2026
+        first, second, year = int(g[1]), int(g[2]), int(g[3])
+        found = (year, second, first) if first > 12 >= second else (year, first, second)
+    elif g := re.search(_MONTH + r"\s*(\d{1,2})(?:st|nd|rd|th)?\b(?:,\s*|\s+)(\d{4}|\d{2})\b", t):  # Dec 11, 2026
+        found = (int(g[3]), _MONTHS.index(g[1]) + 1, int(g[2]))
+    elif g := re.search(r"\b(\d{1,2})[-\s]*" + _MONTH + r"[-\s,]*(\d{4}|\d{2})\b", t):  # 11 Dec 2026, 11-DEC-26
+        found = (int(g[3]), _MONTHS.index(g[2]) + 1, int(g[1]))
+    if not found:
+        return ""
+    year, month, day = found
+    try:
+        return _d(year + 2000 if year < 100 else year, month, day).isoformat()
+    except ValueError:
+        return ""
+
+
+def clean_receipt(r: dict, today: str) -> dict:
+    """The AI's answer within limits: a real past date (the date as printed, read the US way; else the AI's own),
+    a sane amount, a known category."""
+    from datetime import date as _d
+    day = printed_date(r.get("date_printed")) or str(r.get("date") or "")[:10]
     try:
         day = day if _d.fromisoformat(day).isoformat() <= today else ""
     except ValueError:

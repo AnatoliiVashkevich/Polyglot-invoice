@@ -13,8 +13,8 @@ JPEG = ("r.jpg", JPEG_BYTES, "image/jpeg")
 
 
 def fake_reader(monkeypatch, **answer):
-    base = dict(readable=True, store="Home Depot", date="2026-11-18", amount=86.43, category="Materials",
-                description="Плитка и затирка")
+    base = dict(readable=True, store="Home Depot", date_printed="11/18/26", date="2026-11-18", amount=86.43,
+                category="Materials", description="Плитка и затирка")
     fake_ai = FakeResponses(answer=ai.AiReceipt(**{**base, **answer}))
     monkeypatch.setattr(ai, "_client", lambda: NS(responses=fake_ai))
     return fake_ai
@@ -34,11 +34,33 @@ def test_a_receipt_photo_is_read_for_the_user_to_check(api, monkeypatch):
 
 
 def test_the_answer_is_kept_within_limits(api, monkeypatch):
-    fake_reader(monkeypatch, date="2027-05-01", amount=-5, category="Snacks", store="  Shell  ")
+    fake_reader(monkeypatch, date_printed="05/01/27", date="2027-05-01", amount=-5, category="Snacks", store="  Shell  ")
     r = api.post("/api/ai/receipt", files={"photo": JPEG}).json()
     assert (r["date"], r["amount"], r["category"], r["store"]) == ("", 0, "Other", "Shell")   # no future date
     assert ai.clean_receipt({"date": "11/18/2026", "amount": "abc"}, "2026-11-19")["date"] == ""
     assert ai.clean_receipt({"amount": "abc"}, "2026-11-19")["amount"] == 0
+
+
+def test_the_date_is_read_as_printed_the_us_way():
+    """Owner, 2026-12-12: "что-то он дата у нас определяет криво" — his Lowe's receipt of 12/11/26 came back as Nov 26,
+    2026 and as Dec 11, 2025. The AI copies the date as printed; the server reads it: month/day/year, the year last."""
+    for printed in ("12/11/26", "12-11-26", "12.11.26", "12/11/2026", "2026-12-11", "Dec 11, 2026", "DECEMBER 11 2026",
+                    "11-DEC-26", "11 Dec 2026", "12/11/26 15:13:43"):
+        assert ai.printed_date(printed) == "2026-12-11", printed
+    assert ai.printed_date("31/12/26") == "2026-12-31"   # a first number above 12 can only be the day
+    for nothing in ("", None, "12/11", "13/13/26", "02/30/26", "TOTAL 302.57"):
+        assert ai.printed_date(nothing) == "", nothing
+    today = "2026-12-12"
+    # the date as printed wins over the AI's own reading of it
+    assert ai.clean_receipt({"date_printed": "12/11/26", "date": "2025-12-11"}, today)["date"] == "2026-12-11"
+    assert ai.clean_receipt({"date_printed": "12/11/26", "date": "2026-11-26"}, today)["date"] == "2026-12-11"
+    # printed, but after today: nothing (the user picks the day), not the AI's guess
+    assert ai.clean_receipt({"date_printed": "12/26/26", "date": "2025-12-26"}, today)["date"] == ""
+    # no date printed (or not a full one): the AI's own, when it is a real past day
+    assert ai.clean_receipt({"date_printed": "", "date": "2026-12-01"}, today)["date"] == "2026-12-01"
+    assert ai.clean_receipt({"date_printed": "12/01", "date": "2026-12-01"}, today)["date"] == "2026-12-01"
+    # the AI is told to copy the date as it is, and how a US date reads
+    assert "date_printed" in ai.RECEIPT_RULES and '"12/11/26" = 2026-12-11' in ai.RECEIPT_RULES
 
 
 def test_unreadable_photos_and_bad_files_are_said_plainly(api, monkeypatch):

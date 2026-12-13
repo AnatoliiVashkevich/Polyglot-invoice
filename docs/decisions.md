@@ -139,6 +139,14 @@ their part, with the date.
   - a long text: the tapped line stays in view, and so does a new line typed at the end;
   - the tabs' bar at the bottom hides while the keyboard is open (the search in Клиенты), as in phone apps;
   - the pop-up windows (choose a client, the signature…) stay as they were; a computer: nothing changes.
+- **2026-12-12: a receipt's date is read as it is printed.** The owner: "что-то он дата у нас определяет криво"
+  (his Lowe's receipt of 12/11/26 was saved as Nov 26, and a new scan said Dec 26, 2025), and "Можешь мой чек
+  использовать для тестов". Claude's way (the owner may change any):
+  - the AI copies the date exactly as printed, and the server reads it the US way: month/day/year, the year last
+    (12/11/26 = Dec 11, 2026); the AI's own reading is used only when no full date is printed;
+  - a date after today stays empty, and the person picks the day (as before);
+  - on the owner's receipt, as the site sends it: before, 4 reads gave Nov 26, 2026 once and Dec 11, 2025 three
+    times; now 10 of 10 give Dec 11, 2026.
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;
