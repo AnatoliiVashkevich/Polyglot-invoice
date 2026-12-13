@@ -14,6 +14,7 @@ const PIN = ['position', 'left', 'width', 'top', 'height'] as const;
 
 let open = false; // the app is drawn above the keyboard now
 let tap: { field: Element; y: number } | null = null; // where the finger last touched a field: px from its top
+const below = new WeakMap<Element, Element>(); // what must stay seen with a field, under it (the ✨ chips)
 const watchers = new Set<() => void>();
 const watch = (w: () => void) => {
   watchers.add(w);
@@ -34,6 +35,16 @@ export function keepTypingInView(el: HTMLElement): void {
   const box = el as HTMLTextAreaElement;
   if (!open || !root || doc.activeElement !== el || !root.contains(el)) return;
   if (box.selectionEnd === box.value?.length) show(el, root, true);
+}
+
+/** ✨ Chips under a field (components/marked-input.tsx) stay above the keyboard with it; null = none now. */
+export function keepWithField(field: Element | null, under: Element | null): void {
+  if (!field) return;
+  if (under) below.set(field, under);
+  else below.delete(field);
+  const doc = globalThis.document;
+  const root = doc?.getElementById('root');
+  if (open && root && doc.activeElement === field && under) show(field as HTMLElement, root);
 }
 
 export function useKeyboardRoom(): void {
@@ -116,8 +127,11 @@ function show(el: HTMLElement, root: HTMLElement, end = false): void {
   const seen = box.getBoundingClientRect();
   const area = { top: Math.max(seen.top, app.top), bottom: Math.min(seen.bottom, app.bottom) };
   const at = el.getBoundingClientRect();
+  const under = below.get(el)?.getBoundingClientRect(); // the field with what is under it, when they fit together
+  const room = area.bottom - area.top - 2 * GAP;
+  const bottom = under && under.height > 0 && Math.max(at.bottom, under.bottom) - at.top <= room ? Math.max(at.bottom, under.bottom) : at.bottom;
   const line = end ? at.height : tap?.field === el ? tap.y : undefined;
-  const by = scrollToSee(partToSee({ top: at.top, bottom: at.bottom }, area.bottom - area.top - 2 * GAP, line), area, GAP);
+  const by = scrollToSee(partToSee({ top: at.top, bottom }, room, line), area, GAP);
   if (by) box.scrollTop += by;
 }
 

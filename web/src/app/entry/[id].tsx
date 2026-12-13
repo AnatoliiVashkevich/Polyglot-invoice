@@ -29,7 +29,7 @@ import DateTimePicker from '@/components/date-field';
 import { DayButtons } from '@/components/day-buttons';
 import { BigButton, Chip, Field } from '@/components/form';
 import { FormBar } from '@/components/form-bar';
-import { GrowingInput } from '@/components/growing-input';
+import { MarkedInput } from '@/components/marked-input';
 import { PdfWindow, type PdfAsk } from '@/components/pdf-window';
 import { SheetEditor } from '@/components/sheet-editor';
 import { SheetVoice } from '@/components/sheet-voice';
@@ -40,7 +40,7 @@ import { VoiceButton } from '@/components/voice-button';
 import { Modal } from '@/components/web-modal';
 import { language, LANGUAGES, locale, t } from '@/i18n';
 import { askAiConsent, tidyNote } from '@/lib/ai';
-import { addSaid, tidied } from '@/lib/ai-text';
+import { addSaid, jobWords, tidied, toAsk, withAnswer, type Unclear } from '@/lib/ai-text';
 import { Alert } from '@/lib/alert-queue';
 import { addressOptions, callUrl, textUrl } from '@/lib/client-tools';
 import { clientLangOf, signWords } from '@/lib/client-words';
@@ -186,6 +186,7 @@ export default function EntryScreen() {
   const [saveError, setSaveError] = useState('');
   const [listening, setListening] = useState(false); // 🎤 recording, or reading the recording: Save waits for the words
   const [tidying, setTidying] = useState(false); // ✨ Tidy up: the AI is at work, Save waits for it
+  const [unsure, setUnsure] = useState<Unclear[]>([]); // ✨ the words the AI was not sure of, marked in "What to do"
   const [aiDraft, setAiDraft] = useState(''); // the sheet's words for the AI: kept while the tabs are switched
   const [busy, setBusy] = useState<'' | 'pdf' | 'check' | 'sign'>(''); // a sheet button saving first
   const [pdfAsk, setPdfAsk] = useState<PdfAsk | null>(null);
@@ -284,7 +285,10 @@ export default function EntryScreen() {
 
   /** ✨ Tidy up (owner, 2026-12-12: "в таске наговорил голосом… отдал мне текст кривой, косой"): the AI fixes the words
    *  heard wrong and the punctuation, drops "ну, короче" and writes one job a line (server: ai.tidy_note). Only on
-   *  the tap ("автоматом его сразу не надо править"); Undo in the note. Text changed meanwhile stays as it is. */
+   *  the tap ("автоматом его сразу не надо править"); Undo in the note. Text changed meanwhile stays as it is.
+   *  2026-12-13 ("вставляет вообще что-то не связанное с темой… должен уточнять эти слова"): the AI sees the job's
+   *  lines, and a word it is not sure of stays as heard, marked in the field; a tap on it shows the AI's words as
+   *  chips under the field (components/marked-input.tsx). The whole text stays editable as always. */
   const tidyUp = async () => {
     const f = formNow.current;
     if (!f || !f.description.trim() || tidying) return;
@@ -292,11 +296,16 @@ export default function EntryScreen() {
     const wasAuto = f.autoDesc;
     if (!(await askAiConsent())) return;
     setTidying(true);
+    setUnsure([]);
     try {
-      const next = tidied(before, await tidyNote(before));
+      const got = await tidyNote(before, jobWords('', sheetLines(f.lines).map((l) => l.text)));
       if (formNow.current?.description !== before) return;
+      const now = got.text.trim() || before;
+      const asks = toAsk(now, got.unclear);
+      setUnsure(asks);
+      const next = tidied(before, now);
       if (next === null) {
-        showToast({ text: t('The text is already tidy.') });
+        if (!asks.length) showToast({ text: t('The text is already tidy.') });
         return;
       }
       change({ description: next, autoDesc: false });
@@ -304,7 +313,10 @@ export default function EntryScreen() {
         text: t('Text tidied up'),
         action: {
           label: t('Undo'),
-          onPress: () => setForm((now) => (now && now.description === next ? { ...now, description: before, autoDesc: wasAuto } : now)),
+          onPress: () => {
+            setUnsure([]);
+            setForm((now) => (now && now.description === next ? { ...now, description: before, autoDesc: wasAuto } : now));
+          },
         },
       });
     } catch (e) {
@@ -312,6 +324,15 @@ export default function EntryScreen() {
     } finally {
       setTidying(false);
     }
+  };
+
+  /** ✨ A chip under the field: the AI's word in place of the one heard wrong, or null = keep it (no longer marked). */
+  const answerWord = (word: Unclear, option: string | null) => {
+    const f = formNow.current;
+    if (!f) return;
+    const text = option ? withAnswer(f.description, word.heard, option) : f.description;
+    if (option) change({ description: text, autoDesc: false });
+    setUnsure((all) => toAsk(text, all.filter((w) => w !== word)));
   };
 
   /** Can it be saved? Else the error shows under the button (and the tab with the problem opens). */
@@ -672,7 +693,14 @@ export default function EntryScreen() {
             </View>
           )}
 
-          <SheetVoice onAdd={addLines} onBusy={setListening} draft={aiDraft} onDraft={setAiDraft} />
+          <SheetVoice
+            onAdd={addLines}
+            onBusy={setListening}
+            draft={aiDraft}
+            onDraft={setAiDraft}
+            place={tab === 'estimate' ? 'estimate' : 'invoice'}
+            job={jobWords(form.autoDesc ? '' : form.description, sheetLines(form.lines).map((l) => l.text))}
+          />
           <SheetEditor
             lines={shownLines}
             onChange={editLines}
@@ -776,7 +804,9 @@ export default function EntryScreen() {
               label={t('Say it')}
               onRecording={setListening}
               onText={(said) => setForm((f) => f && { ...f, description: addSaid(f.description, said), autoDesc: false })}>
-              <GrowingInput
+              <MarkedInput
+                marks={toAsk(form.description, unsure)}
+                onAnswer={answerWord}
                 value={form.description}
                 onChangeText={(description) => change({ description, autoDesc: !description.trim() })}
                 editable={!tidying}
@@ -821,15 +851,13 @@ export default function EntryScreen() {
               </View>
             ))}
             {filesError && <Text style={[styles.hint, { color: colors.muted }]}>{t('The photos and files could not be loaded.')}</Text>}
-            {/* ✨ shows once there is text: the empty block stays as it was (owner: "не сильно перегрузить экран") */}
-            <View style={styles.twoButtons}>
-              <View style={styles.half}>
-                <BigButton kind="second" title={`📎 ${t('Add')}`} onPress={() => void addFile()} />
-              </View>
+            {/* ✨ shows once there is text: the empty block stays as it was (owner: "не сильно перегрузить экран").
+                The words say what they do, one button a row (owner, 2026-12-13, about "Добавить" / "Поправить": "я
+                вообще не понимаю, что это обозначает") */}
+            <View style={styles.buttons}>
+              <BigButton kind="second" title={`📎 ${t('Photo / file')}`} onPress={() => void addFile()} />
               {!!form.description.trim() && (
-                <View style={styles.half}>
-                  <BigButton kind="second" title={`✨ ${t('Tidy up')}`} onPress={() => void tidyUp()} busy={tidying} disabled={listening} />
-                </View>
+                <BigButton kind="second" title={`✨ ${t('Fix the text')}`} onPress={() => void tidyUp()} busy={tidying} disabled={listening} />
               )}
             </View>
           </View>
@@ -1029,8 +1057,7 @@ const styles = StyleSheet.create({
   whenRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 },
   dayText: { fontSize: 16, fontWeight: '700' },
   text: { borderRadius: radius.md, borderWidth: 1, padding: 12, fontSize: 17, textAlignVertical: 'top' },
-  twoButtons: { flexDirection: 'row', gap: 10 },
-  half: { flex: 1 },
+  buttons: { gap: 10 },
   photos: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   photo: { width: 86, height: 86, borderRadius: radius.sm + 4, borderWidth: 1 },
   photoX: { position: 'absolute', top: 4, right: 4, width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },

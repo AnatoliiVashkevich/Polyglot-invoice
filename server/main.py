@@ -903,6 +903,9 @@ def ai_user(uid: str = Depends(auth.current_user)) -> str:
 
 class AiText(BaseModel):
     text: str = Field(..., min_length=1, max_length=4000)
+    # ✨ where the words go and the job's other words (owner, 2026-12-13: "учитывать контекст и форму")
+    place: Literal["", "task", "estimate", "invoice"] = ""
+    job: str = Field("", max_length=4000)
 
 
 @app.post("/api/ai/voice")
@@ -948,9 +951,9 @@ async def ai_voice_live(ws: WebSocket):
 
 @app.post("/api/ai/note")
 def ai_note(body: AiText, uid: str = Depends(ai_user)):
-    """🎤 What was said -> the same words, tidy (the app offers it, the user chooses)."""
+    """🎤 What was said -> the same words, tidy, and the words the AI was not sure of (the app asks about them)."""
     try:
-        return {"text": ai.tidy_note(body.text, _business(uid).get("trade") or "")}
+        return ai.tidy_note(body.text, _business(uid).get("trade") or "", body.job)
     except ai.AiUnavailable as e:
         raise HTTPException(503, str(e))
 
@@ -959,7 +962,7 @@ def ai_note(body: AiText, uid: str = Depends(ai_user)):
 def ai_lines(body: AiText, uid: str = Depends(ai_user)):
     """The work described in words -> clean lines for the estimate / invoice sheet, which the user checks."""
     try:
-        return {"lines": ai.text_to_lines(body.text, _business(uid).get("trade") or "")}
+        return {"lines": ai.text_to_lines(body.text, _business(uid).get("trade") or "", body.place, body.job)}
     except ai.AiUnavailable as e:
         raise HTTPException(503, str(e))
 

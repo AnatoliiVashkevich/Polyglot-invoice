@@ -16,6 +16,9 @@ log = logging.getLogger("polyglot")
 
 TEXT_MODEL = os.getenv("AI_TEXT_MODEL", "gpt-5.4-mini")   # fast and cheap; checked available 2026-11-19
 VOICE_MODEL = os.getenv("AI_VOICE_MODEL", "gpt-4o-transcribe")   # speech -> text, any of the 5 languages
+# ✨ Tidy up and ✨ Put into lines (owner, 2026-12-13: words heard wrong came back as unrelated words): the bigger model.
+# On made-up dictations the mini one still put in "тюль" for "смесь и тель" or "порог" for "пердел" without asking.
+WORDS_MODEL = os.getenv("AI_WORDS_MODEL", "gpt-5.4")
 MAX_VOICE_BYTES = 25 * 1024 * 1024   # OpenAI's limit for one recording
 
 REPAIR_WORDS = """For repair and construction work: "пол" is a floor (never gender), "плитка" tile, "гипсокартон" drywall,
@@ -34,6 +37,36 @@ def context(trade: str = "") -> str:
 Read every word in the sense of this person's work and the services and materials they sell, never in an unrelated
 everyday sense. If a word fits several trades, choose the one closest to this work.
 {REPAIR_WORDS}"""
+
+
+# ✨ Where the words go and the job's other words (owner, 2026-12-13: "нужно учитывать контекст и форму, в зависимости
+# от того, в таске это, в инвойсе или в эстимейте"; "не расслышал какие-то слова, вставляет вообще что-то не связанное
+# с темой… должен уточнять эти слова"). The made-up tries: "смесь и тель" came back as "тёплый пол", "пердел" as
+# "предел", "más silla" as "more chairs".
+PLACES = {
+    "task": "the job's \"What to do\": a note for the worker themselves (what to do, buy or check on this job); the "
+            "client never sees it",
+    "estimate": "the job's ESTIMATE: the work offered and its prices, for the client to approve before the work",
+    "invoice": "the job's INVOICE: the work done and its prices, for the client to pay",
+}
+
+HEARD_WRONG = """WORDS HEARD WRONG: the words often come from speech-to-text, which mishears a trade word as a
+similar-sounding everyday word or splits it into pieces ("поменять разведку у раковины" = розетку, "полотенце
+сушитель" = полотенцесушитель, "garbage proposal" = garbage disposal).
+- Fix such a word only when the right word sounds alike AND fits this job (the trade, the other words, THE JOB below
+  when it is given). When ONE word clearly fits, fix it without asking: most words heard wrong are like this, also
+  a word split into pieces.
+- Not sure what was meant (two or more real words could fit, or none does): never put in a word that has nothing to
+  do with this job (a wrong word is worse than the word as heard): keep the words as heard and ask the user."""
+
+
+def job_words(place: str, job: str = "") -> str:
+    """Where the words go and the job's other words, so a word is read in this job's sense (end of the instructions)."""
+    out = f"\n\nWHERE: {PLACES[place]}." if place in PLACES else ""
+    job = (job or "").strip()[:2000]
+    if job:
+        out += f"\n\nTHE JOB (its other words, only to understand this job; never copy them into your answer):\n{job}"
+    return out
 
 
 # One writing standard for every line, on estimates and invoices alike (owner, 2026-11-19, §6p)
@@ -96,12 +129,15 @@ Rules:
 - Amounts are US dollars; "1.5k" = 1500.
 - Write each line in the LINE STYLE below, in the SAME language, with fixed spelling, without changing the meaning:
   "съездил в магазин" -> "Поездка в магазин за материалами", "fixed the door thing" -> "Door repair".
-- When you are NOT sure what a part means, or it doesn't look like paid work or material for this trade (a typo you
-  can't fix with confidence, an unknown word, a rude word, two possible meanings, "slept"): keep the user's words in
-  text, and fill `question` — a short, polite question to the user
+- When you are NOT sure what a part means, or it doesn't look like paid work or material for this trade (a word heard
+  wrong or a typo you can't fix with confidence, an unknown word, a rude word, two possible meanings, "slept"): keep
+  the user's words in text, and fill `question` — a short, polite question to the user
   in THEIR language ("Что вы имели в виду под «пердел»?") — and `suggestion` — your best guess as the tidy line text in
-  their language ("Переделка работы"), or "" if you have no good guess. Otherwise question and suggestion are "".
+  their language ("Переделка работы"), a word that sounds alike and fits this job, or "" if you have no good guess.
+  Otherwise question and suggestion are "".
   Never guess silently: a wrong word on an invoice embarrasses the user in front of their client.
+
+""" + HEARD_WRONG + """
 
 """ + LINE_STYLE
 
@@ -253,6 +289,19 @@ def _client():
     return OpenAI(timeout=30)
 
 
+def _careful(**ask):
+    """The user's own words go to the bigger model; if it fails (down, or not open to this key), to the usual one."""
+    for model in dict.fromkeys((WORDS_MODEL, TEXT_MODEL)):
+        try:
+            return _client().responses.parse(model=model, **ask)
+        except AiUnavailable:
+            raise
+        except Exception as e:
+            log.warning("AI words failed (%s): %s", model, e)
+            last = e
+    raise last
+
+
 def _same_alphabet(source: str, lines) -> bool:
     """The lines are in the user's alphabet (Cyrillic text -> Cyrillic lines, Latin -> Latin)."""
     cyr = _cyrillic_share(source) >= 0.5
@@ -265,14 +314,14 @@ def _language_nudge(source: str) -> str:
     return f"\n\nIMPORTANT: the user's text is in {kind}. Write every line in exactly that language."
 
 
-def text_to_lines(text: str, trade: str = "") -> list[dict]:
-    """The user's words -> [{text, qty, price, kind}], cleaned and within the invoice limits."""
+def text_to_lines(text: str, trade: str = "", place: str = "", job: str = "") -> list[dict]:
+    """The user's words -> [{text, qty, price, kind}], cleaned and within the invoice limits. place: "estimate" or
+    "invoice"; job: the job's other words (its "What to do", the lines already on the sheet)."""
     try:
-        rules = context(trade) + "\n\n" + LINES_RULES
-        res = _client().responses.parse(model=TEXT_MODEL, instructions=rules, input=text[:4000], text_format=AiPricedLines)
+        rules = context(trade) + "\n\n" + LINES_RULES + job_words(place, job)
+        res = _careful(instructions=rules, input=text[:4000], text_format=AiPricedLines)
         if res.output_parsed and not _same_alphabet(text, res.output_parsed.lines):   # answered in another language
-            res = _client().responses.parse(model=TEXT_MODEL, instructions=rules + _language_nudge(text),
-                                            input=text[:4000], text_format=AiPricedLines)
+            res = _careful(instructions=rules + _language_nudge(text), input=text[:4000], text_format=AiPricedLines)
         parsed = res.output_parsed
     except AiUnavailable:
         raise
@@ -1199,30 +1248,46 @@ def chat_stream(talk: list[dict], area: str = "", trade: str = "", doc: str = "i
 
 
 # ---------- 🎤 a note said by voice -> a tidier version to choose (owner, 2026-12-03) ----------
-# The goal of a note is a clear message: he speaks (the words appear while he speaks), then the app offers the same
-# note tidied up; he keeps his own words or takes the tidy one. Nothing is added or left out.
-# The new app's "✨ Tidy up" in the task's "What to do" (owner, 2026-12-12) uses it too: said or typed, on his tap.
-NOTE_RULES = """You tidy a short personal note that a solo worker dictated by voice or typed in a hurry (what to do on a
-job, a reminder, a to-do, a thought).
-Keep his language and EVERY fact (names, numbers, dates, places, amounts); add nothing, guess nothing.
-Fix words that were clearly misheard (by meaning), fix punctuation and capital letters, drop filler words ("ну",
-"короче", "так", "um", "like") and repeats. Trade words and slang are facts, keep them (e.g. "мама" / "папа" = a female
-/ male fitting: "переходник «мама»"). Several separate things -> one per line, each starting with "- ". Only ONE
-thing -> one or two plain sentences, no "- ". Short and clear, like he would write it himself. Return only the note."""
+# The goal of a note is a clear message: the words appear while they are said, then the app offers the same note
+# tidied up. Nothing is added or left out.
+# The new app's "✨ Tidy up" in the task's "What to do" (owner, 2026-12-12) uses it too: said or typed, on the tap.
+# 2026-12-13 (owner: "вставляет вообще что-то не связанное с темой… должен уточнять эти слова"): the AI knows it is
+# the task's note and sees the job's other words; a word it is not sure of stays as heard and comes back in `unclear`
+# with its guesses, and the app asks which one was meant.
+NOTE_RULES = """You tidy a short note that a solo worker said by voice or typed in a hurry, for themselves (what to do
+on a job, a reminder, a to-do, a thought).
+Keep the note's language and EVERY fact (names, numbers, sizes, dates, places, amounts); add nothing, guess nothing.
+Fix punctuation and capital letters, drop filler words ("ну", "короче", "так", "um", "like") and repeats. Trade
+words and slang are facts, keep them (e.g. "мама" / "папа" = a female / male fitting: "переходник «мама»").
+Several separate things -> one per line, each starting with "- ". Only ONE thing -> one or two plain sentences, no
+"- ". Short and clear, like the worker would write it. The note goes in `text`.
+
+""" + HEARD_WRONG + """
+- Asking: keep those words exactly as heard in `text` (no quotes around them) and add them to `unclear`: `heard` =
+  the words as they are in `text`; `options` = 1-3 different guesses, each a real thing or action in this trade that
+  sounds alike: only the word or term meant, in the form that fits the sentence in place of `heard` (nothing added,
+  no words around it). At most 3 in `unclear`; a clear note has none: `unclear` = []."""
+
+
+class AiUnclear(BaseModel):
+    heard: str      # the words as they are in the note
+    options: list[str]   # 1-3 guesses that sound alike and fit this job, each fits in their place
 
 
 class AiNote(BaseModel):
     text: str = Field(max_length=4000)
+    unclear: list[AiUnclear]
 
 
-def tidy_note(text: str, trade: str = "") -> str:
-    """His note as said -> the same note, tidy. "" when there is nothing to tidy."""
+def tidy_note(text: str, trade: str = "", job: str = "") -> dict:
+    """The note as said -> {text: the same note, tidy; unclear: [{heard, options}] the words to ask about}.
+    job: the job's other words (its estimate / invoice lines). text "" when there is nothing to tidy."""
     words = (text or "").strip()[:4000]
     if not words:
-        return ""
+        return {"text": "", "unclear": []}
     try:
-        res = _client().responses.parse(model=TEXT_MODEL, instructions=context(trade) + "\n\n" + NOTE_RULES,
-                                        input=words, text_format=AiNote)
+        res = _careful(instructions=context(trade) + "\n\n" + NOTE_RULES + job_words("task", job), input=words,
+                       text_format=AiNote)
         parsed = res.output_parsed
     except AiUnavailable:
         raise
@@ -1231,7 +1296,24 @@ def tidy_note(text: str, trade: str = "") -> str:
         raise AiUnavailable("The AI is not available right now.") from e
     if not parsed:
         raise AiUnavailable("The AI could not read it.")
-    return _plain_if_one(parsed.text.strip()[:4000])
+    note = _plain_if_one(parsed.text.strip()[:4000])
+    return {"text": note, "unclear": clean_unclear(note, [u.model_dump() for u in parsed.unclear])}
+
+
+def clean_unclear(note: str, items: list[dict]) -> list[dict]:
+    """The words to ask about: only words that are in the note, each with real guesses (not the word itself);
+    at most 3 words and 3 guesses each, so a tired person gets few questions."""
+    out = []
+    for item in items:
+        heard = (item.get("heard") or "").strip()[:100]
+        options = []
+        for option in item.get("options") or []:
+            option = (option or "").strip()[:100]
+            if option and option.lower() != heard.lower() and option not in options:
+                options.append(option)
+        if heard and heard in note and options and all(u["heard"] != heard for u in out):
+            out.append({"heard": heard, "options": options[:3]})
+    return out[:3]
 
 
 def _plain_if_one(note: str) -> str:

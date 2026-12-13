@@ -40,11 +40,15 @@ export function SheetVoice({
   onBusy,
   draft,
   onDraft,
+  place,
+  job,
 }: {
   onAdd: (lines: SheetLine[]) => void;
   onBusy: (on: boolean) => void;
   draft: string; // the words in the field
   onDraft: Dispatch<SetStateAction<string>>;
+  place: 'estimate' | 'invoice'; // the tab: the AI knows which paper the words are for (owner, 2026-12-13)
+  job: string; // the job's other words (lib/ai-text.ts jobWords): a word heard wrong is read in this job's sense
 }) {
   const colors = useColors();
   const [recording, setRecording] = useState(false); // recording, or reading the recording
@@ -68,7 +72,7 @@ export function SheetVoice({
     if (!said || reading || !(await askAiConsent())) return;
     setReading(true);
     try {
-      const lines = await wordsToLines(said);
+      const lines = await wordsToLines(said, place, job);
       if (!lines.length) Alert.alert(t('The AI found no work in it.'), said);
       else if (needsLook(lines)) {
         setAnswers({});

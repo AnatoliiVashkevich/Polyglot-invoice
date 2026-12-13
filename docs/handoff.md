@@ -1,7 +1,7 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-13 (the Expenses screen's three buttons; a receipt's "What was bought"). Update this file at
-the end of every session.
+Last updated: 2026-12-13 (✨ marks the words it didn't catch; the task's buttons; the Expenses screen's three
+buttons; a receipt's "What was bought"). Update this file at the end of every session.
 
 ## Status
 **2026-12-09: step 1 of the new app "Блокнот мастера" is built** (`docs/PLAN.md` step 1), pushed to `main`, and
@@ -260,6 +260,36 @@ by hand" and "Add the receipt", and no "Without a receipt").
 - Checked: the tests (server 137, web 139, types, lint); the demo in Russian and English: the Expenses screen, each
   of the three buttons (the photo is read; the PDF shows 📄), "✏️ Ввести вручную" → "📎 Добавить чек" → a photo.
 
+**2026-12-13: ✨ knows where the words are and marks the words it didn't catch; the task's buttons say what they do**
+(the owner: "вставляет вообще что-то не связанное с темой… должен уточнять эти слова"; "я вообще не понимаю, что это
+обозначает"; `docs/decisions.md`). Built in the local demo, committed, NOT pushed: the owner was sent pictures and
+asked "Так понятнее?".
+- Server (`ai.py`):
+  - `PLACES` + `job_words(place, job)`: where the words are (task / estimate / invoice) and the job's other words, at
+    the end of the instructions;
+  - `HEARD_WRONG`: fix a word heard wrong only when the right one sounds alike and fits this job, else keep it and
+    ask. It is in `NOTE_RULES` and `LINES_RULES`;
+  - `tidy_note` returns `{text, unclear: [{heard, options}]}`; `clean_unclear` keeps only words that are in the note,
+    with real guesses: at most 3 words and 3 guesses;
+  - `WORDS_MODEL` (gpt-5.4, env `AI_WORDS_MODEL`) for `tidy_note` and `text_to_lines`, through `_careful` (the usual
+    model when the bigger one fails). The price ranges asked on their own stay on the mini one;
+  - `main.py`: `AiText` takes `place` and `job`.
+- Web:
+  - `lib/ai-text.ts`: `jobWords`, `toAsk`, `withAnswer`, `findMarks`, `markParts` (+ tests);
+  - `components/marked-input.tsx`: the field with the marks drawn behind it (the same text, invisible, in the same
+    font and box) and the chips for the word the cursor is in;
+  - `use-keyboard-room.ts`: `keepWithField`: the chips stay above the keyboard with the field;
+  - `app/entry/[id].tsx`: `tidyUp` (no pop-up), `answerWord`, the buttons "📎 Фото / файл" and "✨ Исправить текст"
+    one a row; the sheet's `SheetVoice` gets `place` and `job`.
+- Checked:
+  - the tests (server 141, web 142, types, lint);
+  - the demo in Russian: two marked words; a tap on one shows its chips (the cursor is in it); a chip replaces it;
+    the word erased and typed by hand takes its mark away; Undo;
+  - the real AI on made-up dictations (RU, EN, ES; never the owner's data): "плен тус", "петри", "до водчик",
+    "fossil", "scones", "GF see eye" fixed by themselves; "пердел" and "смесь и тель" asked; the clear notes are
+    unchanged. The sheet: "смесь и тель" asked, not "тюль".
+- Not checked: a real phone's keyboard with the chips (the owner checks on the site).
+
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
    - It adds the new `entries` table.
@@ -310,7 +340,12 @@ by hand" and "Add the receipt", and no "Without a receipt").
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. The owner's test on the site: try 🖼, 📄 and "✏️ Ввести вручную" (→ "📎 Добавить чек").
+0. The owner's answer on the ✨ pictures ("Так понятнее?"); push only when the owner says so. Then the calendar:
+   - the owner, 2026-12-13: "в календаре пропало отображение записей за периоды. С такой-то даты по такую-то, за
+     этот год, за квартал, за месяц… Может быть, потом добавим фильтры… по статусу". Look at what the old web app
+     had (`git show 472a226^:web/src/components/report-sheet.tsx`, the old calendar's filters in 48c18a5), draw it,
+     and ask before building. The status filters are for later.
+   The owner's test on the site: try 🖼, 📄 and "✏️ Ввести вручную" (→ "📎 Добавить чек").
    - Done 2026-12-13: the owner's new scan of the Lowe's receipt on the site read $302.57, Lowe's, Dec 11, 2026, and
      "Red oak square trim, hardware cloth, screws, construction adhesive, return grille, paint and countersink set"
      (right). Most likely the bigger model read it (in the tests the mini one never named the hardware cloth); the

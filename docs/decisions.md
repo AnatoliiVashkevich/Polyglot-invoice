@@ -180,6 +180,30 @@ their part, with the date.
   - the form without a receipt: one quiet "📎 Добавить чек" (the same choice as "Заменить чек") in place of the three
     big buttons and the long hint;
   - a PDF picked on the site now shows as 📄 (it was an empty picture).
+- **2026-12-13: ✨ knows where the words are, and marks the words it didn't catch.** The owner: "по этой кнопке
+  нужно учитывать контекст и форму, в зависимости от того, в таске это, в инвойсе или в эстимейте"; "не расслышал
+  какие-то слова, вставляет вообще что-то не связанное с темой… должен уточнять эти слова". Then, about how to ask:
+  "не добавлял дополнительный экран… подсветил слова, которые запутаны… маленькие плашечки снизу должны появиться с
+  вариантами"; "нажав на одно слово, у тебя появляются вот эти плашечки, курсор встает. Ты можешь тыкнуть на плашку,
+  либо просто стереть это слово и написать новое"; "он также может редактировать и весь текст… мы не должны
+  ограничивать эту возможность". A pop-up question was tried first and turned down. Claude's way (the owner may
+  change any):
+  - the AI is told where the words are: the task's "What to do" (a note for yourself), the estimate (the work
+    offered) or the invoice (the work done). It also sees the job's other words: the task's text and the sheet's
+    lines. They are used only to understand a word, never copied in;
+  - a word heard wrong is fixed only when the right word sounds alike AND fits this job ("косы" on windows =
+    откосы). Otherwise it stays as heard and the AI says it isn't sure. It never puts in a word from another topic;
+  - the task: those words are marked in the text (a yellow background). A tap on one puts the cursor there, and its
+    variants show under the text as chips, with "Оставить «…»". Tap a chip, or erase the word and type. The whole
+    text stays an ordinary field. A hint under it: "ИИ не уверен в выделенных словах: нажмите на слово.";
+  - the sheet (✨ Разложить по строкам): as before, the AI's question shows under the line in the list ("my words /
+    the AI's guess");
+  - both ✨ use the bigger AI model (gpt-5.4, like receipts), or the usual one when it fails. On made-up dictations
+    the mini one still put in "тюль" for "смесь и тель" and "порог" for "пердел" without asking, and the bigger one
+    asked. A tidy is about 850 tokens, a quarter of a receipt. Putting into lines is about 2,400.
+- **2026-12-13: the task's two buttons say what they do.** The owner, about "📎 Добавить" and "✨ Поправить": "я
+  смотрю на них, и я вообще не понимаю, что это обозначает". Claude's way (the owner may change any): "📎 Фото / файл"
+  and "✨ Исправить текст", one button a row (the longer words don't fit side by side).
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;

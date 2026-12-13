@@ -34,7 +34,7 @@ def test_words_become_lines_the_user_can_check(api, monkeypatch):
     assert [(line["text"], line["qty"], line["price"], line["kind"]) for line in r.json()["lines"]] == [
         ("Door installation", 1, 300, "work"), ("Double swing doors", 2, 350, "work"), ("Hinges", 3, 12, "material")]
     call = fake_ai.calls[0]
-    assert call["model"] == ai.TEXT_MODEL and "door installation 300" in call["input"] and "price = total / qty" in call["instructions"]
+    assert call["model"] == ai.WORDS_MODEL and "door installation 300" in call["input"] and "price = total / qty" in call["instructions"]
     assert "small service business (any trade)" in call["instructions"]       # no trade chosen yet: neutral
 
 
@@ -64,20 +64,77 @@ def test_empty_text_and_signed_out_are_refused(api):
 
 def test_tidy_up_gives_the_same_words_tidy_one_job_a_line(api, monkeypatch):
     """✨ Tidy up in the task (owner, 2026-12-12): what was said or typed comes back tidy, in the same language."""
-    fake_ai = use_fake(monkeypatch, answer=ai.AiNote(text="- Поменять смеситель на кухне\n- Покрасить входную дверь\n"))
+    fake_ai = use_fake(monkeypatch, answer=ai.AiNote(text="- Поменять смеситель на кухне\n- Покрасить входную дверь\n",
+                                                     unclear=[]))
     r = api.post("/api/ai/note", json={"text": "ну короче поменять смеситель на кухне потом это дверь входную покрасить"})
-    assert r.status_code == 200 and r.json() == {"text": "- Поменять смеситель на кухне\n- Покрасить входную дверь"}
+    assert r.status_code == 200
+    assert r.json() == {"text": "- Поменять смеситель на кухне\n- Покрасить входную дверь", "unclear": []}
     call = fake_ai.calls[0]
-    assert call["model"] == ai.TEXT_MODEL and call["input"].startswith("ну короче поменять смеситель")
+    assert call["model"] == ai.WORDS_MODEL and call["input"].startswith("ну короче поменять смеситель")
     rules = call["instructions"]
-    assert "Keep his language and EVERY fact" in rules and "add nothing" in rules and 'drop filler words ("ну"' in rules
+    assert "Keep the note's language and EVERY fact" in rules and "add nothing" in rules and 'drop filler words ("ну"' in rules
     assert 'one per line, each starting with "- "' in rules and "typed in a hurry" in rules
-    use_fake(monkeypatch, answer=ai.AiNote(text="- Повесить телевизор 65 дюймов на бетонную стену."))
+    use_fake(monkeypatch, answer=ai.AiNote(text="- Повесить телевизор 65 дюймов на бетонную стену.", unclear=[]))
     r = api.post("/api/ai/note", json={"text": "повесить телевизор 65 дюймов на бетонную стену"})
-    assert r.json() == {"text": "Повесить телевизор 65 дюймов на бетонную стену."}   # one job: no list mark
+    assert r.json()["text"] == "Повесить телевизор 65 дюймов на бетонную стену."   # one job: no list mark
     use_fake(monkeypatch, error=RuntimeError("quota"))                    # no AI: the words stay as they are
     r = api.post("/api/ai/note", json={"text": "дверь покрасить"})
     assert r.status_code == 503 and "not available" in r.json()["detail"]
+
+
+def test_a_word_heard_wrong_is_asked_about_not_guessed(api, monkeypatch):
+    """Owner, 2026-12-13: "не расслышал какие-то слова, вставляет вообще что-то не связанное с темой… должен уточнять
+    эти слова". A word the AI is not sure of stays as heard and comes back with its guesses; the app asks."""
+    fake_ai = use_fake(monkeypatch, answer=ai.AiNote(
+        text="Повесить телевизор и проверить пердел у входной двери.",
+        unclear=[ai.AiUnclear(heard="пердел", options=["порог", "Пердел", "порог", "ригель", "притвор", "петли"]),
+                 ai.AiUnclear(heard="тюль", options=["шланг"]),        # not in the note: no question
+                 ai.AiUnclear(heard="телевизор", options=[]),          # no guess: no question
+                 ai.AiUnclear(heard="пердел", options=["предел"])]))   # the same word twice: one question
+    r = api.post("/api/ai/note", json={"text": "повесить телевизор и проверить пердел у входной двери",
+                                       "job": "The sheet's lines: Установка телевизора"})
+    assert r.json() == {"text": "Повесить телевизор и проверить пердел у входной двери.",
+                        "unclear": [{"heard": "пердел", "options": ["порог", "ригель", "притвор"]}]}
+    rules = fake_ai.calls[0]["instructions"]
+    assert ai.HEARD_WRONG in rules and "a wrong word is worse than the word as heard" in rules
+    assert "When ONE word clearly fits, fix it without asking" in rules and "At most 3 in `unclear`" in rules
+    assert "WHERE: the job's \"What to do\": a note for the worker themselves" in rules   # the task, not the client's
+    assert rules.endswith("THE JOB (its other words, only to understand this job; never copy them into your answer):\n"
+                          "The sheet's lines: Установка телевизора")
+    many = [{"heard": w, "options": ["x"]} for w in ("a", "b", "c", "d")]
+    assert [u["heard"] for u in ai.clean_unclear("a b c d", many)] == ["a", "b", "c"]   # few questions for a tired person
+
+
+def test_the_lines_know_the_estimate_or_the_invoice_and_the_job(api, monkeypatch):
+    """Owner, 2026-12-13: "учитывать контекст и форму, в зависимости от того, в таске это, в инвойсе или в эстимейте"."""
+    answer = ai.AiLines(lines=[ai.AiLine(text="Замена смесителя", qty=1, price=150, kind="work", question="",
+                                         suggestion="", ask_included=False)])
+    fake_ai = use_fake(monkeypatch, answer=answer)
+    api.post("/api/ai/lines", json={"text": "поменять смесь и тель 150", "place": "estimate",
+                                    "job": "What to do: Поменять смеситель на кухне"})
+    api.post("/api/ai/lines", json={"text": "поменял смесь и тель 150", "place": "invoice"})
+    estimate, invoice = (call["instructions"] for call in fake_ai.calls)
+    assert "WHERE: the job's ESTIMATE" in estimate and "What to do: Поменять смеситель на кухне" in estimate
+    assert "WHERE: the job's INVOICE" in invoice and "THE JOB (its other words" not in invoice
+    assert ai.HEARD_WRONG in estimate and "wrong or a typo you can't fix with confidence" in estimate
+    assert api.post("/api/ai/lines", json={"text": "x", "place": "receipt"}).status_code == 422
+    assert ai.job_words("", "") == "" and ai.job_words("task", "  ") == "\n\nWHERE: " + ai.PLACES["task"] + "."
+
+
+def test_the_usual_model_answers_when_the_bigger_one_fails(api, monkeypatch):
+    """The bigger model may be down, or not open to the server's key: the words are still tidied (by the usual one)."""
+    calls = []
+
+    def parse(**kw):
+        calls.append(kw["model"])
+        if kw["model"] == ai.WORDS_MODEL:
+            raise RuntimeError("model not found")
+        return NS(output_parsed=ai.AiNote(text="Покрасить дверь.", unclear=[]))
+
+    monkeypatch.setattr(ai, "_client", lambda: NS(responses=NS(parse=parse)))
+    r = api.post("/api/ai/note", json={"text": "дверь покрасить"})
+    assert r.status_code == 200 and r.json()["text"] == "Покрасить дверь."
+    assert calls == [ai.WORDS_MODEL, ai.TEXT_MODEL]
 
 
 # ---------- step 7 part 2: the PDF in the document language ----------

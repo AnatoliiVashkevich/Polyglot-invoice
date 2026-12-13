@@ -6,6 +6,7 @@ import * as SecureStore from '@/lib/storage';
 import { t } from '@/i18n';
 import { accessToken, api, API_URL } from '@/lib/api';
 import { Alert } from '@/lib/alert-queue';
+import type { Unclear } from '@/lib/ai-text';
 import type { AiLine } from '@/lib/voice-lines';
 import { audioFileName } from '@/lib/web-download';
 
@@ -51,12 +52,16 @@ export async function voiceToText(uri: string): Promise<string> {
   return ((await res.json()) as { text: string }).text;
 }
 
-/** 🎤 Words said by voice → the same words, tidy (punctuation, no "uh"). */
-export async function tidyNote(text: string): Promise<string> {
-  return (await api<{ text: string }>('/api/ai/note', { method: 'POST', body: { text } })).text;
+/** ✨ The task's words → the same words, tidy (punctuation, no "uh"), and the words the AI was not sure of, to ask
+ *  about. job: the job's other words (lib/ai-text.ts jobWords), so a word heard wrong is read in this job's sense. */
+export async function tidyNote(text: string, job = ''): Promise<{ text: string; unclear: Unclear[] }> {
+  const got = await api<{ text: string; unclear?: Unclear[] }>('/api/ai/note', { method: 'POST', body: { text, job: job.slice(0, 4000) } });
+  return { text: got.text, unclear: got.unclear ?? [] };
 }
 
-/** 🎤 on the sheet: the work said in words → the AI's lines, in the same words and language (lib/voice-lines.ts). */
-export async function wordsToLines(text: string): Promise<AiLine[]> {
-  return (await api<{ lines: AiLine[] }>('/api/ai/lines', { method: 'POST', body: { text: text.slice(0, 4000) } })).lines;
+/** 🎤 on the sheet: the work said in words → the AI's lines, in the same words and language (lib/voice-lines.ts).
+ *  place: the tab the words were said on; job: the job's other words. */
+export async function wordsToLines(text: string, place: 'estimate' | 'invoice', job = ''): Promise<AiLine[]> {
+  const body = { text: text.slice(0, 4000), place, job: job.slice(0, 4000) };
+  return (await api<{ lines: AiLine[] }>('/api/ai/lines', { method: 'POST', body })).lines;
 }
