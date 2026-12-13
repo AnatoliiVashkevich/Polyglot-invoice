@@ -147,6 +147,14 @@ their part, with the date.
   - a date after today stays empty, and the person picks the day (as before);
   - on the owner's receipt, as the site sends it: before, 4 reads gave Nov 26, 2026 once and Dec 11, 2025 three
     times; now 10 of 10 give Dec 11, 2026.
+- **2026-12-12: the receipt photo card has two clear buttons.** The owner: the "Save / Share" link "вообще
+  непонятно, что это отдельно от взять новое фото, и криво как-то нарисовано", and "Нам надо кнопку, где несколько
+  вариантов будет… сделать фото, либо взять с галереи, или там PDF". Approved from pictures ("Да"):
+  - under the receipt's picture, two full-width buttons: "🔄 Заменить чек" and "📤 Сохранить / Поделиться" (the
+    words fit in every language);
+  - "Заменить чек" asks where the new one comes from: 📷 take a photo, 🖼 choose from photos, 📄 choose a file (PDF);
+  - next to the picture: the AI's note after reading, otherwise "Нажмите на чек, чтобы открыть его.";
+  - the receipt opened big: "📤 Сохранить / Поделиться" in place of the bare ⬇︎.
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;

@@ -1,6 +1,6 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-12 (a receipt's date is read as printed). Update this file at the end of every session.
+Last updated: 2026-12-12 (the receipt photo card's two buttons). Update this file at the end of every session.
 
 ## Status
 **2026-12-09: step 1 of the new app "Блокнот мастера" is built** (`docs/PLAN.md` step 1), pushed to `main`, and
@@ -213,6 +213,17 @@ receipt of 12/11/26; `docs/decisions.md`). Committed, not pushed yet: the owner 
 - The receipt already saved with the wrong date (Lowe's $302.57, shown as Nov 26) stays as it is: the owner fixes
   its date by hand (his data is never changed by Claude).
 
+**2026-12-12: the receipt photo card has two clear buttons** (the owner: "Save / Share" looked like part of "Take a
+new photo" and was drawn crooked; one button should give a choice: photo, gallery or PDF; `docs/decisions.md`).
+Approved from pictures ("Да"). Committed, not pushed yet: it goes with the date fix when the owner says "Отправить".
+- Web (`app/expense.tsx`): under the thumbnail, full-width `BigButton`s "🔄 Replace the receipt" (`kind="second"`,
+  opens `askChoice`: camera / library / file → the existing `takePhoto`) and "📤 Save / Share" (`kind="quiet"`).
+  Next to the thumbnail: the AI's note, or the hint "Tap the receipt to open it.". The big view's ⬇︎ is now
+  "📤 Save / Share". The text "Take a new photo" is gone; the new texts are in all 4 dictionaries.
+- Checked: the tests (server 136, web 138, types, lint); the demo in English and Russian: a new receipt read by the
+  AI, a saved expense, the choice sheet, the big view. The first try put the buttons in the narrow column next to
+  the thumbnail: "📤 Сохранить / Поделиться" broke into two crooked lines, so they went full width.
+
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
    - It adds the new `entries` table.
@@ -263,7 +274,8 @@ receipt of 12/11/26; `docs/decisions.md`). Committed, not pushed yet: the owner 
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. Push the receipt date fix when the owner says so; then the owner scans a receipt again and checks the date.
+0. Push the receipt date fix and the photo card's buttons when the owner says so; then the owner scans a receipt
+   again and checks the date, and tries "Заменить чек" (photo, gallery, PDF) and "Сохранить / Поделиться".
    - The owner's test of the keyboard fix on the iPhone (on the site): tap "What to do" in a task, a field on
      Estimate and on Invoice: each stays above the keyboard, with "Done" just over it.
    - The owner doesn't like the Money screen as a whole (2026-12-12, a screenshot with "SPENT $0" circled): "Не

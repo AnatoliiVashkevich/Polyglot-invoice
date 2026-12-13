@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { askChoice } from '@/components/choice-host';
 import { BigButton, Chip, Field } from '@/components/form';
 import { FormBar } from '@/components/form-bar';
 import { t } from '@/i18n';
@@ -160,6 +161,17 @@ export default function ExpenseScreen() {
     }
   };
 
+  // 🔄 another receipt in place of this one: a photo, one from the gallery, or a PDF (owner, 2026-12-12: "Нам надо
+  // кнопку, где несколько вариантов будет… сделать фото, либо взять с галереи, или там PDF")
+  const replaceReceipt = async () => {
+    const from = await askChoice(t('Replace the receipt'), [
+      { key: 'camera', icon: '📷', title: t('Take a photo of the receipt') },
+      { key: 'library', icon: '🖼', title: t('Choose from photos') },
+      { key: 'file', icon: '📄', title: t('Choose a file (PDF)') },
+    ]);
+    if (from === 'camera' || from === 'library' || from === 'file') await takePhoto(from);
+  };
+
   const changed = editing
     ? !!newPhoto ||
       parseMoney(amount) !== editing.amount ||
@@ -241,36 +253,38 @@ export default function ExpenseScreen() {
           {/* the receipt photo */}
           {shownPhoto ? (
             <View style={[styles.photoCard, { backgroundColor: colors.card, borderColor: colors.line }]}>
-              {shownPdf ? (
-                <Pressable
-                  onPress={openPdf}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('PDF receipt')}
-                  style={[styles.thumb, styles.pdf, { backgroundColor: colors.bg, borderColor: colors.line }]}>
-                  <Text style={styles.pdfIcon}>📄</Text>
-                  <Text style={[styles.note, { color: colors.text }]}>PDF</Text>
-                </Pressable>
-              ) : (
-                <Pressable onPress={() => setBigPhoto(true)} accessibilityRole="imagebutton" accessibilityLabel={t('Receipt photo')}>
-                  <Image source={shownPhoto} style={styles.thumb} contentFit="cover" />
-                </Pressable>
-              )}
-              <View style={{ flex: 1, gap: 8 }}>
-                {reading ? (
-                  <View style={styles.readingRow}>
-                    <ActivityIndicator color={colors.accent} />
-                    <Text style={[styles.note, { color: colors.text }]}>{t('Reading the receipt…')}</Text>
-                  </View>
+              <View style={styles.photoRow}>
+                {shownPdf ? (
+                  <Pressable
+                    onPress={openPdf}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('PDF receipt')}
+                    style={[styles.thumb, styles.pdf, { backgroundColor: colors.bg, borderColor: colors.line }]}>
+                    <Text style={styles.pdfIcon}>📄</Text>
+                    <Text style={[styles.note, { color: colors.text }]}>PDF</Text>
+                  </Pressable>
                 ) : (
-                  !!readNote && <Text style={[styles.note, { color: colors.text }]}>{readNote}</Text>
+                  <Pressable onPress={() => setBigPhoto(true)} accessibilityRole="imagebutton" accessibilityLabel={t('Receipt photo')}>
+                    <Image source={shownPhoto} style={styles.thumb} contentFit="cover" />
+                  </Pressable>
                 )}
-                <Pressable onPress={() => takePhoto('camera')} hitSlop={8} accessibilityRole="button" disabled={reading}>
-                  <Text style={[styles.link, { color: colors.accent }]}>📷 {t('Take a new photo')}</Text>
-                </Pressable>
-                <Pressable onPress={shareReceipt} hitSlop={8} accessibilityRole="button" disabled={reading}>
-                  <Text style={[styles.link, { color: colors.accent }]}>⬇︎ {t('Save / Share')}</Text>
-                </Pressable>
+                <View style={{ flex: 1 }}>
+                  {reading ? (
+                    <View style={styles.readingRow}>
+                      <ActivityIndicator color={colors.accent} />
+                      <Text style={[styles.note, { color: colors.text }]}>{t('Reading the receipt…')}</Text>
+                    </View>
+                  ) : readNote ? (
+                    <Text style={[styles.note, { color: colors.text }]}>{readNote}</Text>
+                  ) : (
+                    <Text style={[styles.note, { color: colors.muted }]}>{t('Tap the receipt to open it.')}</Text>
+                  )}
+                </View>
               </View>
+              {/* two separate buttons, as wide as the card, so the words fit in every language (owner, 2026-12-12:
+                  the two links looked like one thing and were drawn crooked) */}
+              <BigButton kind="second" title={`🔄 ${t('Replace the receipt')}`} onPress={() => void replaceReceipt()} disabled={reading} />
+              <BigButton kind="quiet" title={`📤 ${t('Save / Share')}`} onPress={() => void shareReceipt()} disabled={reading} />
             </View>
           ) : (
             <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.line }]}>
@@ -349,7 +363,7 @@ export default function ExpenseScreen() {
           </ScrollView>
           <View style={[styles.bigBar, { top: insets.top + 8 }]}>
             <Pressable onPress={shareReceipt} hitSlop={10} accessibilityRole="button" style={styles.bigBtn}>
-              <Text style={styles.bigBtnText}>⬇︎ {t('Save / Share')}</Text>
+              <Text style={styles.bigBtnText}>📤 {t('Save / Share')}</Text>
             </Pressable>
             <Pressable onPress={() => setBigPhoto(false)} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('Close')} style={styles.bigBtn}>
               <Text style={styles.bigBtnText}>✕</Text>
@@ -369,13 +383,13 @@ const styles = StyleSheet.create({
   topTitle: { fontSize: 15, fontWeight: '600' },
   content: { padding: 16, gap: 12, paddingBottom: 40 },
   card: { borderRadius: radius.md, borderWidth: 1, padding: 14, gap: 10 },
-  photoCard: { flexDirection: 'row', gap: 12, borderRadius: radius.md, borderWidth: 1, padding: 12, alignItems: 'center' },
+  photoCard: { gap: 10, borderRadius: radius.md, borderWidth: 1, padding: 12 },
+  photoRow: { flexDirection: 'row', gap: 12, alignItems: 'center' },
   thumb: { width: 84, height: 112, borderRadius: radius.sm },
   pdf: { borderWidth: 1, alignItems: 'center', justifyContent: 'center', gap: 4 },
   pdfIcon: { fontSize: 34 },
   readingRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   note: { fontSize: 14 },
-  link: { fontSize: 15, fontWeight: '700' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
