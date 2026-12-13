@@ -779,17 +779,21 @@ def read_receipt(image: bytes, mime: str, today: str, trade: str = "", lang: str
     # a PDF (an emailed receipt) goes as a file, a photo as an image
     part = ({"type": "input_file", "filename": "receipt.pdf", "file_data": encoded} if mime == "application/pdf"
             else {"type": "input_image", "image_url": encoded})
-    try:
-        res = _client().responses.parse(
-            model=RECEIPT_MODEL, instructions=rules, text_format=AiReceipt,
-            input=[{"role": "user", "content": [{"type": "input_text", "text": "Read this receipt."},
-                                                part]}])
-        got = res.output_parsed
-    except AiUnavailable:
-        raise
-    except Exception as e:
-        log.warning("AI receipt failed: %s", e)
-        raise AiUnavailable("The AI could not read the receipt right now.") from e
+    # the bigger model first; if it fails (down, or not open to this key), the usual one still reads the receipt
+    for model in dict.fromkeys((RECEIPT_MODEL, TEXT_MODEL)):
+        try:
+            res = _client().responses.parse(
+                model=model, instructions=rules, text_format=AiReceipt,
+                input=[{"role": "user", "content": [{"type": "input_text", "text": "Read this receipt."},
+                                                    part]}])
+            got = res.output_parsed
+            break
+        except AiUnavailable:
+            raise
+        except Exception as e:
+            log.warning("AI receipt failed (%s): %s", model, e)
+    else:
+        raise AiUnavailable("The AI could not read the receipt right now.")
     if not got or not got.readable:
         raise AiUnavailable("I couldn't read this receipt. Please take a clearer photo, or type it in.")
     return clean_receipt(got.model_dump(), today)

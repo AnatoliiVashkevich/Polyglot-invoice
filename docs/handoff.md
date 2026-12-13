@@ -232,7 +232,7 @@ same Lowe's receipt, after the date fix was on the site; `docs/decisions.md`). C
 the three buttons below when the owner says "Отправить". The owner asked whether removing the description saves tokens
 (about 1%: no), so it stays.
 - Server (`ai.py`): `RECEIPT_MODEL` (env `AI_RECEIPT_MODEL`, default `gpt-5.4`) reads receipts; everything else
-  stays on `TEXT_MODEL`. `AiReceipt.items_printed`: the item lines as printed, written before the description and not
+  stays on `TEXT_MODEL`. If the bigger model fails (down, or not open to Render's key), `TEXT_MODEL` reads it. `AiReceipt.items_printed`: the item lines as printed, written before the description and not
   kept. The description rule: the main things, the biggest spend first, alike things as one, 8 at most, only what is
   on the receipt.
 - Checked: the tests (server 137, web 138, types, lint); the real AI on the owner's receipt photo (allowed), as the

@@ -79,6 +79,25 @@ def test_what_was_bought_is_named_from_the_lines_by_the_bigger_model(api, monkey
         assert words in ai.RECEIPT_RULES, words
 
 
+def test_the_usual_model_reads_it_when_the_bigger_one_fails(api, monkeypatch):
+    """The bigger model may be down, or not open to the server's key: the receipt is still read (by the usual one)."""
+    answer = FakeResponses(answer=ai.AiReceipt(readable=True, store="Shell", date_printed="12/01/26", date="2026-12-01",
+                                               amount=40, category="Gas and vehicle", items_printed=[],
+                                               description="Gas"))
+    calls = []
+
+    def parse(**kw):
+        calls.append(kw["model"])
+        if kw["model"] == ai.RECEIPT_MODEL:
+            raise RuntimeError("model not found")
+        return answer.parse(**kw)
+
+    monkeypatch.setattr(ai, "_client", lambda: NS(responses=NS(parse=parse)))
+    r = api.post("/api/ai/receipt", files={"photo": JPEG})
+    assert r.status_code == 200 and r.json()["store"] == "Shell"
+    assert calls == [ai.RECEIPT_MODEL, ai.TEXT_MODEL]
+
+
 def test_unreadable_photos_and_bad_files_are_said_plainly(api, monkeypatch):
     fake_reader(monkeypatch, readable=False)
     r = api.post("/api/ai/receipt", files={"photo": JPEG})
