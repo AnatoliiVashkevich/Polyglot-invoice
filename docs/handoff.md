@@ -334,6 +334,10 @@ Calendar kept the old mark; "в других местах его тоже мен
   декабря" (the browser's own range format, two dates when it has none).
 - Checked: the web checks (153 tests, types, lint); the demo in Russian at 390 and 320 px and in English: the five
   views (Day, Week, Month, each filter), a tap on the 8th in Week ("Неделя: 6–12 декабря").
+- Pushed to `main` together with "a change shows everywhere at once" (08f1619, 64d96ce). Only the site redeployed
+  (no server change): Render said success; the site's `entry-*.js` has "Needs attention", "Week: {range}" and the
+  calendar's `t("Needs attention")` with the filter, and the `clients\/tidy` rule of the status fix. The calendar's
+  code is in `entry-*.js` now, not in a file of its own.
 
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
