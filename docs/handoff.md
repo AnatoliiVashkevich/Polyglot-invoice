@@ -1,7 +1,8 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-13 (a change shows on every screen at once; the calendar's Day / Week / Month and its filter;
-the status at the top, "Вложения", "✨ Структурировать текст"). Update this file at the end of every session.
+Last updated: 2026-12-13 (one button "＋ Добавить расход" on Expenses; a change shows on every screen at once; the
+calendar's Day / Week / Month and its filter; the status at the top, "Вложения", "✨ Структурировать текст"). Update
+this file at the end of every session.
 
 ## Status
 **2026-12-09: step 1 of the new app "Блокнот мастера" is built** (`docs/PLAN.md` step 1), pushed to `main`, and
@@ -160,6 +161,8 @@ its text: tap the name, the phone, the email, the address, then "Примени�
 3. Expenses: "＋ Without a receipt" opens a screen that starts with the big "Take a photo of the receipt", and a
    receipt from the photos or a PDF from email is only behind that button. The idea: the tab's second button becomes
    "＋ Add expense", and the screen's three big buttons become one row of small ones above the form.
+   Done another way on 2026-12-13 (the owner's own requests): one "＋ Добавить расход" with the four ways in the
+   app's list, and one "📎 Добавить чек" in the form.
 4. The task's job address shows in full (2 lines); now the end is cut off.
 5. The note on top of Expenses ("Only receipts you add here…") shows only while the list is empty.
 
@@ -339,6 +342,16 @@ Calendar kept the old mark; "в других местах его тоже мен
   calendar's `t("Needs attention")` with the filter, and the `clients\/tidy` rule of the status fix. The calendar's
   code is in `entry-*.js` now, not in a file of its own.
 
+**2026-12-13, later: one button "＋ Добавить расход" on Expenses** (the owner: "Давай сделаем одну кнопку «Добавить
+расход». И по нажатию на нее будет выпадать как раз вот эти 4 варианта"; `docs/decisions.md`). Not pushed yet.
+- `app/(tabs)/expenses.tsx`: the three big buttons and the small "✏️ Ввести вручную" became one "＋ Добавить расход".
+  A tap opens the app's list (`askChoice`): 📷 Сфоткать чек, 🖼 Выбрать из фото, 📄 Выбрать файл (PDF), ✏️ Ввести
+  вручную. The camera or the file window opens from the tap in the list, as "Заменить чек" and the task's "📎
+  Добавить фото или файл" do (a browser opens them only from a tap).
+- Checked: the web checks (153 tests, types, lint); the demo in Russian at 390 px: the list, and each of the four
+  ways (✏️ → the empty form; 📷, 🖼 and 📄 → the form with the photo read). Not checked: a real iPhone's camera from
+  the list (the owner checks on the site).
+
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
    - It adds the new `entries` table.
@@ -366,7 +379,7 @@ Calendar kept the old mark; "в других местах его тоже мен
    - ＋ New entry: pick or add a client, write what was done, the amount, then ⏳ Waiting for payment (or ✓ Paid).
      Go back: it is on the calendar.
    - Money: the entry is in "Clients owe me". Try 📨 Remind (Messages opens with the text) and ✓ Paid (and Undo).
-   - Expenses: 📷 Take a photo of a receipt (the AI fills the amount, store and date).
+   - Expenses: ＋ Add an expense → 📷 Take a photo of a receipt (the AI fills the amount, store and date).
    - A client's page: what they owe, Call / Text / Route, the history.
    - ⚙️ (top right on the calendar): the app's language, the business info, and "How clients pay you" (it goes into
      reminders).
@@ -395,6 +408,9 @@ Calendar kept the old mark; "в других местах его тоже мен
      month. День → as before.
    - «Требует внимания» → only what is not closed (also in the calendar's bars); «Закрытые» → paid and no charge;
      tap the same chip again → everything.
+11. **Test "＋ Добавить расход" on the phone** (on the site after the push):
+   - Расходы → ＋ Добавить расход → the list. 📷 Сфоткать чек: the camera opens, and the photo is read into the form.
+     Then 🖼 Выбрать из фото, 📄 Выбрать файл (PDF), and ✏️ Ввести вручную (the empty form). Отмена closes the list.
 
 ## What carries over from the old app
 - Clients, the business info, the signature and expenses carry over (the same tables).
@@ -404,11 +420,12 @@ Calendar kept the old mark; "в других местах его тоже мен
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. The owner's test on the site: items 10 (the calendar's Day / Week / Month and filter) and 9 (a change shows
-   everywhere at once), then 8 (✨ Структурировать текст, the chips on a real phone's keyboard) and 6 (the status at
-   the top, Вложения). If the owner still wants "с даты по дату", the quarter or the year in the calendar (their
-   first message), ask how before building.
-   The owner's test on the site: try 🖼, 📄 and "✏️ Ввести вручную" (→ "📎 Добавить чек").
+0. Ask the owner whether to push "＋ Добавить расход" (item 11), then their test on the site: items 11, 10 (the
+   calendar's Day / Week / Month and filter) and 9 (a change shows everywhere at once), then 8 (✨ Структурировать
+   текст, the chips on a real phone's keyboard) and 6 (the status at the top, Вложения). If the owner still wants
+   "с даты по дату", the quarter or the year in the calendar (their first message), ask how before building.
+   The owner's test on the site: from "＋ Добавить расход", try 🖼, 📄 and "✏️ Ввести вручную" (→ "📎 Добавить
+   чек").
    - Done 2026-12-13: the owner's new scan of the Lowe's receipt on the site read $302.57, Lowe's, Dec 11, 2026, and
      "Red oak square trim, hardware cloth, screws, construction adhesive, return grille, paint and countersink set"
      (right). Most likely the bigger model read it (in the tests the mini one never named the hardware cloth); the

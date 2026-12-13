@@ -180,6 +180,7 @@ their part, with the date.
   - the form without a receipt: one quiet "📎 Добавить чек" (the same choice as "Заменить чек") in place of the three
     big buttons and the long hint;
   - a PDF picked on the site now shows as 📄 (it was an empty picture).
+  - Replaced later that day: one button "＋ Добавить расход" (below).
 - **2026-12-13: ✨ knows where the words are, and marks the words it didn't catch.** The owner: "по этой кнопке
   нужно учитывать контекст и форму, в зависимости от того, в таске это, в инвойсе или в эстимейте"; "не расслышал
   какие-то слова, вставляет вообще что-то не связанное с темой… должен уточнять эти слова". Then, about how to ask:
@@ -253,6 +254,12 @@ their part, with the date.
     дек.").
   - Not built: "с даты по дату", the quarter and the year from the owner's first message (the last one named the
     day, the week, the month and the status). The Money tab has them for the money.
+- **2026-12-13: the Expenses screen has one button, "＋ Добавить расход".** The owner: "у нас во вкладке «Расходы»
+  есть 4 кнопки добавления расхода. Давай сделаем одну кнопку «Добавить расход». И по нажатию на нее будет выпадать
+  как раз вот эти 4 варианта, которые у нас есть сейчас". This replaces "the three ways at once" above.
+  - A tap opens the app's list at the bottom of the screen: "📷 Сфоткать чек", "🖼 Выбрать из фото", "📄 Выбрать файл
+    (PDF)", "✏️ Ввести вручную", and "Отмена". The camera and the photos open straight from the list.
+  - Nothing else changed: the expense form is the same.
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;

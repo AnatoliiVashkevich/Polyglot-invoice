@@ -1,11 +1,13 @@
-// EXPENSES (docs/SPEC.md §3): the main button «📷 Take a photo of a receipt» (the AI reads the amount, the store and
-// the date; the user checks it), «🖼 Choose from photos» and «📄 Choose a file (PDF)» right under it, «✏️ Type it in by
-// hand» for an expense without a receipt, and the list of a period with its total.
+// EXPENSES (docs/SPEC.md §3): one button «＋ Add an expense», and its tap shows the four ways in the app's list:
+// «📷 Take a photo of a receipt» (the AI reads the amount, the store and the date; the user checks it), «🖼 Choose
+// from photos», «📄 Choose a file (PDF)» and «✏️ Type it in by hand» for an expense without a receipt (owner,
+// 2026-12-13). Under it, the list of a period with its total.
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { askChoice } from '@/components/choice-host';
 import { BigButton, Chip } from '@/components/form';
 import { useReloadOnChange } from '@/components/use-fresh';
 import { locale, t } from '@/i18n';
@@ -43,7 +45,7 @@ export default function ExpensesScreen() {
   useFocusEffect(load);
   useReloadOnChange(load); // 🔄 saved anywhere: asked again at once, quietly (components/use-fresh.ts)
 
-  // straight from the tap: a browser opens the camera or the file picker only then
+  // straight from the tap (here, the tap in the list): a browser opens the camera or the file picker only then
   const pick = async (from: 'camera' | 'library' | 'file') => {
     try {
       const uri = await pickReceipt(from);
@@ -55,6 +57,17 @@ export default function ExpensesScreen() {
     }
   };
 
+  const add = async () => {
+    const how = await askChoice(t('Add an expense'), [
+      { key: 'camera', icon: '📷', title: t('Take a photo of a receipt') },
+      { key: 'library', icon: '🖼', title: t('Choose from photos') },
+      { key: 'file', icon: '📄', title: t('Choose a file (PDF)') },
+      { key: 'hand', icon: '✏️', title: t('Type it in by hand') },
+    ]);
+    if (how === 'camera' || how === 'library' || how === 'file') await pick(how);
+    else if (how === 'hand') router.push('/expense');
+  };
+
   return (
     <View style={[styles.screen, { backgroundColor: colors.bg, paddingTop: insets.top + 6 }]}>
       <Text style={[styles.title, { color: colors.text }]}>{t('Expenses')}</Text>
@@ -62,13 +75,9 @@ export default function ExpensesScreen() {
         <Text style={[styles.hint, { color: colors.muted }]}>
           {t('Only receipts you add here go to expenses. Things bought for a client on an invoice are not counted as expenses.')}
         </Text>
-        {/* the three ways at once (owner, 2026-12-13: "Without a receipt" led to the same buttons and one more) */}
-        <BigButton title={`📷 ${t('Take a photo of a receipt')}`} onPress={() => pick('camera')} />
-        <BigButton kind="quiet" title={`🖼 ${t('Choose from photos')}`} onPress={() => pick('library')} />
-        <BigButton kind="quiet" title={`📄 ${t('Choose a file (PDF)')}`} onPress={() => pick('file')} />
-        <Pressable onPress={() => router.push('/expense')} hitSlop={8} accessibilityRole="button" style={styles.byHand}>
-          <Text style={[styles.byHandText, { color: colors.accent }]}>✏️ {t('Type it in by hand')}</Text>
-        </Pressable>
+        {/* one button, the four ways in the app's list (owner, 2026-12-13: "Давай сделаем одну кнопку «Добавить
+            расход». И по нажатию на нее будет выпадать как раз вот эти 4 варианта") */}
+        <BigButton title={`＋ ${t('Add an expense')}`} onPress={() => void add()} />
 
         <View style={styles.chips}>
           {PERIODS.map((p) => (
@@ -108,8 +117,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   title: { fontSize: 32, fontWeight: '800', letterSpacing: -0.5, paddingHorizontal: 16 },
   hint: { fontSize: 14 },
-  byHand: { alignSelf: 'center', paddingVertical: 6, paddingHorizontal: 12 },
-  byHandText: { fontSize: 16, fontWeight: '700' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 },
   total: { borderRadius: radius.md, padding: 12, gap: 2 },
   totalLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.6 },

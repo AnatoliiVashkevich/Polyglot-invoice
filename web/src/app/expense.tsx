@@ -1,7 +1,7 @@
 // 🧾 NEW EXPENSE and an EXPENSE (/expense?id=…), docs/SPEC.md §3. A photo or a PDF of the store receipt (picked on
 // the Expenses screen, or here with "📎 Add the receipt") → the AI reads the store, the date, the total, the category
 // and what was bought → the user checks it → Save. The photo is kept with the expense (proof for taxes). Without a
-// receipt ("✏️ Type it in by hand" on the Expenses screen) the fields are typed. Delete stays at the bottom.
+// receipt ("✏️ Type it in by hand" in the Expenses screen's list) the fields are typed. Delete stays at the bottom.
 import { Modal } from '@/components/web-modal';
 import DateTimePicker from '@/components/date-field';
 import * as Haptics from 'expo-haptics';
@@ -266,8 +266,8 @@ export default function ExpenseScreen() {
               <BigButton kind="quiet" title={`📤 ${t('Save / Share')}`} onPress={() => void shareReceipt()} disabled={reading} />
             </View>
           ) : (
-            // no receipt yet: one button with the three ways (owner, 2026-12-13: the Expenses screen has the three
-            // buttons, and "✏️ Type it in by hand" should not show them all again)
+            // no receipt yet: one button with the three ways (owner, 2026-12-13: the Expenses screen's list just
+            // offered them, and "✏️ Type it in by hand" should not show them all again)
             <BigButton kind="quiet" title={`📎 ${t('Add the receipt')}`} onPress={() => void chooseReceipt(t('Add the receipt'))} />
           )}
 

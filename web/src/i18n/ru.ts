@@ -473,5 +473,6 @@ const ru: Record<string, string> = {
   "Nothing needs attention.": "Ничего не требует внимания.",
   "No closed entries.": "Закрытых записей нет.",
   "New entry on {day}": "Новая запись на {day}",
+  "Add an expense": "Добавить расход", // the Expenses tab's one button (owner, 2026-12-13)
 };
 export default ru;

@@ -474,5 +474,6 @@ const es: Record<string, string> = {
   "Nothing needs attention.": "Nada requiere atención.",
   "No closed entries.": "No hay entradas cerradas.",
   "New entry on {day}": "Nueva entrada para el {day}",
+  "Add an expense": "Añadir un gasto", // the Expenses tab's one button (owner, 2026-12-13)
 };
 export default es;

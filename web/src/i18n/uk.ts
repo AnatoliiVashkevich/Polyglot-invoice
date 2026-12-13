@@ -473,5 +473,6 @@ const uk: Record<string, string> = {
   "Nothing needs attention.": "Ніщо не потребує уваги.",
   "No closed entries.": "Закритих записів немає.",
   "New entry on {day}": "Новий запис на {day}",
+  "Add an expense": "Додати витрату", // the Expenses tab's one button (owner, 2026-12-13)
 };
 export default uk;
