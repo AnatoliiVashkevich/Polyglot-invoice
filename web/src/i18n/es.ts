@@ -386,7 +386,7 @@ const es: Record<string, string> = {
   "Say the work and prices": "Diga el trabajo y los precios",
   "Say or type the work and prices": "Diga o escriba el trabajo y los precios",
   "Put into lines": "Pasar a líneas",
-  "Check the text": "Revisar el texto",
+  "Organize the text": "Organizar el texto",
   "Text tidied up": "Texto arreglado",
   "The text is already tidy.": "El texto ya está bien.",
   "The AI wasn’t sure of the highlighted words: tap one.": "La IA no está segura de las palabras resaltadas: toque una.",

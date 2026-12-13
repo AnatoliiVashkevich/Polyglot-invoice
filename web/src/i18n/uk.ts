@@ -385,7 +385,7 @@ const uk: Record<string, string> = {
   "Say the work and prices": "Скажіть роботу й ціни",
   "Say or type the work and prices": "Скажіть або напишіть роботу й ціни",
   "Put into lines": "Розкласти по рядках",
-  "Check the text": "Перевірити текст",
+  "Organize the text": "Структурувати текст",
   "Text tidied up": "Текст виправлено",
   "The text is already tidy.": "Текст уже в порядку.",
   "The AI wasn’t sure of the highlighted words: tap one.": "ШІ не впевнений у виділених словах: натисніть на слово.",

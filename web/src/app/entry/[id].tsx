@@ -832,10 +832,10 @@ export default function EntryScreen() {
             </VoiceButton>
             {/* ✨ shows once there is text: the empty block stays as it was (owner: "не сильно перегрузить экран"). The
                 owner, 2026-12-13: "Поправить" was not understood, and "Исправить ошибки" would promise that the AI
-                fixes everything ("будут сохранять с косяками документ"): it is a check before the final text, and it
-                can be tapped again ("хочет еще раз нажмет"). */}
+                fixes everything ("будут сохранять с косяками документ"), and it doesn't check either: "Мы его
+                организовываем… структурируем текст с помощью AI". It can be tapped again ("хочет еще раз нажмет"). */}
             {!!form.description.trim() && (
-              <BigButton kind="second" title={`✨ ${t('Check the text')}`} onPress={() => void tidyUp()} busy={tidying} disabled={listening} />
+              <BigButton kind="second" title={`✨ ${t('Organize the text')}`} onPress={() => void tidyUp()} busy={tidying} disabled={listening} />
             )}
           </View>
 

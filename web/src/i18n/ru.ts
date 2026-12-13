@@ -385,7 +385,7 @@ const ru: Record<string, string> = {
   "Say the work and prices": "Скажите работу и цены",
   "Say or type the work and prices": "Скажите или напишите работу и цены",
   "Put into lines": "Разложить по строкам",
-  "Check the text": "Проверить текст",
+  "Organize the text": "Структурировать текст",
   "Text tidied up": "Текст поправлен",
   "The text is already tidy.": "Текст уже в порядке.",
   "The AI wasn’t sure of the highlighted words: tap one.": "ИИ не уверен в выделенных словах: нажмите на слово.",
