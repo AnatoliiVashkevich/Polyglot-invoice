@@ -181,7 +181,7 @@ approved from a picture; `docs/decisions.md`). On the site (8be63d4, pushed on t
   - the real AI on 6 made-up phrases (RU, EN, ES): the language and the facts stay, a list for several jobs.
 
 **2026-12-12: the keyboard no longer covers the field** (the owner: "клавиатура открывается и перекрывает это поле";
-`docs/decisions.md`). Committed, not pushed yet: the owner is asked "Отправить?".
+`docs/decisions.md`). On the site (a195eeb, pushed on the owner's "Да"; the live script has the new code).
 - Web:
   - `components/use-keyboard-room.ts` (started in `app/_layout.tsx`): while the keyboard is open, `#root` is pinned
     to `window.visualViewport` (the part seen above the keyboard), and the focused field is scrolled into it. The
@@ -249,8 +249,14 @@ approved from a picture; `docs/decisions.md`). On the site (8be63d4, pushed on t
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. Push the keyboard fix when the owner says so, then the owner's test on the iPhone: tap "Что сделать" in a task, a
-   field on Смета and on Счёт: each stays above the keyboard, with "Готово" just over the keyboard.
+0. The owner's test of the keyboard fix on the iPhone (on the site): tap "What to do" in a task, a field on Estimate
+   and on Invoice: each stays above the keyboard, with "Done" just over it.
+   - The owner doesn't like the Money screen as a whole (2026-12-12, a screenshot with "SPENT $0" circled): "Не
+     нравится мне этот раздел в целом. Но пока не придумал что делать. Какую информацию и где отображать как
+     называть". Nothing decided. "Spent" = the receipts from Expenses dated in the period (none in December). Also
+     seen: "This month" lists a Nov 30 job, because Earned counts by the day paid. Claude offered to draw 2–3
+     variants; wait for the owner's answer and change nothing before it.
+   - The owner's screenshot shows the app in English, in Chrome on the iPhone (not the home-screen app).
    - The owner's test of "✨ Tidy up" (on the site): a task → say or type "What to do" → ✨ Tidy up (and Undo);
      Estimate → type the work → ✨ Put into lines; 🎤 there now writes the words into the field first.
    - The owner's test of "the tabs open at once" (on the site): open the site, wait for the calendar, then tap
