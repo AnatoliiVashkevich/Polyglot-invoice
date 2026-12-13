@@ -263,8 +263,7 @@ by hand" and "Add the receipt", and no "Without a receipt").
 
 **2026-12-13: ✨ knows where the words are and marks the words it didn't catch; the task's buttons say what they do**
 (the owner: "вставляет вообще что-то не связанное с темой… должен уточнять эти слова"; "я вообще не понимаю, что это
-обозначает"; `docs/decisions.md`). Built in the local demo, committed, NOT pushed: the owner was sent pictures and
-asked "Так понятнее?".
+обозначает"; `docs/decisions.md`). Built in the local demo; pushed with the next change (a42e989).
 - Server (`ai.py`):
   - `PLACES` + `job_words(place, job)`: where the words are (task / estimate / invoice) and the job's other words, at
     the end of the instructions;
@@ -293,8 +292,9 @@ asked "Так понятнее?".
 
 **2026-12-13, later: the status at the top, "Вложения" at the bottom, "✨ Структурировать текст"** (the owner: "статус…
 его не найдешь"; "отдельный раздел Attachments… где-то внизу"; not "Исправить ошибки"; "надо оставить эту
-кнопку"; `docs/decisions.md`). Built in the local demo, committed, NOT pushed: the owner was sent pictures and
-asked "Так нормально?".
+кнопку"; `docs/decisions.md`). The owner saw the pictures: "Да, все, замечательно. Давай на сайт." Pushed to
+`main` (a42e989), and the site runs it: Render said success for both; the site's `entry-*.js` has "Organize the
+text", "Attachments" and no "Fix the text"; the server's `/openapi.json` shows `AiText` with `place` and `job`.
 - `app/entry/[id].tsx`:
   - the status is a colored button at the top right, next to "‹ Назад" (`statusFill`, `styles.statusPill`); a tap
     opens `pickStatus` as before. The Money block lost its status row and keeps "Оплатить до" / "Когда
@@ -339,7 +339,8 @@ asked "Так нормально?".
      reminders).
 
 6. **Test the task screen on the phone** (no database update needed):
-   - Open a task: the blocks Куда ехать · Когда · Что сделать · Деньги.
+   - Open a task: the blocks Куда ехать · Когда · Что сделать · Деньги · Вложения. The status is the colored button
+     at the top right: tap it, pick ✓ Оплачено, it turns green (then Сохранить запись).
    - Вложения (at the bottom) → 📎 Добавить фото или файл → Фото (take one or pick one), then 📄 PDF-файл. Tap
      Сохранить запись and open the task again: they are there. A tap on the photo opens it big; ✕ removes it
      (Отменить in the note).
@@ -347,6 +348,11 @@ asked "Так нормально?".
    - Смета or Счёт → 🎤 → say work without prices ("замена унитаза и покраска стен").
    - The list "ИИ понял так" shows each job with the AI's range; then tap "Вставить с ценами ИИ".
    - Each line gets a price that isn't round ($80–400 → $132), with "ИИ: $80–400" under it.
+8. **Test "✨ Структурировать текст" on the phone** (on the site now):
+   - A task → Что сделать → 🎤 → say a messy note with a trade word said unclearly → ✨ Структурировать текст.
+   - One job a line; the words the AI isn't sure of are yellow. Tap one: its variants show under the text as chips
+     (the keyboard must not cover them). Tap a chip, or erase the word and type: the yellow goes.
+   - Смета → 🎤 → ✨ Разложить по строкам: a word it isn't sure of is asked about under its line.
 
 ## What carries over from the old app
 - Clients, the business info, the signature and expenses carry over (the same tables).
@@ -356,7 +362,8 @@ asked "Так нормально?".
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. The owner's answer on the pictures of the status at the top and "Вложения" ("Так нормально?"); push only when the owner says so (4 earlier commits wait too). Then the calendar:
+0. The owner's test on the site: item 8 (✨ Структурировать текст, the marked words and their chips on a real
+   phone's keyboard) and item 6 (the status at the top, Вложения). Then the calendar:
    - the owner, 2026-12-13: "в календаре пропало отображение записей за периоды. С такой-то даты по такую-то, за
      этот год, за квартал, за месяц… Может быть, потом добавим фильтры… по статусу". Look at what the old web app
      had (`git show 472a226^:web/src/components/report-sheet.tsx`, the old calendar's filters in 48c18a5), draw it,
