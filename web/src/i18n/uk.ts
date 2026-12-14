@@ -506,6 +506,5 @@ const uk: Record<string, string> = {
   "The report is in your Downloads.": "Звіт у «Завантаженнях».",
   "Could not make the report. Please try again.": "Не вдалося створити звіт. Спробуйте ще раз.",
   "PDF language": "Мова PDF",
-  "Preview": "Перегляд",
 };
 export default uk;

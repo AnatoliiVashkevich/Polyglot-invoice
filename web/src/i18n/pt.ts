@@ -506,6 +506,5 @@ const pt: Record<string, string> = {
   "The report is in your Downloads.": "O relatório está em Downloads.",
   "Could not make the report. Please try again.": "Não foi possível criar o relatório. Tente novamente.",
   "PDF language": "Idioma do PDF",
-  "Preview": "Visualizar",
 };
 export default pt;

@@ -506,6 +506,5 @@ const ru: Record<string, string> = {
   "The report is in your Downloads.": "Отчёт в «Загрузках».",
   "Could not make the report. Please try again.": "Не получилось сделать отчёт. Попробуйте ещё раз.",
   "PDF language": "Язык PDF",
-  "Preview": "Просмотр",
 };
 export default ru;

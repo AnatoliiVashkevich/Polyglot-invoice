@@ -451,15 +451,23 @@ their part, with the date.
   настройка находится"; then, to Claude's options: "Да, пусть будет строчка язык PDF. По умолчанию английский
   выбран".
   - On «Смета» and «Счёт», right above «📄 Отправить PDF»: «🌐 Язык PDF  English ▾». A tap opens the app's list of
-    the five languages (the picked one ✓, the client's own marked «Язык клиента»). The PDF and «👁 Просмотр» (see
-    below) use the language picked (`lib/pdf-lang.ts`; the server: `GET /api/entries/{id}/pdf?lang=`).
+    the five languages (the picked one ✓, the client's own marked «Язык клиента»). The PDF is made in the language
+    picked (`lib/pdf-lang.ts`; the server: `GET /api/entries/{id}/pdf?lang=`). The same day the row moved into the
+    PDF window (below).
   - Claude's choices (the owner may change them): each time a task opens, it starts with English (the choice is not
     remembered); the letter that goes with the PDF on a computer, the signature window and the reminders stay in
     the client's language; the new-client form says just «Язык клиента» (it said «для напоминаний и документов»).
-- **2026-12-14: «👁 На моём языке» is now «👁 Просмотр».** The owner, right after «🌐 Язык PDF»: "В интерфейсе тогда
-  надо на моем языке изменить просто на просмотр". The button opens the PDF just as the client gets it (in the
-  language picked), only to look: that window has no «📤 Отправить». The check of the translation (the client's PDF
-  translated back into the user's language) is gone from the app; the server still can (`?check=`).
+- **2026-12-14: the PDF's language is picked in the PDF window, and «👁 На моём языке» is gone.** The owner first
+  asked to rename «На моём языке» to «Просмотр», then: "могли бы сразу просто в предпросмотре сделать выбор языка…
+  меняешь язык перед отправкой, получается, и отправляешь. Язык по умолчанию английский… кнопка тогда In My Language
+  не нужна… у нас есть предпросмотр с возможностью поменять язык"; where in the window: "не знаю даже, где удобнее…
+  делай так, как ты придумал… там посмотрим".
+  - The sheet: «📄 Отправить PDF» (and «✍️ Подпись» on the estimate). It opens the PDF window: the PDF, then «🌐 Язык
+    PDF  English ▾» and «📤 Отправить». Another language makes the PDF again in it, right there.
+  - Claude's choices (the owner may change them): the row is at the bottom, right above «📤 Отправить» (the owner
+    first thought of the top); English each time the task opens, and the language picked stays while the task is
+    open. The check of the translation (the client's PDF translated back into the user's language) is gone from the
+    app; the server still can (`?check=`).
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;
@@ -524,10 +532,10 @@ their part, with the date.
   next number continues from the highest. The number can't be typed by hand yet (ask the owner if they want to
   continue their own numbering from another app).
 - **The PDF's language:** the client's language, else the documents' language, else English. It shows on top of the
-  sheet ("PDF language: English"). (Replaced 2026-12-14 by the owner's «🌐 Язык PDF» above «📄 Отправить PDF»,
+  sheet ("PDF language: English"). (Replaced 2026-12-14 by the owner's «🌐 Язык PDF» in the PDF window,
   English unless changed.)
 - **"In my language"** shows what the client reads, translated back into the user's language: a real check of the
-  translation, not just the user's own words. (Replaced 2026-12-14 by the owner's «👁 Просмотр».)
+  translation, not just the user's own words. (Removed 2026-12-14: the PDF window has «🌐 Язык PDF».)
 - **Translations are kept in each line.** Only new or changed lines go to the AI. When the AI can't translate, the PDF
   keeps the user's words and the window says so.
 - **📄 Send PDF opens a preview first**, then "Send": on a phone, the phone's share window; on a computer, Gmail /

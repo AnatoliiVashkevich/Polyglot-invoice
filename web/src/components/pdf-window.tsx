@@ -1,32 +1,41 @@
-// 📄 The PDF window, opened from the sheet (the entry is saved first), with the PDF in the language picked on the
-// sheet (lib/pdf-lang.ts), just as the client gets it:
-//   "Send PDF" → the PDF, and "Send" at the bottom (lib/entry-pdf.ts)
-//   "Preview"  → the same PDF, only to look: no "Send" (owner, 2026-12-14: «На моём языке» became «Просмотр»)
-// The pages fit the screen's width (components/pdf-pages.tsx). Closing it frees the PDF from memory.
+// 📄 The PDF window, opened by «📄 Send PDF» on the sheet (the entry is saved first): the PDF just as the client gets
+// it, then 🌐 PDF language and «📤 Send» (owner, 2026-12-14: "в предпросмотре сделать выбор языка… меняешь язык
+// перед отправкой… и отправляешь. Язык по умолчанию английский"). Another language makes the PDF again, right here
+// (lib/pdf-lang.ts); sending: lib/entry-pdf.ts. The pages fit the screen's width (components/pdf-pages.tsx). Closing
+// it frees the PDF from memory.
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { askChoice } from '@/components/choice-host';
 import { BigButton } from '@/components/form';
 import { PdfPages } from '@/components/pdf-pages';
 import { Modal } from '@/components/web-modal';
 import { LANGUAGES, t } from '@/i18n';
-import type { ClientLang, DocKind } from '@/lib/client-words';
+import { isClientLang, type ClientLang, type DocKind } from '@/lib/client-words';
 import { downloadEntryPdf, sendPdf, type PdfFile, type SendTo } from '@/lib/entry-pdf';
+import { pdfLangChoices } from '@/lib/pdf-lang';
 import { openUrl } from '@/lib/web-links';
 import { radius, SOFT_YELLOW, useColors } from '@/theme';
 
-/** lang: the PDF's language, picked on the sheet; preview: only to look (👁 Preview), no "Send". */
-export type PdfAsk = { id: string; doc: DocKind; lang: ClientLang; preview: boolean };
+export type PdfAsk = { id: string; doc: DocKind };
 
 export function PdfWindow({
   ask,
+  lang,
+  onLang,
+  clientLang,
   sendTo,
   desktop,
   onMade,
   onClose,
 }: {
   ask: PdfAsk | null;
+  /** the PDF's language: English until another is picked (the task screen keeps it while the task is open) */
+  lang: ClientLang;
+  onLang: (lang: ClientLang) => void;
+  /** the language on the client's card ('' = none): marked in the list */
+  clientLang: string;
   sendTo: SendTo;
   desktop: boolean;
   /** the PDF is made: the entry now has its number and remembered translations (the screen loads them) */
@@ -36,8 +45,8 @@ export function PdfWindow({
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const [tries, setTries] = useState(0);
-  // the answer to one request (this ask, this try): a new ask shows the spinner until its own PDF comes
-  const [loaded, setLoaded] = useState<{ ask: PdfAsk; tries: number; file?: PdfFile; error?: string } | null>(null);
+  // the answer to one request (this ask, language and try): a new one shows the spinner until its own PDF comes
+  const [loaded, setLoaded] = useState<{ ask: PdfAsk; lang: ClientLang; tries: number; file?: PdfFile; error?: string } | null>(null);
   const [sending, setSending] = useState(false);
   const madeRef = useRef(onMade);
   useEffect(() => {
@@ -48,21 +57,21 @@ export function PdfWindow({
     if (!ask) return;
     let alive = true;
     let made: PdfFile | null = null;
-    downloadEntryPdf(ask.id, ask.doc, ask.lang)
+    downloadEntryPdf(ask.id, ask.doc, lang)
       .then((f) => {
         made = f;
         if (!alive) return URL.revokeObjectURL(f.uri);
-        setLoaded({ ask, tries, file: f });
+        setLoaded({ ask, lang, tries, file: f });
         madeRef.current();
       })
-      .catch((e) => alive && setLoaded({ ask, tries, error: t(e instanceof Error ? e.message : 'Something went wrong.') }));
+      .catch((e) => alive && setLoaded({ ask, lang, tries, error: t(e instanceof Error ? e.message : 'Something went wrong.') }));
     return () => {
       alive = false;
       if (made) URL.revokeObjectURL(made.uri); // closed: the PDF is only a copy in memory
     };
-  }, [ask, tries]);
+  }, [ask, lang, tries]);
 
-  const mine = loaded && loaded.ask === ask && loaded.tries === tries ? loaded : null;
+  const mine = loaded && loaded.ask === ask && loaded.lang === lang && loaded.tries === tries ? loaded : null;
   const file = mine?.file ?? null;
   const error = mine?.error ?? '';
 
@@ -74,8 +83,13 @@ export function PdfWindow({
     if (sent) onClose(); // sent (or the letter opened with the PDF downloaded): back to the entry
   };
 
+  // 🌐 the app's list of the languages (the client's own is marked); another one makes the PDF again
+  const pickLang = async () => {
+    const picked = await askChoice(t('PDF language'), pdfLangChoices(LANGUAGES, lang, clientLang, t('Client’s language')));
+    if (isClientLang(picked)) onLang(picked);
+  };
+
   const docName = ask?.doc === 'estimate' ? t('Estimate') : t('Invoice');
-  const pdfLang = ask?.lang ?? 'en';
 
   return (
     <Modal visible={!!ask} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
@@ -85,7 +99,7 @@ export function PdfWindow({
             <Text style={[styles.topBtn, { color: colors.accent }]}>‹ {t('Back')}</Text>
           </Pressable>
           <Text numberOfLines={1} style={[styles.title, { color: colors.text }]}>
-            {docName} · {LANGUAGES[pdfLang]}
+            {docName}
           </Text>
         </View>
 
@@ -111,11 +125,18 @@ export function PdfWindow({
           )}
         </View>
 
-        {!ask?.preview && (
-          <View style={styles.bottom}>
-            <BigButton title={`📤 ${t('Send')}`} onPress={() => void send()} busy={sending} disabled={!file} />
-          </View>
-        )}
+        <View style={styles.bottom}>
+          <Pressable
+            onPress={() => void pickLang()}
+            accessibilityRole="button"
+            accessibilityLabel={t('PDF language: {language}', { language: LANGUAGES[lang] })}
+            style={({ pressed }) => [styles.lang, { backgroundColor: pressed ? colors.line : colors.field, borderColor: colors.fieldLine }]}>
+            <Text style={[styles.langLabel, { color: colors.muted }]}>🌐 {t('PDF language')}</Text>
+            <Text style={[styles.langValue, { color: colors.text }]}>{LANGUAGES[lang]}</Text>
+            <Text style={[styles.langMark, { color: colors.muted }]}>▾</Text>
+          </Pressable>
+          <BigButton title={`📤 ${t('Send')}`} onPress={() => void send()} busy={sending} disabled={!file} />
+        </View>
       </View>
     </Modal>
   );
@@ -132,5 +153,9 @@ const styles = StyleSheet.create({
   pages: { flex: 1, marginHorizontal: 12, borderRadius: radius.md, overflow: 'hidden' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 20 },
   error: { color: '#E5484D', fontSize: 15, fontWeight: '600', textAlign: 'center' },
-  bottom: { paddingHorizontal: 16 },
+  bottom: { paddingHorizontal: 16, gap: 10 },
+  lang: { minHeight: 50, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  langLabel: { flex: 1, fontSize: 16, fontWeight: '600' },
+  langValue: { fontSize: 17, fontWeight: '800' },
+  langMark: { fontSize: 20 },
 });
