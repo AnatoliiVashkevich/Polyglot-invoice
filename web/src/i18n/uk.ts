@@ -23,7 +23,7 @@ const uk: Record<string, string> = {
   "Call": "Подзвонити",
   "Camera is off for this app": "Камеру вимкнено для цього застосунку",
   "Cancel": "Скасувати",
-  "Change": "Змінити",
+  "Change": "Замінити",
   "Choose a client": "Вибрати клієнта",
   "Choose a file (PDF)": "Вибрати файл (PDF)",
   "Choose from photos": "Вибрати з фото",
@@ -287,8 +287,6 @@ const uk: Record<string, string> = {
   "No such file.": "Такого файлу немає.",
   "The file could not be saved.": "Не вдалося зберегти файл.",
   "This photo could not be opened. Please choose another one.": "Не вдалося відкрити це фото. Виберіть інше.",
-  "Photo removed": "Фото прибрано",
-  "File removed": "Файл прибрано",
   "The photos and files could not be loaded.": "Не вдалося завантажити фото й файли.",
   "Which address?": "Яка адреса?",
   "Who is the client?": "Хто клієнт?",
@@ -503,5 +501,9 @@ const uk: Record<string, string> = {
   "Could not make the report. Please try again.": "Не вдалося створити звіт. Спробуйте ще раз.",
   "PDF language": "Мова PDF",
   "The rest of the month": "Інші дні місяця",
+  "Client": "Клієнт",
+  "Pays": "Платить",
+  "Delete this photo?": "Видалити це фото?",
+  "Delete this file?": "Видалити цей файл?",
 };
 export default uk;

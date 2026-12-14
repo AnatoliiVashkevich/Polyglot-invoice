@@ -495,6 +495,44 @@ their part, with the date.
     month go up too; a month swiped to that doesn't hold the week shows «Весь январь» alone; an empty week says «На
     этой неделе ничего нет.»; inside one day the entries stay by time, morning on top; «Требует внимания» and
     «Закрытые» stay (the owner's "эти фильтры" meant the switch); the «Проверить» list keeps its order.
+- **2026-12-14: a saved task reads like a document; «✏️ Изменить» opens the blocks.** The owner, with a screenshot of
+  the client block: "Не нравится внешний вид этого блока. И в целом предлагаю таску после сохранения отображать в
+  упрощенном виде, но чтобы по одному нажатию можно было вернуться в режим редактирования и это должно быть
+  очевидно", then "отображать… эти блоки в виде документа… после того, как ты уже заполнил, нажал «Сохранить», при
+  следующем взаимодействии у тебя открывается, по сути, документ", and "разгрузить экран… на момент его просмотра…
+  Когда заполняешь его, это нормально… Но когда тебе надо просмотреть… бегло… сложно ориентироваться по этим блокам".
+  Approved in pictures; the estimate and the invoice come next, the same way.
+  - The sheet (`components/task-sheet.tsx`): «ЗАДАЧА», what to do and when; «Клиент»; «Куда ехать»; «Сумма»,
+    «Оплатить до» («Просрочено с…» in red when late), «Оплачено ✓ 14 дек.». No buttons on it; a tap on a name opens
+    that client's page.
+  - Over it, round buttons like the ones under a contact on the iPhone (`components/action-row.tsx`,
+    `lib/task-actions.ts`): 📞 Позвонить, 💬 Сообщение, 📍 Маршрут, and 💵 Запросить оплату (📨 Напомнить when late) until
+    the money came. Only those that can work: Call and Text with a phone, never on a computer; Route with an address.
+  - At the bottom: the status and «✏️ Изменить», which opens the blocks as before. «Сохранить» saves and shows the
+    sheet again; the page stays ("по кнопке «Сохранить» мы не возвращаемся куда-то там, а вот эту страницу
+    отображаем"). A new task opens with the blocks and shows the sheet after «Сохранить». «Удалить запись» is in the
+    blocks only.
+  - «Вложения» is under the sheet too, and works there: a photo or a file goes up at once ("чтобы в процессе,
+    например, работы можно было прикрепить фотографию").
+  - A photo or a file is deleted only after «Удалить эту фотографию?» (Удалить / Отмена): from the ✕ on the small
+    picture and from «🗑 Удалить» on the opened photo, the same in the blocks ("Удаление фото одним тапом… это риски";
+    "Вы точно хотите там удалить эту фотографию? Да, нет"). Before, ✕ took it off at once, with Undo.
+  - On the sheet the status is saved at once, with «Отменить» in the note, as in «Проверить». In the blocks it still
+    waits for «Сохранить» (told to the owner).
+  - Claude's choices (the owner may change them):
+    - two people with a phone (the one who pays, the one we go to): Позвонить and Сообщение ask whom, in the app's
+      list («Платит» / «Куда ехать»);
+    - «Оплачено» on a task with no amount opens the blocks at «Деньги», the amount field in red, with «Сначала
+      впишите сумму.»;
+    - the sheet shows «Оплатить до» only until the money came; the red «Долг» banner is not over the sheet (the sheet
+      says «Просрочено» in red, and 📨 Напомнить is in the row); the yellow «Дата прошла» banner stays, and its chips
+      save at once;
+    - in the blocks the client is a round letter, the name, the phone and «Сменить» (it was «Изменить», the word of
+      ✏️ Изменить); Позвонить and Сообщение left the blocks (they are over the sheet); the person we go to looks the
+      same, with «✕ Убрать»;
+    - ‹ Назад leaves the task from the sheet and from the blocks («Сохранить изменения?» when something changed);
+    - on a computer the round buttons stay together in the middle.
+  - Until the estimate and the invoice get their sheet, their tabs keep Позвонить / Сообщение under the client.
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;
@@ -636,9 +674,10 @@ their part, with the date.
 - **What is added is private:** it shows in the task only, never on the estimate, the invoice or their PDF.
 - **The photos and PDFs are kept like the receipt photos**, in the server's file storage: each task has its own folder
   there, so this needs no new table and no SQL. Deleting the task deletes its files.
-- **The files wait for "Сохранить запись" too**, like every field of the task. A picked photo or PDF shows at once and
-  goes up with Save; ✕ takes one off the screen (Undo in the note), and Save removes it. Back without saving leaves
-  the task as it was.
+- **In the blocks the files wait for «Сохранить» too**, like every field of the task. A picked photo or PDF shows at
+  once and goes up with Save; ✕ asks «Удалить эту фотографию?» and takes it off the screen, and Save removes it. Back
+  without saving leaves the task as it was. (Since 2026-12-14, under a saved task's sheet a file goes up, or is
+  deleted, at once: above.)
 - **A new task can be saved with only a photo**, e.g. a photo of a work order, with the rest filled in later.
 - **A photo goes up smaller:** a JPEG of at most 1800 px, like the receipt photos, so it is quicker over the phone. A
   PDF goes as it is. Up to 20 MB a file and 40 files a task.

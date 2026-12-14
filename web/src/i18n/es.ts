@@ -288,8 +288,6 @@ const es: Record<string, string> = {
   "No such file.": "Ese archivo no existe.",
   "The file could not be saved.": "No se pudo guardar el archivo.",
   "This photo could not be opened. Please choose another one.": "No se pudo abrir esta foto. Elige otra.",
-  "Photo removed": "Foto quitada",
-  "File removed": "Archivo quitado",
   "The photos and files could not be loaded.": "No se pudieron cargar las fotos y los archivos.",
   "Which address?": "¿Qué dirección?",
   "Who is the client?": "¿Quién es el cliente?",
@@ -504,5 +502,9 @@ const es: Record<string, string> = {
   "Could not make the report. Please try again.": "No se pudo crear el informe. Inténtelo de nuevo.",
   "PDF language": "Idioma del PDF",
   "The rest of the month": "Resto del mes",
+  "Client": "Cliente",
+  "Pays": "Paga",
+  "Delete this photo?": "¿Eliminar esta foto?",
+  "Delete this file?": "¿Eliminar este archivo?",
 };
 export default es;

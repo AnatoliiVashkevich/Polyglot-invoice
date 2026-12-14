@@ -23,7 +23,7 @@ const ru: Record<string, string> = {
   "Call": "Позвонить",
   "Camera is off for this app": "Камера выключена для этого приложения",
   "Cancel": "Отмена",
-  "Change": "Изменить",
+  "Change": "Сменить",
   "Choose a client": "Выбрать клиента",
   "Choose a file (PDF)": "Выбрать файл (PDF)",
   "Choose from photos": "Выбрать из фото",
@@ -287,8 +287,6 @@ const ru: Record<string, string> = {
   "No such file.": "Такого файла нет.",
   "The file could not be saved.": "Не удалось сохранить файл.",
   "This photo could not be opened. Please choose another one.": "Не удалось открыть это фото. Выберите другое.",
-  "Photo removed": "Фото убрано",
-  "File removed": "Файл убран",
   "The photos and files could not be loaded.": "Не удалось загрузить фото и файлы.",
   "Which address?": "Какой адрес?",
   "Who is the client?": "Кто клиент?",
@@ -503,5 +501,9 @@ const ru: Record<string, string> = {
   "Could not make the report. Please try again.": "Не получилось сделать отчёт. Попробуйте ещё раз.",
   "PDF language": "Язык PDF",
   "The rest of the month": "Остальные дни месяца",
+  "Client": "Клиент",
+  "Pays": "Платит",
+  "Delete this photo?": "Удалить эту фотографию?",
+  "Delete this file?": "Удалить этот файл?",
 };
 export default ru;
