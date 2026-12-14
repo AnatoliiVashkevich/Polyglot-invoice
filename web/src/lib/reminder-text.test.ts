@@ -1,7 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { alreadyIn, isReminderLang, phoneWays, reminderSubject, reminderText, requestSubject, requestText, smsUrl } from './reminder-text.ts';
+import {
+  alreadyIn,
+  isReminderLang,
+  phoneWays,
+  reminderSubject,
+  reminderText,
+  requestSubject,
+  requestText,
+  smsUrl,
+  workLines,
+} from './reminder-text.ts';
 
 test('one debt: hello by first name, the job by its date, how to pay, "already paid? ignore", the business', () => {
   const text = reminderText('en', 'Ann Lee', [{ date: '2026-12-03', amount: 200 }], 'Fix-It Pro', 'Zelle 561-555-0100');
@@ -54,23 +64,47 @@ test('in the client’s language', () => {
   assert.ok(isReminderLang('uk') && !isReminderLang('fr') && !isReminderLang(''));
 });
 
-test('the payment request: the job is done, what it was, the amount, the pay-by day, how to pay', () => {
-  const job = { date: '2026-12-08', amount: 200, due: '2026-12-15', what: 'Paint the front door.' };
-  assert.equal(
-    requestText('en', 'Maria Lopez', job, 'Fix-It Pro', 'Zelle 561-555-0100', '2026-12-08'),
-    'Hi Maria!\nThe job is done: Paint the front door (Dec 8).\nAmount due: $200, by Dec 15.\nHow to pay: Zelle 561-555-0100\nThank you! Fix-It Pro',
+test('the payment request: the work, what it costs, «Пожалуйста, оплатите до…», how to pay (owner, 2026-12-14)', () => {
+  const ru = requestText(
+    'ru',
+    'Иван Петров',
+    { date: '2026-12-14', amount: 250, due: '2026-12-21', work: ['Покраска забора'] },
+    'Fix-It Pro',
+    'Zelle 561-555-0100',
+    '2026-12-14',
   );
-  // pay today ("Due: Now"): no day; no words: the job by its date; the invoice number when there is one
+  assert.equal(
+    ru,
+    'Здравствуйте, Иван!\nРабота (14 дек.): Покраска забора.\nСтоимость работ: $250.\nПожалуйста, оплатите до 21 дек.\nКак оплатить: Zelle 561-555-0100\nСпасибо! Fix-It Pro',
+  );
+  // several lines: a list
+  assert.equal(
+    requestText('ru', 'Иван', { date: '2026-12-14', amount: 400, work: ['замена розеток', 'покраска стен.'] }),
+    'Здравствуйте, Иван!\nРаботы (14 дек.):\n• замена розеток\n• покраска стен\nСтоимость работ: $400.\nСпасибо!',
+  );
+  const en = requestText('en', 'Maria Lopez', { date: '2026-12-08', amount: 200, due: '2026-12-15', work: ['Paint the front door.'] }, '', '', '2026-12-08');
+  assert.equal(en, 'Hi Maria!\nJob (Dec 8): Paint the front door.\nTotal: $200.\nPlease pay by Dec 15.\nThank you!');
+  // pay today ("Due: Now"): no day; no words: the job by its day; the invoice number when there is one
   assert.equal(
     requestText('en', '', { date: '2026-12-08', amount: 99.5, due: '2026-12-08', number: 'INV-0012' }, '', '', '2026-12-08'),
-    'Hello!\nThe job on Dec 8 is done.\nAmount due: $99.50 (invoice INV-0012).\nThank you!',
+    'Hello!\nJob on Dec 8.\nTotal: $99.50 (invoice INV-0012).\nThank you!',
   );
-  const ru = requestText('ru', 'Иван Петров', { date: '2026-12-01', amount: 350, due: '2026-12-03', what: 'Замена розеток в спальне' }, '', '', '2026-12-01');
-  assert.equal(ru, 'Здравствуйте, Иван!\nРабота выполнена: Замена розеток в спальне (1 дек.).\nК оплате: $350, до 3 дек.\nСпасибо!');
-  assert.match(requestText('uk', 'Олена', { date: '2026-12-01', amount: 5 }), /^Добрий день, Олена!\nРоботу 1 груд\. виконано\.\nДо сплати: \$5\.\n/);
-  const long = requestText('es', 'Ana', { date: '2026-12-01', amount: 5, what: 'x'.repeat(300) }, '', '', '2026-12-01');
-  assert.match(long, /: x{119}… \(1 dic/);
+  assert.match(requestText('uk', 'Олена', { date: '2026-12-01', amount: 5 }), /^Добрий день, Олена!\nРобота 1 груд\.\nВартість робіт: \$5\.\n/);
   assert.equal(requestSubject('ru'), 'Оплата за работу');
+});
+
+test('the payment request never says the job is done, and never demands (it may come before the work)', () => {
+  for (const lang of ['en', 'es', 'pt', 'ru', 'uk'] as const) {
+    const text = requestText(lang, 'Ann', { date: '2026-12-14', amount: 5, due: '2026-12-21', work: ['x'] }, '', '', '2026-12-14');
+    assert.doesNotMatch(text, /done|terminado|concluído|выполнен|виконан|Amount due|a pagar|К оплате|До сплати|можно|можна/);
+  }
+});
+
+test('the work from «Что сделать»: its lines without list marks, at most 8, each short', () => {
+  assert.deepEqual(workLines('- замена розеток\n\n• покраска стен.\n* вынести мусор'), ['замена розеток', 'покраска стен', 'вынести мусор']);
+  assert.deepEqual(workLines(''), []);
+  assert.equal(workLines(Array.from({ length: 12 }, (_, i) => `line ${i}`).join('\n')).length, 8);
+  assert.equal(workLines('x'.repeat(300))[0], `${'x'.repeat(99)}…`);
 });
 
 test('words already in the client’s language go as they are (no AI)', () => {

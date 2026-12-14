@@ -1,15 +1,18 @@
 // "Remind" on the Money screen (docs/SPEC.md §3) and «💵 Запросить оплату» in the task (owner, 2026-12-14): a ready
-// message in the CLIENT's language, one tap away. Polite, never blaming (owner: "Мне не очень нравится формулировка,
-// типа «все еще не оплачено»… как будто бы обвинение"). The reminder names the job by its date (and the invoice
-// number, when there is one); the payment request also says what was done, in words the app has put into the
-// client's language (lib/remind.ts). No "@/" imports: tested with plain Node.
+// message in the CLIENT's language, one tap away. Polite, never blaming or demanding (owner: "Мне не очень нравится
+// формулировка, типа «все еще не оплачено»… как будто бы обвинение"; for the request "К оплате… до…" and "Оплатить
+// можно…" were turned down: "Стоимость работ…", then "Пожалуйста, оплатите до…").
+// - The reminder names the job by its date (and the invoice number, when there is one).
+// - The payment request lists the work, in words the app has put into the client's language (lib/remind.ts). It
+//   never says the job is done: payment may be asked for before the work ("Работа выполнена, убери").
+// No "@/" imports: tested with plain Node.
 import { money } from './money.ts';
 import { whatsappUrl } from './web-links.ts';
 
 export type ReminderLang = 'en' | 'es' | 'pt' | 'ru' | 'uk';
 export type Debt = { date: string; amount: number; number?: string };
-/** The payment request: the job's day and amount; the invoice number, the pay-by day and its words if there are. */
-export type Job = Debt & { due?: string | null; what?: string };
+/** The payment request: the job's day and amount; the invoice number, the pay-by day and the work if there are. */
+export type Job = Debt & { due?: string | null; work?: string[] };
 
 const LOCALE: Record<ReminderLang, string> = { en: 'en-US', es: 'es-US', pt: 'pt-BR', ru: 'ru-RU', uk: 'uk-UA' };
 
@@ -22,11 +25,12 @@ const WORDS: Record<ReminderLang, {
   item: (date: string) => string; // a line of the list
   invoiceItem: (n: string, date: string) => string;
   ignore: string; // the reminder: maybe the money is already on its way
-  done: (what: string, date: string) => string; // the payment request
-  doneOn: (date: string) => string; // … when the job has no words
-  due: (amount: string) => string;
-  dueInvoice: (n: string) => string;
-  dueBy: (date: string) => string;
+  work: (what: string, date: string) => string; // the payment request: the work, one line
+  works: (date: string) => string; // … several lines: the list follows
+  workOn: (date: string) => string; // … no words: by its day
+  cost: (amount: string) => string; // what the work costs: a fact, not a demand
+  costInvoice: (n: string) => string;
+  payBy: (date: string) => string; // a request (the owner's words: «Пожалуйста, оплатите до…»)
   pay: string;
   thanks: string;
   subject: string;
@@ -41,11 +45,12 @@ const WORDS: Record<ReminderLang, {
     item: (d) => `the job on ${d}`,
     invoiceItem: (n, d) => `invoice ${n} (${d})`,
     ignore: "If you've already paid, please ignore this message.",
-    done: (w, d) => `The job is done: ${w} (${d})`,
-    doneOn: (d) => `The job on ${d} is done`,
-    due: (a) => `Amount due: ${a}`,
-    dueInvoice: (n) => ` (invoice ${n})`,
-    dueBy: (d) => `, by ${d}`,
+    work: (w, d) => `Job (${d}): ${w}`,
+    works: (d) => `Work (${d}):`,
+    workOn: (d) => `Job on ${d}`,
+    cost: (a) => `Total: ${a}`,
+    costInvoice: (n) => ` (invoice ${n})`,
+    payBy: (d) => `Please pay by ${d}`,
     pay: 'How to pay:',
     thanks: 'Thank you!',
     subject: 'Payment reminder',
@@ -60,11 +65,12 @@ const WORDS: Record<ReminderLang, {
     item: (d) => `el trabajo del ${d}`,
     invoiceItem: (n, d) => `la factura ${n} (${d})`,
     ignore: 'Si ya pagó, no tenga en cuenta este mensaje.',
-    done: (w, d) => `El trabajo está terminado: ${w} (${d})`,
-    doneOn: (d) => `El trabajo del ${d} está terminado`,
-    due: (a) => `Total a pagar: ${a}`,
-    dueInvoice: (n) => ` (factura ${n})`,
-    dueBy: (d) => `, hasta el ${d}`,
+    work: (w, d) => `Trabajo (${d}): ${w}`,
+    works: (d) => `Trabajos (${d}):`,
+    workOn: (d) => `Trabajo del ${d}`,
+    cost: (a) => `Costo del trabajo: ${a}`,
+    costInvoice: (n) => ` (factura ${n})`,
+    payBy: (d) => `Por favor, pague hasta el ${d}`,
     pay: 'Cómo pagar:',
     thanks: '¡Gracias!',
     subject: 'Recordatorio de pago',
@@ -79,11 +85,12 @@ const WORDS: Record<ReminderLang, {
     item: (d) => `serviço de ${d}`,
     invoiceItem: (n, d) => `fatura ${n} (${d})`,
     ignore: 'Se você já pagou, desconsidere esta mensagem.',
-    done: (w, d) => `O serviço está concluído: ${w} (${d})`,
-    doneOn: (d) => `O serviço de ${d} está concluído`,
-    due: (a) => `Valor a pagar: ${a}`,
-    dueInvoice: (n) => ` (fatura ${n})`,
-    dueBy: (d) => `, até ${d}`,
+    work: (w, d) => `Serviço (${d}): ${w}`,
+    works: (d) => `Serviços (${d}):`,
+    workOn: (d) => `Serviço de ${d}`,
+    cost: (a) => `Valor do serviço: ${a}`,
+    costInvoice: (n) => ` (fatura ${n})`,
+    payBy: (d) => `Por favor, pague até ${d}`,
     pay: 'Como pagar:',
     thanks: 'Obrigado!',
     subject: 'Lembrete de pagamento',
@@ -98,11 +105,12 @@ const WORDS: Record<ReminderLang, {
     item: (d) => `работа ${d}`,
     invoiceItem: (n, d) => `счёт ${n} (${d})`,
     ignore: 'Если вы уже оплатили, просто не обращайте внимания на это сообщение.',
-    done: (w, d) => `Работа выполнена: ${w} (${d})`,
-    doneOn: (d) => `Работа ${d} выполнена`,
-    due: (a) => `К оплате: ${a}`,
-    dueInvoice: (n) => ` (счёт ${n})`,
-    dueBy: (d) => `, до ${d}`,
+    work: (w, d) => `Работа (${d}): ${w}`,
+    works: (d) => `Работы (${d}):`,
+    workOn: (d) => `Работа ${d}`,
+    cost: (a) => `Стоимость работ: ${a}`,
+    costInvoice: (n) => ` (счёт ${n})`,
+    payBy: (d) => `Пожалуйста, оплатите до ${d}`,
     pay: 'Как оплатить:',
     thanks: 'Спасибо!',
     subject: 'Напоминание об оплате',
@@ -117,11 +125,12 @@ const WORDS: Record<ReminderLang, {
     item: (d) => `робота ${d}`,
     invoiceItem: (n, d) => `рахунок ${n} (${d})`,
     ignore: 'Якщо ви вже оплатили, просто не зважайте на це повідомлення.',
-    done: (w, d) => `Роботу виконано: ${w} (${d})`,
-    doneOn: (d) => `Роботу ${d} виконано`,
-    due: (a) => `До сплати: ${a}`,
-    dueInvoice: (n) => ` (рахунок ${n})`,
-    dueBy: (d) => `, до ${d}`,
+    work: (w, d) => `Робота (${d}): ${w}`,
+    works: (d) => `Роботи (${d}):`,
+    workOn: (d) => `Робота ${d}`,
+    cost: (a) => `Вартість робіт: ${a}`,
+    costInvoice: (n) => ` (рахунок ${n})`,
+    payBy: (d) => `Будь ласка, оплатіть до ${d}`,
     pay: 'Як оплатити:',
     thanks: 'Дякую!',
     subject: 'Нагадування про оплату',
@@ -138,6 +147,9 @@ function day(iso: string, lang: ReminderLang): string {
 
 /** A sentence's end: a date may end with a period already («3 дек.»), so never two. */
 const dot = (text: string) => (text.endsWith('.') ? text : `${text}.`);
+
+/** A line of words with no period or comma at its end. */
+const bare = (line: string) => line.trim().replace(/[\s.;:,!]+$/, '');
 
 const firstName = (clientName: string) => clientName.trim().split(/\s+/)[0] ?? '';
 
@@ -175,8 +187,20 @@ export function reminderText(
 
 export const reminderSubject = (lang: ReminderLang) => WORDS[lang].subject;
 
-/** «💵 Запросить оплату»: hello, the job is done (what it was, when), the amount (the invoice number; the pay-by day
- *  when it is later than today), how to pay, thanks. what: the job's words in the client's language ('' = by date). */
+/** The work for the payment request, from the task's «Что сделать»: its lines (a list's "- " left out), at most 8,
+ *  each at most 100 letters. */
+export function workLines(description: string): string[] {
+  return (description ?? '')
+    .split('\n')
+    .map((line) => bare(line.trim().replace(/^[-•*]\s+/, '')))
+    .filter(Boolean)
+    .slice(0, 8)
+    .map((line) => (line.length > 100 ? `${line.slice(0, 99).trimEnd()}…` : line));
+}
+
+/** «💵 Запросить оплату»: hello, the work (one line, a list, or the day when there are no words), what it costs
+ *  (with the invoice number), «Пожалуйста, оплатите до…» when the pay-by day is later than today, how to pay, thanks.
+ *  job.work: the work's lines in the client's language. */
 export function requestText(
   lang: ReminderLang,
   clientName: string,
@@ -187,15 +211,12 @@ export function requestText(
 ): string {
   const w = WORDS[lang];
   const date = day(job.date, lang);
-  const what = (job.what ?? '').trim().replace(/[\s.;:,!]+$/, '');
-  const short = what.length > 120 ? `${what.slice(0, 119).trimEnd()}…` : what;
-  const due = [
-    w.due(money(job.amount)),
-    job.number ? w.dueInvoice(job.number) : '',
-    job.due && job.due > today ? w.dueBy(day(job.due, lang)) : '',
-  ].join('');
-  const done = short ? w.done(short, date) : w.doneOn(date);
-  return [w.hi(firstName(clientName)), dot(done), dot(due), ...closing(lang, business, payInfo)].join('\n');
+  const work = (job.work ?? []).map(bare).filter(Boolean);
+  const what =
+    work.length === 1 ? [dot(w.work(work[0], date))] : work.length ? [w.works(date), ...work.map((line) => `• ${line}`)] : [dot(w.workOn(date))];
+  const cost = dot(w.cost(money(job.amount)) + (job.number ? w.costInvoice(job.number) : ''));
+  const by = job.due && job.due > today ? [dot(w.payBy(day(job.due, lang)))] : [];
+  return [w.hi(firstName(clientName)), ...what, cost, ...by, ...closing(lang, business, payInfo)].join('\n');
 }
 
 export const requestSubject = (lang: ReminderLang) => WORDS[lang].requestSubject;

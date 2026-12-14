@@ -5,8 +5,8 @@
 //                number and no address, the share window at once (owner, 2026-12-13).
 //   a computer → Gmail · my mail app · WhatsApp · copy the text
 // Call it right from the tap: browsers open Messages / a new tab only then (so the screen loads the settings first).
-// The payment request first puts the job's words into the client's language (the AI, as for the PDF), so its tap in
-// the list is a new one: the list always shows there.
+// The payment request first puts the work's words into the client's language (the AI, as for the PDF), so its tap
+// in the list is a new one: the list always shows there.
 import { askChoice } from '@/components/choice-host';
 import { showToast } from '@/components/toast';
 import { t } from '@/i18n';
@@ -14,7 +14,6 @@ import { askAiConsent, translateTexts } from '@/lib/ai';
 import type { Settings } from '@/lib/clients';
 import { todayIso } from '@/lib/dates';
 import type { Entry } from '@/lib/entries';
-import { shortText } from '@/lib/entry-rules';
 import {
   alreadyIn,
   isReminderLang,
@@ -24,6 +23,7 @@ import {
   requestSubject,
   requestText,
   smsUrl,
+  workLines,
   type ReminderLang,
 } from '@/lib/reminder-text';
 import { gmailUrl, mailtoUrl, openUrl, whatsappUrl } from '@/lib/web-links';
@@ -62,27 +62,31 @@ export async function sendReminder(debts: Debtor[], settings: Settings | null, d
   return sendMessage({ text, subject, ...to }, t('How to send the reminder?'), desktop, false);
 }
 
-/** The job's first line in the client's language: as it is when it clearly is in it already, else by the AI (with
- *  the user's consent). '' = name the job by its date (no words, no consent, or the AI could not). */
-async function jobWords(description: string, lang: ReminderLang): Promise<string> {
-  const words = shortText(description, 120);
-  if (!words || alreadyIn(words, lang)) return words;
-  if (!(await askAiConsent())) return '';
+/** The work («Что сделать», line by line) in the client's language: lines clearly in it already go as they are, the
+ *  others through the AI (with the user's consent). [] = name the job by its day (no words, no consent, or the AI
+ *  could not). */
+async function workWords(description: string, lang: ReminderLang): Promise<string[]> {
+  const lines = workLines(description);
+  const todo = lines.filter((line) => !alreadyIn(line, lang));
+  if (!todo.length) return lines;
+  if (!(await askAiConsent())) return [];
   try {
-    return (await translateTexts([words], lang))[0] ?? '';
+    const done = await translateTexts(todo, lang);
+    let i = 0;
+    return lines.map((line) => (alreadyIn(line, lang) ? line : done[i++] || line));
   } catch {
-    return '';
+    return [];
   }
 }
 
-/** «💵 Запросить оплату»: the job is done, what it was, the amount and when, how to pay. true = it went to an app. */
+/** «💵 Запросить оплату»: the work, what it costs, «Пожалуйста, оплатите до…», how to pay. true = it went to an app. */
 export async function sendPaymentRequest(job: Asked, settings: Settings | null, desktop: boolean): Promise<boolean> {
   const lang = langFor(job.client_language, settings);
-  const what = await jobWords(job.description, lang);
+  const work = await workWords(job.description, lang);
   const text = requestText(
     lang,
     job.client_name,
-    { date: job.entry_date, amount: Number(job.amount), number: job.inv_number || undefined, due: job.due_date, what },
+    { date: job.entry_date, amount: Number(job.amount), number: job.inv_number || undefined, due: job.due_date, work },
     settings?.name ?? '',
     settings?.payment_info ?? '',
     todayIso(),

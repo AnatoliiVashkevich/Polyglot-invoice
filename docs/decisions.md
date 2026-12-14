@@ -327,16 +327,22 @@ their part, with the date.
   - The button looks like «📄 Отправить PDF» and is at the end of the «Деньги» block. It sends the same way as
     «Напомнить»: on a phone the list SMS · WhatsApp · Email · «Другое…»; on a computer Gmail · mail app · WhatsApp ·
     copy.
-  - The message (in Russian; in the client's language for others): «Здравствуйте, Иван! / Работа выполнена: Покраска
-    забора (14 дек.). / К оплате: $250, до 21 дек. / Как оплатить: Zelle… / Спасибо! Fix-It Pro».
+  - The message (in Russian; in the client's language for others): «Здравствуйте, Иван! / Работа (14 дек.): Покраска
+    забора. / Стоимость работ: $250. / Пожалуйста, оплатите до 21 дек. / Как оплатить: Zelle… / Спасибо! Fix-It
+    Pro». Several lines of work go as a list under «Работы (14 дек.):».
+  - How it got there, the same day: the first try said «Работа выполнена: …» and «К оплате: $250, до 21 дек.». The
+    owner: "Работа выполнена, убери. Просто перечисление… может быть, ты запрашиваешь оплату еще до выполнения
+    работы"; "К оплате… до… давай более мягко"; then "Оплатить можно, тоже не нравится. Стоимость работ 250,
+    отлично… оплатить до… как просьбу"; from the choices given, the owner wrote "Пожалуйста оплатите до".
   - The reminder now: «Небольшое напоминание об оплате: $350 за работу 1 дек.» and, before the thanks, «Если вы уже
     оплатили, просто не обращайте внимания на это сообщение». No «ещё не оплачено» in any language.
   - Claude's way (the owner may change any):
     - The button shows while the status is «Жду оплату» and the task has a client and an amount. Once the money is
       late, the red note at the top has «📨 Напомнить» instead.
-    - The job is named by the first line of «Что сделать». When the client's language is another one, the AI puts
-      those words into it, as for the PDF (with the AI consent asked once). Words already in the client's language
-      (Russian for a Russian client) go as they are, with no AI. If the AI can't, the job is named by its day.
+    - The work is «Что сделать», line by line (a list's "- " left out; at most 8 lines). When the client's language
+      is another one, the AI puts those words into it, as for the PDF (with the AI consent asked once). Words
+      already in the client's language (Russian for a Russian client) go as they are, with no AI. If the AI can't,
+      the job is named by its day.
     - The pay-by day is in the message only when it is later than today («Due: Now» has none). An invoice number is
       added when there is one.
     - The message is made from what is on the screen, saved or not; nothing is changed or saved by it.
