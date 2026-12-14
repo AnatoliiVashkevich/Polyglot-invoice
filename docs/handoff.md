@@ -1,7 +1,7 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-14 (NOT pushed: «💵 Запросить оплату» and a gentler reminder; the task's «Куда ехать», which
-needs the database update first; the task's status fills the bottom row. Before: the main buttons, the Money tab).
+Last updated: 2026-12-14 (on the site, 472b3a9: «💵 Запросить оплату» and a gentler reminder; the task's «Куда
+ехать», with its database update done; the task's status fills the bottom row. Before: the main buttons, Money).
 Update this file at the end of every session.
 
 ## Status
@@ -388,14 +388,15 @@ owner: "Это не заработано отображается, а получ
     (Messages, WhatsApp, the share window).
 
 **2026-12-14: the task's status fills the bottom row, and «Сохранить» keeps one width** (the owner: with «Paid» the
-status shrank to the left edge, "ее труднее доставать"; `docs/decisions.md`). Local commit e944d55, NOT pushed.
+status shrank to the left edge, "ее труднее доставать"; `docs/decisions.md`). e944d55, pushed with 472b3a9.
 - `app/entry/[id].tsx`: `statusBtn` has `flex: 1` (text centered); «Сохранить» is 124 px for a long word (RU, UK, ES)
   and 100 px for «Save» / «Salvar».
 - Checked in the demo: Жду оплату / Оплачено at 390 px (the same sizes), 320 px (only «📅 Запланировано» is cut off,
   as before), and «⏳ Waiting for payment ▾» in English at 375 px (it fits). The owner got the pictures.
 
 **2026-12-14: «Куда ехать»: the client we go to** (step c of `docs/PLAN.md`; the owner asked where the second
-client is, and said "Да" to "Делаем сейчас?"; `docs/decisions.md`). NOT pushed: the database update comes first.
+client is, and said "Да" to "Делаем сейчас?"; `docs/decisions.md`). a11bf77, pushed with 472b3a9 after the owner
+ran the two SQL lines (the column and its index from `server/schema.sql`) in Supabase: "Ready".
 - Server: a new column `entries.site_client_id` (`server/schema.sql`, with its index); `EntryFields.site_client_id`;
   `_check_links` checks the client and refuses the payer as the person we go to (400 "This client already pays for
   the task."); `_shown` adds `site_client_name`; `GET /api/entries?site_client_id=…` lists the jobs at their place.
@@ -412,7 +413,7 @@ client is, and said "Да" to "Делаем сейчас?"; `docs/decisions.md`)
   from «Куда ехать». Not checked: the real database (the column is new).
 
 **2026-12-14: «💵 Запросить оплату» and a gentler reminder** (the owner asked for a button like «Отправить PDF» that
-sends a ready message, polite, and disliked «ещё не оплачено»; `docs/decisions.md`). NOT pushed.
+sends a ready message, polite, and disliked «ещё не оплачено»; `docs/decisions.md`). a06d1f6 + 472b3a9, pushed.
 - `lib/reminder-text.ts`: the reminder's new words in all 5 languages (and "already paid? ignore this"), `requestText`
   / `requestSubject`, `workLines` (the work from «Что сделать»), `alreadyIn` (Cyrillic words already in ru / uk),
   `dot` (a date like «3 дек.» gets no second period). Tested (`reminder-text.test.ts`).
@@ -428,6 +429,12 @@ sends a ready message, polite, and disliked «ещё не оплачено»; `d
   (8 dic): Pintar la puerta principal. / Costo del trabajo: $200. / Por favor, pague hasta el 15 dic.»; Ivan's late
   debt «Небольшое напоминание об оплате: $350 за работу 1 дек.» (164 web tests, types, lint; 144 server). Not
   checked: a real iPhone, the real AI's translation.
+
+**2026-12-14: pushed to `main` (472b3a9, with e944d55, a11bf77, a06d1f6)** on the owner's "Да" to "Выкладываем всё
+на сайт?", after the owner ran the two SQL lines ("Ready"). Render said success for both (the site and the server).
+The site's `entry-*.js` has "Request payment", "Add the client we go to", "Who do we go to?" and the Save width
+(`>6?124:100`); the server's `openapi.json` has `/api/ai/translate`, `site_client_id` in `/api/entries` and in
+`EntryFields`. Not checked: the real database's new column (only the owner's own data shows it).
 
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
@@ -494,14 +501,12 @@ sends a ready message, polite, and disliked «ещё не оплачено»; `d
      ✓ Оплачено; tap "Скрыть" to fold. No «Напомнить всем».
    - 📨 Напомнить → the list: SMS, WhatsApp (and Email if the client has one) open with the number and the text;
      "Другое…" → the share window (Telegram…) with the text. A client with two late debts: one message for both.
-15. **Test «💵 Запросить оплату» and the reminder** (NOT on the site yet):
+15. **Test «💵 Запросить оплату» and the reminder** (on the site now):
    - A task with a client and an amount → status «Жду оплату» → «Деньги» → «💵 Запросить оплату» → SMS / WhatsApp
      open with the message (the work, «Стоимость работ», «Пожалуйста, оплатите до…», how to pay). For a client with
      another language the whole message is in that language.
    - Деньги → «Мне должны» → «📨 Напомнить»: the gentler text.
-14. **«Куда ехать»: update the database, then test** (NOT on the site yet):
-   - First, the database: Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run. It adds one column
-     (`site_client_id`), deletes nothing, and is safe to run again. Then Claude pushes.
+14. **Test «Куда ехать»** (on the site now; the database update is done: the owner ran the two lines 2026-12-14):
    - A task with a client → «Куда ехать» → «＋ Добавить, к кому едем» → pick someone: their address is chosen, their
      phone shows with Позвонить / Сообщение, ✕ Убрать takes them off. Сохранить.
    - The person's page: the task with "через <who pays>"; their «Должен сейчас» doesn't count it. The payer's page:
@@ -509,7 +514,7 @@ sends a ready message, polite, and disliked «ещё не оплачено»; `d
 13. **Test the main buttons at the bottom** (on the site now):
    - Календарь, Клиенты, Расходы, a client's page: the orange button at the bottom, above the tabs, always in view.
    - A task: the status at the bottom left, «Сохранить» next to it; a tap on the status opens its list as before.
-     Fixed 2026-12-14 after the owner's look (NOT on the site until the next push): the status fills the row and
+     Fixed 2026-12-14 after the owner's look (on the site now): the status fills the row and
      «Сохранить» keeps one width, so «Paid» no longer shrinks to the left edge.
    - Tap a field (the search in Клиенты, «Что сделать» in a task): the bar goes away (in a task, a small «Готово»).
 
@@ -521,17 +526,13 @@ sends a ready message, polite, and disliked «ещё не оплачено»; `d
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. The owner's test of items 13 (the main buttons at the bottom) and 12 on the iPhone (the Money tab: Получено /
-   Заработано, «Мне должны» folds, «Напомнить» with the list: does Messages / WhatsApp / the share window open with
-   the text?).
-   - The owner asked (2026-12-13) where the second client in a task is ("клиент, который деньги платит, и клиент, у
-     которого работа будет происходить"): step c of `docs/PLAN.md`, never built. The owner: "Да" to "Делаем сейчас?".
-     Built 2026-12-14 (see the status section), NOT pushed. Next: the owner looks at the pictures; then the owner
-     runs `server/schema.sql` in Supabase (item 14); only then push (on the owner's word), check the site, and ask
-     for the test of item 14.
-   - Also local, not pushed: the status fills the bottom row (e944d55; the owner got the pictures), and
-     «💵 Запросить оплату» with the gentler reminder (item 15). The owner: "Все супер", then reworded the request
-     (no «Работа выполнена»; «Стоимость работ»; «Пожалуйста, оплатите до…»); done and shown.
+0. The owner's test on the iPhone of items 15 («💵 Запросить оплату», the gentler reminder), 14 («Куда ехать»), 13
+   (the main buttons at the bottom, the status filling the row) and 12 (the Money tab: Получено / Заработано, «Мне
+   должны» folds, «Напомнить» with the list: does Messages / WhatsApp / the share window open with the text?).
+   - 2026-12-14, all on the site (472b3a9): the second client in a task (step c of `docs/PLAN.md`; the owner ran the
+     SQL first), the status filling the bottom row, and «💵 Запросить оплату» with the gentler reminder. The owner:
+     "Все супер", then reworded the request (no «Работа выполнена»; «Стоимость работ»; «Пожалуйста, оплатите
+     до…»); done, shown, and pushed on the owner's "Да".
    - Done 2026-12-13 (item 13): the main button of every screen in one place. The owner: "«Новая запись»…
      в самом низу… их хрен найдешь… чтобы они располагались плюс-минус в одном и том же месте на каждом экране…
      но… еще и удобно" (their example: where the task's status is, top right). Claude offered: a wide orange button
