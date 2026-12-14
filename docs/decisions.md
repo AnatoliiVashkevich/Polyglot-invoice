@@ -422,6 +422,25 @@ their part, with the date.
     there is none. A tap opens the phone's calendar (`DayField` in `components/date-field.tsx`).
   - Claude's choices: the field can't be emptied (as before); «Когда заплатили?» keeps Сегодня / Вчера / Другой
     день, since the owner asked only about «Оплатить до».
+- **2026-12-14: «📄 Создать отчёт», the Money screen's main button.** The owner: "на экране Money надо сделать
+  такую же кнопку, как и на всех остальных экранах, основную… «Создать отчет». И в отчетах… можно доходы, расходы
+  выбрать, период. Но не надо вот эти плашки всякие, просто даты, минималистичный интерфейс… форматы… PDF, CSV…
+  Excel"; then "помимо доходов, расходов… клиентские карточки… всю информацию, по сути, из приложения. График вот
+  этот работы. Со статусами и со всем остальным".
+  - The window (a sheet from the bottom): ticks Доходы · Расходы · График работ · Клиенты; «С» and «По», two days you
+    tap (no period buttons); then PDF · Excel · CSV, one tap makes the file. A phone then shows «📤 Отправить или
+    сохранить» (the phone's share window: Mail, Files, Messages…); a computer saves it to Downloads.
+  - What's in it: Получено / Потрачено / Заработано on top; income = the jobs paid in the period (by the day paid);
+    expenses by their day; the job schedule = every task of the period with its status (a debt past its day is
+    «Просрочено», red in the PDF), the pay-by and paid days, and the person we go to; the clients = every card
+    (phone, email, addresses, language, notes), whatever the period.
+  - Claude's choices (the owner may change them): it starts with Доходы and Расходы ticked and the Money screen's
+    period; the report is in the app's language (no language choice; the user's own words stay as written); a job
+    done for free is not income; the PDF is landscape (the schedule is wide); Excel has a sheet for each part; CSV
+    has the parts one after another. Server: `GET /api/report`, `server/app_report.py`.
+- **2026-12-14: ⚙️ on every tab.** The owner: "Кнопка Settings, вот эта вот шестеренка. Пусть она отображается на
+  всех экранах у нас в том углу". At the top right of Календарь, Клиенты, Деньги and Расходы (before: the Calendar
+  only). Claude's choice: "all screens" read as the four tabs; a task or a client's page keeps only «‹ Назад».
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;

@@ -496,5 +496,17 @@ const ru: Record<string, string> = {
   "No such clients.": "Таких клиентов нет.",
   "Saved: {status}": "Сохранено: {status}",
   "Choose a date": "Выбрать дату",
+  "Create a report": "Создать отчёт",
+  "Report": "Отчёт",
+  "WHAT GOES IN": "ЧТО ВОЙДЁТ",
+  "MAKE A FILE": "СОЗДАТЬ ФАЙЛ",
+  "Income": "Доходы",
+  "Job schedule": "График работ",
+  "To": "По",
+  "Choose what goes in the report.": "Выберите, что войдёт в отчёт.",
+  "The report is ready": "Отчёт готов",
+  "Send or save": "Отправить или сохранить",
+  "The report is in your Downloads.": "Отчёт в «Загрузках».",
+  "Could not make the report. Please try again.": "Не получилось сделать отчёт. Попробуйте ещё раз.",
 };
 export default ru;

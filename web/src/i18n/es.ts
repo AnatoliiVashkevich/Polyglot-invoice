@@ -497,5 +497,17 @@ const es: Record<string, string> = {
   "No such clients.": "No hay clientes así.",
   "Saved: {status}": "Guardado: {status}",
   "Choose a date": "Elegir fecha",
+  "Create a report": "Crear un informe",
+  "Report": "Informe",
+  "WHAT GOES IN": "QUÉ INCLUIR",
+  "MAKE A FILE": "CREAR ARCHIVO",
+  "Income": "Ingresos",
+  "Job schedule": "Agenda de trabajos",
+  "To": "Hasta",
+  "Choose what goes in the report.": "Elija qué incluir en el informe.",
+  "The report is ready": "El informe está listo",
+  "Send or save": "Enviar o guardar",
+  "The report is in your Downloads.": "El informe está en Descargas.",
+  "Could not make the report. Please try again.": "No se pudo crear el informe. Inténtelo de nuevo.",
 };
 export default es;

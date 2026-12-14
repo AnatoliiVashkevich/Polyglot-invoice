@@ -496,5 +496,17 @@ const pt: Record<string, string> = {
   "No such clients.": "Nenhum cliente assim.",
   "Saved: {status}": "Salvo: {status}",
   "Choose a date": "Escolher data",
+  "Create a report": "Criar relatório",
+  "Report": "Relatório",
+  "WHAT GOES IN": "O QUE INCLUIR",
+  "MAKE A FILE": "CRIAR ARQUIVO",
+  "Income": "Receitas",
+  "Job schedule": "Agenda de serviços",
+  "To": "Até",
+  "Choose what goes in the report.": "Escolha o que incluir no relatório.",
+  "The report is ready": "O relatório está pronto",
+  "Send or save": "Enviar ou salvar",
+  "The report is in your Downloads.": "O relatório está em Downloads.",
+  "Could not make the report. Please try again.": "Não foi possível criar o relatório. Tente novamente.",
 };
 export default pt;

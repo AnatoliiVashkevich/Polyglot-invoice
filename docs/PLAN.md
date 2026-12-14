@@ -61,8 +61,10 @@ Three small steps, each tested on the site:
 - At the bottom of the sheet: "＋ Add other unpaid jobs of this client" (check boxes). When that invoice is paid, all
   its jobs become paid.
 
-## Step 5: export
-- Money → for a period: Excel / PDF / CSV. Reuse `server/money_export.py`, `report_i18n.py`.
+## Step 5: export (built 2026-12-14; waiting for the owner's test)
+- Money → «📄 Создать отчёт» (the main button at the bottom): ticks Доходы · Расходы · График работ · Клиенты, the
+  period as two days, then PDF / Excel / CSV (`docs/decisions.md`). Server: `GET /api/report` (`app_report.py`; it
+  takes the PDF fonts and the expense-type words of the old Money report; `money_export.py` is the old app's).
 
 ## Step 6: a small free AI chat
 - A small icon. The user asks anything (how much paint, the area, a price range) without a job attached. The server

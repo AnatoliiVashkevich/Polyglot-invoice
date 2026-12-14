@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { askChoice } from '@/components/choice-host';
 import { BigButton, Chip } from '@/components/form';
 import { MainBar } from '@/components/main-bar';
+import { SettingsGear } from '@/components/settings-gear';
 import { whileBusy } from '@/components/toast';
 import { useReloadOnChange } from '@/components/use-fresh';
 import { locale, t } from '@/i18n';
@@ -77,7 +78,10 @@ export default function ExpensesScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.bg, paddingTop: insets.top + 6 }]}>
-      <Text style={[styles.title, { color: colors.text }]}>{t('Expenses')}</Text>
+      <View style={styles.header}>
+        <Text style={[styles.title, { color: colors.text }]}>{t('Expenses')}</Text>
+        <SettingsGear />
+      </View>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 24 }}>
         <Text style={[styles.hint, { color: colors.muted }]}>
           {t('Only receipts you add here go to expenses. Things bought for a client on an invoice are not counted as expenses.')}
@@ -123,7 +127,8 @@ export default function ExpensesScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  title: { fontSize: 32, fontWeight: '800', letterSpacing: -0.5, paddingHorizontal: 16 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, gap: 10 },
+  title: { fontSize: 32, fontWeight: '800', letterSpacing: -0.5 },
   hint: { fontSize: 14 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 },
   total: { borderRadius: radius.md, padding: 12, gap: 2 },

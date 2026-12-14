@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BigButton, Chip } from '@/components/form';
 import { MainBar } from '@/components/main-bar';
+import { SettingsGear } from '@/components/settings-gear';
 import { whileBusy } from '@/components/toast';
 import { useReloadOnChange } from '@/components/use-fresh';
 import { t } from '@/i18n';
@@ -66,6 +67,7 @@ export default function ClientsScreen() {
     <View style={[styles.screen, { backgroundColor: colors.bg, paddingTop: insets.top + 6 }]}>
       <View style={styles.header}>
         <Text style={[styles.title, { color: colors.text }]}>{t('Clients')}</Text>
+        <SettingsGear />
       </View>
       {!!clients?.length && (
         <View style={styles.chips}>

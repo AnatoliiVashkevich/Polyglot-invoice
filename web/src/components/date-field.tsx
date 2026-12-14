@@ -6,7 +6,7 @@ import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-na
 
 import { locale, t } from '@/i18n';
 import { fromInputValue, toInputValue } from '@/lib/date-input';
-import { formatDay } from '@/lib/dates';
+import { formatDate, formatDay } from '@/lib/dates';
 import { radius, useColors } from '@/theme';
 
 type Props = {
@@ -72,13 +72,26 @@ export default function DateTimePicker({ value, mode = 'date', accentColor, mini
  * день. Пусть там будет просто дата, которую нажимаешь и выбираешь"). The day is written out in full, as the app
  * writes it (the browser's small field alone went unnoticed, 2026-12-02), or «Choose a date» while there is none.
  * An invisible day field lies on top, so a tap opens the phone's calendar (on a computer, the browser's).
+ * withYear: "1 декабря 2026 г." instead of the weekday (the report's period can cross a year).
  */
-export function DayField({ value, onChange, color, label }: { value: string; onChange: (iso: string) => void; color?: string; label?: string }) {
+export function DayField({
+  value,
+  onChange,
+  color,
+  label,
+  withYear,
+}: {
+  value: string;
+  onChange: (iso: string) => void;
+  color?: string;
+  label?: string;
+  withYear?: boolean;
+}) {
   const colors = useColors();
   return (
     <View style={[styles.box, { backgroundColor: colors.field, borderColor: colors.fieldLine }]}>
       <Text numberOfLines={1} style={[styles.day, value ? { color: color ?? colors.text, fontWeight: '700' } : { color: colors.faint }]}>
-        {value ? formatDay(value, locale()) : t('Choose a date')}
+        {value ? (withYear ? formatDate : formatDay)(value, locale()) : t('Choose a date')}
       </Text>
       <Text style={[styles.mark, { color: colors.muted }]}>▾</Text>
       {createElement('input', {

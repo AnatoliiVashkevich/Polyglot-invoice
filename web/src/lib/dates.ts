@@ -53,6 +53,11 @@ export function formatDay(iso: string, locale: string) {
   return capitalize(parseIso(iso).toLocaleDateString(locale, { weekday: 'long', month: 'long', day: 'numeric' }));
 }
 
+/** A day with its year, for a period that can cross one: "December 1, 2026", "1 декабря 2026 г.". */
+export function formatDate(iso: string, locale: string) {
+  return parseIso(iso).toLocaleDateString(locale, { year: 'numeric', month: 'long', day: 'numeric' });
+}
+
 /** Short weekday names, Sunday first. */
 /** The calendar's header, Sunday first: "Sun Mon …", "Вс Пн …". Not one letter: the Russian В would be both Sunday and Tuesday. */
 export function weekdayNames(locale: string) {

@@ -1,7 +1,8 @@
 // CALENDAR, the main screen (docs/SPEC.md §3): the month with each day's entries as colored bars, and a list under it:
 // the chosen day, its week (the calendar's row) or the whole month, with a filter: "Требует внимания" (not closed) or
 // the closed ones (owner, 2026-12-13). ＋ New entry for the chosen day. On top, the loose ends: entries whose day
-// passed with no money marked ("Were you there?") and late payments; a tap shows them. ⚙️ Settings at the top right.
+// passed with no money marked ("Were you there?") and late payments; a tap shows them. ⚙️ Settings at the top right,
+// as on every tab (components/settings-gear.tsx).
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -11,6 +12,7 @@ import { MonthPager, type DayMark, type MonthPagerHandle } from '@/components/ca
 import { EntryRow } from '@/components/entry-row';
 import { BigButton, Chip } from '@/components/form';
 import { MainBar } from '@/components/main-bar';
+import { SettingsGear } from '@/components/settings-gear';
 import { askStatus, STATUS_ICON, statusName } from '@/components/status-choice';
 import { showToast, whileBusy } from '@/components/toast';
 import { useEntryNews, useReloadOnChange } from '@/components/use-fresh';
@@ -186,9 +188,7 @@ export default function CalendarScreen() {
             <Text style={[styles.todayText, { color: colors.accent }]}>{t('Today')}</Text>
           </Pressable>
         )}
-        <Pressable onPress={() => router.push('/settings')} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Settings')} style={styles.gear}>
-          <Text style={styles.gearText}>⚙️</Text>
-        </Pressable>
+        <SettingsGear />
       </View>
 
       <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
@@ -295,8 +295,6 @@ const styles = StyleSheet.create({
   month: { fontSize: 22, fontWeight: '800', flexShrink: 1 },
   todayBtn: { height: 34, paddingHorizontal: 12, borderRadius: radius.pill, borderWidth: 1, justifyContent: 'center' },
   todayText: { fontSize: 15, fontWeight: '700' },
-  gear: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  gearText: { fontSize: 22 },
   pad: { paddingHorizontal: 16 },
   loose: { borderRadius: radius.md, borderWidth: 1, padding: 12, gap: 2 },
   looseTitle: { fontSize: 17, fontWeight: '800' },

@@ -496,5 +496,17 @@ const uk: Record<string, string> = {
   "No such clients.": "Таких клієнтів немає.",
   "Saved: {status}": "Збережено: {status}",
   "Choose a date": "Вибрати дату",
+  "Create a report": "Створити звіт",
+  "Report": "Звіт",
+  "WHAT GOES IN": "ЩО УВІЙДЕ",
+  "MAKE A FILE": "СТВОРИТИ ФАЙЛ",
+  "Income": "Доходи",
+  "Job schedule": "Графік робіт",
+  "To": "По",
+  "Choose what goes in the report.": "Виберіть, що увійде у звіт.",
+  "The report is ready": "Звіт готовий",
+  "Send or save": "Надіслати або зберегти",
+  "The report is in your Downloads.": "Звіт у «Завантаженнях».",
+  "Could not make the report. Please try again.": "Не вдалося створити звіт. Спробуйте ще раз.",
 };
 export default uk;

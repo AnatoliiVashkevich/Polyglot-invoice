@@ -23,6 +23,7 @@ from pydantic import BaseModel, Field, field_validator
 from starlette.concurrency import run_in_threadpool
 
 import ai
+import app_report
 import auth
 import database as db
 import errors
@@ -743,6 +744,41 @@ def money_screen(start: str, end: str, uid: str = Depends(auth.current_user)):
     return {"owed": owed, "owed_total": total(owed), "late_total": total([r for r in owed if r["late"]]),
             "paid": sorted(paid, key=lambda r: str(r.get("paid_at") or ""), reverse=True),
             "earned": total(paid), "spent": total(spent), "expenses_count": len(spent)}
+
+
+@app.get("/api/report")
+def report_file(start: str, end: str, parts: str = "income,expenses", format: str = "pdf", lang: Lang = "en",
+                uid: str = Depends(auth.current_user)):
+    """📄 «Создать отчёт» on the Money screen (owner, 2026-12-14): income, expenses, the job schedule and the clients,
+    any of them, for a period (two dates), as PDF / Excel / CSV, in the app's language (app_report.py)."""
+    try:
+        s, e = _date(start), _date(end)
+    except ValueError:
+        raise HTTPException(422, "Bad date.")
+    if not s or not e or s > e:
+        raise HTTPException(422, "Bad period.")
+    try:
+        keys = app_report.parse_parts(parts)
+    except ValueError:
+        raise HTTPException(422, "Choose what goes in the report.")
+    if format not in app_report.FORMATS:
+        raise HTTPException(422, "Unknown report format.")
+
+    def nothing():
+        return []
+
+    clients, paid, spent, jobs, biz = _together(
+        lambda: db.list_rows("clients", uid),
+        (lambda: db.list_rows("entries", uid, order="paid_at", money_status="paid", gte={"paid_at": s}, lte={"paid_at": e}))
+        if "income" in keys else nothing,
+        (lambda: db.list_rows("expenses", uid, order="date", gte={"date": s}, lte={"date": e})) if "expenses" in keys else nothing,
+        (lambda: db.list_rows("entries", uid, order="entry_date", gte={"entry_date": s}, lte={"entry_date": e}))
+        if "jobs" in keys else nothing,
+        lambda: _business(uid))
+    data = {"clients": clients, "paid": _shown(paid, uid, clients), "expenses": spent, "jobs": _shown(jobs, uid, clients)}
+    body = app_report.build(keys, data, format, s, e, biz.get("name") or "", lang)
+    return Response(body, media_type=app_report.FORMATS[format],
+                    headers={"Content-Disposition": f'attachment; filename="{app_report.file_name(s, e, format)}"'})
 
 
 # =====================================================================================================

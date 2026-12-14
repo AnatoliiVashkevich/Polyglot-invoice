@@ -2,7 +2,8 @@
 // tap opens the debts inside the block: late ones first (red), then the ones waiting, each with «Remind» (one tap →
 // a ready message in the client's language) and «Paid» (owner, 2026-12-13: the block folds, and «Remind everyone» is
 // gone: its window showed the same list again). Below: the totals for any period, Received (by the day paid), Spent
-// (expenses) and Earned = Received − Spent (owner, 2026-12-13), and the payments of that period.
+// (expenses) and Earned = Received − Spent (owner, 2026-12-13), and the payments of that period. At the bottom, like
+// every screen's main button: «📄 Создать отчёт» (owner, 2026-12-14; components/report-window.tsx).
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -10,7 +11,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import DateTimePicker from '@/components/date-field';
 import { EntryRow, lookText } from '@/components/entry-row';
-import { Chip } from '@/components/form';
+import { BigButton, Chip } from '@/components/form';
+import { MainBar } from '@/components/main-bar';
+import { ReportWindow } from '@/components/report-window';
+import { SettingsGear } from '@/components/settings-gear';
 import { showToast, whileBusy } from '@/components/toast';
 import { useDesktop } from '@/components/use-desktop';
 import { useEntryNews, useReloadOnChange } from '@/components/use-fresh';
@@ -38,6 +42,7 @@ export default function MoneyScreenView() {
   const [settings, setSettings] = useState<Settings | null>(() => knownSettings() ?? null);
   const [error, setError] = useState('');
   const [showDebts, setShowDebts] = useState(false); // «Мне должны» stays folded until tapped (owner, 2026-12-13)
+  const [reporting, setReporting] = useState(false); // the «Создать отчёт» window
 
   // the «Loading…» card while there is nothing to show yet, as on Clients (owner, 2026-12-14: a server waking up takes
   // a minute, and the calendar stood empty: "надо… плашечку показывать… И на других страницах проверь")
@@ -103,7 +108,10 @@ export default function MoneyScreenView() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.bg, paddingTop: insets.top + 6 }]}>
-      <Text style={[styles.title, { color: colors.text }]}>{t('Money')}</Text>
+      <View style={styles.header}>
+        <Text style={[styles.title, { color: colors.text }]}>{t('Money')}</Text>
+        <SettingsGear />
+      </View>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: insets.bottom + 40 }}>
         {!!error && <Text style={styles.error}>{error}</Text>}
 
@@ -214,13 +222,18 @@ export default function MoneyScreenView() {
           </>
         )}
       </ScrollView>
+      <MainBar>
+        <BigButton title={`📄 ${t('Create a report')}`} onPress={() => setReporting(true)} />
+      </MainBar>
+      <ReportWindow visible={reporting} start={period.start} end={period.end} desktop={desktop} onClose={() => setReporting(false)} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  title: { fontSize: 32, fontWeight: '800', letterSpacing: -0.5, paddingHorizontal: 16 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, gap: 10 },
+  title: { fontSize: 32, fontWeight: '800', letterSpacing: -0.5 },
   card: { borderRadius: radius.md, padding: 14, gap: 6 },
   cardTap: { gap: 6 },
   cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
