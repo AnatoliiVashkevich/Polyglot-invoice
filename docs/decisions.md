@@ -401,8 +401,11 @@ their part, with the date.
   - Claude's way (the owner may change any): the choice is saved at once, with «Сохранено: ⏳ Жду оплату ·
     Отменить» at the bottom; «Оплачено» with no amount opens the task with «Сначала впишите сумму.»; «Без оплаты» is
     in the list only while there is no amount (as in the task).
-  - The late rows stay as they were. The owner: "по просроченному тогда тоже бы так надо… Но там негде, потому что
-    там описание это важное… 350 просрочено с такого-то декабря" (to talk over).
+  - The late rows too, the owner decided right after: "А давай у просроченного тоже сделаем кнопку вот эту
+    выпадающую… изначально на ней вот это просрочено такого-то числа… Нажимаешь на нее и там типа сменить статус на
+    оплачено". A red «Просрочено с 3 дек. ▾» under the amount; the list marks «Жду оплату» as the status now.
+  - The owner's thought, not to build yet: a status «Отменена», or deleting the task ("это просто мысли пока не
+    делай"). Today a job that won't happen is deleted («Удалить запись» in the task).
 - **2026-12-14: «Loading…» while a screen has nothing to show yet.** The owner: "пока сервер прогружается… календарь…
   активный, но на нем не отображаются никакие объекты… надо… плашечку показывать… И на других страницах проверь".
   The Calendar, Money, Expenses and Settings show the «Loading…» card on their first load, as Clients did; later

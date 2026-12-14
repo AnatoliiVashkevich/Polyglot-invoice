@@ -18,7 +18,7 @@ import { locale, t } from '@/i18n';
 import { passesFilter, periodDays, periodSections, type CalendarFilter, type CalendarPeriod } from '@/lib/calendar-period';
 import { addMonths, capitalize, formatDay, formatMonth, formatRange, formatShort, monthOf, todayIso, weekdayNames } from '@/lib/dates';
 import { fetchAttention, fetchEntries, knownAttention, knownEntries, patchEntry, type Entry, type EntryNews } from '@/lib/entries';
-import { byDay, looseWithNews, moneyLook, moneyPick, shortText, statusOf, threeMonthRange, withNews } from '@/lib/entry-rules';
+import { byDay, looseWithNews, moneyChoiceOf, moneyLook, moneyPick, shortText, statusOf, threeMonthRange, withNews } from '@/lib/entry-rules';
 import { preloadTabs, tabOpened } from '@/lib/preload';
 import { lookColors, radius, RED, SOFT_RED, useColors } from '@/theme';
 
@@ -139,13 +139,14 @@ export default function CalendarScreen() {
   const open = (e: Entry) => router.push({ pathname: '/entry/[id]', params: { id: e.id } });
   const newEntry = () => router.push({ pathname: '/entry/[id]', params: { id: 'new', date: day } });
 
-  // «To check» → the day passed: the status right in the row, saved at once with Undo (owner, 2026-12-14: "кнопку с
-  // выпадающим списком статусным… При нажатии выпадет другие, и можно будет сразу выбрать нужный"). Paid needs an
-  // amount: with none, the task opens to write it.
+  // «To check»: the status right in the row, saved at once with Undo (owner, 2026-12-14: "кнопку с выпадающим списком
+  // статусным… При нажатии выпадет другие, и можно будет сразу выбрать нужный"; for the late ones too: "сменить
+  // статус на оплачено"). Paid needs an amount: with none, the task opens to write it.
   const changeStatus = async (e: Entry) => {
+    const now = moneyChoiceOf(e);
     const amount = Number(e.amount) || 0;
-    const c = await askStatus('scheduled', !e.lines.length && !(amount > 0));
-    if (!c || c === 'scheduled') return;
+    const c = await askStatus(now, !e.lines.length && !(amount > 0));
+    if (!c || c === now) return;
     if (c === 'paid' && !(amount > 0)) {
       showToast({ text: t('Enter the amount first.') });
       return open(e);
@@ -217,7 +218,7 @@ export default function CalendarScreen() {
               <View style={{ gap: 6, marginTop: 8 }}>
                 {loose.late.length > 0 && <Text style={[styles.section, { color: RED }]}>{t('LATE PAYMENTS')}</Text>}
                 {loose.late.map((e) => (
-                  <EntryRow key={e.id} entry={e} onPress={() => open(e)} showDate />
+                  <EntryRow key={e.id} entry={e} onPress={() => open(e)} showDate onStatus={() => void changeStatus(e)} />
                 ))}
                 {loose.past.length > 0 && <Text style={[styles.section, { color: colors.muted }]}>{t('THE DATE PASSED. WERE YOU THERE?')}</Text>}
                 {loose.past.map((e) => (

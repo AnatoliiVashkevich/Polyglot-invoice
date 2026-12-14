@@ -22,8 +22,10 @@ export function lookText(look: MoneyLook, e: Pick<Entry, 'due_date' | 'paid_at'>
 
 /** forClient: on that client's own page the row names the job, not the client again, and the other client of a job
  *  («Куда ехать»): «через United Port» at their place, «👤 Ivan Petrov» when they pay for a job at Ivan's.
- *  onStatus: a job whose day passed shows its status as a button instead of «Were you there?» (the calendar's «To
- *  check», owner 2026-12-14: "вместо вот этого вопроса повторного «ты там был» надо кнопку с выпадающим списком"). */
+ *  onStatus: the calendar's «To check» shows the status as a button (owner, 2026-12-14): a job whose day passed
+ *  «📅 Запланировано ▾» instead of «Were you there?» ("вместо вот этого вопроса повторного «ты там был» надо кнопку с
+ *  выпадающим списком"), a late debt «Late since Dec 3 ▾» ("у просроченного тоже… изначально на ней вот это
+ *  просрочено такого-то числа… Нажимаешь на нее и там типа сменить статус на оплачено"). */
 export function EntryRow(props: { entry: Entry; onPress: () => void; showDate?: boolean; forClient?: string; onStatus?: () => void }) {
   const { entry, onPress, showDate, forClient, onStatus } = props;
   const colors = useColors();
@@ -39,6 +41,7 @@ export function EntryRow(props: { entry: Entry; onPress: () => void; showDate?: 
     .filter(Boolean)
     .join(' · ');
   const mark = lookText(look, entry);
+  const button = !onStatus ? '' : look === 'past' ? `${STATUS_ICON.scheduled} ${statusName('scheduled')}` : look === 'late' ? mark : '';
   return (
     <Pressable
       onPress={onPress}
@@ -58,15 +61,15 @@ export function EntryRow(props: { entry: Entry; onPress: () => void; showDate?: 
       </View>
       <View style={styles.right}>
         {Number(entry.amount) > 0 && <Text style={[styles.amount, { color: look === 'late' ? color : colors.text }]}>{money(entry.amount)}</Text>}
-        {onStatus && look === 'past' ? (
+        {button ? (
           <Pressable
             onPress={onStatus}
             hitSlop={6}
             accessibilityRole="button"
-            accessibilityLabel={`${t('Status')}: ${statusName('scheduled')}`}
-            style={({ pressed }) => [styles.status, { backgroundColor: statusColor('scheduled'), opacity: pressed ? 0.85 : 1 }]}>
+            accessibilityLabel={`${t('Status')}: ${button}`}
+            style={({ pressed }) => [styles.status, { backgroundColor: look === 'late' ? color : statusColor('scheduled'), opacity: pressed ? 0.85 : 1 }]}>
             <Text numberOfLines={1} style={styles.statusText}>
-              {STATUS_ICON.scheduled} {statusName('scheduled')} ▾
+              {button} ▾
             </Text>
           </Pressable>
         ) : (

@@ -468,8 +468,9 @@ client's after «Изменить», and the added person's after ✕ Убрат
 - The status button in «To check» (`docs/decisions.md`): «📅 Запланировано ▾» instead of «Ты там был?», the same
   list as the task (`components/status-choice.ts`, now shared by the task's button), saved at once with «Отменить».
   Checked in the demo: «Жду оплату» saved and the row left the list, «Отменить» brought it back, «Оплачено» with no
-  amount opened the task with «Сначала впишите сумму.», the task's own status button as before. The late rows are
-  unchanged; the owner: "тоже бы так надо… Но там негде… описание это важное" (ask what they want there).
+  amount opened the task with «Сначала впишите сумму.», the task's own status button as before. Then the late rows
+  too, on the owner's word: a red «Просрочено с 3 дек. ▾» (checked: it fits in Russian; «Оплачено» saved, the row
+  left, «Отменить» brought it back). The owner's thought, not to build yet: «Отменена» as a status, or delete.
 - The search field on Clients was thinner on the owner's iPhone than in Claude's picture: a long list squeezed it
   to one line (flexShrink 1). Fixed with flexShrink 0, also in the client list and the expense screen (checked with
   33 clients: 46 px).
@@ -544,7 +545,8 @@ client's after «Изменить», and the added person's after ✕ Убрат
 17. **Test the latest changes** (after the push; the server changes too, no database update):
    - Clients: the chips «Ожидаю оплаты $…», «Оплата просрочена $…», «Запланировано» filter the list; the search
      field is as tall as in Claude's picture.
-   - Calendar → «To check» → a passed job: «📅 Запланировано ▾» → choose → saved, «Отменить» brings it back.
+   - Calendar → «To check» → a passed job: «📅 Запланировано ▾» → choose → saved, «Отменить» brings it back. A late
+     debt: «Просрочено с … ▾» → «Оплачено».
    - Open the site after 15 minutes unused (the server sleeps): «Loading…» shows until the calendar fills.
 16. **Test the address and the new address question** (on the site now):
    - A new task → «Выбрать клиента» → someone → «Изменить» → another: the address is the new client's, even if you
@@ -577,8 +579,7 @@ client's after «Изменить», and the added person's after ✕ Убрат
 
 ## Next
 0. Push on the owner's word (the server changed too; no database update): item 17. Then their test of items 17 and
-   16; ask how a card with no address felt (the owner: "посмотрю, разберемся"), and what they want on the late rows
-   in «To check».
+   16; ask how a card with no address felt (the owner: "посмотрю, разберемся").
    The owner's test on the iPhone of items 15 («💵 Запросить оплату», the gentler reminder), 14 («Куда ехать»), 13
    (the main buttons at the bottom, the status filling the row) and 12 (the Money tab: Получено / Заработано, «Мне
    должны» folds, «Напомнить» with the list: does Messages / WhatsApp / the share window open with the text?).
