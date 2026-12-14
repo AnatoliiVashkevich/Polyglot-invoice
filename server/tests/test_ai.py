@@ -401,3 +401,55 @@ def test_the_jobs_words_go_to_the_client_in_their_language(api, monkeypatch):
         raise ai.AiUnavailable("The AI is not available right now.")
     monkeypatch.setattr(ai, "translate_texts", down)
     assert api.post("/api/ai/translate", json={"texts": ["x"], "lang": "en"}).status_code == 503
+
+
+# ---------- ✉️ the one message window: ✨ Organize and 🌐 Translate (owner, 2026-12-14) ----------
+
+
+def test_a_message_to_the_client_is_tidied_in_its_language_and_stays_a_message(api, monkeypatch):
+    """«Сообщение», «Напомнить», «Запросить оплату» (owner, 2026-12-14): the text on top can be tidied before it goes.
+    Unlike the task's note it is for the client: the greeting and the sign-off stay, no list is made of it."""
+    fake_ai = use_fake(monkeypatch, answer=ai.AiMessage(text="  Здравствуйте, Мария!\nЗавтра буду в 9 утра.\nАнатолий \n"))
+    r = api.post("/api/ai/message", json={"text": "здравствуйте мария ну завтра буду в 9 утра анатолий"})
+    assert r.status_code == 200 and r.json() == {"text": "Здравствуйте, Мария!\nЗавтра буду в 9 утра.\nАнатолий"}
+    call = fake_ai.calls[0]
+    assert call["model"] == ai.WORDS_MODEL and call["input"].startswith("здравствуйте мария")
+    rules = call["instructions"]
+    assert "for their CLIENT" in rules and "Keep the message's language and EVERY fact" in rules
+    assert "Keep the greeting, the sign-off and the line breaks. Never turn the message into a list." in rules
+    assert "WORDS HEARD WRONG" in rules and "keep the words as heard." in rules and "ask the user" not in rules
+    use_fake(monkeypatch, answer=ai.AiMessage(text="  "))                 # an empty answer: the text stays as it is
+    assert api.post("/api/ai/message", json={"text": "x"}).status_code == 503
+    use_fake(monkeypatch, error=RuntimeError("quota"))
+    r = api.post("/api/ai/message", json={"text": "x"})
+    assert r.status_code == 503 and "not available" in r.json()["detail"]
+    assert api.post("/api/ai/message", json={"text": ""}).status_code == 422
+
+
+def test_a_message_goes_into_the_language_picked_whole(api, monkeypatch):
+    """🌐 Translate: the user's own message, whole, in the language picked; every fact kept. A message already in that
+    language never goes to the AI; one that comes back in the wrong alphabet is asked again, then refused."""
+    fake_ai = use_fake(monkeypatch, answer=None)
+    same = api.post("/api/ai/message/translate", json={"text": "Здравствуйте! Завтра в 9.", "lang": "ru"})
+    assert same.status_code == 200 and same.json() == {"text": "Здравствуйте! Завтра в 9."} and fake_ai.calls == []
+
+    api.patch("/api/settings", json={"trade": "Handyman"})
+    fake_ai = use_fake(monkeypatch, answer=ai.AiMessage(text="Hi Maria!\nSee you tomorrow at 9.\nZelle: 555-0100"))
+    r = api.post("/api/ai/message/translate",
+                 json={"text": "Здравствуйте, Мария!\nДо завтра, в 9.\nZelle: 555-0100", "lang": "en"})
+    assert r.status_code == 200 and r.json() == {"text": "Hi Maria!\nSee you tomorrow at 9.\nZelle: 555-0100"}
+    call = fake_ai.calls[0]
+    assert call["model"] == ai.WORDS_MODEL and call["input"].startswith("Здравствуйте, Мария!")
+    rules = call["instructions"]
+    assert "Return the WHOLE message in English (US)" in rules and "Keep EVERY fact" in rules and "Handyman" in rules
+
+    wrong = use_fake(monkeypatch, answer=ai.AiMessage(text="Здравствуйте, Мария!"))   # not translated, twice
+    r = api.post("/api/ai/message/translate", json={"text": "Здравствуйте, Мария!", "lang": "es"})
+    assert r.status_code == 503 and len(wrong.calls) == 2
+    assert api.post("/api/ai/message/translate", json={"text": "x", "lang": "fr"}).status_code == 422
+    assert api.post("/api/ai/message/translate", json={"text": "", "lang": "en"}).status_code == 422
+
+    # a message rightly keeps a name, an email or a link in the other alphabet
+    assert ai.in_language_script("Hello Мария! Your invoice for the bathroom is ready.", "en")
+    assert ai.in_language_script("Здравствуйте! Zelle: john.smith@mail.com", "ru")
+    assert not ai.in_language_script("Здравствуйте, Мария!", "es") and not ai.in_language_script("Hi!", "uk")

@@ -29,8 +29,9 @@ async function openLink(url: string, missing: string) {
 
 type Place = { label: string; address: string; main?: boolean };
 
-export function ContactBar(props: { phone: string; email?: string; address: string; addresses?: Place[]; share?: string; compact?: boolean }) {
-  const { phone, email = '', address, addresses, share, compact } = props;
+// onText: 💬 opens the message window (owner, 2026-12-14: one window for every message) instead of Messages
+export function ContactBar(props: { phone: string; email?: string; address: string; addresses?: Place[]; share?: string; compact?: boolean; onText?: () => void }) {
+  const { phone, email = '', address, addresses, share, compact, onText } = props;
   const desktop = useDesktop();
   const [mailing, setMailing] = useState(false);
   const colors = useColors();
@@ -48,7 +49,7 @@ export function ContactBar(props: { phone: string; email?: string; address: stri
       ? [{ icon: '✉️', label: t('Email'), onPress: () => (email.trim() ? setMailing(true) : openLink('', t('No email yet.'))) }]
       : [
           { icon: '📞', label: t('Call'), onPress: () => openLink(callUrl(phone), t('No phone number yet.')) },
-          { icon: '💬', label: t('Text'), onPress: () => openLink(textUrl(phone), t('No phone number yet.')) },
+          { icon: '💬', label: t('Text'), onPress: () => (onText && (phone.trim() || email.trim()) ? onText() : openLink(textUrl(phone), t('No phone number yet.'))) },
         ]),
     { icon: '📍', label: t('Navigate'), onPress: navigate },
     ...(share ? [{ icon: '📤', label: t('Share'), onPress: sharePress }] : []),

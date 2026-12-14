@@ -1,14 +1,15 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-14 (on the site, ba51b6d: the calendar's list in date order, the chosen week framed and pinned
-on top. Before, 7c9b8ef: the saved estimate and invoice read like their PDF. Before, 980694a: a saved task reads like
-a document, «✏️ Изменить» opens the blocks. Before, c7ab83f: every tab opens fresh, and the calendar's list is the
-chosen day's week, then the rest of the month, the newest first, with no «День | Неделя | Месяц». Before, bfa7c57:
-the PDF's language is picked in the PDF window, and «👁 На моём языке» is gone. Before, 1f35285: «🌐 Язык PDF», English
-unless changed, the server too; 83d7bd4: Settings folded to its headings; a82f7e0: «📄 Создать отчёт» on the Money
-screen and ⚙️ on every tab, the server too. On the site, 9240f4f: «Оплатить до» with every status and as one tappable
-day. Before, d316c4c: the Clients chips, the status buttons in «To check», «Loading…», the search field, the
-calendar's gap; 79cb878: the address goes with the person, «Добавить новый адрес клиенту?», «💵 Запросить оплату»).
+Last updated: 2026-12-14 (committed, not on the site yet: one message window for every message, the server too. On
+the site, ba51b6d: the calendar's list in date order, the chosen week framed and pinned on top. Before, 7c9b8ef: the
+saved estimate and invoice read like their PDF. Before, 980694a: a saved task reads like a document, «✏️ Изменить»
+opens the blocks. Before, c7ab83f: every tab opens fresh, and the calendar's list is the chosen day's week, then the
+rest of the month, the newest first, with no «День | Неделя | Месяц». Before, bfa7c57: the PDF's language is picked
+in the PDF window, and «👁 На моём языке» is gone. Before, 1f35285: «🌐 Язык PDF», English unless changed, the server
+too; 83d7bd4: Settings folded to its headings; a82f7e0: «📄 Создать отчёт» on the Money screen and ⚙️ on every tab,
+the server too. On the site, 9240f4f: «Оплатить до» with every status and as one tappable day. Before, d316c4c: the
+Clients chips, the status buttons in «To check», «Loading…», the search field, the calendar's gap; 79cb878: the
+address goes with the person, «Добавить новый адрес клиенту?», «💵 Запросить оплату»).
 Update this file at the end of every session.
 
 ## Status
@@ -611,6 +612,29 @@ scrolled). Built:
 Pushed on the owner's "Да выкладывай": the site's deploy succeeded; its new script has «Nothing on this day.» and no
 «The rest of the month».
 
+**2026-12-14, one message window for every message** (committed, not on the site yet; web and server; the
+owner's decision and Claude's choices in `docs/decisions.md`). The owner, with a screenshot of the payment request's
+list: "Использовать этот экран для отправки любого сообщения… Добавить сверху окно ввода такое же по сути как в
+таске. С кнопкой структурировать и кнопку выбора языка". Agreed in pictures ("Da"). Built:
+- `components/message-window.tsx`: `askMessage()` and `MessageWindowHost` (in `app/_layout.tsx`, with the other
+  hosts). The text on top (🎤 as in the task); «✨ Структурировать» and «🌐 Перевести ▾» once there is text; then
+  «Как отправить?» with the ways, each sending right from its tap. Closing with the user's own words asks first.
+- `lib/message-ways.ts` (tested): the ways on a phone and a computer, their links, the language list (the client's
+  marked), `isReady` (the ready text untouched: «Перевести» makes it again, no AI) and `wouldLose`.
+- `lib/remind.ts`: `sendReminder`, `sendPaymentRequest` (`shown` stops the button's spinner) and the new `sendText`
+  open the window; `remake` makes the ready text in another language. «Сообщение» in the task (whom first, when two
+  people) and on a client's page (`ContactBar`'s `onText`) opens it.
+- The server: `POST /api/ai/message` (`ai.tidy_message`) and `POST /api/ai/message/translate`
+  (`ai.translate_message`: the whole message; already in that language → as it is; the wrong alphabet → once more,
+  then 503), both through the AI gate, tested with the fake AI.
+- `components/toast.tsx`: `top: true` puts a note at the top of the screen (the window's notes).
+- Checked in the demo (phone 390, 375 and 320, computer, the dark look; the demo server got fake answers for the two
+  new AI routes): «Запросить оплату» (Spanish) → Русский → «Отменить» → WhatsApp with the Spanish text; «Сообщение»:
+  typed in Russian → «Структурировать» → English → «Отмена» asks → «Вернуться к тексту» → «Другое…» with the English
+  text; «Напомнить» in the task and on «Деньги»; a client's page; two people in a task (the right one's number, email
+  and language). The old flows: the task's «Структурировать текст» (its note at the bottom as before), «Счёт» →
+  «Отправить» (the PDF window). Tests: web 184, server 154.
+
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
    - It adds the new `entries` table.
@@ -676,6 +700,14 @@ Pushed on the owner's "Да выкладывай": the site's deploy succeeded; 
      ✓ Оплачено; tap "Скрыть" to fold. No «Напомнить всем».
    - 📨 Напомнить → the list: SMS, WhatsApp (and Email if the client has one) open with the number and the text;
      "Другое…" → the share window (Telegram…) with the text. A client with two late debts: one message for both.
+26. **Test the message window** (after it is pushed):
+   - A task with a client and an amount → 💵 «Запросить оплату»: the window with the ready text. Change a word, or
+     say something with 🎤.
+   - «🌐 Перевести» → another language: the text is made again in it; «Отменить» in the note at the top brings it
+     back. Then SMS or WhatsApp: the text there is the one in the window.
+   - 💬 «Сообщение» → say a message in Russian → «✨ Структурировать» → «🌐 Перевести» → English → send.
+   - «Напомнить» on «Деньги», and «Сообщение» on a client's page: the same window.
+   - Close the window with your own words in it: it asks «Закрыть, не отправив?».
 25. **Test the calendar's list in date order** (on the site now):
    - Календарь: the list goes from the 1st, in order. Today's week has an orange frame in the calendar and in the
      list («Неделя: 13–19 декабря»); today inside it is orange with «●».
@@ -751,12 +783,12 @@ Pushed on the owner's "Да выкладывай": the site's deploy succeeded; 
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. The owner's test of items 25 (the calendar's list in date order, the week framed and pinned; on the site,
-   ba51b6d), 24 (the estimate and the invoice as a document; on the site, 7c9b8ef), 23 (the task as a document; on
-   the site, 980694a), then of items 22 (every tab opens fresh; the calendar's list: the week, then the month; on the
-   site, c7ab83f), 21 («🌐 Язык PDF» in the PDF window; on the site, bfa7c57), 20 (Settings folded; on the site,
-   83d7bd4), 19 («📄 Создать отчёт», ⚙️; a82f7e0), 18 («Оплатить до»), 17 and 16; ask how a card with no address felt
-   (the owner: "посмотрю, разберемся").
+0. The owner's test of item 26 (the message window; after the push), then of items 25 (the calendar's list in date
+   order, the week framed and pinned; on the site, ba51b6d), 24 (the estimate and the invoice as a document; on the
+   site, 7c9b8ef), 23 (the task as a document; on the site, 980694a), then of items 22 (every tab opens fresh; the
+   calendar's list: the week, then the month; on the site, c7ab83f), 21 («🌐 Язык PDF» in the PDF window; on the site,
+   bfa7c57), 20 (Settings folded; on the site, 83d7bd4), 19 («📄 Создать отчёт», ⚙️; a82f7e0), 18 («Оплатить до»), 17
+   and 16; ask how a card with no address felt (the owner: "посмотрю, разберемся").
    The owner's test on the iPhone of items 15 («💵 Запросить оплату», the gentler reminder), 14 («Куда ехать»), 13
    (the main buttons at the bottom, the status filling the row) and 12 (the Money tab: Получено / Заработано, «Мне
    должны» folds, «Напомнить» with the list: does Messages / WhatsApp / the share window open with the text?).
@@ -801,7 +833,10 @@ Pushed on the owner's "Да выкладывай": the site's deploy succeeded; 
    - The owner's test of "the tabs open at once" (on the site): open the site, wait for the calendar, then tap
      Клиенты, Деньги, Расходы (each should show at once). Also the owner's test of the AI's prices (item 7 above).
    - The owner's pick from the screen review (the 5 suggestions above). Build only what they choose, one at a time.
-1. The owner's test of the task blocks and of 📎 photos and PDFs, then step c (📎 → Куда ехать).
+1. Promised next (2026-12-14): «📤 Отправить» of an estimate or invoice through the same message window: the
+   letter's text on top, the PDF going with it (on a phone through the share window: SMS and WhatsApp links can't
+   carry a file). Show the owner a picture first.
+   The owner's test of the task blocks and of 📎 photos and PDFs, then step c (📎 → Куда ехать).
    - Still open: the owner's test results for steps 2 and 3 and for "Fill in from…".
 2. Step 4 (one invoice for several jobs) when the owner says go.
    - The owner's Stage 2 (messages, templates, Active / Inactive clients; SPEC.md §6) comes after the base: PLAN

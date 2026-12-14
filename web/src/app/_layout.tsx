@@ -12,6 +12,7 @@ import { ToastHost } from '@/components/toast';
 import { isLang, langFromLocale, language, onLanguageChange, setLanguage, t } from '@/i18n';
 import { AlertHost } from '@/components/alert-host';
 import { ChoiceHost } from '@/components/choice-host';
+import { MessageWindowHost } from '@/components/message-window';
 import { SendWindowHost } from '@/components/send-window';
 import { useDesktop } from '@/components/use-desktop';
 import { useKeyboardRoom } from '@/components/use-keyboard-room';
@@ -102,6 +103,7 @@ function Screens() {
     <AlertHost key={`alert-${lang}`} />
     <ChoiceHost key={`choice-${lang}`} />
     <SendWindowHost key={`send-${lang}`} />
+    <MessageWindowHost key={`message-${lang}`} />
     </>
   );
 }

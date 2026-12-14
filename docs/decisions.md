@@ -350,6 +350,7 @@ their part, with the date.
     - The pay-by day is in the message only when it is later than today («Due: Now» has none). An invoice number is
       added when there is one.
     - The message is made from what is on the screen, saved or not; nothing is changed or saved by it.
+  - Since the same day the list is in the message window, under the text, which can be changed first (below).
 - **2026-12-14: «Куда ехать» is built** (step c of `docs/PLAN.md`; the owner: "Да" to "Делаем сейчас?"). 📎 is only
   for photos and files now, so the button is in the «Куда ехать» block itself: «＋ Добавить, к кому едем», with the
   owner's words under it: «Если платит один, а едете к другому: его адрес и телефон будут в задаче». The rest is as
@@ -575,6 +576,32 @@ their part, with the date.
     - a month swiped to that doesn't hold the chosen week has no frame: its whole month in order;
     - back from a task or Settings, the list is where it was;
     - a week over the new year reads «27 декабря – 2 января» (no years: they made the title two lines).
+- **2026-12-14: one message window for every message.** The owner, with a screenshot of the payment request's list:
+  "Использовать этот экран для отправки любого сообщения, документа и т.д. Добавить сверху окно ввода такое же по
+  сути как в таске. С кнопкой структурировать и кнопку выбора языка. Т.е. в том числе и перед отправкой шаблона
+  запроса оплаты можно сменить язык… или отредактировать готовый шаблон". Approved in pictures ("Da").
+  - «Запросить оплату», «Напомнить» (in the task, in its red note and on the «Деньги» tab) and «Сообщение» open the
+    same window from the bottom (`components/message-window.tsx`).
+  - On top, the message. «Запросить оплату» and «Напомнить» put the ready text there, in the client's language;
+    «Сообщение» starts empty. It can be changed by hand or by 🎤, as in the task.
+  - «✨ Структурировать»: the AI tidies it as a message to the client (its language, the greeting and the sign-off
+    stay; no list is made of it). «🌐 Перевести ▾»: the languages, the client's marked. The ready text is made again
+    in the language picked, from the app's own words; the user's own text is translated by the AI. «Отменить» in the
+    note brings the text back.
+  - Below, as before: SMS · WhatsApp · Email · «Другое…» on a phone; Gmail · mail app · WhatsApp · copy on a
+    computer.
+  - One change in a familiar place: «Сообщение» opened SMS at once; now the window comes first (one tap more).
+  - Next, promised: the same for «Отправить» of an estimate or invoice (the letter's text on top, the PDF with it).
+  - Claude's choices (the owner may change them):
+    - «Сообщение» on a client's page opens the window too: the same button works the same way;
+    - closing asks «Закрыть, не отправив?» only when words the user wrote would be lost; the app's ready text closes
+      at once;
+    - «Другое…» cancelled in the phone's share window: the window stays, to pick another way;
+    - the notes («Переведено: English · Отменить») show at the top of the screen, so they don't cover the ways;
+    - one's own message by email has the business's name as its subject;
+    - with no text yet, «Другое…» and «Скопировать текст» say «Сначала напишите сообщение.»; SMS and WhatsApp open
+      with no text, as before;
+    - the text box is at most a third of the screen and scrolls inside, so a small phone still shows the first way.
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;

@@ -16,11 +16,12 @@ import { useEntryNews, useReloadOnChange } from '@/components/use-fresh';
 import { LANGUAGES, locale, t } from '@/i18n';
 import { addressOptions } from '@/lib/client-tools';
 import { capitalize } from '@/lib/dates';
-import { getClient, type Client } from '@/lib/clients';
+import { getClient, knownSettings, type Client } from '@/lib/clients';
 import { fetchClientEntries, fetchSiteEntries, type Entry, type EntryNews } from '@/lib/entries';
 import { clientSums, newestFirst, withNews } from '@/lib/entry-rules';
 import { goBack } from '@/lib/go-back';
 import { money } from '@/lib/money';
+import { sendText } from '@/lib/remind';
 import { radius, RED, useColors } from '@/theme';
 
 const PAGE = 30;
@@ -85,7 +86,13 @@ export default function ClientScreen() {
         <ScrollView contentContainerStyle={{ paddingHorizontal: 16, gap: 12, paddingBottom: 24 }}>
           <Text style={[styles.name, { color: colors.text }]}>{client.name}</Text>
 
-          <ContactBar phone={client.phone} email={client.email} address={client.address} addresses={places} />
+          <ContactBar
+            phone={client.phone}
+            email={client.email}
+            address={client.address}
+            addresses={places}
+            onText={() => void sendText({ phone: client.phone, email: client.email, language: client.preferred_language }, knownSettings() ?? null, false)}
+          />
 
           <View style={styles.sums}>
             <View style={[styles.sum, { backgroundColor: colors.card }]}>

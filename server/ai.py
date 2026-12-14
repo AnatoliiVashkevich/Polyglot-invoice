@@ -1322,3 +1322,73 @@ def _plain_if_one(note: str) -> str:
     if len(rows) == 1 and rows[0].lstrip().startswith("- "):
         return rows[0].lstrip()[2:].strip()
     return note
+
+
+# ---------- ✉️ a message to the client: ✨ Organize and 🌐 Translate (owner, 2026-12-14) ----------
+# One window for every message (the payment request, the reminder, a message of one's own): the text on top can be
+# edited, said, tidied and put into another language before it goes to SMS / WhatsApp / email. The client reads it,
+# so unlike the task's note: plain sentences, the greeting and the sign-off kept, never a "- " list made of it.
+MESSAGE_TIDY_RULES = """You tidy a message that a solo worker typed or said by voice for their CLIENT, before it is
+sent by text message, WhatsApp or email.
+Keep the message's language and EVERY fact (names, numbers, amounts, dates, times, addresses, phone numbers, emails,
+links, payment details); add nothing, guess nothing. Fix spelling, punctuation and capital letters, drop filler words
+("ну", "короче", "так", "um", "like") and repeats.
+Keep the greeting, the sign-off and the line breaks. Never turn the message into a list.
+Polite and plain, the way the worker would write to a client: never more formal, never longer.
+
+""" + HEARD_WRONG.replace(" and ask the user.", ".")   # nobody is asked here: a word not sure of stays as heard
+
+MESSAGE_TRANSLATE_RULES = """You translate a message from a solo worker to their client into {language}.
+- Return the WHOLE message in {language}: every sentence in the same order, the same line breaks, the greeting and
+  the sign-off. Never answer in the source language, never in English unless {language} is English.
+- Keep EVERY fact: names of people and businesses, numbers, amounts, dates, times, addresses, phone numbers, emails,
+  links and payment details (Zelle, Venmo… with their names and numbers). Add nothing, drop nothing.
+- Plain and polite, the way people there write to a client, with the words used in this trade.
+- A message already in {language}: return it as it is."""
+
+
+class AiMessage(BaseModel):
+    text: str = Field(max_length=4000)
+
+
+def _message(instructions: str, text: str) -> str:
+    try:
+        res = _careful(instructions=instructions, input=text, text_format=AiMessage)
+        parsed = res.output_parsed
+    except AiUnavailable:
+        raise
+    except Exception as e:
+        log.warning("AI message failed: %s", e)
+        raise AiUnavailable("The AI is not available right now.") from e
+    out = (parsed.text if parsed else "").strip()[:4000]
+    if not out:
+        raise AiUnavailable("The AI could not read it.")
+    return out
+
+
+def tidy_message(text: str, trade: str = "") -> str:
+    """✨ The message as typed or said -> the same message, tidy, in its language. "" when there is nothing to tidy."""
+    words = (text or "").strip()[:4000]
+    return _message(context(trade) + "\n\n" + MESSAGE_TIDY_RULES, words) if words else ""
+
+
+def in_language_script(text: str, lang: str) -> bool:
+    """A translated message is in the right alphabet (Cyrillic for ru / uk, Latin for en / es / pt). Lenient, unlike
+    right_script for invoice lines: a message rightly keeps a name, a business, an email or a link in the other one."""
+    share = _cyrillic_share(re.sub(r"\S*[@/]\S*", " ", text))   # emails and links say nothing of the language
+    if lang in CYRILLIC_LANGS:
+        return share >= 0.5
+    return share <= 0.2 if lang in LANGUAGE_NAMES else True
+
+
+def translate_message(text: str, lang: str, trade: str = "") -> str:
+    """🌐 The whole message in `lang` (the client's language, or the one picked). Already in it: kept as it is."""
+    words = (text or "").strip()[:4000]
+    if not words or already_in(words, lang):
+        return words
+    rules = context(trade) + "\n\n" + MESSAGE_TRANSLATE_RULES.format(language=_language_name(lang))
+    for _ in range(2):   # once more when it came back in the wrong language
+        out = _message(rules, words)
+        if in_language_script(out, lang):
+            return out
+    raise AiUnavailable("The AI answered in the wrong language.")

@@ -12,7 +12,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t as tr } from '@/i18n';
 import { radius, useColors } from '@/theme';
 
-type Toast = { text: string; action?: { label: string; onPress: () => void }; busy?: boolean };
+// top: at the top of the screen, for a note over a window from the bottom (the message window), which a note at the
+// bottom would cover
+type Toast = { text: string; action?: { label: string; onPress: () => void }; busy?: boolean; top?: boolean };
 let show: ((t: Toast | null) => void) | null = null;
 let hideBusyCard: (() => void) | null = null;
 
@@ -66,7 +68,7 @@ export function ToastHost() {
       </View>,
     );
   return onTop(
-    <View pointerEvents="box-none" style={[styles.wrap, { bottom: insets.bottom + 90 }]}>
+    <View pointerEvents="box-none" style={[styles.wrap, toast.top ? { top: insets.top + 12 } : { bottom: insets.bottom + 90 }]}>
       <View style={styles.toast}>
         <Text style={styles.text}>{toast.text}</Text>
         {toast.action && (

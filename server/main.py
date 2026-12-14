@@ -1037,6 +1037,34 @@ def ai_translate(body: AiTranslate, uid: str = Depends(ai_user)):
         raise HTTPException(503, str(e))
 
 
+# ✉️ One window for every message to the client (owner, 2026-12-14): the text on top is the user's to edit, tidy and
+# put into another language before SMS / WhatsApp / email opens.
+class AiMessageText(BaseModel):
+    text: str = Field(..., min_length=1, max_length=4000)
+
+
+class AiMessageTranslate(AiMessageText):
+    lang: Lang
+
+
+@app.post("/api/ai/message")
+def ai_message(body: AiMessageText, uid: str = Depends(ai_user)):
+    """✨ Organize: the message, tidy, in its own language (a message, not the task's list)."""
+    try:
+        return {"text": ai.tidy_message(body.text, _business(uid).get("trade") or "")}
+    except ai.AiUnavailable as e:
+        raise HTTPException(503, str(e))
+
+
+@app.post("/api/ai/message/translate")
+def ai_message_translate(body: AiMessageTranslate, uid: str = Depends(ai_user)):
+    """🌐 Translate: the user's own message in the language picked (a ready text is made again by the app instead)."""
+    try:
+        return {"text": ai.translate_message(body.text, body.lang, _business(uid).get("trade") or "")}
+    except ai.AiUnavailable as e:
+        raise HTTPException(503, str(e))
+
+
 @app.post("/api/ai/receipt")
 async def ai_receipt(photo: UploadFile = File(...), uid: str = Depends(ai_user)):
     """🧾 A receipt photo -> {store, date, amount, category, description} for the user to check. 503 = no AI."""

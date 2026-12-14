@@ -126,5 +126,5 @@ test('a phone offers SMS and WhatsApp with a number, Email with an address', () 
   assert.deepEqual(phoneWays('561-555-0101', 'ann@example.com'), ['sms', 'whatsapp', 'mail']);
   assert.deepEqual(phoneWays('561-555-0101', ''), ['sms', 'whatsapp']);
   assert.deepEqual(phoneWays('', ' ann@example.com '), ['mail']);
-  assert.deepEqual(phoneWays('', ''), []); // then the share window opens at once
+  assert.deepEqual(phoneWays('', ''), []); // «Other…» only (lib/message-ways.ts)
 });

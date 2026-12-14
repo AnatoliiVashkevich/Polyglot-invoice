@@ -57,7 +57,7 @@ import { locale, t } from '@/i18n';
 import { askAiConsent, tidyNote } from '@/lib/ai';
 import { addSaid, jobWords, tidied, toAsk, withAnswer, type Unclear } from '@/lib/ai-text';
 import { Alert } from '@/lib/alert-queue';
-import { addressAfterPick, addressOptions, callUrl, isNewAddress, textUrl } from '@/lib/client-tools';
+import { addressAfterPick, addressOptions, callUrl, isNewAddress } from '@/lib/client-tools';
 import { clientLangOf, signWords, type ClientLang } from '@/lib/client-words';
 import { addClientAddress, fetchSettings, getClient, type Client, type Settings } from '@/lib/clients';
 import { formatDate, formatDay, formatShort, formatWhen, isoDate, pad, parseIso, todayIso } from '@/lib/dates';
@@ -78,7 +78,7 @@ import { goBack } from '@/lib/go-back';
 import { money } from '@/lib/money';
 import { FIRST_PDF_LANG } from '@/lib/pdf-lang';
 import { pickFile, PDF_FILE, PICTURE_FILE } from '@/lib/pick-file';
-import { sendPaymentRequest, sendReminder } from '@/lib/remind';
+import { sendPaymentRequest, sendReminder, sendText } from '@/lib/remind';
 import { reachable, sheetActions, taskActions, type TaskAction } from '@/lib/task-actions';
 import { describeSheet, draftOf, jobSite, newKey, parseRate, sheetLines, sheetProblem, sheetTotals, toEdit, type EditLine, type SheetLine } from '@/lib/sheet';
 import { filesChanged, jpegName, kindOf, MAX_FILE_BYTES, shownFiles, type PickedFile, type SavedFile, type ShownFile } from '@/lib/task-files';
@@ -775,7 +775,7 @@ export default function EntryScreen() {
     if (!(debt.amount > 0)) return showToast({ text: sheetOn ? t('Add the work and prices first.') : t('Enter the amount first.') });
     setAsking(true);
     try {
-      await sendPaymentRequest({ ...debt, description: form.description, due_date: form.due_date }, settings, desktop);
+      await sendPaymentRequest({ ...debt, description: form.description, due_date: form.due_date }, settings, desktop, () => setAsking(false));
     } finally {
       setAsking(false);
     }
@@ -785,7 +785,8 @@ export default function EntryScreen() {
   const payer = client && form.client_id ? client : null;
   const people = reachable(payer, site);
   const openClient = (clientId: string) => router.push({ pathname: '/client/[id]', params: { id: clientId } });
-  /** 📞 / 💬: two people (the one who pays, the one we go to) → whom, in the app's list. */
+  /** 📞 / 💬: two people (the one who pays, the one we go to) → whom, in the app's list. 💬 opens the message window
+   *  (owner, 2026-12-14) with that person's number, email and language. */
   const reach = async (how: 'call' | 'text') => {
     const phone =
       people.length > 1
@@ -793,8 +794,10 @@ export default function EntryScreen() {
             ...people.map((p) => ({ key: p.phone, icon: '👤', title: p.name, sub: `${p.role === 'pays' ? t('Pays') : t('Where to go')} · ${p.phone}` })),
           ])
         : people[0]?.phone;
-    const url = phone ? (how === 'call' ? callUrl(phone) : textUrl(phone)) : '';
-    if (url) openUrl(url);
+    if (!phone) return;
+    if (how === 'call') return openUrl(callUrl(phone));
+    const who = people.find((p) => p.phone === phone)?.role === 'site' ? site : payer;
+    void sendText({ phone, email: who?.email ?? '', language: who?.preferred_language }, settings, desktop);
   };
   const ROUND: Record<TaskAction, Omit<RoundAction, 'key'>> = {
     call: { icon: '📞', label: t('Call'), onPress: () => void reach('call') },

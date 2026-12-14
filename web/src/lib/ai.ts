@@ -64,6 +64,19 @@ export async function tidyNote(text: string, job = ''): Promise<{ text: string; 
   return { text: got.text, unclear: got.unclear ?? [] };
 }
 
+/** ✉️ ✨ «Структурировать» in the message window: the message to the client, tidy, in its own language (a message
+ *  with its greeting and sign-off, not the task's list). Server: POST /api/ai/message. */
+export async function tidyMessage(text: string): Promise<string> {
+  return (await api<{ text: string }>('/api/ai/message', { method: 'POST', body: { text: text.slice(0, 4000) } })).text;
+}
+
+/** ✉️ 🌐 «Перевести»: the user's own message, whole, in that language (a ready text is made again by the app
+ *  instead). Text already in it comes back as it is. Server: POST /api/ai/message/translate. */
+export async function translateMessage(text: string, lang: Lang): Promise<string> {
+  const body = { text: text.slice(0, 4000), lang };
+  return (await api<{ text: string }>('/api/ai/message/translate', { method: 'POST', body })).text;
+}
+
 /** 🎤 on the sheet: the work said in words → the AI's lines, in the same words and language (lib/voice-lines.ts).
  *  place: the tab the words were said on; job: the job's other words. */
 export async function wordsToLines(text: string, place: 'estimate' | 'invoice', job = ''): Promise<AiLine[]> {
