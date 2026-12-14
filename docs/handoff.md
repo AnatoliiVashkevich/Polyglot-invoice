@@ -1,12 +1,12 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-14 (built, not on the site yet: every tab opens fresh, and the calendar starts with «Месяц»,
-the newest day first. On the site, bfa7c57: the PDF's language is picked in the PDF window, and «👁 На моём языке»
-is gone. Before, 1f35285: «🌐 Язык PDF», English unless changed, the server too; 83d7bd4: Settings folded to its
-headings; a82f7e0: «📄 Создать отчёт» on the Money screen and ⚙️ on every tab, the server too. On the site, 9240f4f:
-«Оплатить до» with every status and as one tappable day. Before, d316c4c: the Clients chips, the status buttons in
-«To check», «Loading…», the search field, the calendar's gap; 79cb878: the address goes with the person, «Добавить
-новый адрес клиенту?», «💵 Запросить оплату»).
+Last updated: 2026-12-14 (built, not on the site yet: every tab opens fresh, and the calendar's list is the chosen
+day's week, then the rest of the month, the newest first, with no «День | Неделя | Месяц». On the site, bfa7c57: the
+PDF's language is picked in the PDF window, and «👁 На моём языке» is gone. Before, 1f35285: «🌐 Язык PDF», English
+unless changed, the server too; 83d7bd4: Settings folded to its headings; a82f7e0: «📄 Создать отчёт» on the Money
+screen and ⚙️ on every tab, the server too. On the site, 9240f4f: «Оплатить до» with every status and as one tappable
+day. Before, d316c4c: the Clients chips, the status buttons in «To check», «Loading…», the search field, the
+calendar's gap; 79cb878: the address goes with the person, «Добавить новый адрес клиенту?», «💵 Запросить оплату»).
 Update this file at the end of every session.
 
 ## Status
@@ -535,23 +535,26 @@ language while the task is open. Checked in the demo: English by default, Рус
 Назад; the invoice tab; on a computer the window and «Отправить смету» (EST-0001-EN.pdf).
 Pushed on the owner's "Да": the site's deploy succeeded; its new script has «PDF language» and no «In my language».
 
-**2026-12-14, every tab opens fresh; the calendar starts with the month** (not on the site yet; web only;
-`docs/decisions.md`). The owner: "На вкладке календаря сделай по умолчанию, чтобы был выбран месяц. При переходе по
-вкладкам состояние страницы давай не сохранять… всегда в верхней части… по умолчанию выбранные фильтры… при нажатии
-на день… записи вот этого дня… вверх списка", then "в обратном порядке от более новых к более старым". Built:
-- The calendar opens on «Месяц»; the list goes newest day first, and a tapped day goes to the top (`periodSections`
-  in `lib/calendar-period.ts`).
+**2026-12-14, every tab opens fresh; the calendar's list: the week on top, then the month** (not on the site yet;
+web only; `docs/decisions.md`). The owner: "При переходе по вкладкам состояние страницы давай не сохранять… всегда
+в верхней части… по умолчанию выбранные фильтры". For the calendar the owner went through «Месяц» by default (built
+first, 946977c), then the list is "всегда месяц" with the near days on top, and at last: "Убрать нахрен эти фильтры
+и просто по дню определять неделю. И, соответственно, отображать день, неделю и дальше списком весь месяц". Built:
+- The switch «День | Неделя | Месяц» is gone. Under the chips: «Неделя: 13–19 декабря», the chosen day first, then
+  the week's other days; then «Остальные дни месяца»; the newest day first (`calendarList` in
+  `lib/calendar-period.ts`). A month swiped to that doesn't hold the week: «Весь январь» alone.
 - The tab bar (`app/(tabs)/_layout.tsx`) calls `openTab` when a tab is opened from another one. Each tab's screen
   gives its reset to `useTabOpening` (`components/use-tab-opening.ts`, `lib/tab-opening.ts`): the filters go back
   while the tab is still hidden, and the page goes to its top once it shows (a hidden page can't scroll). Coming
   back from a task or Settings is not a tab change.
 - Fixed: `MonthPager` takes the screen's `month`. A hidden screen has no width, so the pager is drawn again when it
   shows; it used to start on today's month under the old month's title.
-- Checked in the demo, phone and computer: «Месяц» first, 10 → 8 → 5 → 2 → 1 дек., and 1 дек. on top after a tap;
-  «Неделя» + «Требует внимания» + November → Клиенты → Календарь: December, «Месяц», today, no filter, the top;
-  back from Settings: «Неделя» and November stay, and the grid is November; back from a task: «Неделя» and 1 дек.
-  stay (the page shows from its top: not this change, no tab was opened); Клиенты, Деньги and Расходы start from
-  their first look.
+- Checked in the demo (phone): on opening, «Неделя: 13–19 декабря» (nothing) and then 10 → 8 → 5 → 2 → 1 дек.; a
+  tap on 8 дек.: 8, 10, then 5, 2, 1; on 1 дек.: its week «29 ноября – 5 декабря» (1, 5, 2), then 10, 8; November
+  with 1 дек. chosen: the week alone; January: «Весь январь»; «Требует внимания» → Клиенты → Календарь: no filter,
+  today's week, the top. Before the switch went (946977c, phone and computer): back from Settings, the grid is the
+  title's month; back from a task, the day stays (the page shows from its top: not this change); Клиенты, Деньги
+  and Расходы start from their first look.
 
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
@@ -619,12 +622,12 @@ Pushed on the owner's "Да": the site's deploy succeeded; its new script has «
    - 📨 Напомнить → the list: SMS, WhatsApp (and Email if the client has one) open with the number and the text;
      "Другое…" → the share window (Telegram…) with the text. A client with two late debts: one message for both.
 22. **Test the tabs and the calendar's list** (not on the site yet):
-   - Календарь opens on «Месяц»; the list goes from the newest day to the oldest. Tap a day: its entries go to the
-     top.
-   - Choose «Неделя», «Требует внимания» and another month, scroll down, open Клиенты and come back: this month,
-     today, «Месяц», no filter, the top of the page.
+   - Календарь: no «День | Неделя | Месяц». Under the chips: this week, today first; then «Остальные дни месяца»,
+     the newest day first. Tap a day: its week goes up, that day first.
+   - Choose «Требует внимания» and another month, scroll down, open Клиенты and come back: this month, today, no
+     filter, the top of the page.
    - The same on Клиенты (the search, the chips), Деньги (the period, «Мне должны» folded) and Расходы (the period).
-   - A task opened from the calendar, then «‹ Назад»: the day and the filters stay.
+   - A task opened from the calendar, then «‹ Назад»: the day and the filter stay.
 21. **Test «🌐 Язык PDF» in the PDF window** (on the site now):
    - A task with a client → «Смета» → «📄 Отправить PDF»: the PDF in English; under it «🌐 Язык PDF  English ▾» and
      «📤 Отправить».
@@ -675,10 +678,10 @@ Pushed on the owner's "Да": the site's deploy succeeded; its new script has «
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. Push on the owner's word: every tab opens fresh, the calendar's «Месяц» and newest-first list (item 22). Then the
-   owner's test of items 22, 21 («🌐 Язык PDF» in the PDF window; on the site, bfa7c57), 20 (Settings folded; on
-   the site, 83d7bd4), 19 («📄 Создать отчёт», ⚙️; a82f7e0), 18 («Оплатить до»), 17 and 16; ask how a card with no
-   address felt (the owner: "посмотрю, разберемся").
+0. Push on the owner's word: every tab opens fresh, and the calendar's list is the week, then the month (item 22).
+   Then the owner's test of items 22, 21 («🌐 Язык PDF» in the PDF window; on the site, bfa7c57), 20 (Settings
+   folded; on the site, 83d7bd4), 19 («📄 Создать отчёт», ⚙️; a82f7e0), 18 («Оплатить до»), 17 and 16; ask how a
+   card with no address felt (the owner: "посмотрю, разберемся").
    The owner's test on the iPhone of items 15 («💵 Запросить оплату», the gentler reminder), 14 («Куда ехать»), 13
    (the main buttons at the bottom, the status filling the row) and 12 (the Money tab: Получено / Заработано, «Мне
    должны» folds, «Напомнить» with the list: does Messages / WhatsApp / the share window open with the text?).

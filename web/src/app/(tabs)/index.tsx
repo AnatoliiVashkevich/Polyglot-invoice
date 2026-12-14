@@ -1,12 +1,10 @@
-// CALENDAR, the main screen (docs/SPEC.md §3): the month with each day's entries as colored bars, and a list under it:
-// the chosen day, its week (the calendar's row) or the whole month, with a filter: "Требует внимания" (not closed) or
-// the closed ones (owner, 2026-12-13). ＋ New entry for the chosen day. On top, the loose ends: entries whose day
-// passed with no money marked ("Were you there?") and late payments; a tap shows them. ⚙️ Settings at the top right,
-// as on every tab (components/settings-gear.tsx).
-// The list starts with the whole month (owner, 2026-12-14: "по умолчанию… месяц"), the newest days first, and the day
-// tapped on top (lib/calendar-period.ts). Opened from another tab, it starts again from this month, today, the whole
-// month and no filter, at the top (lib/tab-opening.ts); coming back from a task keeps the day, the period and the
-// filter.
+// CALENDAR, the main screen (docs/SPEC.md §3): the month with each day's entries as colored bars, and a list under it
+// (lib/calendar-period.ts): on top the chosen day's week, the day itself first, then the month's other days, the newest
+// first (owner, 2026-12-14), with a filter: "Требует внимания" (not closed) or the closed ones (owner, 2026-12-13).
+// ＋ New entry for the chosen day. On top, the loose ends: entries whose day passed with no money marked ("Were you
+// there?") and late payments; a tap shows them. ⚙️ Settings at the top right, as on every tab
+// (components/settings-gear.tsx). Opened from another tab, it starts again from this month, today and no filter, at
+// the top (lib/tab-opening.ts); coming back from a task keeps the day and the filter.
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
@@ -22,7 +20,7 @@ import { showToast, whileBusy } from '@/components/toast';
 import { useEntryNews, useReloadOnChange } from '@/components/use-fresh';
 import { useTabOpening } from '@/components/use-tab-opening';
 import { locale, t } from '@/i18n';
-import { passesFilter, periodDays, periodSections, type CalendarFilter, type CalendarPeriod } from '@/lib/calendar-period';
+import { calendarList, passesFilter, type CalendarFilter, type DaySection } from '@/lib/calendar-period';
 import { addMonths, capitalize, formatDay, formatMonth, formatRange, formatShort, monthOf, todayIso, weekdayNames } from '@/lib/dates';
 import { fetchAttention, fetchEntries, knownAttention, knownEntries, patchEntry, type Entry, type EntryNews } from '@/lib/entries';
 import { byDay, looseWithNews, moneyChoiceOf, moneyLook, moneyPick, shortText, statusOf, threeMonthRange, withNews } from '@/lib/entry-rules';
@@ -62,9 +60,7 @@ export default function CalendarScreen() {
   const [showLoose, setShowLoose] = useState(false);
   const [error, setError] = useState('');
   const [width, setWidth] = useState(0);
-  // the list under the calendar: the chosen day, its week or the whole month, and the filter (owner, 2026-12-13)
-  const [period, setPeriod] = useState<CalendarPeriod>('month'); // owner, 2026-12-14: the month by default
-  const [filter, setFilter] = useState<CalendarFilter>('');
+  const [filter, setFilter] = useState<CalendarFilter>(''); // the list's filter (owner, 2026-12-13)
 
   // the «Loading…» card while there is nothing to show yet, as on Clients (owner, 2026-12-14: a server waking up takes
   // a minute, and the calendar stood empty: "надо… плашечку показывать… И на других страницах проверь")
@@ -87,8 +83,8 @@ export default function CalendarScreen() {
 
   useEffect(() => tabOpened('calendar'), []);
 
-  // opened from another tab: this month, today, the whole month, no filter, «To check» folded, at the top (owner,
-  // 2026-12-14: "состояние страницы давай не сохранять… всегда в верхней части… по умолчанию выбранные фильтры")
+  // opened from another tab: this month, today, no filter, «To check» folded, at the top (owner, 2026-12-14:
+  // "состояние страницы давай не сохранять… всегда в верхней части… по умолчанию выбранные фильтры")
   const reset = useCallback(() => {
     const now = todayIso();
     const { start, end } = threeMonthRange(monthOf(now));
@@ -96,7 +92,6 @@ export default function CalendarScreen() {
     if (known) setEntries(known);
     setMonth(monthOf(now));
     setDay(now);
-    setPeriod('month');
     setFilter('');
     setShowLoose(false);
     pager.current?.showMonth(monthOf(now));
@@ -130,29 +125,11 @@ export default function CalendarScreen() {
     for (const [d, list] of days) out.set(d, list.map((e) => markOf(e, today)));
     return out;
   }, [days, today]);
-  const shownDays = periodDays(period, day, month);
-  const sections = periodSections(shownDays, days, day);
-  const listTitle =
-    period === 'day'
-      ? formatDay(day, locale())
-      : period === 'week'
-        ? t('Week: {range}', { range: formatRange(shownDays[0], shownDays[6], locale()) })
-        : capitalize(t('All of {month}', { month: formatMonth(month, locale()) }));
-  const emptyText =
-    filter === 'open'
-      ? t('Nothing needs attention.')
-      : filter === 'closed'
-        ? t('No closed entries.')
-        : period === 'week'
-          ? t('Nothing this week.')
-          : period === 'month'
-            ? t('Nothing this month.')
-            : t('Nothing on this day.');
-  const periods: { key: CalendarPeriod; label: string }[] = [
-    { key: 'day', label: t('Day') },
-    { key: 'week', label: t('Week') },
-    { key: 'month', label: t('Month') },
-  ];
+  // on top the chosen day's week, below the month's other days (owner, 2026-12-14: "по дню определять неделю… отображать
+  // день, неделю и дальше списком весь месяц"); the whole month when the week is in another month (swiped away)
+  const list = calendarList(day, month, days);
+  const filtered = filter === 'open' ? t('Nothing needs attention.') : filter === 'closed' ? t('No closed entries.') : '';
+  const restTitle = list.week ? t('The rest of the month') : capitalize(t('All of {month}', { month: formatMonth(month, locale()) }));
   const pickFilter = (f: 'open' | 'closed') => setFilter((now) => (now === f ? '' : f)); // tapped again: everything
   const looseCount = loose.past.length + loose.late.length;
 
@@ -163,6 +140,17 @@ export default function CalendarScreen() {
   };
   const open = (e: Entry) => router.push({ pathname: '/entry/[id]', params: { id: e.id } });
   const newEntry = () => router.push({ pathname: '/entry/[id]', params: { id: 'new', date: day } });
+  const daySection = (s: DaySection<Entry>) => (
+    <View key={s.day} style={{ gap: 8 }}>
+      <Text style={[styles.sectionDay, { color: s.day === today ? colors.accent : colors.muted }]}>
+        {s.day === today ? `${t('Today')} · ` : ''}
+        {formatDay(s.day, locale())}
+      </Text>
+      {s.rows.map((e) => (
+        <EntryRow key={e.id} entry={e} onPress={() => open(e)} />
+      ))}
+    </View>
+  );
 
   // «To check»: the status right in the row, saved at once with Undo (owner, 2026-12-14: "кнопку с выпадающим списком
   // статусным… При нажатии выпадет другие, и можно будет сразу выбрать нужный"; for the late ones too: "сменить
@@ -264,46 +252,36 @@ export default function CalendarScreen() {
         </View>
 
         <View style={[styles.pad, { gap: 8, marginTop: 12 }]}>
-          {/* what the list shows: the chosen day, its week (the row) or the whole month; then the filter */}
-          <View style={[styles.switch, { backgroundColor: colors.card, borderColor: colors.line }]}>
-            {periods.map((p) => (
-              <Pressable
-                key={p.key}
-                onPress={() => setPeriod(p.key)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: period === p.key }}
-                style={[styles.switchItem, period === p.key && { backgroundColor: colors.accent }]}>
-                <Text style={[styles.switchText, { color: period === p.key ? colors.onAccent : colors.text }]}>{p.label}</Text>
-              </Pressable>
-            ))}
-          </View>
           <View style={styles.chips}>
             <Chip label={t('Needs attention')} active={filter === 'open'} onPress={() => pickFilter('open')} />
             <Chip label={t('Closed')} active={filter === 'closed'} onPress={() => pickFilter('closed')} />
           </View>
-          <Text style={[styles.dayTitle, { color: colors.text }]}>{listTitle}</Text>
           {!!error && <Text style={styles.error}>{error}</Text>}
-          {sections.map((s) => (
-            <View key={s.day} style={{ gap: 8 }}>
-              {period !== 'day' && (
-                <Text style={[styles.sectionDay, { color: s.day === today ? colors.accent : colors.muted }]}>
-                  {s.day === today ? `${t('Today')} · ` : ''}
-                  {formatDay(s.day, locale())}
-                </Text>
+          {list.week && (
+            <>
+              <Text style={[styles.dayTitle, { color: colors.text }]}>
+                {t('Week: {range}', { range: formatRange(list.week[0], list.week[6], locale()) })}
+              </Text>
+              {list.top.map(daySection)}
+              {list.top.length === 0 && !error && (
+                <Text style={[styles.empty, { color: colors.muted }]}>{filtered || t('Nothing this week.')}</Text>
               )}
-              {s.rows.map((e) => (
-                <EntryRow key={e.id} entry={e} onPress={() => open(e)} />
-              ))}
-            </View>
-          ))}
-          {sections.length === 0 && !error && <Text style={[styles.empty, { color: colors.muted }]}>{emptyText}</Text>}
+            </>
+          )}
+          {(list.rest.length > 0 || !list.week) && (
+            <Text style={[styles.dayTitle, { color: colors.text }, !!list.week && { marginTop: 14 }]}>{restTitle}</Text>
+          )}
+          {list.rest.map(daySection)}
+          {!list.week && list.rest.length === 0 && !error && (
+            <Text style={[styles.empty, { color: colors.muted }]}>{filtered || t('Nothing this month.')}</Text>
+          )}
         </View>
       </ScrollView>
       {/* the main button at the bottom, always in view (owner, 2026-12-13: "«Новая запись»… в самом низу… их хрен
           найдешь") */}
       <MainBar>
         <BigButton
-          title={`＋ ${period === 'day' ? t('New entry') : t('New entry on {day}', { day: formatShort(day, locale()) })}`}
+          title={`＋ ${t('New entry on {day}', { day: formatShort(day, locale()) })}`}
           onPress={newEntry}
         />
       </MainBar>
@@ -326,9 +304,6 @@ const styles = StyleSheet.create({
   weekdays: { flexDirection: 'row', paddingHorizontal: 4, paddingBottom: 4 },
   weekday: { flex: 1, textAlign: 'center', fontSize: 12, fontWeight: '700' },
   dayTitle: { fontSize: 18, fontWeight: '800' },
-  switch: { flexDirection: 'row', borderWidth: 1, borderRadius: radius.pill, padding: 3 },
-  switchItem: { flex: 1, height: 34, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  switchText: { fontSize: 15, fontWeight: '700' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   sectionDay: { fontSize: 13, fontWeight: '800', letterSpacing: 0.3, marginTop: 6, textTransform: 'uppercase' },
   empty: { fontSize: 15, paddingVertical: 6 },

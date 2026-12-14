@@ -142,7 +142,6 @@ const uk: Record<string, string> = {
   "Not saved": "Не збережено",
   "Not saved. Tap to try again.": "Не збережено. Натисніть, щоб повторити.",
   "Notes (only you see them)": "Нотатки (бачите тільки ви)",
-  "Nothing on this day.": "На цей день нічого немає.",
   "OK": "ОК",
   "OWES NOW": "ВИНЕН ЗАРАЗ",
   "Office and supplies": "Офіс і канцтовари",
@@ -457,9 +456,6 @@ const uk: Record<string, string> = {
   "Check the internet and try again.": "Перевірте інтернет і спробуйте знову.",
   "Choose another file": "Вибрати інший файл",
   // the list under the calendar: Day / Week / Month and the filter (owner, 2026-12-13)
-  "Day": "День",
-  "Week": "Тиждень",
-  "Month": "Місяць",
   "Needs attention": "Потребує уваги",
   "Closed": "Закриті",
   "Week: {range}": "Тиждень: {range}",
@@ -506,5 +502,6 @@ const uk: Record<string, string> = {
   "The report is in your Downloads.": "Звіт у «Завантаженнях».",
   "Could not make the report. Please try again.": "Не вдалося створити звіт. Спробуйте ще раз.",
   "PDF language": "Мова PDF",
+  "The rest of the month": "Інші дні місяця",
 };
 export default uk;

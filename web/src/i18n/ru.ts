@@ -142,7 +142,6 @@ const ru: Record<string, string> = {
   "Not saved": "Не сохранено",
   "Not saved. Tap to try again.": "Не сохранено. Нажмите, чтобы повторить.",
   "Notes (only you see them)": "Заметки (видите только вы)",
-  "Nothing on this day.": "На этот день ничего нет.",
   "OK": "ОК",
   "OWES NOW": "ДОЛЖЕН СЕЙЧАС",
   "Office and supplies": "Офис и канцтовары",
@@ -457,9 +456,6 @@ const ru: Record<string, string> = {
   "Check the internet and try again.": "Проверьте интернет и попробуйте снова.",
   "Choose another file": "Выбрать другой файл",
   // the list under the calendar: Day / Week / Month and the filter (owner, 2026-12-13)
-  "Day": "День",
-  "Week": "Неделя",
-  "Month": "Месяц",
   "Needs attention": "Требует внимания",
   "Closed": "Закрытые",
   "Week: {range}": "Неделя: {range}",
@@ -506,5 +502,6 @@ const ru: Record<string, string> = {
   "The report is in your Downloads.": "Отчёт в «Загрузках».",
   "Could not make the report. Please try again.": "Не получилось сделать отчёт. Попробуйте ещё раз.",
   "PDF language": "Язык PDF",
+  "The rest of the month": "Остальные дни месяца",
 };
 export default ru;

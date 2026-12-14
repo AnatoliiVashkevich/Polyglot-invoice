@@ -142,7 +142,6 @@ const pt: Record<string, string> = {
   "Not saved": "Não salvo",
   "Not saved. Tap to try again.": "Não salvo. Toque para tentar de novo.",
   "Notes (only you see them)": "Notas (só você vê)",
-  "Nothing on this day.": "Nada neste dia.",
   "OK": "OK",
   "OWES NOW": "DEVE AGORA",
   "Office and supplies": "Escritório e materiais de escritório",
@@ -457,9 +456,6 @@ const pt: Record<string, string> = {
   "Check the internet and try again.": "Verifique a internet e tente de novo.",
   "Choose another file": "Escolher outro arquivo",
   // the list under the calendar: Day / Week / Month and the filter (owner, 2026-12-13)
-  "Day": "Dia",
-  "Week": "Semana",
-  "Month": "Mês",
   "Needs attention": "Requer atenção",
   "Closed": "Fechados",
   "Week: {range}": "Semana: {range}",
@@ -506,5 +502,6 @@ const pt: Record<string, string> = {
   "The report is in your Downloads.": "O relatório está em Downloads.",
   "Could not make the report. Please try again.": "Não foi possível criar o relatório. Tente novamente.",
   "PDF language": "Idioma do PDF",
+  "The rest of the month": "Resto do mês",
 };
 export default pt;
