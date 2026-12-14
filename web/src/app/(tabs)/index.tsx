@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MonthPager, type DayMark, type MonthPagerHandle } from '@/components/calendar/month-pager';
 import { EntryRow } from '@/components/entry-row';
 import { BigButton, Chip } from '@/components/form';
+import { MainBar } from '@/components/main-bar';
 import { useEntryNews, useReloadOnChange } from '@/components/use-fresh';
 import { locale, t } from '@/i18n';
 import { passesFilter, periodDays, periodSections, type CalendarFilter, type CalendarPeriod } from '@/lib/calendar-period';
@@ -152,7 +153,7 @@ export default function CalendarScreen() {
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 110 }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
         {looseCount > 0 && (
           <View style={styles.pad}>
             <Pressable
@@ -234,12 +235,16 @@ export default function CalendarScreen() {
             </View>
           ))}
           {sections.length === 0 && !error && <Text style={[styles.empty, { color: colors.muted }]}>{emptyText}</Text>}
-          <BigButton
-            title={`＋ ${period === 'day' ? t('New entry') : t('New entry on {day}', { day: formatShort(day, locale()) })}`}
-            onPress={newEntry}
-          />
         </View>
       </ScrollView>
+      {/* the main button at the bottom, always in view (owner, 2026-12-13: "«Новая запись»… в самом низу… их хрен
+          найдешь") */}
+      <MainBar>
+        <BigButton
+          title={`＋ ${period === 'day' ? t('New entry') : t('New entry on {day}', { day: formatShort(day, locale()) })}`}
+          onPress={newEntry}
+        />
+      </MainBar>
     </View>
   );
 }

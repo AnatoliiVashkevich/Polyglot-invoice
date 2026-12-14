@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { askChoice } from '@/components/choice-host';
 import { BigButton, Chip } from '@/components/form';
+import { MainBar } from '@/components/main-bar';
 import { useReloadOnChange } from '@/components/use-fresh';
 import { locale, t } from '@/i18n';
 import { Alert } from '@/lib/alert-queue';
@@ -71,14 +72,10 @@ export default function ExpensesScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.bg, paddingTop: insets.top + 6 }]}>
       <Text style={[styles.title, { color: colors.text }]}>{t('Expenses')}</Text>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: insets.bottom + 40 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 24 }}>
         <Text style={[styles.hint, { color: colors.muted }]}>
           {t('Only receipts you add here go to expenses. Things bought for a client on an invoice are not counted as expenses.')}
         </Text>
-        {/* one button, the four ways in the app's list (owner, 2026-12-13: "Давай сделаем одну кнопку «Добавить
-            расход». И по нажатию на нее будет выпадать как раз вот эти 4 варианта") */}
-        <BigButton title={`＋ ${t('Add an expense')}`} onPress={() => void add()} />
-
         <View style={styles.chips}>
           {PERIODS.map((p) => (
             <Chip key={p.key} label={t(p.label)} active={period === p.key} onPress={() => setPeriod(p.key)} />
@@ -109,6 +106,11 @@ export default function ExpensesScreen() {
         ))}
         {rows && rows.length === 0 && <Text style={[styles.hint, { color: colors.muted }]}>{t('No expenses in this period.')}</Text>}
       </ScrollView>
+      {/* one button, the four ways in the app's list (owner, 2026-12-13: "Давай сделаем одну кнопку «Добавить
+          расход». И по нажатию на нее будет выпадать как раз вот эти 4 варианта"), at the bottom as on every screen */}
+      <MainBar>
+        <BigButton title={`＋ ${t('Add an expense')}`} onPress={() => void add()} />
+      </MainBar>
     </View>
   );
 }

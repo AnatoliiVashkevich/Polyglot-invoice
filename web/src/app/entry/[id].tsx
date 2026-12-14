@@ -656,17 +656,6 @@ export default function EntryScreen() {
         <Pressable onPress={leave} hitSlop={12} accessibilityRole="button">
           <Text style={[styles.topBtn, { color: colors.accent }]}>‹ {t('Back')}</Text>
         </Pressable>
-        {/* the status: bright, top right, the same on every tab and never scrolled away (owner, 2026-12-13: "его не
-            найдешь… более ярко выделен… чтобы легко было его всегда найти, увидеть, отметить") */}
-        <Pressable
-          onPress={() => void pickStatus()}
-          accessibilityRole="button"
-          accessibilityLabel={`${t('Status')}: ${choiceLabel(form.choice)}`}
-          style={({ pressed }) => [styles.statusPill, { backgroundColor: statusFill, opacity: pressed ? 0.85 : 1 }]}>
-          <Text numberOfLines={1} style={styles.statusPillText}>
-            {ICON[form.choice]} {choiceLabel(form.choice)} ▾
-          </Text>
-        </Pressable>
       </View>
 
       <View style={[styles.tabs, { backgroundColor: colors.line }]}>
@@ -951,7 +940,24 @@ export default function EntryScreen() {
       <FormBar>
         {signedChange && <Text style={styles.warnLine}>⚠️ {t('The client signed the old version. Saving removes the signature.')}</Text>}
         {!!saveError && <Text style={styles.error}>{saveError}</Text>}
-        <BigButton title={t('Save entry')} onPress={() => void saveAndLeave()} busy={saving} disabled={listening || tidying || !!busy ||(isNew && !worthSaving(form) && !picked.length)} />
+        <View style={styles.mainRow}>
+          {/* the status: bright, the same on every tab and never scrolled away (owner, 2026-12-13: "его не найдешь…
+              более ярко выделен… чтобы легко было его всегда найти, увидеть, отметить"), at the bottom next to
+              «Сохранить», where every screen has its main button ("Хотя это и состояние, это очень важная кнопка
+              «Статус»… разместить в том же самом месте, где и все остальные основные кнопки") */}
+          <Pressable
+            onPress={() => void pickStatus()}
+            accessibilityRole="button"
+            accessibilityLabel={`${t('Status')}: ${choiceLabel(form.choice)}`}
+            style={({ pressed }) => [styles.statusBtn, { backgroundColor: statusFill, opacity: pressed ? 0.85 : 1 }]}>
+            <Text numberOfLines={1} style={styles.statusPillText}>
+              {ICON[form.choice]} {choiceLabel(form.choice)} ▾
+            </Text>
+          </Pressable>
+          <View style={styles.saveBtn}>
+            <BigButton title={t('Save')} onPress={() => void saveAndLeave()} busy={saving} disabled={listening || tidying || !!busy ||(isNew && !worthSaving(form) && !picked.length)} />
+          </View>
+        </View>
       </FormBar>
 
       <ClientPicker visible={picking} onPick={pickClient} onClose={() => setPicking(false)} />
@@ -1033,7 +1039,9 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 8, minHeight: 44, gap: 12 },
   topBtn: { fontSize: 17, fontWeight: '600' },
-  statusPill: { flexShrink: 1, minHeight: 40, borderRadius: radius.pill, paddingHorizontal: 16, justifyContent: 'center' },
+  mainRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  statusBtn: { flexShrink: 1, height: 54, borderRadius: radius.md, paddingHorizontal: 14, justifyContent: 'center' },
+  saveBtn: { flex: 1, minWidth: 104 }, // «Сохранить» fits, and «📅 Запланировано ▾» next to it on a 320 px phone
   statusPillText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
   tabs: { flexDirection: 'row', marginHorizontal: 16, borderRadius: radius.md, padding: 3, gap: 3 },
   tab: { flex: 1, height: 38, borderRadius: radius.sm + 2, alignItems: 'center', justifyContent: 'center' },

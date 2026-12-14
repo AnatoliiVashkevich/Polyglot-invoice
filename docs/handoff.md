@@ -1,8 +1,8 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-13 (one button "＋ Добавить расход" on Expenses; a change shows on every screen at once; the
-calendar's Day / Week / Month and its filter; the status at the top, "Вложения", "✨ Структурировать текст"). Update
-this file at the end of every session.
+Last updated: 2026-12-13 (every screen's main button at the bottom; the Money tab; one button "＋ Добавить расход"
+on Expenses; a change shows on every screen at once; the calendar's Day / Week / Month and its filter; "Вложения",
+"✨ Структурировать текст"). Update this file at the end of every session.
 
 ## Status
 **2026-12-09: step 1 of the new app "Блокнот мастера" is built** (`docs/PLAN.md` step 1), pushed to `main`, and
@@ -354,6 +354,14 @@ Calendar kept the old mark; "в других местах его тоже мен
   ways (✏️ → the empty form; 📷, 🖼 and 📄 → the form with the photo read). Not checked: a real iPhone's camera from
   the list (the owner checks on the site).
 
+**2026-12-13, later: every screen's main button at the bottom** (the owner: "чтобы они располагались плюс-минус в
+одном и том же месте на каждом экране… но… еще и удобно"; saw the pictures: "Супер"; `docs/decisions.md`).
+- `components/main-bar.tsx` (new): the bar above the tabs, gone while typing (`useTyping`), on Календарь, Клиенты,
+  Расходы. A client's page has «＋ Новая запись» in a `FormBar`. The task's status moved from the top right into its
+  `FormBar`, next to «Сохранить» (`styles.mainRow`, `statusBtn`, `saveBtn`).
+- Checked: the web checks (157 tests, types, lint); the demo at 390 and 320 px (at 320 «📅 Запланировано ▾» is cut
+  off next to «Сохранить»); a tap on Clients' search hides the bar, and it comes back.
+
 **2026-12-13, later: the Money tab: Получено, Потрачено, Заработано; «Мне должны» folds; no «Напомнить всем»** (the
 owner: "Это не заработано отображается, а получено сколько… а заработано — это разница между полученным и
 потраченным"; then "не надо remind all кнопку отображать… дублируем функционал" and "этот блок… должен быть
@@ -442,6 +450,10 @@ owner: "Это не заработано отображается, а получ
      ✓ Оплачено; tap "Скрыть" to fold. No «Напомнить всем».
    - 📨 Напомнить → the list: SMS, WhatsApp (and Email if the client has one) open with the number and the text;
      "Другое…" → the share window (Telegram…) with the text. A client with two late debts: one message for both.
+13. **Test the main buttons at the bottom** (on the site after the push):
+   - Календарь, Клиенты, Расходы, a client's page: the orange button at the bottom, above the tabs, always in view.
+   - A task: the status at the bottom left, «Сохранить» next to it; a tap on the status opens its list as before.
+   - Tap a field (the search in Клиенты, «Что сделать» in a task): the bar goes away (in a task, a small «Готово»).
 
 ## What carries over from the old app
 - Clients, the business info, the signature and expenses carry over (the same tables).
@@ -451,14 +463,17 @@ owner: "Это не заработано отображается, а получ
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. The owner's test of item 12 on the iPhone (the Money tab: Получено / Заработано, «Мне должны» folds, «Напомнить»
-   with the list: does Messages / WhatsApp / the share window open with the text?).
-   - Asked the owner (2026-12-13), waiting: the main button of every screen in one place. The owner: "«Новая запись»…
+0. The owner's test of items 13 (the main buttons at the bottom) and 12 on the iPhone (the Money tab: Получено /
+   Заработано, «Мне должны» folds, «Напомнить» with the list: does Messages / WhatsApp / the share window open with
+   the text?).
+   - Done 2026-12-13 (item 13): the main button of every screen in one place. The owner: "«Новая запись»…
      в самом низу… их хрен найдешь… чтобы они располагались плюс-минус в одном и том же месте на каждом экране…
      но… еще и удобно" (their example: where the task's status is, top right). Claude offered: a wide orange button
      pinned at the bottom above the tabs, always in view (Календарь «＋ Новая запись», Клиенты «＋ Новый клиент»,
-     Расходы «＋ Добавить расход»; the forms already have «Сохранить…» there), or the top right. Build nothing
-     before the answer.
+     Расходы «＋ Добавить расход»; the forms already have «Сохранить…» there), or the top right. The owner: the status
+     is "очень важная кнопка", so with the others; worried about the space with the keyboard: "убираем ее на этот
+     период… Можно, может быть, попробовать".
+   - The owner saw the try's pictures: "Супер" (see the status section).
    The owner's test on the site: items 11 ("＋ Добавить расход", the camera from the list on the iPhone), 10 (the
    calendar's Day / Week / Month and filter) and 9 (a change shows everywhere at once), then 8 (✨ Структурировать
    текст, the chips on a real phone's keyboard) and 6 (the status at the top, Вложения). If the owner still wants

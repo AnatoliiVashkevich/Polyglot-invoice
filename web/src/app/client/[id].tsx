@@ -10,6 +10,7 @@ import { ContactBar } from '@/components/contact-bar';
 import { EditButton } from '@/components/edit-button';
 import { EntryRow } from '@/components/entry-row';
 import { BigButton } from '@/components/form';
+import { FormBar } from '@/components/form-bar';
 import { useEntryNews, useReloadOnChange } from '@/components/use-fresh';
 import { LANGUAGES, locale, t } from '@/i18n';
 import { addressOptions } from '@/lib/client-tools';
@@ -77,7 +78,7 @@ export default function ClientScreen() {
           <ActivityIndicator style={{ marginTop: 40 }} />
         )
       ) : (
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, gap: 12, paddingBottom: insets.bottom + 40 }}>
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, gap: 12, paddingBottom: 24 }}>
           <Text style={[styles.name, { color: colors.text }]}>{client.name}</Text>
 
           <ContactBar phone={client.phone} email={client.email} address={client.address} addresses={places} />
@@ -112,8 +113,6 @@ export default function ClientScreen() {
             )}
           </View>
 
-          <BigButton title={`＋ ${t('New entry')}`} onPress={() => router.push({ pathname: '/entry/[id]', params: { id: 'new', client: client.id } })} />
-
           <Text style={[styles.section, { color: colors.muted }]}>{t('HISTORY')}</Text>
           {entries.length === 0 && (
             <View style={[styles.card, { backgroundColor: colors.card }]}>
@@ -137,6 +136,12 @@ export default function ClientScreen() {
             </Pressable>
           )}
         </ScrollView>
+      )}
+      {/* the main button at the bottom, as on every screen (owner, 2026-12-13) */}
+      {client && (
+        <FormBar>
+          <BigButton title={`＋ ${t('New entry')}`} onPress={() => router.push({ pathname: '/entry/[id]', params: { id: 'new', client: client.id } })} />
+        </FormBar>
       )}
     </View>
   );

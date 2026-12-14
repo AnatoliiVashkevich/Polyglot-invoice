@@ -6,6 +6,7 @@ import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BigButton } from '@/components/form';
+import { MainBar } from '@/components/main-bar';
 import { whileBusy } from '@/components/toast';
 import { useReloadOnChange } from '@/components/use-fresh';
 import { t } from '@/i18n';
@@ -70,15 +71,12 @@ export default function ClientsScreen() {
         clearButtonMode="while-editing"
         style={[styles.search, { backgroundColor: colors.field, borderColor: colors.fieldLine, color: colors.text }]}
       />
-      <View style={styles.newBtn}>
-        <BigButton kind="second" title={`＋ ${t('New client')}`} onPress={() => router.push('/edit-client')} />
-      </View>
 
       <FlatList
         data={shown}
         keyExtractor={(c) => c.id}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 10, gap: 8, paddingBottom: insets.bottom + 40 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 10, gap: 8, paddingBottom: 24 }}
         renderItem={({ item: c }) => (
           <Pressable
             onPress={() => router.push({ pathname: '/client/[id]', params: { id: c.id } })}
@@ -115,6 +113,10 @@ export default function ClientsScreen() {
           )
         }
       />
+      {/* the main button at the bottom, as on every screen (owner, 2026-12-13) */}
+      <MainBar>
+        <BigButton title={`＋ ${t('New client')}`} onPress={() => router.push('/edit-client')} />
+      </MainBar>
     </View>
   );
 }
@@ -125,7 +127,6 @@ const styles = StyleSheet.create({
   title: { fontSize: 32, fontWeight: '800', letterSpacing: -0.5 },
   owesAll: { paddingHorizontal: 16, marginTop: 2, fontSize: 15, fontWeight: '700' },
   search: { marginHorizontal: 16, marginTop: 12, height: 46, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: 14, fontSize: 17 },
-  newBtn: { paddingHorizontal: 16, marginTop: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, padding: 12 },
   avatar: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontSize: 17, fontWeight: '800' },

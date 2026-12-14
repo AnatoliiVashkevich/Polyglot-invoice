@@ -225,6 +225,7 @@ their part, with the date.
     Waiting, red Late, green Paid, gray No charge;
   - the Money block keeps the amount and what goes with the status: "Оплатить до" for Waiting and "Когда заплатили?"
     for Paid.
+  - Moved later that day into the bottom bar, next to «Сохранить» (see "every screen's main button is at the bottom").
 - **2026-12-13: a change shows on every screen at once.** The owner marked «Оплачено» on the Money tab, and the
   Calendar showed the old mark until it was tapped: "после того, как статус изменился в одном месте, в других местах
   его тоже менять сразу, не дожидаясь, пока человек перейдет на ту страницу". Claude's way (the owner may change any):
@@ -296,6 +297,21 @@ their part, with the date.
     without an amount stay out.
   - Claude's way (the owner may change it): «📨 Напомнить» on the task screen writes about that task only (the screen
     doesn't see the client's other debts).
+- **2026-12-13: every screen's main button is at the bottom, in the same place.** The owner: "«Новая запись»… в самом
+  низу… их хрен найдешь… чтобы они располагались плюс-минус в одном и том же месте на каждом экране… но… еще и
+  удобно"; then "это очень важная кнопка «Статус»… разместить в том же самом месте, где и все остальные основные
+  кнопки"; about the space: "клавиатура… убираем ее на этот период… Можно, может быть, попробовать". The owner saw the
+  pictures: "Супер".
+  - A wide orange button pinned at the bottom, right above the tabs, never scrolled away: Календарь «＋ Новая запись»,
+    Клиенты «＋ Новый клиент», Расходы «＋ Добавить расход», a client's page «＋ Новая запись». The forms already had
+    their «Сохранить…» there.
+  - The task: the status (its colors as before) moved from the top right into the bottom bar, next to «Сохранить»
+    (it said «Сохранить запись»: shorter, so both fit).
+  - While the keyboard is open, the bar steps aside (the forms show a small «Готово» instead, as before).
+  - Claude's way (the owner may change any): the bottom, because the thumb reaches it on a big phone and the top
+    right is the farthest corner. Not changed: Settings (its «Сохранить» is only for the business card) and the
+    Money tab (its actions are in the rows).
+  - Known: on a 320 px phone (the first iPhone SE) «📅 Запланировано ▾» is cut off next to «Сохранить».
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;
