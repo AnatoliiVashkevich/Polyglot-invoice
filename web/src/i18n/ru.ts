@@ -480,5 +480,10 @@ const ru: Record<string, string> = {
   "Clients: {n}": "Клиентов: {n}",
   "Late: {n} · {amount}": "Просрочили: {n} · {amount}",
   "Telegram and others: you pick the client there": "Telegram и другие: клиента выберете там",
+  "Add the client we go to": "Добавить, к кому едем",
+  "If one client pays and you go to another: their address and phone will be in the task": "Если платит один, а едете к другому: его адрес и телефон будут в задаче",
+  "Who do we go to?": "К кому едем?",
+  "This client already pays for the task.": "Этот клиент уже платит за задачу.",
+  "via {name}": "через {name}",
 };
 export default ru;

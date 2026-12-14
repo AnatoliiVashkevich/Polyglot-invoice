@@ -275,7 +275,8 @@ MoneyStatus = Literal["none", "waiting", "paid"]
 
 
 class EntryFields(BaseModel):
-    client_id: str | None = None
+    client_id: str | None = None   # who pays: the invoice and the reminders go to them
+    site_client_id: str | None = None   # «Куда ехать»: the client the job is at, when another one pays (null = none)
     entry_date: str | None = None
     entry_time: str | None = None   # HH:MM, "" = no time
     address: str | None = Field(None, max_length=500)
@@ -341,9 +342,11 @@ def _shown(rows: list[dict], uid: str, clients: list[dict] | None = None) -> lis
         c = clients.get(r.get("client_id")) or {}
         status = r.get("money_status") or "none"
         kept = {k: v for k, v in r.items() if k not in ("client_signature", "pdf_snapshot")}
+        site = clients.get(r.get("site_client_id")) or {}
         out.append({**kept, **_sums(r), "client_signed": bool(r.get("client_signature")),
                     "client_name": c.get("name", ""), "client_phone": c.get("phone", ""),
                     "client_email": c.get("email", ""), "client_language": c.get("preferred_language", ""),
+                    "site_client_name": site.get("name", ""),
                     "late": status == "waiting" and bool(r.get("due_date")) and str(r["due_date"]) < today,
                     "past": status == "none" and str(r.get("entry_date") or "") < today})
     return out
@@ -426,9 +429,16 @@ def _remember_tax(uid: str, rate) -> None:
         db.update_business(uid, {"tax_rate": rate})
 
 
-def _check_links(data: dict, uid: str, entry_id: str | None = None) -> None:
+def _check_links(data: dict, uid: str, entry_id: str | None = None, old: dict | None = None) -> None:
+    """old: the entry as it is (a change), so the client and the person at the job are checked together."""
     if data.get("client_id"):
         _client_or_404(data["client_id"], uid)
+    if data.get("site_client_id"):
+        _client_or_404(data["site_client_id"], uid)
+    old = old or {}
+    site = data["site_client_id"] if "site_client_id" in data else old.get("site_client_id")
+    if site and site == (data["client_id"] if "client_id" in data else old.get("client_id")):
+        raise HTTPException(400, "This client already pays for the task.")
     for other in data.get("bundled_entry_ids") or []:
         if other == entry_id:
             raise HTTPException(400, "An entry can't be added to itself.")
@@ -444,13 +454,14 @@ def _pay_bundle(row: dict, uid: str) -> None:
 
 @app.get("/api/entries")
 def list_entries(start: str | None = None, end: str | None = None, client_id: str | None = None,
-                 uid: str = Depends(auth.current_user)):
-    """The calendar asks for a date range (start / end, YYYY-MM-DD); the client's page asks by client_id."""
+                 site_client_id: str | None = None, uid: str = Depends(auth.current_user)):
+    """The calendar asks for a date range (start / end, YYYY-MM-DD); the client's page asks by client_id (what they
+    pay for) and by site_client_id (the jobs at their place that another client pays for, «Куда ехать»)."""
     try:
         s, e = _date(start), _date(end)
     except ValueError:
         raise HTTPException(422, "Bad date.")
-    eq = {"client_id": client_id} if client_id else {}
+    eq = {k: v for k, v in (("client_id", client_id), ("site_client_id", site_client_id)) if v}
     rows, clients = _together(
         lambda: db.list_rows("entries", uid, order="entry_date", gte={"entry_date": s} if s else None,
                              lte={"entry_date": e} if e else None, **eq),
@@ -496,7 +507,7 @@ def patch_entry(entry_id: str, body: EntryFields, uid: str = Depends(auth.curren
             data[key] = empty
     if "tax_rate" in data and data["tax_rate"] is None:
         data.pop("tax_rate")
-    _check_links(data, uid, entry_id)
+    _check_links(data, uid, entry_id, old)
     _remember_tax(uid, data.get("tax_rate"))
     data = _money_rules(data, old)
     if "lines" in data:

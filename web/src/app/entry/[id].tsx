@@ -75,7 +75,8 @@ import { googleMapsUrl, openUrl } from '@/lib/web-links';
 import { GREEN, radius, RED, SOFT_RED, SOFT_YELLOW, useColors } from '@/theme';
 
 type Form = {
-  client_id: string | null;
+  client_id: string | null; // who pays
+  site_client_id: string | null; // «Куда ехать»: the client the job is at, when another one pays
   entry_date: string;
   entry_time: string;
   address: string;
@@ -97,6 +98,7 @@ const choiceLabel = (c: MoneyChoice) =>
 
 const formOf = (e: Entry): Form => ({
   client_id: e.client_id,
+  site_client_id: e.site_client_id ?? null,
   entry_date: e.entry_date,
   entry_time: e.entry_time || '',
   address: e.address || '',
@@ -114,6 +116,7 @@ const fieldsOf = (f: Form): EntryFields => {
   const lines = sheetLines(f.lines);
   return {
     client_id: f.client_id,
+    site_client_id: f.site_client_id,
     entry_date: f.entry_date,
     entry_time: f.entry_time,
     address: f.address,
@@ -149,6 +152,7 @@ const worthSaving = (f: Form) =>
 
 const blankForm = (date?: string): Form => ({
   client_id: null,
+  site_client_id: null,
   entry_date: date || todayIso(),
   entry_time: '',
   address: '',
@@ -182,6 +186,8 @@ export default function EntryScreen() {
   const [client, setClient] = useState<Client | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [picking, setPicking] = useState(false);
+  const [siteClient, setSiteClient] = useState<Client | null>(null); // «Куда ехать»: the client the job is at
+  const [pickingSite, setPickingSite] = useState(false);
   const [otherDue, setOtherDue] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -230,6 +236,10 @@ export default function EntryScreen() {
           if (e.client_id)
             getClient(e.client_id)
               .then((c) => alive && setClient(c))
+              .catch(() => {});
+          if (e.site_client_id)
+            getClient(e.site_client_id)
+              .then((c) => alive && setSiteClient(c))
               .catch(() => {});
         })
         .catch((e) => alive && setError(t(e instanceof Error ? e.message : 'Could not load.')));
@@ -545,7 +555,24 @@ export default function EntryScreen() {
   const pickClient = (c: Client) => {
     setPicking(false);
     setClient(c);
-    setForm((f) => f && { ...f, client_id: c.id, address: f.address.trim() ? f.address : c.address || '' });
+    // the person we go to now pays: one person, so «Куда ехать» has no one else to show
+    if (c.id === form?.site_client_id) setSiteClient(null);
+    setForm((f) => f && { ...f, client_id: c.id, address: f.address.trim() ? f.address : c.address || '', ...(c.id === f.site_client_id ? { site_client_id: null } : {}) });
+  };
+
+  // «Куда ехать»: one client pays, the job is at another's place (owner, 2026-12-10). Their main address is chosen at
+  // once; a tap on another address button goes elsewhere. Like every field, it waits for «Сохранить».
+  const pickSite = (c: Client) => {
+    setPickingSite(false);
+    if (c.id === form?.client_id) return showToast({ text: t('This client already pays for the task.') });
+    setSiteClient(c);
+    const main = addressOptions(c.address, c.addresses)[0];
+    setForm((f) => f && { ...f, site_client_id: c.id, ...(main ? { address: main.address } : {}) });
+  };
+  // ✕ Убрать: the address stays as it is (nothing changes by itself)
+  const removeSite = () => {
+    setSiteClient(null);
+    change({ site_client_id: null });
   };
 
   const setChoice = (c: MoneyChoice) => {
@@ -594,7 +621,23 @@ export default function EntryScreen() {
   // the status's colors (as in the calendar), a shade deeper so the white words on it read well
   const statusFill =
     form.choice === 'waiting' ? (look === 'late' ? '#DC2626' : '#D97706') : form.choice === 'paid' ? '#059669' : form.choice === 'free' ? '#475569' : '#2563EB';
-  const places = client ? addressOptions(client.address, client.addresses) : [];
+  // the address buttons: the person we go to first («Ivan Petrov», «Ivan Petrov · Аренда»), then the payer's
+  // («Основной» and the others); an address both have shows twice (owner, 2026-12-10: "никакой автоматизации")
+  const site = form.site_client_id ? siteClient : null;
+  const places = [
+    ...(site
+      ? addressOptions(site.address, site.addresses).map((p) => ({
+          key: `site ${p.address}`,
+          address: p.address,
+          label: p.main ? site.name : `${site.name} · ${p.label || t('Other')}`,
+        }))
+      : []),
+    ...(client && form.client_id ? addressOptions(client.address, client.addresses) : []).map((p) => ({
+      key: `client ${p.address}`,
+      address: p.address,
+      label: p.main ? t('Main') : p.label || t('Other'),
+    })),
+  ];
   const shownLines = form.lines ?? draftOf(form.description, form.amount); // the sheet (or the task as its first line)
   const totals = sheetTotals(shownLines, form.tax_rate);
   const debt = {
@@ -775,9 +818,44 @@ export default function EntryScreen() {
             {places.length > 1 && (
               <View style={styles.chips}>
                 {places.map((p) => (
-                  <Chip key={p.address} label={p.main ? t('Main') : p.label || t('Other')} active={form.address.trim() === p.address} onPress={() => change({ address: p.address })} />
+                  <Chip key={p.key} label={p.label} active={form.address.trim() === p.address} onPress={() => change({ address: p.address })} />
                 ))}
               </View>
+            )}
+            {form.site_client_id ? (
+              <View style={[styles.sitePerson, { borderColor: colors.line }]}>
+                <View style={styles.clientHead}>
+                  <Pressable
+                    onPress={() => router.push({ pathname: '/client/[id]', params: { id: form.site_client_id as string } })}
+                    style={{ flex: 1 }}
+                    accessibilityRole="link">
+                    <Text numberOfLines={1} style={[styles.siteName, { color: colors.text }]}>
+                      👤 {site?.name || entry?.site_client_name || ''}
+                    </Text>
+                    {!!site?.phone && <Text style={[styles.hint, { color: colors.muted }]}>{site.phone}</Text>}
+                  </Pressable>
+                  <Pressable onPress={removeSite} hitSlop={10} accessibilityRole="button">
+                    <Text style={[styles.link, { color: colors.muted }]}>✕ {t('Remove')}</Text>
+                  </Pressable>
+                </View>
+                {!desktop && !!site?.phone && (
+                  <View style={styles.contactRow}>
+                    <Pressable onPress={() => openUrl(callUrl(site.phone))} accessibilityRole="button" style={[styles.smallBtn, { borderColor: colors.line }]}>
+                      <Text style={[styles.smallBtnText, { color: colors.accent }]}>📞 {t('Call')}</Text>
+                    </Pressable>
+                    <Pressable onPress={() => openUrl(textUrl(site.phone))} accessibilityRole="button" style={[styles.smallBtn, { borderColor: colors.line }]}>
+                      <Text style={[styles.smallBtnText, { color: colors.accent }]}>💬 {t('Text')}</Text>
+                    </Pressable>
+                  </View>
+                )}
+              </View>
+            ) : (
+              !!form.client_id && (
+                <View style={styles.siteAdd}>
+                  <Chip label={`＋ ${t('Add the client we go to')}`} active={false} onPress={() => setPickingSite(true)} />
+                  <Text style={[styles.hint, { color: colors.muted }]}>{t('If one client pays and you go to another: their address and phone will be in the task')}</Text>
+                </View>
+              )
             )}
           </View>
 
@@ -964,6 +1042,7 @@ export default function EntryScreen() {
       </FormBar>
 
       <ClientPicker visible={picking} onPick={pickClient} onClose={() => setPicking(false)} />
+      <ClientPicker visible={pickingSite} title={t('Who do we go to?')} without={form?.client_id} onPick={pickSite} onClose={() => setPickingSite(false)} />
       <PdfWindow
         ask={pdfAsk}
         myLang={language()}
@@ -1056,6 +1135,9 @@ const styles = StyleSheet.create({
   card: { borderRadius: radius.md, padding: 14, gap: 10 },
   clientHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   clientName: { fontSize: 18, fontWeight: '800' },
+  sitePerson: { borderWidth: 1, borderRadius: radius.md, padding: 10, gap: 8 },
+  siteName: { fontSize: 17, fontWeight: '800' },
+  siteAdd: { alignItems: 'flex-start', gap: 4 },
   heading: { fontSize: 18, fontWeight: '800' },
   bigDay: { fontSize: 22, fontWeight: '800' },
   contactRow: { flexDirection: 'row', gap: 8 },

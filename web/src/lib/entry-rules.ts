@@ -110,16 +110,32 @@ export function dayOrder(a: Listed, b: Listed): number {
 /** Newest first (the client's history). */
 export const newestFirst = <T extends Listed>(entries: T[]): T[] => [...entries].sort((a, b) => dayOrder(b, a));
 
-/** The client's page: what they owe now (waiting) and what they paid in all. In dollars. */
-export function clientSums(entries: { money_status: MoneyStatus; amount: number }[]): { owes: number; paid: number } {
+/** The client's page: what they owe now (waiting) and what they paid in all. In dollars. With clientId, only the
+ *  entries they pay for: a job at their place that another client pays for («Куда ехать») is in their history, but
+ *  the money is the payer's. */
+export function clientSums(
+  entries: { money_status: MoneyStatus; amount: number; client_id?: string | null }[],
+  clientId?: string,
+): { owes: number; paid: number } {
   let owes = 0;
   let paid = 0;
   for (const e of entries) {
+    if (clientId && e.client_id !== clientId) continue;
     const cents = Math.round((Number(e.amount) || 0) * 100);
     if (e.money_status === 'waiting') owes += cents;
     if (e.money_status === 'paid') paid += cents;
   }
   return { owes: owes / 100, paid: paid / 100 };
+}
+
+type Linked = { client_id: string | null; client_name: string; site_client_id?: string | null; site_client_name?: string };
+
+/** «Куда ехать» on a client's own page (owner, 2026-12-10): a job at their place that another client pays for names
+ *  the payer (via), and a job they pay for at another client's place names that client (at). null: neither. */
+export function otherClient(e: Linked, pageClient: string): { via: string } | { at: string } | null {
+  if (e.site_client_id && e.site_client_id === pageClient) return e.client_name ? { via: e.client_name } : null;
+  if (e.client_id === pageClient && e.site_client_id && e.site_client_name) return { at: e.site_client_name };
+  return null;
 }
 
 /** The first line of the description, short, for one-line rows ('' when there is none). A list's "- " is left out:

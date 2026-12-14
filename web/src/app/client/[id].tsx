@@ -1,6 +1,7 @@
 // THE CLIENT'S PAGE (docs/SPEC.md §3): the name, Call · Text · Route (or Email · Route on a computer), what they owe
 // now and what they paid in all, the phone, the addresses, the language (for documents and reminders), notes, and
-// the history of their entries, newest first. ＋ New entry for this client. ✏️ Edit → edit-client.
+// the history of their entries, newest first, with the jobs at their place that another client pays for («Куда
+// ехать»: «через United Port»; not in their money). ＋ New entry for this client. ✏️ Edit → edit-client.
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -16,7 +17,7 @@ import { LANGUAGES, locale, t } from '@/i18n';
 import { addressOptions } from '@/lib/client-tools';
 import { capitalize } from '@/lib/dates';
 import { getClient, type Client } from '@/lib/clients';
-import { fetchClientEntries, type Entry, type EntryNews } from '@/lib/entries';
+import { fetchClientEntries, fetchSiteEntries, type Entry, type EntryNews } from '@/lib/entries';
 import { clientSums, newestFirst, withNews } from '@/lib/entry-rules';
 import { goBack } from '@/lib/go-back';
 import { money } from '@/lib/money';
@@ -36,20 +37,23 @@ export default function ClientScreen() {
   const [shownCount, setShownCount] = useState(PAGE);
 
   const load = useCallback(() => {
-    Promise.all([getClient(id), fetchClientEntries(id)])
-      .then(([c, rows]) => {
+    // the jobs at their place: an extra (a database not updated yet must not hide the page)
+    Promise.all([getClient(id), fetchClientEntries(id), fetchSiteEntries(id).catch(() => [] as Entry[])])
+      .then(([c, rows, atTheirPlace]) => {
         setClient(c);
-        setEntries(rows);
+        setEntries([...rows, ...atTheirPlace.filter((e) => !rows.some((r) => r.id === e.id))]);
         setError('');
       })
       .catch((e) => setError(t(e instanceof Error ? e.message : 'Could not load.')));
   }, [id]);
   useFocusEffect(load);
   // 🔄 an entry saved anywhere: in this list at once (what they owe is added up from it), then asked again quietly
-  useEntryNews(useCallback((news: EntryNews) => setEntries((list) => withNews(list, news, (e) => e.client_id === id)), [id]));
+  useEntryNews(
+    useCallback((news: EntryNews) => setEntries((list) => withNews(list, news, (e) => e.client_id === id || e.site_client_id === id)), [id]),
+  );
   useReloadOnChange(load);
 
-  const sums = useMemo(() => clientSums(entries), [entries]);
+  const sums = useMemo(() => clientSums(entries, id), [entries, id]);
   const history = useMemo(() => newestFirst(entries), [entries]);
   const groups = useMemo(() => {
     const out: { month: string; rows: Entry[] }[] = [];
@@ -123,7 +127,7 @@ export default function ClientScreen() {
             <View key={g.month} style={{ gap: 6 }}>
               <Text style={[styles.month, { color: colors.muted }]}>{monthName(g.month)}</Text>
               {g.rows.map((e) => (
-                <EntryRow key={e.id} entry={e} showDate hideClient onPress={() => router.push({ pathname: '/entry/[id]', params: { id: e.id } })} />
+                <EntryRow key={e.id} entry={e} showDate forClient={id} onPress={() => router.push({ pathname: '/entry/[id]', params: { id: e.id } })} />
               ))}
             </View>
           ))}

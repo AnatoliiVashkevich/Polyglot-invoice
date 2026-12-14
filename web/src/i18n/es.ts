@@ -481,5 +481,10 @@ const es: Record<string, string> = {
   "Clients: {n}": "Clientes: {n}",
   "Late: {n} · {amount}": "Atrasados: {n} · {amount}",
   "Telegram and others: you pick the client there": "Telegram y otras: eliges al cliente allí",
+  "Add the client we go to": "Añadir el cliente al que vamos",
+  "If one client pays and you go to another: their address and phone will be in the task": "Si paga uno y vas a otro: su dirección y su teléfono estarán en la tarea",
+  "Who do we go to?": "¿A qué cliente vamos?",
+  "This client already pays for the task.": "Este cliente ya paga la tarea.",
+  "via {name}": "vía {name}",
 };
 export default es;

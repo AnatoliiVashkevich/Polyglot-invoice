@@ -1,8 +1,8 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-13 (every screen's main button at the bottom; the Money tab; one button "＋ Добавить расход"
-on Expenses; a change shows on every screen at once; the calendar's Day / Week / Month and its filter; "Вложения",
-"✨ Структурировать текст"). Update this file at the end of every session.
+Last updated: 2026-12-14 (the task's «Куда ехать»: the client we go to, NOT pushed: the database update comes
+first; the task's status fills the bottom row; before: every screen's main button at the bottom; the Money tab).
+Update this file at the end of every session.
 
 ## Status
 **2026-12-09: step 1 of the new app "Блокнот мастера" is built** (`docs/PLAN.md` step 1), pushed to `main`, and
@@ -387,6 +387,30 @@ owner: "Это не заработано отображается, а получ
     $120" from either row; Maria's "Другое…" gave the share window her Spanish text. Not checked: a real iPhone
     (Messages, WhatsApp, the share window).
 
+**2026-12-14: the task's status fills the bottom row, and «Сохранить» keeps one width** (the owner: with «Paid» the
+status shrank to the left edge, "ее труднее доставать"; `docs/decisions.md`). Local commit e944d55, NOT pushed.
+- `app/entry/[id].tsx`: `statusBtn` has `flex: 1` (text centered); «Сохранить» is 124 px for a long word (RU, UK, ES)
+  and 100 px for «Save» / «Salvar».
+- Checked in the demo: Жду оплату / Оплачено at 390 px (the same sizes), 320 px (only «📅 Запланировано» is cut off,
+  as before), and «⏳ Waiting for payment ▾» in English at 375 px (it fits). The owner got the pictures.
+
+**2026-12-14: «Куда ехать»: the client we go to** (step c of `docs/PLAN.md`; the owner asked where the second
+client is, and said "Да" to "Делаем сейчас?"; `docs/decisions.md`). NOT pushed: the database update comes first.
+- Server: a new column `entries.site_client_id` (`server/schema.sql`, with its index); `EntryFields.site_client_id`;
+  `_check_links` checks the client and refuses the payer as the person we go to (400 "This client already pays for
+  the task."); `_shown` adds `site_client_name`; `GET /api/entries?site_client_id=…` lists the jobs at their place.
+  Tests: `test_the_job_can_be_at_another_clients_place`, `test_the_person_at_the_job_is_checked` (143 pass).
+- Web: `app/entry/[id].tsx` (the form's `site_client_id`, `pickSite` / `removeSite`, the address buttons: the
+  person's first, then the payer's; the person's card; a second `ClientPicker` with the title «К кому едем?» and
+  `without` = the payer); `components/entry-row.tsx` (`forClient` instead of `hideClient`); `app/client/[id].tsx`
+  (asks for both lists; a failed second list doesn't hide the page); `lib/entry-rules.ts clientSums(entries,
+  clientId)` and `otherClient` (tested; 159 tests, types, lint).
+- Checked in the demo (390 px and a computer): Maria's task → «＋ Добавить, к кому едем» → the list without Maria →
+  Иван Петров: his main address is chosen, the buttons «Иван Петров», «Иван Петров · Rental», «Основной», his card
+  with Позвонить / Сообщение / ✕ Убрать; saved; Ivan's page shows it with "через Maria Lopez" and still owes $350;
+  Maria's shows "👤 Иван Петров" and owes $200; ✕ Убрать leaves the address; choosing Ivan as the payer removes him
+  from «Куда ехать». Not checked: the real database (the column is new).
+
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
    - It adds the new `entries` table.
@@ -452,6 +476,13 @@ owner: "Это не заработано отображается, а получ
      ✓ Оплачено; tap "Скрыть" to fold. No «Напомнить всем».
    - 📨 Напомнить → the list: SMS, WhatsApp (and Email if the client has one) open with the number and the text;
      "Другое…" → the share window (Telegram…) with the text. A client with two late debts: one message for both.
+14. **«Куда ехать»: update the database, then test** (NOT on the site yet):
+   - First, the database: Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run. It adds one column
+     (`site_client_id`), deletes nothing, and is safe to run again. Then Claude pushes.
+   - A task with a client → «Куда ехать» → «＋ Добавить, к кому едем» → pick someone: their address is chosen, their
+     phone shows with Позвонить / Сообщение, ✕ Убрать takes them off. Сохранить.
+   - The person's page: the task with "через <who pays>"; their «Должен сейчас» doesn't count it. The payer's page:
+     the task with "👤 <the person>".
 13. **Test the main buttons at the bottom** (on the site now):
    - Календарь, Клиенты, Расходы, a client's page: the orange button at the bottom, above the tabs, always in view.
    - A task: the status at the bottom left, «Сохранить» next to it; a tap on the status opens its list as before.
@@ -471,10 +502,11 @@ owner: "Это не заработано отображается, а получ
    Заработано, «Мне должны» folds, «Напомнить» with the list: does Messages / WhatsApp / the share window open with
    the text?).
    - The owner asked (2026-12-13) where the second client in a task is ("клиент, который деньги платит, и клиент, у
-     которого работа будет происходить"): step c of `docs/PLAN.md` (📎 → Куда ехать, decided 2026-12-10), never
-     built: it waited for the owner's test of steps a and b. Told the owner; asked "Делаем сейчас?". 📎 is only for
-     photos and files now, so its button goes into the «Куда ехать» block itself. It needs a new column: the owner
-     runs `server/schema.sql` once, after it is built.
+     которого работа будет происходить"): step c of `docs/PLAN.md`, never built. The owner: "Да" to "Делаем сейчас?".
+     Built 2026-12-14 (see the status section), NOT pushed. Next: the owner looks at the pictures; then the owner
+     runs `server/schema.sql` in Supabase (item 14); only then push (on the owner's word), check the site, and ask
+     for the test of item 14.
+   - Also local, not pushed: the status fills the bottom row (e944d55; the owner got the pictures).
    - Done 2026-12-13 (item 13): the main button of every screen in one place. The owner: "«Новая запись»…
      в самом низу… их хрен найдешь… чтобы они располагались плюс-минус в одном и том же месте на каждом экране…
      но… еще и удобно" (their example: where the task's status is, top right). Claude offered: a wide orange button

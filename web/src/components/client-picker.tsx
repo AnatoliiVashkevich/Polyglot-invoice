@@ -15,7 +15,21 @@ import { radius, RED, useColors } from '@/theme';
 
 type NewClient = { name: string; phone: string; address: string; preferred_language: '' | Lang };
 
-export function ClientPicker({ visible, onPick, onClose }: { visible: boolean; onPick: (c: Client) => void; onClose: () => void }) {
+/** title: the question on top («К кому едем?» for the person the job is at); "Who is the client?" if none.
+ *  without: a client left out of the list (the one who pays, when choosing who we go to). */
+export function ClientPicker({
+  visible,
+  title,
+  without,
+  onPick,
+  onClose,
+}: {
+  visible: boolean;
+  title?: string;
+  without?: string | null;
+  onPick: (c: Client) => void;
+  onClose: () => void;
+}) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const [clients, setClients] = useState<Client[] | null>(null);
@@ -49,10 +63,10 @@ export function ClientPicker({ visible, onPick, onClose }: { visible: boolean; o
 
   const q = query.trim();
   const shown = useMemo(() => {
-    const list = (clients ?? []).filter((c) => !q || matches(q, c.name, c.phone, c.email, c.address));
+    const list = (clients ?? []).filter((c) => c.id !== without && (!q || matches(q, c.name, c.phone, c.email, c.address)));
     // no search: the clients worked for lately first, then A–Z
     return q ? list : [...list].sort((a, b) => (b.last_used ?? '').localeCompare(a.last_used ?? '') || a.name.localeCompare(b.name));
-  }, [clients, q]);
+  }, [clients, q, without]);
 
   const save = async () => {
     if (!form || busy) return;
@@ -76,7 +90,7 @@ export function ClientPicker({ visible, onPick, onClose }: { visible: boolean; o
         <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: colors.backdrop }]} onPress={close} />
         <Animated.View style={[styles.sheet, { backgroundColor: colors.card, paddingBottom: insets.bottom + 16 }, drag.style]}>
           <SheetHandle drag={drag} />
-          <Text style={[styles.title, { color: colors.text }]}>{form ? t('New client') : t('Who is the client?')}</Text>
+          <Text style={[styles.title, { color: colors.text }]}>{form ? t('New client') : title || t('Who is the client?')}</Text>
           {form ? (
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10 }}>
               <Field label={t('Name')} value={form.name} onChangeText={(name) => setForm({ ...form, name })} autoCapitalize="words" autoFocus />

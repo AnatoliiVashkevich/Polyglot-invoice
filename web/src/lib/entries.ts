@@ -8,7 +8,8 @@ import type { SheetLine } from '@/lib/sheet';
 
 export type Entry = {
   id: string;
-  client_id: string | null;
+  client_id: string | null; // who pays: the invoice and the reminders go to them
+  site_client_id: string | null; // «Куда ехать»: the client the job is at, when another one pays (owner, 2026-12-10)
   entry_date: string;
   entry_time: string; // HH:MM, '' = no time
   address: string;
@@ -31,6 +32,7 @@ export type Entry = {
   client_phone: string;
   client_email: string;
   client_language: '' | Lang;
+  site_client_name: string;
   subtotal: number;
   tax: number;
   total: number;
@@ -41,7 +43,7 @@ export type Entry = {
 export type EntryFields = Partial<
   Pick<
     Entry,
-    'client_id' | 'entry_date' | 'entry_time' | 'address' | 'description' | 'amount' | 'money_status' | 'due_date' | 'paid_at' | 'lines' | 'bundled_entry_ids' | 'tax_rate' | 'client_signed_name'
+    'client_id' | 'site_client_id' | 'entry_date' | 'entry_time' | 'address' | 'description' | 'amount' | 'money_status' | 'due_date' | 'paid_at' | 'lines' | 'bundled_entry_ids' | 'tax_rate' | 'client_signed_name'
   > & { client_signature: string } // a PNG picture; '' = remove
 >;
 
@@ -49,6 +51,8 @@ export const fetchEntries = (start: string, end: string) => api<Entry[]>(`/api/e
 /** The same answers as last asked while the site is open (lib/remembered.ts), or undefined. */
 export const knownEntries = (start: string, end: string) => recall<Entry[]>(`/api/entries?start=${start}&end=${end}`);
 export const fetchClientEntries = (clientId: string) => api<Entry[]>(`/api/entries?client_id=${encodeURIComponent(clientId)}`);
+/** The jobs at this client's place that another client pays for («Куда ехать»): shown in their history too. */
+export const fetchSiteEntries = (clientId: string) => api<Entry[]>(`/api/entries?site_client_id=${encodeURIComponent(clientId)}`);
 export const getEntry = (id: string) => api<Entry>(`/api/entries/${id}`);
 export const createEntry = (body: EntryFields) => api<Entry>('/api/entries', { method: 'POST', body }).then(told);
 export const patchEntry = (id: string, body: EntryFields) => api<Entry>(`/api/entries/${id}`, { method: 'PATCH', body }).then(told);

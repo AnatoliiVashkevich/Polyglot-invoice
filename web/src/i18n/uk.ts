@@ -480,5 +480,10 @@ const uk: Record<string, string> = {
   "Clients: {n}": "Клієнтів: {n}",
   "Late: {n} · {amount}": "Прострочили: {n} · {amount}",
   "Telegram and others: you pick the client there": "Telegram та інші: клієнта оберете там",
+  "Add the client we go to": "Додати, до кого їдемо",
+  "If one client pays and you go to another: their address and phone will be in the task": "Якщо платить один, а їдете до іншого: його адреса й телефон будуть у завданні",
+  "Who do we go to?": "До кого їдемо?",
+  "This client already pays for the task.": "Цей клієнт уже платить за завдання.",
+  "via {name}": "через {name}",
 };
 export default uk;

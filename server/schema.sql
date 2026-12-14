@@ -80,6 +80,10 @@ create table if not exists entries (
 create index if not exists entries_owner_date_idx on entries (owner_id, entry_date);
 create index if not exists entries_owner_money_idx on entries (owner_id, money_status);
 create index if not exists entries_client_idx on entries (client_id);
+-- 2026-12-14, «Куда ехать»: the client the job is at, when another client pays (the task's client still pays, gets
+-- the invoice and the reminders). An ordinary client from the list; deleting them leaves the task as it is.
+alter table entries add column if not exists site_client_id uuid references clients(id) on delete set null;
+create index if not exists entries_site_client_idx on entries (site_client_id);
 
 -- ---------- Expenses ----------
 create table if not exists expenses (

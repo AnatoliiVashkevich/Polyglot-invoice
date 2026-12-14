@@ -320,6 +320,21 @@ their part, with the date.
     changes.
   - Claude's way (the owner may change it): «Сохранить» is 124 px for a long word (RU, UK, ES) and 100 px for a short
     one («Save», «Salvar»), so «⏳ Waiting for payment ▾» fits on a 375 px phone.
+- **2026-12-14: «Куда ехать» is built** (step c of `docs/PLAN.md`; the owner: "Да" to "Делаем сейчас?"). 📎 is only
+  for photos and files now, so the button is in the «Куда ехать» block itself: «＋ Добавить, к кому едем», with the
+  owner's words under it: «Если платит один, а едете к другому: его адрес и телефон будут в задаче». The rest is as
+  decided on 2026-12-10 (the address buttons, the card with the phone, Позвонить / Сообщение and Убрать; the payer
+  gets the invoice and the reminders). Claude's way (the owner may change any):
+  - The button shows once the task has a client (with no client there is no one who pays).
+  - The list «К кому едем?» is the usual client list (with «＋ Новый клиент»), without the client who pays.
+  - ✕ Убрать leaves the address as it is; a tap on an address button changes it. A tap on the person's name opens
+    their page.
+  - Choosing the person we go to as the one who pays («Изменить» on top) takes them off «Куда ехать»: one person
+    can't be both.
+  - The person's page shows the task with "через Maria Lopez", but its money is the payer's: not in the person's
+    «Должен сейчас» or «Заплатил всего».
+  - The calendar's rows stay as they were (the payer and the job); the PDF shows only the payer, as before.
+  - It needs one database update (`server/schema.sql`, a new column) before the push.
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;

@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import {
   byDay,
   clientSums,
+  otherClient,
   daysLate,
   debtorCounts,
   dueChoiceOf,
@@ -94,6 +95,24 @@ test('lists: by day with the time first, newest first, the client sums', () => {
     { money_status: 'none', amount: 50 },
   ]);
   assert.deepEqual(sums, { owes: 0.3, paid: 100 });
+});
+
+test('«Куда ехать»: a client owes only for what they pay for; the job at their place is the payer’s money', () => {
+  const jobs = [
+    { client_id: 'ivan', money_status: 'waiting' as const, amount: 100 },
+    { client_id: 'port', site_client_id: 'ivan', money_status: 'waiting' as const, amount: 350 }, // at Ivan's, the Port pays
+    { client_id: 'port', site_client_id: 'ivan', money_status: 'paid' as const, amount: 80 },
+  ];
+  assert.deepEqual(clientSums(jobs, 'ivan'), { owes: 100, paid: 0 });
+  assert.deepEqual(clientSums(jobs, 'port'), { owes: 350, paid: 80 });
+});
+
+test('«Куда ехать»: the row on a client’s page names the other client of the job', () => {
+  const job = { client_id: 'port', client_name: 'United Port', site_client_id: 'ivan', site_client_name: 'Ivan Petrov' };
+  assert.deepEqual(otherClient(job, 'ivan'), { via: 'United Port' }); // at Ivan's place: who pays
+  assert.deepEqual(otherClient(job, 'port'), { at: 'Ivan Petrov' }); // the Port's job: whose place
+  assert.equal(otherClient({ client_id: 'ann', client_name: 'Ann', site_client_id: null, site_client_name: '' }, 'ann'), null);
+  assert.equal(otherClient({ ...job, client_id: null, client_name: '' }, 'ivan'), null); // the payer was deleted
 });
 
 test('short text and the three months the calendar loads', () => {

@@ -52,9 +52,10 @@ Three small steps, each tested on the site:
   сделать". A photo shows as a small picture and a PDF as a row; a tap opens it, and ✕ removes it (Undo in the note).
   Like every field, the files wait for "Сохранить запись". Server: each task's files are in its own folder in the
   file storage (no new table, no SQL to run); deleting the task deletes them.
-- **c) 📎 Добавить → Куда ехать.** Pick a client from the list (or add a new one). Their addresses come first in the
-  row, with the main one chosen; their phone has Call / Text, plus Remove. The link shows in both clients'
-  histories.
+- **c) 📎 Добавить → Куда ехать** (built 2026-12-14, waiting for the database update and the owner's test; the button
+  is in the «Куда ехать» block itself, since 📎 is only for photos and files now). Pick a client from the list (or
+  add a new one). Their addresses come first in the row, with the main one chosen; their phone has Call / Text, plus
+  Remove. The link shows in both clients' histories.
 
 ## Step 4: one invoice for several jobs
 - At the bottom of the sheet: "＋ Add other unpaid jobs of this client" (check boxes). When that invoice is paid, all

@@ -70,7 +70,7 @@ class FakeDB:
 
     def insert_row(self, table, data, owner):
         n = next(self.ids)
-        defaults = {"entries": {"money_status": "none", "amount": 0, "lines": [], "bundled_entry_ids": [],
+        defaults = {"entries": {"money_status": "none", "amount": 0, "lines": [], "bundled_entry_ids": [], "site_client_id": None,
                                 "entry_time": "", "address": "", "description": "", "due_date": None, "paid_at": None,
                                 "est_number": "", "inv_number": ""}}.get(table, {})
         row = {"id": f"{table[:3]}{n}", "created_at": f"2026-12-08T00:{n:02d}:00", **defaults, **data, "owner_id": owner}
@@ -195,6 +195,31 @@ def test_a_clients_page_lists_their_entries(api):
     new_entry(api, client_id=ann, description="A1")
     new_entry(api, client_id=bob, description="B1")
     assert [r["description"] for r in api.get("/api/entries", params={"client_id": ann}).json()] == ["A1"]
+
+
+# ---------- «Куда ехать»: one client pays, the job is at another's place (owner, 2026-12-10) ----------
+def test_the_job_can_be_at_another_clients_place(api):
+    port, ivan = new_client(api, "United Port")["id"], new_client(api, "Ivan Petrov")["id"]
+    e = new_entry(api, client_id=port, site_client_id=ivan, description="Fix the fence")
+    assert (e["client_name"], e["site_client_name"]) == ("United Port", "Ivan Petrov")
+    # the payer's page asks for what they pay for; the person's page also asks for the jobs at their place
+    assert [r["id"] for r in api.get("/api/entries", params={"client_id": port}).json()] == [e["id"]]
+    assert [r["id"] for r in api.get("/api/entries", params={"site_client_id": ivan}).json()] == [e["id"]]
+    assert api.get("/api/entries", params={"client_id": ivan}).json() == []
+    assert api.get("/api/entries", params={"site_client_id": port}).json() == []
+    cleared = api.patch(f"/api/entries/{e['id']}", json={"site_client_id": None}).json()   # ✕ Убрать
+    assert (cleared["site_client_id"], cleared["site_client_name"], cleared["client_name"]) == (None, "", "United Port")
+
+
+def test_the_person_at_the_job_is_checked(api):
+    port, ivan = new_client(api, "United Port")["id"], new_client(api, "Ivan Petrov")["id"]
+    assert api.post("/api/entries", json={"client_id": port, "site_client_id": "nope"}).status_code == 404
+    assert api.post("/api/entries", json={"client_id": port, "site_client_id": port}).status_code == 400
+    e = new_entry(api, client_id=port, site_client_id=ivan)
+    assert api.patch(f"/api/entries/{e['id']}", json={"client_id": ivan}).status_code == 400   # the same one twice
+    swapped = api.patch(f"/api/entries/{e['id']}", json={"client_id": ivan, "site_client_id": None})
+    assert swapped.status_code == 200 and swapped.json()["client_name"] == "Ivan Petrov"
+    assert client_as(OTHER).post("/api/entries", json={"site_client_id": ivan}).status_code == 404
 
 
 def test_entry_fields_are_checked(api):

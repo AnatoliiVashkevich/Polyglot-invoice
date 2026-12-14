@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { locale, t } from '@/i18n';
 import { formatClock, formatShort, todayIso } from '@/lib/dates';
 import type { Entry } from '@/lib/entries';
-import { moneyLook, shortText, type MoneyLook } from '@/lib/entry-rules';
+import { moneyLook, otherClient, shortText, type MoneyLook } from '@/lib/entry-rules';
 import { money } from '@/lib/money';
 import { lookColors, radius, useColors } from '@/theme';
 
@@ -19,16 +19,19 @@ export function lookText(look: MoneyLook, e: Pick<Entry, 'due_date' | 'paid_at'>
   return '';
 }
 
-/** hideClient: on the client's own page the row names the job, not the client again. */
-export function EntryRow(props: { entry: Entry; onPress: () => void; showDate?: boolean; hideClient?: boolean }) {
-  const { entry, onPress, showDate, hideClient } = props;
+/** forClient: on that client's own page the row names the job, not the client again, and the other client of a job
+ *  («Куда ехать»): «через United Port» at their place, «👤 Ivan Petrov» when they pay for a job at Ivan's. */
+export function EntryRow(props: { entry: Entry; onPress: () => void; showDate?: boolean; forClient?: string }) {
+  const { entry, onPress, showDate, forClient } = props;
   const colors = useColors();
   const look = moneyLook(entry, todayIso());
   const color = lookColors[look];
   const what = shortText(entry.description);
-  const named = !hideClient && !!entry.client_name;
+  const named = !forClient && !!entry.client_name;
   const title = named ? entry.client_name : what || entry.address || t('No client');
-  const sub = named ? what || entry.address : what ? entry.address : '';
+  const other = forClient ? otherClient(entry, forClient) : null;
+  const who = !other ? '' : 'via' in other ? t('via {name}', { name: other.via }) : `👤 ${other.at}`;
+  const sub = named ? what || entry.address : [who, what ? entry.address : ''].filter(Boolean).join(' · ');
   const when = [showDate ? formatShort(entry.entry_date, locale()) : '', entry.entry_time ? formatClock(entry.entry_time, locale()) : '']
     .filter(Boolean)
     .join(' · ');
