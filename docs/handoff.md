@@ -451,6 +451,12 @@ owner: "Это не заработано отображается, а получ
 ## Next
 0. Ask the owner whether to push item 12 (the Money tab: Получено / Заработано, «Мне должны» folds, «Напомнить» with
    the list), then their test of it on the iPhone.
+   - Asked the owner (2026-12-13), waiting: the main button of every screen in one place. The owner: "«Новая запись»…
+     в самом низу… их хрен найдешь… чтобы они располагались плюс-минус в одном и том же месте на каждом экране…
+     но… еще и удобно" (their example: where the task's status is, top right). Claude offered: a wide orange button
+     pinned at the bottom above the tabs, always in view (Календарь «＋ Новая запись», Клиенты «＋ Новый клиент»,
+     Расходы «＋ Добавить расход»; the forms already have «Сохранить…» there), or the top right. Build nothing
+     before the answer.
    The owner's test on the site: items 11 ("＋ Добавить расход", the camera from the list on the iPhone), 10 (the
    calendar's Day / Week / Month and filter) and 9 (a change shows everywhere at once), then 8 (✨ Структурировать
    текст, the chips on a real phone's keyboard) and 6 (the status at the top, Вложения). If the owner still wants
