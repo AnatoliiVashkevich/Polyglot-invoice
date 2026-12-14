@@ -2,6 +2,7 @@
 // the time and the client (or the description), then the amount and the money mark on the right.
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { STATUS_ICON, statusColor, statusName } from '@/components/status-choice';
 import { locale, t } from '@/i18n';
 import { formatClock, formatShort, todayIso } from '@/lib/dates';
 import type { Entry } from '@/lib/entries';
@@ -20,9 +21,11 @@ export function lookText(look: MoneyLook, e: Pick<Entry, 'due_date' | 'paid_at'>
 }
 
 /** forClient: on that client's own page the row names the job, not the client again, and the other client of a job
- *  («Куда ехать»): «через United Port» at their place, «👤 Ivan Petrov» when they pay for a job at Ivan's. */
-export function EntryRow(props: { entry: Entry; onPress: () => void; showDate?: boolean; forClient?: string }) {
-  const { entry, onPress, showDate, forClient } = props;
+ *  («Куда ехать»): «через United Port» at their place, «👤 Ivan Petrov» when they pay for a job at Ivan's.
+ *  onStatus: a job whose day passed shows its status as a button instead of «Were you there?» (the calendar's «To
+ *  check», owner 2026-12-14: "вместо вот этого вопроса повторного «ты там был» надо кнопку с выпадающим списком"). */
+export function EntryRow(props: { entry: Entry; onPress: () => void; showDate?: boolean; forClient?: string; onStatus?: () => void }) {
+  const { entry, onPress, showDate, forClient, onStatus } = props;
   const colors = useColors();
   const look = moneyLook(entry, todayIso());
   const color = lookColors[look];
@@ -55,7 +58,20 @@ export function EntryRow(props: { entry: Entry; onPress: () => void; showDate?: 
       </View>
       <View style={styles.right}>
         {Number(entry.amount) > 0 && <Text style={[styles.amount, { color: look === 'late' ? color : colors.text }]}>{money(entry.amount)}</Text>}
-        {!!mark && <Text style={[styles.mark, { color }]}>{mark}</Text>}
+        {onStatus && look === 'past' ? (
+          <Pressable
+            onPress={onStatus}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={`${t('Status')}: ${statusName('scheduled')}`}
+            style={({ pressed }) => [styles.status, { backgroundColor: statusColor('scheduled'), opacity: pressed ? 0.85 : 1 }]}>
+            <Text numberOfLines={1} style={styles.statusText}>
+              {STATUS_ICON.scheduled} {statusName('scheduled')} ▾
+            </Text>
+          </Pressable>
+        ) : (
+          !!mark && <Text style={[styles.mark, { color }]}>{mark}</Text>
+        )}
       </View>
     </Pressable>
   );
@@ -70,4 +86,6 @@ const styles = StyleSheet.create({
   right: { alignItems: 'flex-end', gap: 2, maxWidth: '45%' },
   amount: { fontSize: 16, fontWeight: '800' },
   mark: { fontSize: 13, fontWeight: '700' },
+  status: { height: 30, borderRadius: radius.pill, paddingHorizontal: 10, justifyContent: 'center' },
+  statusText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
 });

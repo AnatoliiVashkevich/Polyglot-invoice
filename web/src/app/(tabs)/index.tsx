@@ -11,13 +11,14 @@ import { MonthPager, type DayMark, type MonthPagerHandle } from '@/components/ca
 import { EntryRow } from '@/components/entry-row';
 import { BigButton, Chip } from '@/components/form';
 import { MainBar } from '@/components/main-bar';
-import { whileBusy } from '@/components/toast';
+import { askStatus, STATUS_ICON, statusName } from '@/components/status-choice';
+import { showToast, whileBusy } from '@/components/toast';
 import { useEntryNews, useReloadOnChange } from '@/components/use-fresh';
 import { locale, t } from '@/i18n';
 import { passesFilter, periodDays, periodSections, type CalendarFilter, type CalendarPeriod } from '@/lib/calendar-period';
 import { addMonths, capitalize, formatDay, formatMonth, formatRange, formatShort, monthOf, todayIso, weekdayNames } from '@/lib/dates';
-import { fetchAttention, fetchEntries, knownAttention, knownEntries, type Entry, type EntryNews } from '@/lib/entries';
-import { byDay, looseWithNews, moneyLook, shortText, threeMonthRange, withNews } from '@/lib/entry-rules';
+import { fetchAttention, fetchEntries, knownAttention, knownEntries, patchEntry, type Entry, type EntryNews } from '@/lib/entries';
+import { byDay, looseWithNews, moneyLook, moneyPick, shortText, statusOf, threeMonthRange, withNews } from '@/lib/entry-rules';
 import { preloadTabs, tabOpened } from '@/lib/preload';
 import { lookColors, radius, RED, SOFT_RED, useColors } from '@/theme';
 
@@ -138,6 +139,36 @@ export default function CalendarScreen() {
   const open = (e: Entry) => router.push({ pathname: '/entry/[id]', params: { id: e.id } });
   const newEntry = () => router.push({ pathname: '/entry/[id]', params: { id: 'new', date: day } });
 
+  // «To check» → the day passed: the status right in the row, saved at once with Undo (owner, 2026-12-14: "кнопку с
+  // выпадающим списком статусным… При нажатии выпадет другие, и можно будет сразу выбрать нужный"). Paid needs an
+  // amount: with none, the task opens to write it.
+  const changeStatus = async (e: Entry) => {
+    const amount = Number(e.amount) || 0;
+    const c = await askStatus('scheduled', !e.lines.length && !(amount > 0));
+    if (!c || c === 'scheduled') return;
+    if (c === 'paid' && !(amount > 0)) {
+      showToast({ text: t('Enter the amount first.') });
+      return open(e);
+    }
+    try {
+      await patchEntry(e.id, { money_status: statusOf(c), ...moneyPick(c, e, today) });
+      load(month);
+      showToast({
+        text: t('Saved: {status}', { status: `${STATUS_ICON[c]} ${statusName(c)}` }),
+        action: {
+          label: t('Undo'),
+          onPress: () => {
+            patchEntry(e.id, { money_status: e.money_status, due_date: e.due_date, paid_at: e.paid_at })
+              .then(() => load(month))
+              .catch(() => {});
+          },
+        },
+      });
+    } catch (err) {
+      showToast({ text: t(err instanceof Error ? err.message : 'Something went wrong.') });
+    }
+  };
+
   return (
     <View style={[styles.screen, { backgroundColor: colors.bg, paddingTop: insets.top + 6 }]}>
       <View style={styles.header}>
@@ -190,7 +221,7 @@ export default function CalendarScreen() {
                 ))}
                 {loose.past.length > 0 && <Text style={[styles.section, { color: colors.muted }]}>{t('THE DATE PASSED. WERE YOU THERE?')}</Text>}
                 {loose.past.map((e) => (
-                  <EntryRow key={e.id} entry={e} onPress={() => open(e)} showDate />
+                  <EntryRow key={e.id} entry={e} onPress={() => open(e)} showDate onStatus={() => void changeStatus(e)} />
                 ))}
               </View>
             )}

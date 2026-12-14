@@ -393,6 +393,20 @@ their part, with the date.
     - The chips show while there is any client, with $0 too.
 - **2026-12-14: the calendar's «To check» list keeps a gap above the weekdays** (the owner, with a screenshot:
   "Отступы"; the open list sat right on «Sun Mon Tue…»). The same 12 px under it, open or not.
+- **2026-12-14: the status button in «To check».** The owner: "дата прошла, ты там был, сверху заголовок, а внутри
+  самой этой плашки вместо вот этого вопроса повторного «ты там был» надо кнопку с выпадающим списком статусным…
+  подсветить, что там запланировано… При нажатии выпадет другие, и можно будет сразу выбрать нужный".
+  - Each row under «Дата прошла — ты там был?» has a blue «📅 Запланировано ▾» instead of «Ты там был?». A tap opens
+    the same status list as in the task.
+  - Claude's way (the owner may change any): the choice is saved at once, with «Сохранено: ⏳ Жду оплату ·
+    Отменить» at the bottom; «Оплачено» with no amount opens the task with «Сначала впишите сумму.»; «Без оплаты» is
+    in the list only while there is no amount (as in the task).
+  - The late rows stay as they were. The owner: "по просроченному тогда тоже бы так надо… Но там негде, потому что
+    там описание это важное… 350 просрочено с такого-то декабря" (to talk over).
+- **2026-12-14: «Loading…» while a screen has nothing to show yet.** The owner: "пока сервер прогружается… календарь…
+  активный, но на нем не отображаются никакие объекты… надо… плашечку показывать… И на других страницах проверь".
+  The Calendar, Money, Expenses and Settings show the «Loading…» card on their first load, as Clients did; later
+  loads stay quiet.
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;

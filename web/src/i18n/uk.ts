@@ -495,5 +495,6 @@ const uk: Record<string, string> = {
   "Awaiting payment {amount}": "Очікую оплату {amount}",
   "Payment overdue {amount}": "Оплату прострочено {amount}",
   "No such clients.": "Таких клієнтів немає.",
+  "Saved: {status}": "Збережено: {status}",
 };
 export default uk;

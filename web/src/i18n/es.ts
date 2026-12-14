@@ -496,5 +496,6 @@ const es: Record<string, string> = {
   "Awaiting payment {amount}": "Esperando el pago {amount}",
   "Payment overdue {amount}": "Pago vencido {amount}",
   "No such clients.": "No hay clientes así.",
+  "Saved: {status}": "Guardado: {status}",
 };
 export default es;

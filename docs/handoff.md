@@ -1,8 +1,8 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-14 (NOT on the site yet: the Clients chips, the calendar's gap; next, the owner's status
-button in «To check». On the site, 79cb878: the address goes with the person, «Добавить новый адрес клиенту?», «💵
-Запросить оплату» with every status but paid; before, 472b3a9: «Куда ехать», the gentler reminder).
+Last updated: 2026-12-14 (NOT on the site yet, to push on the owner's word: the Clients chips, the status button
+in «To check», «Loading…» on every tab's first load, the search field's height, the calendar's gap. On the site,
+79cb878: the address goes with the person, «Добавить новый адрес клиенту?», «💵 Запросить оплату» for all but paid).
 Update this file at the end of every session.
 
 ## Status
@@ -465,9 +465,16 @@ client's after «Изменить», and the added person's after ✕ Убрат
   `test_clients_show_the_late_part_and_the_planned_jobs`, 145 pass). Web: `owedIn`, `inChip`, `chipSum` in
   `lib/client-tools.ts` (tested), the chips in `app/(tabs)/clients.tsx`. Checked in the demo: Awaiting payment →
   Maria ($200), Payment overdue → Ivan ($350), Scheduled → Ann and Maria, tapped again → everyone (167 web tests).
-- Next, asked by the owner the same minute: in «To check», «Were you there?» in each row → a status button
-  («🗓 Запланировано ▾») with the status list, saved at once. The owner on the late rows: "тоже бы так надо… Но там
-  негде… описание это важное… 350 просрочено с такого-то декабря" (no change there yet; ask).
+- The status button in «To check» (`docs/decisions.md`): «📅 Запланировано ▾» instead of «Ты там был?», the same
+  list as the task (`components/status-choice.ts`, now shared by the task's button), saved at once with «Отменить».
+  Checked in the demo: «Жду оплату» saved and the row left the list, «Отменить» brought it back, «Оплачено» with no
+  amount opened the task with «Сначала впишите сумму.», the task's own status button as before. The late rows are
+  unchanged; the owner: "тоже бы так надо… Но там негде… описание это важное" (ask what they want there).
+- The search field on Clients was thinner on the owner's iPhone than in Claude's picture: a long list squeezed it
+  to one line (flexShrink 1). Fixed with flexShrink 0, also in the client list and the expense screen (checked with
+  33 clients: 46 px).
+- «Loading…» (the owner: the calendar stood empty while the server woke up): the Calendar, Money, Expenses and
+  Settings show the card on their first load, as Clients did. Checked with the demo server 3 s slower per request.
 
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
@@ -534,6 +541,11 @@ client's after «Изменить», and the added person's after ✕ Убрат
      ✓ Оплачено; tap "Скрыть" to fold. No «Напомнить всем».
    - 📨 Напомнить → the list: SMS, WhatsApp (and Email if the client has one) open with the number and the text;
      "Другое…" → the share window (Telegram…) with the text. A client with two late debts: one message for both.
+17. **Test the latest changes** (after the push; the server changes too, no database update):
+   - Clients: the chips «Ожидаю оплаты $…», «Оплата просрочена $…», «Запланировано» filter the list; the search
+     field is as tall as in Claude's picture.
+   - Calendar → «To check» → a passed job: «📅 Запланировано ▾» → choose → saved, «Отменить» brings it back.
+   - Open the site after 15 minutes unused (the server sleeps): «Loading…» shows until the calendar fills.
 16. **Test the address and the new address question** (on the site now):
    - A new task → «Выбрать клиента» → someone → «Изменить» → another: the address is the new client's, even if you
      typed one first.
@@ -564,9 +576,9 @@ client's after «Изменить», and the added person's after ✕ Убрат
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. The owner's test of item 16 (on the site, 79cb878): the address goes with the person, «Добавить новый адрес
-   клиенту?», and «💵 Запросить оплату» with every status but paid (the owner's report of 2026-12-14). Ask how a
-   card with no address felt (the owner: "посмотрю, разберемся").
+0. Push on the owner's word (the server changed too; no database update): item 17. Then their test of items 17 and
+   16; ask how a card with no address felt (the owner: "посмотрю, разберемся"), and what they want on the late rows
+   in «To check».
    The owner's test on the iPhone of items 15 («💵 Запросить оплату», the gentler reminder), 14 («Куда ехать»), 13
    (the main buttons at the bottom, the status filling the row) and 12 (the Money tab: Получено / Заработано, «Мне
    должны» folds, «Напомнить» with the list: does Messages / WhatsApp / the share window open with the text?).

@@ -36,6 +36,7 @@ import { PdfWindow, type PdfAsk } from '@/components/pdf-window';
 import { SheetEditor } from '@/components/sheet-editor';
 import { SheetVoice } from '@/components/sheet-voice';
 import { SignaturePad } from '@/components/signature-card';
+import { askStatus, STATUS_ICON, statusColor, statusName } from '@/components/status-choice';
 import { showToast } from '@/components/toast';
 import { useDesktop } from '@/components/use-desktop';
 import { VoiceButton } from '@/components/voice-button';
@@ -91,10 +92,6 @@ type Form = {
 };
 
 type Tab = 'task' | 'estimate' | 'invoice';
-
-const ICON: Record<MoneyChoice, string> = { scheduled: '📅', waiting: '⏳', paid: '✓', free: '🤝' };
-const choiceLabel = (c: MoneyChoice) =>
-  c === 'scheduled' ? t('Scheduled') : c === 'waiting' ? t('Waiting for payment') : c === 'paid' ? t('Paid') : t('No charge');
 
 const formOf = (e: Entry): Form => ({
   client_id: e.client_id,
@@ -620,16 +617,8 @@ export default function EntryScreen() {
 
   const pickStatus = async () => {
     if (!form) return;
-    const freeOk = !sheetOn && !parseAmount(form.amount);
-    const key = await askChoice(t('Status'), [
-      { key: 'scheduled', icon: ICON.scheduled, title: t('Scheduled'), sub: t('No payment yet'), on: form.choice === 'scheduled' },
-      { key: 'waiting', icon: ICON.waiting, title: t('Waiting for payment'), sub: t('The client owes you'), on: form.choice === 'waiting' },
-      { key: 'paid', icon: ICON.paid, title: t('Paid'), sub: t('The money came'), on: form.choice === 'paid' },
-      ...(freeOk || form.choice === 'free'
-        ? [{ key: 'free', icon: ICON.free, title: t('No charge'), sub: t('Done without money'), on: form.choice === 'free' }]
-        : []),
-    ]);
-    if (key) setChoice(key as MoneyChoice);
+    const c = await askStatus(form.choice, !sheetOn && !parseAmount(form.amount));
+    if (c) setChoice(c);
   };
 
   const pickDue = (c: DueChoice) => {
@@ -656,8 +645,7 @@ export default function EntryScreen() {
     today,
   );
   // the status's colors (as in the calendar), a shade deeper so the white words on it read well
-  const statusFill =
-    form.choice === 'waiting' ? (look === 'late' ? '#DC2626' : '#D97706') : form.choice === 'paid' ? '#059669' : form.choice === 'free' ? '#475569' : '#2563EB';
+  const statusFill = statusColor(form.choice, look === 'late');
   // the address buttons: the person we go to first («Ivan Petrov», «Ivan Petrov · Аренда»), then the payer's
   // («Основной» and the others); an address both have shows twice (owner, 2026-12-10: "никакой автоматизации")
   const site = form.site_client_id ? siteClient : null;
@@ -1086,10 +1074,10 @@ export default function EntryScreen() {
           <Pressable
             onPress={() => void pickStatus()}
             accessibilityRole="button"
-            accessibilityLabel={`${t('Status')}: ${choiceLabel(form.choice)}`}
+            accessibilityLabel={`${t('Status')}: ${statusName(form.choice)}`}
             style={({ pressed }) => [styles.statusBtn, { backgroundColor: statusFill, opacity: pressed ? 0.85 : 1 }]}>
             <Text numberOfLines={1} style={styles.statusPillText}>
-              {ICON[form.choice]} {choiceLabel(form.choice)} ▾
+              {STATUS_ICON[form.choice]} {statusName(form.choice)} ▾
             </Text>
           </Pressable>
           <View style={{ width: t('Save').length > 6 ? 124 : 100 }}>

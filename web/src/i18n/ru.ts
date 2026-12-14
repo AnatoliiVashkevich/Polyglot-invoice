@@ -495,5 +495,6 @@ const ru: Record<string, string> = {
   "Awaiting payment {amount}": "Ожидаю оплаты {amount}",
   "Payment overdue {amount}": "Оплата просрочена {amount}",
   "No such clients.": "Таких клиентов нет.",
+  "Saved: {status}": "Сохранено: {status}",
 };
 export default ru;
