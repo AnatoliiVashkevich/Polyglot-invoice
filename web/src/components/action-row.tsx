@@ -33,7 +33,8 @@ export function ActionRow({ actions }: { actions: RoundAction[] }) {
 const styles = StyleSheet.create({
   // a phone's width at most: on a computer two buttons stay together, not at the two edges
   row: { flexDirection: 'row', justifyContent: 'space-evenly', width: '100%', maxWidth: 440, alignSelf: 'center' },
-  item: { width: 84, alignItems: 'center', gap: 6 },
+  // four fit a narrow phone (320): each takes its share, at most 84
+  item: { flex: 1, maxWidth: 84, alignItems: 'center', gap: 6 },
   circle: { width: 52, height: 52, borderRadius: 26, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   icon: { fontSize: 22 },
   label: { fontSize: 12, fontWeight: '700', textAlign: 'center' },

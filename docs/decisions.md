@@ -532,7 +532,26 @@ their part, with the date.
       same, with «✕ Убрать»;
     - ‹ Назад leaves the task from the sheet and from the blocks («Сохранить изменения?» when something changed);
     - on a computer the round buttons stay together in the middle.
-  - Until the estimate and the invoice get their sheet, their tabs keep Позвонить / Сообщение under the client.
+  - The estimate and the invoice got the same the same day (below).
+- **2026-12-14: the saved estimate and invoice read like their PDF; «✏️ Изменить» opens the sheet editor.** The same
+  agreement as the task (the owner: "Возможно и с инвойсом и с естимэйтом так же надо поступить"; the picture was
+  approved).
+  - The document (`components/sheet-doc.tsx`): «СМЕТА» / «СЧЁТ», its № and day; the business and how to pay
+    (Settings; not on a paid invoice, as the PDF); «Кому»: the name (a tap opens the client), the address, the phone
+    and email; «Адрес работ» when the job is not at the client's own address (as the PDF); the lines block by block,
+    how many × the price and the sum; «Без налога» and «Налог с продаж» when there is tax, «Итого». An estimate ends
+    with «Подпись клиента ____», or «✓ Подписал(а): Иван Петров · 14 дек.»; an invoice with «Оплатить до» or
+    «Оплачено ✓».
+  - Over it: 📞 Позвонить and 💬 Сообщение (the client who pays), 📤 Отправить (the PDF window, as «📄 Отправить PDF»),
+    and ✍️ Подпись on an estimate until it is signed; an invoice has the task's money button instead (💵 Запросить
+    оплату, 📨 Напомнить when late).
+  - «✏️ Изменить» opens the whole entry (the task's blocks and the sheet editor); «Сохранить» shows the documents
+    again. The sheet editor keeps «📄 Отправить PDF» and «✍️ Подпись», so a new entry can be sent at once. Позвонить
+    and Сообщение left the editor's client block (they are over the document).
+  - Claude's choices (the owner may change them): the document is in the user's language (the PDF's own language is
+    picked in the PDF window); a saved entry with no lines shows «Сначала добавьте работы и цены.» on the document,
+    and ✏️ Изменить adds them (the page doesn't switch by itself); on a narrow phone the four round buttons share the
+    width.
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;

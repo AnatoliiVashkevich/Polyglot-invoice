@@ -505,5 +505,8 @@ const ru: Record<string, string> = {
   "Pays": "Платит",
   "Delete this photo?": "Удалить эту фотографию?",
   "Delete this file?": "Удалить этот файл?",
+  "Bill to": "Кому",
+  "Job site": "Адрес работ",
+  "Client’s signature": "Подпись клиента",
 };
 export default ru;

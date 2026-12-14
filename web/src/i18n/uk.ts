@@ -505,5 +505,8 @@ const uk: Record<string, string> = {
   "Pays": "Платить",
   "Delete this photo?": "Видалити це фото?",
   "Delete this file?": "Видалити цей файл?",
+  "Bill to": "Кому",
+  "Job site": "Адреса робіт",
+  "Client’s signature": "Підпис клієнта",
 };
 export default uk;

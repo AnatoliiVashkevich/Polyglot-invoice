@@ -506,5 +506,8 @@ const es: Record<string, string> = {
   "Pays": "Paga",
   "Delete this photo?": "¿Eliminar esta foto?",
   "Delete this file?": "¿Eliminar este archivo?",
+  "Bill to": "Para",
+  "Job site": "Lugar del trabajo",
+  "Client’s signature": "Firma del cliente",
 };
 export default es;

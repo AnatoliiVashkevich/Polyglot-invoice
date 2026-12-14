@@ -6,7 +6,7 @@
 // No "@/" imports: tested with plain Node (task-actions.test.ts).
 import type { MoneyChoice } from './entry-rules.ts';
 
-export type TaskAction = 'call' | 'text' | 'route' | 'remind' | 'request';
+export type TaskAction = 'call' | 'text' | 'route' | 'send' | 'sign' | 'remind' | 'request';
 
 /** Someone Call and Text can reach: the client who pays, or the one we go to («Куда ехать»). */
 export type Person = { name: string; phone: string; role: 'pays' | 'site' };
@@ -16,6 +16,28 @@ export function taskActions(p: { people: Person[]; address: string; choice: Mone
   if (!p.desktop && p.people.length) out.push('call', 'text');
   if (p.address.trim()) out.push('route');
   if (p.choice === 'waiting' && p.late) out.push('remind');
+  else if (p.choice === 'scheduled' || p.choice === 'waiting') out.push('request');
+  return out;
+}
+
+/** Over a saved estimate or invoice (owner, 2026-12-14: 📞 💬 📤 Отправить ✍️ Подпись): Call and Text the client, Send
+ *  (the PDF window) once there are lines; an estimate's Signature until it is signed; an invoice's money button, as on
+ *  the task. */
+export function sheetActions(p: {
+  doc: 'estimate' | 'invoice';
+  people: Person[];
+  hasLines: boolean;
+  signed: boolean;
+  choice: MoneyChoice;
+  late: boolean;
+  desktop: boolean;
+}): TaskAction[] {
+  const out: TaskAction[] = [];
+  if (!p.desktop && p.people.length) out.push('call', 'text');
+  if (p.hasLines) out.push('send');
+  if (p.doc === 'estimate') {
+    if (p.hasLines && !p.signed) out.push('sign');
+  } else if (p.choice === 'waiting' && p.late) out.push('remind');
   else if (p.choice === 'scheduled' || p.choice === 'waiting') out.push('request');
   return out;
 }

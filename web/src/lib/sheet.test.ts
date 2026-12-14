@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { aiRange, blockSum, describeSheet, draftOf, fromEdit, lineAmount, parsePrice, parseQty, parseRate, sheetLines, sheetProblem, sheetTotals, toEdit, withPrice, type EditLine } from './sheet.ts';
+import { aiRange, blockSum, describeSheet, docBlocks, draftOf, fromEdit, lineAmount, parsePrice, parseQty, parseRate, sheetLines, sheetProblem, sheetTotals, toEdit, jobSite, withPrice, type EditLine } from './sheet.ts';
 
 const line = (text: string, qty: string, price: string, kind: EditLine['kind'] = 'work', key = text): EditLine => ({ key, text, qty, price, kind });
 
@@ -75,4 +75,24 @@ test('the sheet: a task with no description gets the lines’ texts, block by bl
   assert.equal(describeSheet(lines), 'Door installation, Hinges, Smart lock');
   assert.equal(describeSheet(null), '');
   assert.equal(describeSheet([line('  ', '1', '40')]), '');
+});
+
+test('the sheet as a document: its blocks in order, only those with lines, each line with its sum', () => {
+  const lines = sheetLines([line('Fan', '1', '120', 'product'), line('Install the fan', '2', '75.5'), line('Wire', '3', '4.10', 'material'), line('', '1', '', 'material')]);
+  assert.deepEqual(
+    docBlocks(lines).map((b) => [b.kind, b.lines.map((l) => [l.text, l.sum])]),
+    [
+      ['work', [['Install the fan', 151]]],
+      ['material', [['Wire', 12.3]]],
+      ['product', [['Fan', 120]]],
+    ],
+  );
+  assert.deepEqual(docBlocks([]), []);
+});
+
+test('the document shows the job site only when it is not the client’s own address (as the PDF)', () => {
+  assert.equal(jobSite('7 Oak Ave', '7 oak ave '), '');
+  assert.equal(jobSite('5 Pine Ct', '7 Oak Ave'), '5 Pine Ct');
+  assert.equal(jobSite(' 5 Pine Ct ', ''), '5 Pine Ct');
+  assert.equal(jobSite('  ', '7 Oak Ave'), '');
 });

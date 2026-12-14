@@ -93,6 +93,21 @@ export function describeSheet(lines: EditLine[] | null): string {
 /** What is saved: the lines with something in them. */
 export const sheetLines = (lines: EditLine[] | null): SheetLine[] => (lines ?? []).filter(hasContent).map(fromEdit);
 
+/** The saved estimate / invoice read as a document (components/sheet-doc.tsx): the blocks that have lines, in the
+ *  sheet's order, each line with its sum. */
+export function docBlocks(lines: SheetLine[]): { kind: Block; lines: (SheetLine & { sum: number })[] }[] {
+  return BLOCKS.map((kind) => ({
+    kind,
+    lines: lines.filter((l) => l.kind === kind).map((l) => ({ ...l, sum: lineCents({ qty: l.qty, price: l.price }) / 100 })),
+  })).filter((b) => b.lines.length > 0);
+}
+
+/** The job's address on the document, as on the PDF ("JOB SITE"): only when it is not the client's own address. */
+export function jobSite(address: string, clientAddress: string): string {
+  const site = address.trim();
+  return site && site.toLowerCase() !== clientAddress.trim().toLowerCase() ? site : '';
+}
+
 /** The first line whose quantity or price can't be read (or is over the server's limit), else null. */
 export function sheetProblem(lines: EditLine[] | null): { key: string; field: 'qty' | 'price' } | null {
   for (const l of (lines ?? []).filter(hasContent)) {

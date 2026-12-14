@@ -1,13 +1,14 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-14 (on the site, 980694a: a saved task reads like a document, «✏️ Изменить» opens the blocks.
-Before, c7ab83f: every tab opens fresh, and the calendar's list is the chosen day's week, then the rest of the month,
-the newest first, with no «День | Неделя | Месяц». Before, bfa7c57: the PDF's language is picked in the PDF window,
-and «👁 На моём языке» is gone. Before, 1f35285: «🌐 Язык PDF», English unless changed, the server too; 83d7bd4:
-Settings folded to its headings; a82f7e0: «📄 Создать отчёт» on the Money screen and ⚙️ on every tab, the server too.
-On the site, 9240f4f: «Оплатить до» with every status and as one tappable day. Before, d316c4c: the Clients chips,
-the status buttons in «To check», «Loading…», the search field, the calendar's gap; 79cb878: the address goes with
-the person, «Добавить новый адрес клиенту?», «💵 Запросить оплату»).
+Last updated: 2026-12-14 (not on the site yet: the saved estimate and invoice read like their PDF. On the site,
+980694a: a saved task reads like a document, «✏️ Изменить» opens the blocks. Before, c7ab83f: every tab opens fresh,
+and the calendar's list is the chosen day's week, then the rest of the month, the newest first, with no «День |
+Неделя | Месяц». Before, bfa7c57: the PDF's language is picked in the PDF window, and «👁 На моём языке» is gone.
+Before, 1f35285: «🌐 Язык PDF», English unless changed, the server too; 83d7bd4: Settings folded to its headings;
+a82f7e0: «📄 Создать отчёт» on the Money screen and ⚙️ on every tab, the server too. On the site, 9240f4f: «Оплатить
+до» with every status and as one tappable day. Before, d316c4c: the Clients chips, the status buttons in «To check»,
+«Loading…», the search field, the calendar's gap; 79cb878: the address goes with the person, «Добавить новый адрес
+клиенту?», «💵 Запросить оплату»).
 Update this file at the end of every session.
 
 ## Status
@@ -574,6 +575,16 @@ to the blocks; then, as a document. Agreed in pictures, built:
   its sheet; on the Смета tab Позвонить / Сообщение stay under the client. Tests: web 174, server 152.
 Pushed on the owner's "Da": the site's deploy succeeded; its new script has «Delete this photo?».
 
+**2026-12-14, the saved estimate and invoice read like their PDF** (not pushed yet; web only; `docs/decisions.md`),
+as agreed with the owner with the task. Built:
+- `components/sheet-doc.tsx` (the document), `sheetActions` in `lib/task-actions.ts` (📞 💬 📤 ✍️ or the money's button;
+  tested), `docBlocks` and `jobSite` in `lib/sheet.ts` (tested). In `app/entry/[id].tsx` the Estimate and Invoice
+  tabs show the document while `reading`; ✏️ Изменить is at the bottom on every tab.
+- Checked in the demo (phone 390 and 320, computer): Иван's estimate and invoice (late: 📨 Напомнить); ✏️ Изменить →
+  the sheet editor → Сохранить → the document; ✍️ Подпись → the pad → «✓ Подписал(а): Иван Петров · 14 дек.» and no
+  ✍️; 📤 Отправить → the PDF window; Maria's estimate with three blocks, the tax and «Адрес работ»; on 320 the four
+  round buttons fit (the status was cut on 320 before too). Tests: web 177, server 152.
+
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
    - It adds the new `entries` table.
@@ -639,6 +650,12 @@ Pushed on the owner's "Da": the site's deploy succeeded; its new script has «De
      ✓ Оплачено; tap "Скрыть" to fold. No «Напомнить всем».
    - 📨 Напомнить → the list: SMS, WhatsApp (and Email if the client has one) open with the number and the text;
      "Другое…" → the share window (Telegram…) with the text. A client with two late debts: one message for both.
+24. **Test the estimate and the invoice as a document** (after it is pushed):
+   - A saved task → «Смета»: like the paper (№, the business, «Кому», the lines, «Итого», «Подпись клиента»); the
+     round buttons over it.
+   - ✍️ Подпись → the client signs → the document says «✓ Подписал(а)…». 📤 Отправить → the PDF window.
+   - «Счёт»: «Оплатить до» (red when late) and 💵 Запросить оплату / 📨 Напомнить over it.
+   - «✏️ Изменить» → the lines to change → «Сохранить»: the document again.
 23. **Test the task as a document** (on the site now):
    - Open a saved task: the sheet, the round buttons over it, «Вложения» under it; «✏️ Изменить» at the bottom.
    - «✏️ Изменить» → the blocks → change something → «Сохранить»: the sheet again, with the change.
@@ -702,13 +719,12 @@ Pushed on the owner's "Da": the site's deploy succeeded; its new script has «De
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. Build the estimate and the invoice as a document, as agreed with the owner (2026-12-14; the picture was approved):
-   «СМЕТА» / «СЧЁТ» with №, the business, «Кому», the lines, «Итого», the signature line (or ✓ signed); 📞 💬 📤
-   Отправить ✍️ Подпись over it; «✏️ Изменить» opens today's sheet editor. Then ask «Выкладываем на сайт?».
-   The owner's test of item 23 (the task as a document), then of items 22 (every tab opens fresh; the calendar's
-   list: the week, then the month; on the site, c7ab83f), 21 («🌐 Язык PDF» in the PDF window; on the site, bfa7c57),
-   20 (Settings folded; on the site, 83d7bd4), 19 («📄 Создать отчёт», ⚙️; a82f7e0), 18 («Оплатить до»), 17 and 16;
-   ask how a card with no address felt (the owner: "посмотрю, разберемся").
+0. Ask «Выкладываем на сайт?» for the estimate and the invoice as a document (built and committed, not pushed).
+   The owner's test of items 24 (the estimate and the invoice as a document), 23 (the task as a document; on the
+   site, 980694a), then of items 22 (every tab opens fresh; the calendar's list: the week, then the month; on the
+   site, c7ab83f), 21 («🌐 Язык PDF» in the PDF window; on the site, bfa7c57), 20 (Settings folded; on the site,
+   83d7bd4), 19 («📄 Создать отчёт», ⚙️; a82f7e0), 18 («Оплатить до»), 17 and 16; ask how a card with no address felt
+   (the owner: "посмотрю, разберемся").
    The owner's test on the iPhone of items 15 («💵 Запросить оплату», the gentler reminder), 14 («Куда ехать»), 13
    (the main buttons at the bottom, the status filling the row) and 12 (the Money tab: Получено / Заработано, «Мне
    должны» folds, «Напомнить» with the list: does Messages / WhatsApp / the share window open with the text?).

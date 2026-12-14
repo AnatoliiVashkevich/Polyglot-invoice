@@ -21,7 +21,9 @@
 // under it. ✏️ Edit at the bottom, where «Сохранить» is, opens the blocks; «Сохранить» shows the sheet again (the page
 // stays: "по кнопке «Сохранить» мы не возвращаемся куда-то там"). On the sheet the status (Undo in the note) and a new
 // photo or file are saved at once. A photo or a file is deleted only after «Удалить эту фотографию?» (the ✕, and
-// «🗑 Удалить» on the open photo). A new entry opens with the blocks.
+// «🗑 Удалить» on the open photo). A new entry opens with the blocks. The saved estimate and invoice read the same
+// way, as a document like their PDF (components/sheet-doc.tsx), with 📞 💬 📤 Отправить and ✍️ Подпись (an estimate)
+// or the money's button (an invoice) over it; ✏️ Edit opens the sheet editor.
 // 📎 Attachments, a block at the bottom of the task (owner, 2026-12-10 and 2026-12-13): the task's photos and PDFs (a
 // work order, the place…), only for the user, never on the estimate or the invoice. In the blocks they wait for
 // «Сохранить» too (lib/task-files.ts); under the sheet they go up at once.
@@ -41,6 +43,7 @@ import { BigButton, Chip, Field } from '@/components/form';
 import { FormBar } from '@/components/form-bar';
 import { MarkedInput } from '@/components/marked-input';
 import { PdfWindow, type PdfAsk } from '@/components/pdf-window';
+import { SheetDoc } from '@/components/sheet-doc';
 import { SheetEditor } from '@/components/sheet-editor';
 import { SheetVoice } from '@/components/sheet-voice';
 import { SignaturePad } from '@/components/signature-card';
@@ -57,7 +60,7 @@ import { Alert } from '@/lib/alert-queue';
 import { addressAfterPick, addressOptions, callUrl, isNewAddress, textUrl } from '@/lib/client-tools';
 import { clientLangOf, signWords, type ClientLang } from '@/lib/client-words';
 import { addClientAddress, fetchSettings, getClient, type Client, type Settings } from '@/lib/clients';
-import { formatDay, formatShort, formatWhen, isoDate, pad, parseIso, todayIso } from '@/lib/dates';
+import { formatDate, formatDay, formatShort, formatWhen, isoDate, pad, parseIso, todayIso } from '@/lib/dates';
 import { defaultTime } from '@/lib/default-time';
 import { createEntry, deleteEntry, getEntry, patchEntry, type Entry, type EntryFields } from '@/lib/entries';
 import {
@@ -76,8 +79,8 @@ import { money } from '@/lib/money';
 import { FIRST_PDF_LANG } from '@/lib/pdf-lang';
 import { pickFile, PDF_FILE, PICTURE_FILE } from '@/lib/pick-file';
 import { sendPaymentRequest, sendReminder } from '@/lib/remind';
-import { reachable, taskActions, type TaskAction } from '@/lib/task-actions';
-import { describeSheet, draftOf, newKey, parseRate, sheetLines, sheetProblem, sheetTotals, toEdit, type EditLine, type SheetLine } from '@/lib/sheet';
+import { reachable, sheetActions, taskActions, type TaskAction } from '@/lib/task-actions';
+import { describeSheet, draftOf, jobSite, newKey, parseRate, sheetLines, sheetProblem, sheetTotals, toEdit, type EditLine, type SheetLine } from '@/lib/sheet';
 import { filesChanged, jpegName, kindOf, MAX_FILE_BYTES, shownFiles, type PickedFile, type SavedFile, type ShownFile } from '@/lib/task-files';
 import { imageSize, listTaskFiles, openTaskPdf, photoPictures, removeTaskFile, sendTaskFile, type Picture } from '@/lib/task-files-api';
 import { googleMapsUrl, openUrl } from '@/lib/web-links';
@@ -678,6 +681,7 @@ export default function EntryScreen() {
     if (c === 'paid' && !sheetOn && !parseAmount(form.amount)) {
       setForm(next);
       toMoney.current = true; // the blocks open at the money, its amount field in red
+      setTab('task');
       setEditing(true);
       showToast({ text: t('Enter the amount first.') });
       return;
@@ -798,17 +802,29 @@ export default function EntryScreen() {
     route: { icon: '📍', label: t('Route'), onPress: () => openUrl(googleMapsUrl(form.address)) },
     remind: { icon: '📨', label: t('Remind'), onPress: () => void sendReminder([debt], settings, desktop) },
     request: { icon: '💵', label: t('Request payment'), onPress: () => void requestPayment(), busy: asking },
+    send: { icon: '📤', label: t('Send'), onPress: () => void openPdf(), busy: busy === 'pdf' },
+    sign: { icon: '✍️', label: t('Signature'), onPress: () => void sign(), busy: busy === 'sign' },
   };
   const roundActions = taskActions({ people, address: form.address, choice: form.choice, late: look === 'late', desktop }).map((key) => ({
     key,
     ...ROUND[key],
   }));
+  // over the estimate / invoice: the client who pays (the document goes to them), 📤 the PDF window, ✍️ the signature
+  const docActions = sheetActions({
+    doc: tab === 'estimate' ? 'estimate' : 'invoice',
+    people: reachable(payer, null),
+    hasLines,
+    signed: !!entry?.client_signed,
+    choice: form.choice,
+    late: look === 'late',
+    desktop,
+  }).map((key) => ({ key, ...ROUND[key] }));
   const shownTotal = sheetOn ? totals.total : (amountValue ?? 0);
   const awaited = form.choice === 'scheduled' || form.choice === 'waiting'; // «Оплатить до» on the sheet: until paid
 
   // the client: the same block on the Task, Estimate and Invoice tabs (owner, 2026-12-09); a round letter, the name
-  // and the phone, «Сменить» (2026-12-14: the owner did not like 👤 and the big buttons; Call and Text are over the
-  // sheet now). The Estimate and Invoice tabs keep Call and Text under it until they get their sheet too.
+  // and the phone, «Сменить» (2026-12-14: the owner did not like 👤 and the big buttons; Call and Text are in the row
+  // over the saved task, estimate and invoice now)
   const clientBlock =
     client && form.client_id ? (
       <View style={[styles.card, { backgroundColor: colors.card }]}>
@@ -826,16 +842,6 @@ export default function EntryScreen() {
             <Text style={[styles.link, { color: colors.accent }]}>{t('Change')}</Text>
           </Pressable>
         </View>
-        {tab !== 'task' && !desktop && !!client.phone && (
-          <View style={styles.contactRow}>
-            <Pressable onPress={() => openUrl(callUrl(client.phone))} accessibilityRole="button" style={[styles.smallBtn, { borderColor: colors.line }]}>
-              <Text style={[styles.smallBtnText, { color: colors.accent }]}>📞 {t('Call')}</Text>
-            </Pressable>
-            <Pressable onPress={() => openUrl(textUrl(client.phone))} accessibilityRole="button" style={[styles.smallBtn, { borderColor: colors.line }]}>
-              <Text style={[styles.smallBtnText, { color: colors.accent }]}>💬 {t('Text')}</Text>
-            </Pressable>
-          </View>
-        )}
       </View>
     ) : (
       <Pressable
@@ -913,10 +919,10 @@ export default function EntryScreen() {
     </View>
   );
 
-  // the right button at the bottom: ✏️ Edit over the sheet, «Сохранить» in the blocks; one width for both, so the
-  // status next to it does not jump
-  const editNext = reading && !changed && tab === 'task';
-  const rightWidth = Math.max(t('Save').length, t('Edit').length + 3) > 9 ? 150 : t('Save').length > 6 ? 124 : 100;
+  // the right button at the bottom: ✏️ Edit over the saved task, estimate or invoice, «Сохранить» in the blocks and the
+  // sheet editor; one width for both, so the status next to it does not jump
+  const editNext = reading && !changed;
+  const rightWidth = Math.max(t('Save').length, t('Edit').length + 2) > 6 ? 124 : 100; // «✏️ Изменить» fits 124
 
   return (
     <KeyboardAvoidingView behavior="padding" style={[styles.screen, { backgroundColor: colors.bg }]}>
@@ -945,8 +951,47 @@ export default function EntryScreen() {
         ))}
       </View>
 
-      {/* own keys: switching between the Task tab and the sheet opens the other one at its top */}
-      {tab !== 'task' ? (
+      {/* own keys: switching between the Task tab and the sheet, or to ✏️ Edit and back, opens the other one at its top */}
+      {tab !== 'task' && reading ? (
+        // the saved estimate / invoice as a document, like its PDF; the round buttons over it (owner, 2026-12-14)
+        <ScrollView key="doc" keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: 24 }]}>
+          <ActionRow actions={docActions} />
+          <SheetDoc
+            doc={tab === 'estimate' ? 'estimate' : 'invoice'}
+            number={docNumber ?? ''}
+            date={formatDate(form.entry_date, locale())}
+            business={settings?.name ?? ''}
+            payment={tab === 'invoice' && form.choice === 'paid' ? '' : (settings?.payment_info ?? '')}
+            to={
+              payer && {
+                name: payer.name,
+                lines: [payer.address, [payer.phone, payer.email].filter((x) => x?.trim()).join(' · ')].filter((x) => x?.trim()),
+                onOpen: () => openClient(payer.id),
+              }
+            }
+            site={jobSite(form.address, payer?.address ?? '')}
+            lines={sheetLines(shownLines)}
+            totals={totals}
+            rate={form.tax_rate}
+            due={
+              awaited && form.due_date
+                ? look === 'late'
+                  ? t('Late since {date}', { date: formatShort(form.due_date, locale()) })
+                  : formatDay(form.due_date, locale())
+                : ''
+            }
+            late={look === 'late'}
+            paid={form.choice === 'paid' && form.paid_at ? formatShort(form.paid_at, locale()) : ''}
+            signed={
+              entry?.client_signed
+                ? `${t('Signed by {name}', { name: entry.client_signed_name || '—' })}${
+                    entry.client_signed_at ? ` · ${formatShort(entry.client_signed_at.slice(0, 10), locale())}` : ''
+                  }`
+                : ''
+            }
+          />
+        </ScrollView>
+      ) : tab !== 'task' ? (
         <ScrollView key="sheet" keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: 24 }]}>
           {clientBlock}
           {!!docNumber && <Text style={[styles.hint, { color: colors.muted }]}>№ {docNumber}</Text>}
@@ -1351,9 +1396,6 @@ const styles = StyleSheet.create({
   siteAdd: { alignItems: 'flex-start', gap: 4 },
   heading: { fontSize: 18, fontWeight: '800' },
   bigDay: { fontSize: 22, fontWeight: '800' },
-  contactRow: { flexDirection: 'row', gap: 8 },
-  smallBtn: { flex: 1, height: 40, borderRadius: radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  smallBtnText: { fontSize: 15, fontWeight: '700' },
   pickClient: { height: 54, borderRadius: radius.md, borderWidth: 1.5, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
   pickClientText: { fontSize: 17, fontWeight: '700' },
   label: { fontSize: 13, fontWeight: '600' },
