@@ -455,6 +455,8 @@ owner: "Это не заработано отображается, а получ
 13. **Test the main buttons at the bottom** (on the site now):
    - Календарь, Клиенты, Расходы, a client's page: the orange button at the bottom, above the tabs, always in view.
    - A task: the status at the bottom left, «Сохранить» next to it; a tap on the status opens its list as before.
+     Fixed 2026-12-14 after the owner's look (NOT on the site until the next push): the status fills the row and
+     «Сохранить» keeps one width, so «Paid» no longer shrinks to the left edge.
    - Tap a field (the search in Клиенты, «Что сделать» in a task): the bar goes away (in a task, a small «Готово»).
 
 ## What carries over from the old app

@@ -944,7 +944,10 @@ export default function EntryScreen() {
           {/* the status: bright, the same on every tab and never scrolled away (owner, 2026-12-13: "его не найдешь…
               более ярко выделен… чтобы легко было его всегда найти, увидеть, отметить"), at the bottom next to
               «Сохранить», where every screen has its main button ("Хотя это и состояние, это очень важная кнопка
-              «Статус»… разместить в том же самом месте, где и все остальные основные кнопки") */}
+              «Статус»… разместить в том же самом месте, где и все остальные основные кнопки"). The status takes the
+              room and «Сохранить» keeps one width, so neither jumps when the status changes ("Пусть лучше левая
+              кнопка занимает основное пространство, а правая будет… фиксированного размера"); a short word
+              («Save») leaves more room to the status */}
           <Pressable
             onPress={() => void pickStatus()}
             accessibilityRole="button"
@@ -954,7 +957,7 @@ export default function EntryScreen() {
               {ICON[form.choice]} {choiceLabel(form.choice)} ▾
             </Text>
           </Pressable>
-          <View style={styles.saveBtn}>
+          <View style={{ width: t('Save').length > 6 ? 124 : 100 }}>
             <BigButton title={t('Save')} onPress={() => void saveAndLeave()} busy={saving} disabled={listening || tidying || !!busy ||(isNew && !worthSaving(form) && !picked.length)} />
           </View>
         </View>
@@ -1040,9 +1043,8 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 8, minHeight: 44, gap: 12 },
   topBtn: { fontSize: 17, fontWeight: '600' },
   mainRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  statusBtn: { flexShrink: 1, height: 54, borderRadius: radius.md, paddingHorizontal: 14, justifyContent: 'center' },
-  saveBtn: { flex: 1, minWidth: 104 }, // «Сохранить» fits, and «📅 Запланировано ▾» next to it on a 320 px phone
-  statusPillText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+  statusBtn: { flex: 1, height: 54, borderRadius: radius.md, paddingHorizontal: 10, justifyContent: 'center' },
+  statusPillText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800', textAlign: 'center' },
   tabs: { flexDirection: 'row', marginHorizontal: 16, borderRadius: radius.md, padding: 3, gap: 3 },
   tab: { flex: 1, height: 38, borderRadius: radius.sm + 2, alignItems: 'center', justifyContent: 'center' },
   tabText: { fontSize: 15, fontWeight: '700' },

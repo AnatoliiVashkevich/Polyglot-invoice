@@ -312,6 +312,14 @@ their part, with the date.
     right is the farthest corner. Not changed: Settings (its «Сохранить» is only for the business card) and the
     Money tab (its actions are in the rows).
   - Known: on a 320 px phone (the first iPhone SE) «📅 Запланировано ▾» is cut off next to «Сохранить».
+- **2026-12-14: the task's status button takes the room, and «Сохранить» keeps one width.** Before, the two buttons
+  shared the row by their words: with «Waiting for payment» the status was wide, and with «Paid» it shrank to the
+  left edge, where the thumb hardly reaches it. The owner: "Пусть лучше левая кнопка занимает основное пространство,
+  а правая будет… фиксированного размера, например, Save… кнопка Save, она доступна, она рядом с пальцем".
+  - Now the status fills the row, and «Сохранить» on the right is always the same size: neither moves when the status
+    changes.
+  - Claude's way (the owner may change it): «Сохранить» is 124 px for a long word (RU, UK, ES) and 100 px for a short
+    one («Save», «Salvar»), so «⏳ Waiting for payment ▾» fits on a 375 px phone.
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;
