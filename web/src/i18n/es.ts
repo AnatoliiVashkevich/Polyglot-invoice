@@ -476,5 +476,9 @@ const es: Record<string, string> = {
   "New entry on {day}": "Nueva entrada para el {day}",
   "Add an expense": "Añadir un gasto", // the Expenses tab's one button (owner, 2026-12-13)
   "RECEIVED": "RECIBIDO",
+  "Show": "Ver",
+  "Hide": "Ocultar",
+  "Clients: {n}": "Clientes: {n}",
+  "Late: {n} · {amount}": "Atrasados: {n} · {amount}",
 };
 export default es;

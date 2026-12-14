@@ -5,6 +5,7 @@ import {
   byDay,
   clientSums,
   daysLate,
+  debtorCounts,
   dueChoiceOf,
   dueFor,
   entryProblem,
@@ -191,4 +192,13 @@ test('news: the Money tab moves the entry and adds up again, as the server does'
 
   assert.equal(moneyWithNews(data, { saved: row('x') }, '2026-12-01', '2026-12-31'), data); // not about money
   assert.deepEqual(moneyWithNews(data, { deleted: 'maria1' }, '2026-12-01', '2026-12-31').owed, [ivan]);
+});
+
+test('«Мне должны» counts the clients, not the debts, and the late ones among them', () => {
+  const d = (id: string, client_id: string | null, late = false) => ({ id, client_id, late });
+  assert.deepEqual(debtorCounts([]), { clients: 0, late: 0 });
+  // Ivan owes twice (one late), Maria once, and one debt has no client
+  const owed = [d('1', 'ivan', true), d('2', 'maria'), d('3', 'ivan'), d('4', null)];
+  assert.deepEqual(debtorCounts(owed), { clients: 3, late: 1 });
+  assert.deepEqual(debtorCounts([d('5', null, true), d('6', null, true)]), { clients: 2, late: 2 }); // no client: each on its own
 });

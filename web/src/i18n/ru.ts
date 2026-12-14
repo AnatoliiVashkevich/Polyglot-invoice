@@ -475,5 +475,9 @@ const ru: Record<string, string> = {
   "New entry on {day}": "Новая запись на {day}",
   "Add an expense": "Добавить расход", // the Expenses tab's one button (owner, 2026-12-13)
   "RECEIVED": "ПОЛУЧЕНО",
+  "Show": "Показать",
+  "Hide": "Скрыть",
+  "Clients: {n}": "Клиентов: {n}",
+  "Late: {n} · {amount}": "Просрочили: {n} · {amount}",
 };
 export default ru;

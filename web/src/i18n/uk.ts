@@ -475,5 +475,9 @@ const uk: Record<string, string> = {
   "New entry on {day}": "Новий запис на {day}",
   "Add an expense": "Додати витрату", // the Expenses tab's one button (owner, 2026-12-13)
   "RECEIVED": "ОТРИМАНО",
+  "Show": "Показати",
+  "Hide": "Сховати",
+  "Clients: {n}": "Клієнтів: {n}",
+  "Late: {n} · {amount}": "Прострочили: {n} · {amount}",
 };
 export default uk;

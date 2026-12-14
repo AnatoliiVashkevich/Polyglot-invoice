@@ -354,14 +354,21 @@ Calendar kept the old mark; "в других местах его тоже мен
   ways (✏️ → the empty form; 📷, 🖼 and 📄 → the form with the photo read). Not checked: a real iPhone's camera from
   the list (the owner checks on the site).
 
-**2026-12-13, later: the Money tab: Получено, Потрачено, Заработано** (the owner: "Это не заработано отображается, а
-получено сколько… а заработано — это разница между полученным и потраченным"; `docs/decisions.md`). Not pushed yet.
+**2026-12-13, later: the Money tab: Получено, Потрачено, Заработано; «Мне должны» folds; no «Напомнить всем»** (the
+owner: "Это не заработано отображается, а получено сколько… а заработано — это разница между полученным и
+потраченным"; then "не надо remind all кнопку отображать… дублируем функционал" and "этот блок… должен быть
+разворачиваемым"; `docs/decisions.md`). Not pushed yet.
 - `app/(tabs)/money.tsx`: the first tile says "ПОЛУЧЕНО" (the server's `earned`: what came in, by the day paid; the
   API's name stays, `lib/entries.ts` says what it is). A new tile under the two: "ЗАРАБОТАНО" = `lib/money.ts
   earnedFrom` (in cents, tested), red with a minus when below 0. No server change.
-- Checked: the web checks (154 tests, types, lint); the demo in Russian: $240 − $86.43 = $153.57, and with a $500
-  test expense −$346.43 in red.
-- The owner spoke of "пару моментов" on this screen and named one: ask for the other.
+- «Мне должны»: folded at first (the sum, "Клиентов: 2", "Просрочили: 1 · $350"); "Показать ▾" / a tap on the block
+  opens the debts inside it. `lib/entry-rules.ts debtorCounts` (tested) counts the clients. «Напомнить всем» and its
+  window are gone (`RemindAll` in `money.tsx`); the row buttons' words are 15 (they fit at 320 px inside the block).
+- Checked: the web checks (155 tests, types, lint); the demo in Russian: $240 − $86.43 = $153.57, and with a $500
+  test expense −$346.43 in red; «Мне должны» folded, open, folded again, at 390 and 320 px.
+- Asked the owner (not built): how «Напомнить» sends. The owner: "не по умолчанию сразу переходить в СМС-сообщение, а
+  дать возможность выбрать, куда перейти… WhatsApp, Telegram, СМС и так далее. Email… будет ли у нас возможность
+  тогда шаблон подставить"; and a client's debts with the same status in one message.
 
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
@@ -422,8 +429,10 @@ Calendar kept the old mark; "в других местах его тоже мен
 11. **Test "＋ Добавить расход" on the phone** (on the site now):
    - Расходы → ＋ Добавить расход → the list. 📷 Сфоткать чек: the camera opens, and the photo is read into the form.
      Then 🖼 Выбрать из фото, 📄 Выбрать файл (PDF), and ✏️ Ввести вручную (the empty form). Отмена closes the list.
-12. **Test the Money tab's sums** (on the site after the push):
+12. **Test the Money tab** (on the site after the push):
    - Деньги → ЗА ПЕРИОД: ПОЛУЧЕНО (what clients paid), ПОТРАЧЕНО (the receipts), ЗАРАБОТАНО (the difference).
+   - «Мне должны» is folded: the sum, how many clients, how many late. Tap it: the debts with 📨 Напомнить and
+     ✓ Оплачено; tap "Скрыть" to fold. No «Напомнить всем».
 
 ## What carries over from the old app
 - Clients, the business info, the signature and expenses carry over (the same tables).
@@ -433,7 +442,9 @@ Calendar kept the old mark; "в других местах его тоже мен
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. Ask the owner for the other point about the Money tab ("пару моментов"), and whether to push item 12.
+0. The owner's answer on how «Напомнить» sends (the phone's share window, or the app's list: SMS · WhatsApp · Почта
+   with the number and text ready + "Другое…"), and a client's same-status debts in one message; then build it and
+   ask whether to push item 12 with it.
    The owner's test on the site: items 11 ("＋ Добавить расход", the camera from the list on the iPhone), 10 (the
    calendar's Day / Week / Month and filter) and 9 (a change shows everywhere at once), then 8 (✨ Структурировать
    текст, the chips on a real phone's keyboard) and 6 (the status at the top, Вложения). If the owner still wants

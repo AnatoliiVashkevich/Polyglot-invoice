@@ -190,3 +190,16 @@ export function moneyWithNews<T extends Owed, M extends MoneyLists<T>>(data: M, 
   const total = (rows: T[]) => sum(rows.map((e) => e.amount));
   return { ...data, owed, paid, owed_total: total(owed), late_total: total(owed.filter((e) => e.late)), earned: total(paid) } as M;
 }
+
+/** The Money tab's «Мне должны» (owner, 2026-12-13: "сколько, допустим, клиентов должно… Сколько из них там
+ *  просрочено"): how many clients owe and how many of them are late. A debt without a client counts on its own. */
+export function debtorCounts(owed: { id: string; client_id: string | null; late: boolean }[]): { clients: number; late: number } {
+  const all = new Set<string>();
+  const late = new Set<string>();
+  for (const e of owed) {
+    const who = e.client_id || `entry:${e.id}`;
+    all.add(who);
+    if (e.late) late.add(who);
+  }
+  return { clients: all.size, late: late.size };
+}

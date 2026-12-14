@@ -267,6 +267,20 @@ their part, with the date.
   - "ПОТРАЧЕНО": the expenses dated in the period, as before (a tap opens Расходы).
   - "ЗАРАБОТАНО" = Получено − Потрачено. Claude's way (the owner may change it): a tile of its own under the two,
     green, or red with a minus when more was spent than came in.
+- **2026-12-13: «Мне должны» folds; no «Напомнить всем».** The owner: "нам не надо remind all кнопку отображать,
+  потому что в любом случае мы просто дублируем функционал… открывается окно, на котором та же самая информация, что
+  и на основном экране"; "этот блок… должен быть разворачиваемым, то есть при нажатии на него вот эти вот появляются
+  таблички с тем, кто должен, и с вариантами действий. А пока не нажато, их можно как бы внутри этого блока скрывать.
+  А в нем надо отобразить просто сколько… клиентов должно, какая сумма… Сколько из них там просрочено".
+  - Folded when the Money tab opens: the sum (red when something is late), "Клиентов: 2", and in red "Просрочили: 1 ·
+    $350" when some are late. A client with two debts counts once; a debt without a client counts on its own.
+  - A tap on the block opens the debts inside it, as before (late ones first), each with "📨 Напомнить" and
+    "✓ Оплачено".
+  - Claude's way (the owner may change any): "Показать ▾" / "Скрыть ▴" at the right of the title; the buttons' words
+    are a size smaller (15), so "📨 Напомнить" fits on one line inside the block on a narrow phone.
+  - Lost with «Напомнить всем»: one message per client about all their debts. The owner's next message: debts with
+    the same status may go in one message, and «Напомнить» should offer where to send (WhatsApp, Telegram, SMS, email)
+    with the text ready. Asked how, not built yet.
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;
@@ -305,6 +319,7 @@ their part, with the date.
   - On a phone, Messages opens with the text ready (with no phone number, email; with neither, share or copy).
   - On a computer, a choice: Gmail / my mail app / WhatsApp / copy.
 - **"Remind everyone"** makes one message per client, in a window with ✓ Sent marks. Debts with $0 are left out.
+  Removed on 2026-12-13: its window showed the same list again (see "«Мне должны» folds").
 - **✓ Paid on Money** is marked at once, with Undo in the note at the bottom.
 - **Expenses are not linked to clients.** The spec says only receipts added by hand are expenses; purchases for a
   client on an invoice are not.
