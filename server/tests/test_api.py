@@ -349,6 +349,19 @@ def test_clients_show_what_they_owe_and_if_it_is_late(api):
     assert (rows["Bob"]["owes"], rows["Bob"]["late"]) == (0, False) and rows["Bob"]["last_used"]
 
 
+def test_clients_show_the_late_part_and_the_planned_jobs(api):
+    """The Clients tab's chips (owner, 2026-12-14): «Ожидаю оплаты», «Оплата просрочена», «Запланировано»."""
+    ann, bob = new_client(api)["id"], new_client(api, "Bob")["id"]
+    new_entry(api, client_id=ann, amount=100.25, money_status="waiting", due_date="2026-12-20")
+    new_entry(api, client_id=ann, amount=50.5, money_status="waiting", due_date="2026-12-01")
+    new_entry(api, client_id=ann, amount=30, money_status="none")
+    new_entry(api, client_id=bob, amount=0, money_status="none")
+    new_entry(api, client_id=bob, amount=0, money_status="none", entry_date="2026-12-30")
+    rows = {c["name"]: c for c in api.get("/api/clients").json()}
+    assert (rows["Ann Lee"]["owes"], rows["Ann Lee"]["owes_late"], rows["Ann Lee"]["scheduled"]) == (150.75, 50.5, 1)
+    assert (rows["Bob"]["owes"], rows["Bob"]["owes_late"], rows["Bob"]["scheduled"]) == (0, 0, 2)
+
+
 def test_client_create_change_and_delete_keeps_the_entries(api):
     assert api.post("/api/clients", json={"name": "  "}).status_code == 400
     c = new_client(api, preferred_language="es", addresses=[{"label": "Rental", "address": "9 Pine St"}])

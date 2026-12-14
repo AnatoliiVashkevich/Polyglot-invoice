@@ -492,5 +492,8 @@ const ru: Record<string, string> = {
   "Add the new address to the client?": "Добавить новый адрес клиенту?",
   "Add": "Добавить",
   "Address added to the client.": "Адрес добавлен клиенту.",
+  "Awaiting payment {amount}": "Ожидаю оплаты {amount}",
+  "Payment overdue {amount}": "Оплата просрочена {amount}",
+  "No such clients.": "Таких клиентов нет.",
 };
 export default ru;

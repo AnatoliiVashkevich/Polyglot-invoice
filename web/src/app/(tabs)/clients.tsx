@@ -1,18 +1,20 @@
 // CLIENTS (docs/SPEC.md §3): one search box (name, phone, email or address) and the list A–Z. Each row: the name, the
 // phone, and what they owe (red when late). Tap → the client's page. ＋ New client.
+// On top, chips like the calendar's (owner, 2026-12-14): «Ожидаю оплаты $…», «Оплата просрочена $…», «Запланировано».
+// A tap shows only those clients (with what they owe there); tapped again: everyone.
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BigButton } from '@/components/form';
+import { BigButton, Chip } from '@/components/form';
 import { MainBar } from '@/components/main-bar';
 import { whileBusy } from '@/components/toast';
 import { useReloadOnChange } from '@/components/use-fresh';
 import { t } from '@/i18n';
-import { matches } from '@/lib/client-tools';
+import { chipSum, inChip, matches, owedIn, type MoneyChip } from '@/lib/client-tools';
 import { fetchClients, knownClients, type Client } from '@/lib/clients';
-import { money, sum } from '@/lib/money';
+import { money } from '@/lib/money';
 import { preloadTabs, tabOpened } from '@/lib/preload';
 import { radius, RED, useColors } from '@/theme';
 
@@ -23,6 +25,8 @@ export default function ClientsScreen() {
   const [clients, setClients] = useState<Client[] | null>(() => knownClients() ?? null);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
+  const [chip, setChip] = useState<MoneyChip>('');
+  const pickChip = (c: MoneyChip) => setChip((now) => (now === c ? '' : c)); // tapped again: everyone
 
   // the loader card only while there is nothing to show; coming back to the tab updates the list quietly
   const loaded = useRef(clients !== null);
@@ -53,15 +57,23 @@ export default function ClientsScreen() {
   );
 
   const q = query.trim();
-  const shown = useMemo(() => (clients ?? []).filter((c) => !q || matches(q, c.name, c.phone, c.email, c.address)), [clients, q]);
-  const owesAll = sum((clients ?? []).map((c) => c.owes ?? 0));
+  const shown = useMemo(
+    () => (clients ?? []).filter((c) => inChip(c, chip) && (!q || matches(q, c.name, c.phone, c.email, c.address))),
+    [clients, q, chip],
+  );
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.bg, paddingTop: insets.top + 6 }]}>
       <View style={styles.header}>
         <Text style={[styles.title, { color: colors.text }]}>{t('Clients')}</Text>
       </View>
-      {owesAll > 0 && <Text style={[styles.owesAll, { color: RED }]}>{t('Clients owe you {amount}', { amount: money(owesAll) })}</Text>}
+      {!!clients?.length && (
+        <View style={styles.chips}>
+          <Chip label={t('Awaiting payment {amount}', { amount: money(chipSum(clients, 'waiting')) })} active={chip === 'waiting'} onPress={() => pickChip('waiting')} />
+          <Chip label={t('Payment overdue {amount}', { amount: money(chipSum(clients, 'late')) })} active={chip === 'late'} onPress={() => pickChip('late')} />
+          <Chip label={t('Scheduled')} active={chip === 'scheduled'} onPress={() => pickChip('scheduled')} />
+        </View>
+      )}
       <TextInput
         value={query}
         onChangeText={setQuery}
@@ -77,35 +89,38 @@ export default function ClientsScreen() {
         keyExtractor={(c) => c.id}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 10, gap: 8, paddingBottom: 24 }}
-        renderItem={({ item: c }) => (
-          <Pressable
-            onPress={() => router.push({ pathname: '/client/[id]', params: { id: c.id } })}
-            accessibilityRole="button"
-            style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.line : colors.card, borderColor: colors.line }]}>
-            <View style={[styles.avatar, { backgroundColor: colors.line }]}>
-              <Text style={[styles.avatarText, { color: colors.text }]}>{(c.name.trim()[0] ?? '?').toUpperCase()}</Text>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
-                {c.name}
-              </Text>
-              {!!(c.phone || c.email) && (
-                <Text style={[styles.sub, { color: colors.muted }]} numberOfLines={1}>
-                  {c.phone || c.email}
+        renderItem={({ item: c }) => {
+          // what they owe in the chip that is on (all of it with none), red when late
+          const owed = owedIn(c, chip);
+          const red = chip === 'late' || (chip !== 'waiting' && !!c.late);
+          return (
+            <Pressable
+              onPress={() => router.push({ pathname: '/client/[id]', params: { id: c.id } })}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.line : colors.card, borderColor: colors.line }]}>
+              <View style={[styles.avatar, { backgroundColor: colors.line }]}>
+                <Text style={[styles.avatarText, { color: colors.text }]}>{(c.name.trim()[0] ?? '?').toUpperCase()}</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
+                  {c.name}
                 </Text>
-              )}
-            </View>
-            {(c.owes ?? 0) > 0 && (
-              <Text style={[styles.owes, { color: c.late ? RED : colors.muted }]}>{t('owes {amount}', { amount: money(c.owes ?? 0) })}</Text>
-            )}
-            <Text style={[styles.chevron, { color: colors.faint }]}>›</Text>
-          </Pressable>
-        )}
+                {!!(c.phone || c.email) && (
+                  <Text style={[styles.sub, { color: colors.muted }]} numberOfLines={1}>
+                    {c.phone || c.email}
+                  </Text>
+                )}
+              </View>
+              {owed > 0 && <Text style={[styles.owes, { color: red ? RED : colors.muted }]}>{t('owes {amount}', { amount: money(owed) })}</Text>}
+              <Text style={[styles.chevron, { color: colors.faint }]}>›</Text>
+            </Pressable>
+          );
+        }}
         ListEmptyComponent={
           clients ? (
             <View style={[styles.empty, { backgroundColor: colors.card }]}>
               <Text style={[styles.emptyText, { color: colors.muted }]}>
-                {q ? t('No client matches “{q}”.', { q }) : t('No clients yet. Add one here, or right in an entry.')}
+                {q ? t('No client matches “{q}”.', { q }) : chip ? t('No such clients.') : t('No clients yet. Add one here, or right in an entry.')}
               </Text>
             </View>
           ) : (
@@ -125,7 +140,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, gap: 10 },
   title: { fontSize: 32, fontWeight: '800', letterSpacing: -0.5 },
-  owesAll: { paddingHorizontal: 16, marginTop: 2, fontSize: 15, fontWeight: '700' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, marginTop: 8 },
   search: { marginHorizontal: 16, marginTop: 12, height: 46, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: 14, fontSize: 17 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, padding: 12 },
   avatar: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },

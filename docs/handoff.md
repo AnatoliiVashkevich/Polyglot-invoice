@@ -1,8 +1,8 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-14 (on the site, 79cb878: the address goes with the person, «Добавить новый адрес
-клиенту?», «💵 Запросить оплату» with every status but paid. Before, 472b3a9: «💵 Запросить оплату» and a gentler
-reminder; the task's «Куда ехать»; the task's status fills the bottom row).
+Last updated: 2026-12-14 (NOT on the site yet: the Clients chips, the calendar's gap; next, the owner's status
+button in «To check». On the site, 79cb878: the address goes with the person, «Добавить новый адрес клиенту?», «💵
+Запросить оплату» with every status but paid; before, 472b3a9: «Куда ехать», the gentler reminder).
 Update this file at the end of every session.
 
 ## Status
@@ -456,6 +456,18 @@ client's after «Изменить», and the added person's after ✕ Убрат
   ✕ Убрать → Maria's again; «1 Typed Rd» typed → Сохранить → the question → «Добавить» → «Адрес добавлен клиенту.»,
   and Maria's card has it; an old task saved again doesn't ask; a late task has the button and «📨 Напомнить» (166
   web tests, types, lint; 144 server). Not checked: a real iPhone.
+
+**2026-12-14, the owner's next screenshots (NOT pushed yet; no database update; the server changed):**
+- "Отступы" (the calendar): the open «To check» list sat on the weekday row. Now 12 px under it, open or not
+  (`app/(tabs)/index.tsx`, 0ea226b).
+- The Clients tab: «Clients owe you $400» → chips «Ожидаю оплаты $…», «Оплата просрочена $…», «Запланировано»
+  (`docs/decisions.md`). Server: `/api/clients` also sends `owes_late` and `scheduled` (test
+  `test_clients_show_the_late_part_and_the_planned_jobs`, 145 pass). Web: `owedIn`, `inChip`, `chipSum` in
+  `lib/client-tools.ts` (tested), the chips in `app/(tabs)/clients.tsx`. Checked in the demo: Awaiting payment →
+  Maria ($200), Payment overdue → Ivan ($350), Scheduled → Ann and Maria, tapped again → everyone (167 web tests).
+- Next, asked by the owner the same minute: in «To check», «Were you there?» in each row → a status button
+  («🗓 Запланировано ▾») with the status list, saved at once. The owner on the late rows: "тоже бы так надо… Но там
+  негде… описание это важное… 350 просрочено с такого-то декабря" (no change there yet; ask).
 
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.

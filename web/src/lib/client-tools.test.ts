@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { addressAfterPick, addressOptions, callUrl, clientCard, splitByToday, clientMoney, filterJobs, mapsUrl, matches, monthGroups, newestFirst, filterClients, hasFilter, isNewAddress, missingInfo, phoneKey, textUrl, withAddress } from './client-tools.ts';
+import { addressAfterPick, addressOptions, callUrl, chipSum, clientCard, inChip, owedIn, splitByToday, clientMoney, filterJobs, mapsUrl, matches, monthGroups, newestFirst, filterClients, hasFilter, isNewAddress, missingInfo, phoneKey, textUrl, withAddress } from './client-tools.ts';
 
 test('search finds by any part of the name, email, or 3+ digits of the phone', () => {
   assert.equal(matches('ann', 'Ann Lee', '561-555-0101', ''), true);
@@ -163,4 +163,20 @@ test('a new address for the card: «Добавить новый адрес кл�
       { label: '', address: '1 Typed Rd' },
     ],
   });
+});
+
+test('the Clients chips: waiting (not late yet), late, «Запланировано»; the two sums never overlap', () => {
+  const ann = { owes: 150.75, owes_late: 50.5, scheduled: 1 };
+  const bob = { owes: 0, owes_late: 0, scheduled: 2 };
+  const cy = { owes: 0.3, owes_late: 0.1 };
+  assert.equal(owedIn(ann, 'waiting'), 100.25);
+  assert.equal(owedIn(ann, 'late'), 50.5);
+  assert.equal(owedIn(ann, ''), 150.75);
+  assert.equal(owedIn(cy, 'waiting'), 0.2);
+  assert.ok(inChip(ann, 'waiting') && inChip(ann, 'late') && inChip(ann, 'scheduled') && inChip(ann, ''));
+  assert.ok(!inChip(bob, 'waiting') && !inChip(bob, 'late') && inChip(bob, 'scheduled'));
+  assert.ok(!inChip(cy, 'scheduled') && inChip({}, ''));
+  assert.equal(chipSum([ann, bob, cy], 'waiting'), 100.45);
+  assert.equal(chipSum([ann, bob, cy], 'late'), 50.6);
+  assert.equal(chipSum([], 'late'), 0);
 });

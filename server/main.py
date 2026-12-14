@@ -180,11 +180,13 @@ def find_same_client(clients: list[dict], phone: str, email: str) -> dict | None
 
 @app.get("/api/clients")
 def list_clients(uid: str = Depends(auth.current_user)):
-    """A-Z; each with owes (money waited for), late (waited for past its due date) and last_used (the newest entry),
-    so the app can show the recent clients first."""
+    """A-Z; each with owes (money waited for), late (waited for past its due date), owes_late (that part of owes),
+    scheduled (how many jobs are «Запланировано»: the Clients tab's chips, owner 2026-12-14) and last_used (the newest
+    entry), so the app can show the recent clients first."""
     today = db.today_local()
     owes: dict[str, Decimal] = {}
-    late: set[str] = set()
+    owes_late: dict[str, Decimal] = {}
+    scheduled: dict[str, int] = {}
     last_used: dict[str, str] = {}
     entries, clients = _together(lambda: db.list_rows("entries", uid), lambda: db.list_rows("clients", uid))
     for e in entries:
@@ -196,8 +198,12 @@ def list_clients(uid: str = Depends(auth.current_user)):
         if e.get("money_status") == "waiting":
             owes[cid] = owes.get(cid, Decimal(0)) + dec(e.get("amount"))
             if e.get("due_date") and str(e["due_date"]) < today:
-                late.add(cid)
-    rows = [{**c, "owes": float(owes.get(c["id"], 0)), "late": c["id"] in late, "last_used": last_used.get(c["id"], "")}
+                owes_late[cid] = owes_late.get(cid, Decimal(0)) + dec(e.get("amount"))
+        elif (e.get("money_status") or "none") == "none":   # «Запланировано»: no payment yet
+            scheduled[cid] = scheduled.get(cid, 0) + 1
+    rows = [{**c, "owes": float(owes.get(c["id"], 0)), "late": c["id"] in owes_late,
+             "owes_late": float(owes_late.get(c["id"], 0)), "scheduled": scheduled.get(c["id"], 0),
+             "last_used": last_used.get(c["id"], "")}
             for c in clients]
     return sorted(rows, key=lambda c: c["name"].lower())
 

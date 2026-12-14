@@ -131,6 +131,26 @@ export function splitByToday<T extends { id: string; date: string; time?: string
   return { upcoming, history };
 }
 
+/** The Clients tab's chips (owner, 2026-12-14: «Ожидаю оплаты "сумма", Оплата просрочена "сумма", запланировано»):
+ *  waiting is the money not late yet and late is the money past its day, so the two sums never overlap. */
+export type MoneyChip = '' | 'waiting' | 'late' | 'scheduled';
+type Counted = { owes?: number; owes_late?: number; scheduled?: number };
+
+/** What a client owes in a chip: waiting = not late yet, late = past its day; with no chip (or «Запланировано») all. */
+export function owedIn(c: Counted, chip: MoneyChip): number {
+  const late = c.owes_late ?? 0;
+  if (chip === 'late') return late;
+  if (chip === 'waiting') return Math.round(((c.owes ?? 0) - late) * 100) / 100;
+  return c.owes ?? 0;
+}
+
+/** The client is in the chip's list (no chip: everyone). */
+export const inChip = (c: Counted, chip: MoneyChip) => !chip || (chip === 'scheduled' ? (c.scheduled ?? 0) > 0 : owedIn(c, chip) > 0);
+
+/** The sum on a chip, in cents (no 0.1 + 0.2 problem). */
+export const chipSum = (clients: Counted[], chip: 'waiting' | 'late') =>
+  clients.reduce((cents, c) => cents + Math.round(owedIn(c, chip) * 100), 0) / 100;
+
 /** Clients tab filters (owner, 2026-11-20). Several can be on at once = clients with ANY of them; none = everyone. */
 export const CLIENT_FILTERS = [
   { key: 'action', label: '⚠️ Needs action' },

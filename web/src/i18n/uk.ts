@@ -492,5 +492,8 @@ const uk: Record<string, string> = {
   "Add the new address to the client?": "Додати нову адресу клієнту?",
   "Add": "Додати",
   "Address added to the client.": "Адресу додано клієнту.",
+  "Awaiting payment {amount}": "Очікую оплату {amount}",
+  "Payment overdue {amount}": "Оплату прострочено {amount}",
+  "No such clients.": "Таких клієнтів немає.",
 };
 export default uk;

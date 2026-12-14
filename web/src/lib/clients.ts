@@ -16,6 +16,8 @@ export type Client = {
   last_used?: string; // the Clients list: when their newest entry was made ('' = never)
   owes?: number; // the Clients list: money waited for
   late?: boolean; // the Clients list: some of it is past its due date
+  owes_late?: number; // the Clients list: the part of owes past its due date
+  scheduled?: number; // the Clients list: how many jobs are «Запланировано»
 };
 
 export type Settings = {

@@ -492,5 +492,8 @@ const pt: Record<string, string> = {
   "Add the new address to the client?": "Adicionar o novo endereço ao cliente?",
   "Add": "Adicionar",
   "Address added to the client.": "Endereço adicionado ao cliente.",
+  "Awaiting payment {amount}": "Aguardando pagamento {amount}",
+  "Payment overdue {amount}": "Pagamento atrasado {amount}",
+  "No such clients.": "Nenhum cliente assim.",
 };
 export default pt;

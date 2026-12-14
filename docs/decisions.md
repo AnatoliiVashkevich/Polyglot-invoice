@@ -381,6 +381,18 @@ their part, with the date.
     - The question comes once the task is saved, and only when the address or a person changed (an old task saved
       again doesn't ask). A card with no address gets it as its own address; otherwise it is one more address, with
       no name.
+- **2026-12-14: chips on the Clients tab.** The owner, with a screenshot of «Clients owe you $400»: "Здесь нужно
+  сделать вот эти надписи как фильтры в календаре. Ожидаю оплаты "сумма", Оплата просрочена "сумма", запланировано".
+  - The line «Clients owe you $…» became three chips under the title: «Ожидаю оплаты $…», «Оплата просрочена $…»,
+    «Запланировано». A tap shows only those clients; tapped again, everyone (as in the calendar).
+  - Claude's way (the owner may change any):
+    - «Ожидаю оплаты» is the money whose day has not passed yet, «Оплата просрочена» the money past its day: the two
+      sums don't overlap (together they are what the clients owe).
+    - With a chip on, each row shows what the client owes in it (red in «Оплата просрочена»).
+    - «Запланировано» has no sum: the clients with a job in that status, its date passed or not.
+    - The chips show while there is any client, with $0 too.
+- **2026-12-14: the calendar's «To check» list keeps a gap above the weekdays** (the owner, with a screenshot:
+  "Отступы"; the open list sat right on «Sun Mon Tue…»). The same 12 px under it, open or not.
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;
