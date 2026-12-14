@@ -154,8 +154,9 @@ export default function CalendarScreen() {
       </View>
 
       <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
+        {/* the same room under it, open or not (owner, 2026-12-14: "Отступы": the open list sat on the weekdays) */}
         {looseCount > 0 && (
-          <View style={styles.pad}>
+          <View style={[styles.pad, { marginBottom: 12 }]}>
             <Pressable
               onPress={() => setShowLoose((v) => !v)}
               accessibilityRole="button"
@@ -259,7 +260,7 @@ const styles = StyleSheet.create({
   gear: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   gearText: { fontSize: 22 },
   pad: { paddingHorizontal: 16 },
-  loose: { borderRadius: radius.md, borderWidth: 1, padding: 12, gap: 2, marginBottom: 10 },
+  loose: { borderRadius: radius.md, borderWidth: 1, padding: 12, gap: 2 },
   looseTitle: { fontSize: 17, fontWeight: '800' },
   looseSub: { fontSize: 14 },
   section: { fontSize: 12, fontWeight: '800', letterSpacing: 0.5, marginTop: 6 },
