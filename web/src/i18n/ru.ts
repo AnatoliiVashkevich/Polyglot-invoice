@@ -350,7 +350,6 @@ const ru: Record<string, string> = {
   "Check the quantity and the price.": "Проверьте количество и цену.",
   "Check the sales tax.": "Проверьте налог с продаж.",
   "How many": "Сколько",
-  "In my language": "На моём языке",
   "Line removed": "Строка удалена",
   "Making the PDF…": "Готовлю PDF…",
   "PDF language: {language}": "Язык PDF: {language}",
@@ -368,7 +367,6 @@ const ru: Record<string, string> = {
   "The client signed the old version. Saving removes the signature.": "Клиент подписал старый вариант. При сохранении подпись уберётся.",
   "Total": "Итого",
   "What": "Что",
-  "What the client reads, in your language. The client gets it in {language}.": "Так клиент поймёт текст, в переводе на ваш язык. Клиент получит его на языке: {language}.",
   // step 3: 🎤 on the sheet
   "Add as one line": "Добавить одной строкой",
   "AI": "ИИ",
@@ -508,5 +506,6 @@ const ru: Record<string, string> = {
   "The report is in your Downloads.": "Отчёт в «Загрузках».",
   "Could not make the report. Please try again.": "Не получилось сделать отчёт. Попробуйте ещё раз.",
   "PDF language": "Язык PDF",
+  "Preview": "Просмотр",
 };
 export default ru;

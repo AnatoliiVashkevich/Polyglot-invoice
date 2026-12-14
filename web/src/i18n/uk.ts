@@ -350,7 +350,6 @@ const uk: Record<string, string> = {
   "Check the quantity and the price.": "Перевірте кількість і ціну.",
   "Check the sales tax.": "Перевірте податок з продажу.",
   "How many": "Скільки",
-  "In my language": "Моєю мовою",
   "Line removed": "Рядок видалено",
   "Making the PDF…": "Готую PDF…",
   "PDF language: {language}": "Мова PDF: {language}",
@@ -368,7 +367,6 @@ const uk: Record<string, string> = {
   "The client signed the old version. Saving removes the signature.": "Клієнт підписав старий варіант. Після збереження підпис прибереться.",
   "Total": "Разом",
   "What": "Що",
-  "What the client reads, in your language. The client gets it in {language}.": "Так клієнт зрозуміє текст, у перекладі вашою мовою. Клієнт отримає його мовою: {language}.",
   // step 3: 🎤 on the sheet
   "Add as one line": "Додати одним рядком",
   "AI": "ШІ",
@@ -508,5 +506,6 @@ const uk: Record<string, string> = {
   "The report is in your Downloads.": "Звіт у «Завантаженнях».",
   "Could not make the report. Please try again.": "Не вдалося створити звіт. Спробуйте ще раз.",
   "PDF language": "Мова PDF",
+  "Preview": "Перегляд",
 };
 export default uk;

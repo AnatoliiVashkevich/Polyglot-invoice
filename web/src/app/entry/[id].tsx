@@ -4,9 +4,9 @@
 // / in a week / another day) · Paid · No charge. It is the bright button at the top, next to Back, on every tab
 // (owner, 2026-12-13: "чтобы легко было его всегда найти, увидеть, отметить"); the Money block keeps the pay-by day.
 // Estimate and Invoice show the same sheet (components/sheet-editor.tsx): Services · Purchases for the client · Goods
-// and the totals, then 🌐 PDF language (English unless another is picked: lib/pdf-lang.ts), 📄 Send PDF · In my
-// language · ✍️ Signature (the client signs the estimate). With no lines yet the sheet shows the task as its first
-// line. Once the sheet has lines, the entry's amount is the sheet's total.
+// and the totals, then 🌐 PDF language (English unless another is picked: lib/pdf-lang.ts), 📄 Send PDF · 👁 Preview ·
+// ✍️ Signature (the client signs the estimate). With no lines yet the sheet shows the task as its first line. Once
+// the sheet has lines, the entry's amount is the sheet's total.
 // On top of the sheet (components/sheet-voice.tsx): the work said by 🎤 or typed, then "✨ Put into lines" → the AI's
 // lines, added after the lines already there (Undo in the note).
 // ✨ Tidy up in "What to do" (owner, 2026-12-12): the AI fixes the words heard wrong and writes one job a line, only
@@ -42,7 +42,7 @@ import { showToast } from '@/components/toast';
 import { useDesktop } from '@/components/use-desktop';
 import { VoiceButton } from '@/components/voice-button';
 import { Modal } from '@/components/web-modal';
-import { language, LANGUAGES, locale, t } from '@/i18n';
+import { LANGUAGES, locale, t } from '@/i18n';
 import { askAiConsent, tidyNote } from '@/lib/ai';
 import { addSaid, jobWords, tidied, toAsk, withAnswer, type Unclear } from '@/lib/ai-text';
 import { Alert } from '@/lib/alert-queue';
@@ -192,7 +192,7 @@ export default function EntryScreen() {
   const [tidying, setTidying] = useState(false); // ✨ Tidy up: the AI is at work, Save waits for it
   const [unsure, setUnsure] = useState<Unclear[]>([]); // ✨ the words the AI was not sure of, marked in "What to do"
   const [aiDraft, setAiDraft] = useState(''); // the sheet's words for the AI: kept while the tabs are switched
-  const [busy, setBusy] = useState<'' | 'pdf' | 'check' | 'sign'>(''); // a sheet button saving first
+  const [busy, setBusy] = useState<'' | 'pdf' | 'preview' | 'sign'>(''); // a sheet button saving first
   const [pdfAsk, setPdfAsk] = useState<PdfAsk | null>(null);
   const [pdfLang, setPdfLang] = useState<ClientLang>(FIRST_PDF_LANG); // 🌐 English until another is picked
   const [signFor, setSignFor] = useState<Entry | null>(null); // the saved entry the client is signing
@@ -514,12 +514,12 @@ export default function EntryScreen() {
     }
   };
 
-  const openPdf = async (check: boolean) => {
+  const openPdf = async (preview: boolean) => {
     if (busy) return;
-    setBusy(check ? 'check' : 'pdf');
+    setBusy(preview ? 'preview' : 'pdf');
     const e = await saveNow();
     setBusy('');
-    if (e) setPdfAsk({ id: e.id, doc: tab === 'estimate' ? 'estimate' : 'invoice', lang: pdfLang, check });
+    if (e) setPdfAsk({ id: e.id, doc: tab === 'estimate' ? 'estimate' : 'invoice', lang: pdfLang, preview });
   };
 
   // 🌐 the PDF's language, from the app's list (the client's own language is marked in it)
@@ -811,7 +811,7 @@ export default function EntryScreen() {
           </Pressable>
           <BigButton kind="second" title={`📄 ${t('Send PDF')}`} onPress={() => void openPdf(false)} busy={busy === 'pdf'} disabled={!hasLines || listening} />
           <View style={styles.sheetActions}>
-            <SheetAction title={`👁 ${t('In my language')}`} onPress={() => void openPdf(true)} busy={busy === 'check'} disabled={!hasLines || listening} />
+            <SheetAction title={`👁 ${t('Preview')}`} onPress={() => void openPdf(true)} busy={busy === 'preview'} disabled={!hasLines || listening} />
             {tab === 'estimate' && (
               <SheetAction title={`✍️ ${t('Signature')}`} onPress={() => void sign()} busy={busy === 'sign'} disabled={!hasLines || listening} />
             )}
@@ -1081,7 +1081,6 @@ export default function EntryScreen() {
       <ClientPicker visible={pickingSite} title={t('Who do we go to?')} without={form?.client_id} onPick={pickSite} onClose={() => setPickingSite(false)} />
       <PdfWindow
         ask={pdfAsk}
-        myLang={language()}
         desktop={desktop}
         sendTo={{
           kind: pdfAsk?.doc ?? 'invoice',
@@ -1138,7 +1137,7 @@ export default function EntryScreen() {
   );
 }
 
-/** A smaller button under "Send PDF" (In my language · Signature). */
+/** A smaller button under "Send PDF" (Preview · Signature). */
 function SheetAction({ title, onPress, busy, disabled }: { title: string; onPress: () => void; busy?: boolean; disabled?: boolean }) {
   const colors = useColors();
   return (

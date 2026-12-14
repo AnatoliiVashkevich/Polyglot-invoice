@@ -350,7 +350,6 @@ const pt: Record<string, string> = {
   "Check the quantity and the price.": "Confira a quantidade e o preço.",
   "Check the sales tax.": "Confira o imposto sobre vendas.",
   "How many": "Quantidade",
-  "In my language": "No meu idioma",
   "Line removed": "Linha removida",
   "Making the PDF…": "Preparando o PDF…",
   "PDF language: {language}": "Idioma do PDF: {language}",
@@ -368,7 +367,6 @@ const pt: Record<string, string> = {
   "The client signed the old version. Saving removes the signature.": "O cliente assinou a versão anterior. Ao salvar, a assinatura é removida.",
   "Total": "Total",
   "What": "O quê",
-  "What the client reads, in your language. The client gets it in {language}.": "O que o cliente lê, no seu idioma. O cliente recebe em {language}.",
   // step 3: 🎤 on the sheet
   "Add as one line": "Adicionar como uma linha",
   "AI": "IA",
@@ -508,5 +506,6 @@ const pt: Record<string, string> = {
   "The report is in your Downloads.": "O relatório está em Downloads.",
   "Could not make the report. Please try again.": "Não foi possível criar o relatório. Tente novamente.",
   "PDF language": "Idioma do PDF",
+  "Preview": "Visualizar",
 };
 export default pt;

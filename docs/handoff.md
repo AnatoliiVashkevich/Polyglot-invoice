@@ -1,10 +1,11 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-14 (not on the site yet: «🌐 Язык PDF» on the sheet, English unless changed, the server too. On
-the site, 83d7bd4: Settings folded to its headings. Before, a82f7e0: «📄 Создать отчёт» on the Money screen and ⚙️ on
-every tab, the server too. On the site, 9240f4f: «Оплатить до» with every status and as one tappable day. Before,
-d316c4c: the Clients chips, the status buttons in «To check», «Loading…», the search field, the calendar's gap;
-79cb878: the address goes with the person, «Добавить новый адрес клиенту?», «💵 Запросить оплату»).
+Last updated: 2026-12-14 (not on the site yet: «👁 Просмотр» instead of «👁 На моём языке». On the site, 1f35285: «🌐
+Язык PDF» on the sheet, English unless changed, the server too. Before, 83d7bd4: Settings folded to its headings;
+a82f7e0: «📄 Создать отчёт» on the Money screen and ⚙️ on every tab, the server too. On the site, 9240f4f: «Оплатить
+до» with every status and as one tappable day. Before, d316c4c: the Clients chips, the status buttons in «To check»,
+«Loading…», the search field, the calendar's gap; 79cb878: the address goes with the person, «Добавить новый адрес
+клиенту?», «💵 Запросить оплату»).
 Update this file at the end of every session.
 
 ## Status
@@ -513,7 +514,7 @@ with ▾ / ▴, the block under it after a tap) holds Язык приложен�
 and «Сохранить», a second tap folds it; the language and the signature open too. Pushed on the owner's "Да": the
 site's deploy succeeded and its script is new.
 
-**2026-12-14, «🌐 Язык PDF»** (local, not pushed yet; the server changed, no database update; `docs/decisions.md`).
+**2026-12-14, «🌐 Язык PDF»** (on the site, 1f35285; the server changed, no database update; `docs/decisions.md`).
 The owner's open question (the PDF went out in the client's language, while documents may need the country's
 language, and the setting was hard to find), then: "Да, пусть будет строчка язык PDF. По умолчанию английский
 выбран". On «Смета» / «Счёт», right above «📄 Отправить PDF»: «🌐 Язык PDF  English ▾»; a tap opens `askChoice` with
@@ -521,7 +522,14 @@ the five languages (the picked one ✓, the client's own marked «Язык кл�
 server's PDF takes `lang=` (`tests/test_entry_pdf.py`); the top of the sheet now shows only «№ EST-…». The new-client
 form says just «Язык клиента» (no more «для напоминаний и документов»). Checked in the demo with Иван (Russian card):
 English by default (ESTIMATE), Русский → СМЕТА, «На моём языке» says the client gets English; the invoice tab and a
-computer screen look right.
+computer screen look right. Pushed on the owner's "Да": both Render deploys succeeded, the live server's PDF address
+takes `lang`, the site's script has «PDF language».
+
+**2026-12-14, «👁 Просмотр»** (local, not pushed yet; web only; `docs/decisions.md`). The owner: "В интерфейсе тогда
+надо на моем языке изменить просто на просмотр". The sheet's «👁 На моём языке» is now «👁 Просмотр»: the PDF window
+with the PDF in the language picked and no «📤 Отправить» (`PdfAsk.preview`). The app no longer asks the server for
+`check=` (the server still can). Checked in the demo: Смета → Просмотр → «Смета · English», no Send; Счёт → Русский →
+Просмотр → «Счёт · Русский».
 
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
@@ -588,10 +596,11 @@ computer screen look right.
      ✓ Оплачено; tap "Скрыть" to fold. No «Напомнить всем».
    - 📨 Напомнить → the list: SMS, WhatsApp (and Email if the client has one) open with the number and the text;
      "Другое…" → the share window (Telegram…) with the text. A client with two late debts: one message for both.
-21. **Test «🌐 Язык PDF»** (after the push):
+21. **Test «🌐 Язык PDF» and «👁 Просмотр»** (the first is on the site now; «Просмотр» after the next push):
    - A task with a client → «Смета» → right above «📄 Отправить PDF»: «🌐 Язык PDF  English ▾». «📄 Отправить
      PDF»: the PDF is in English.
    - Tap the row → choose the client's language (marked «Язык клиента») → «📄 Отправить PDF»: the PDF is in it.
+   - «👁 Просмотр» (next to «✍️ Подпись») opens the same PDF, only to look: no «Отправить» there.
 20. **Test Settings** (on the site now): ⚙️ → only the headings; a tap opens a block, another tap folds it.
 19. **Test «📄 Создать отчёт» and ⚙️** (on the site now):
    - Деньги → «📄 Создать отчёт» at the bottom → tick what goes in, set «С» / «По» → PDF: «✓ Отчёт готов» →
@@ -637,9 +646,9 @@ computer screen look right.
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. The owner's test of items 21 («🌐 Язык PDF»; after the push), 20 (Settings folded; on the site, 83d7bd4), 19
-   («📄 Создать отчёт», ⚙️; a82f7e0), 18 («Оплатить до»), 17 and 16; ask how a card with no address felt (the
-   owner: "посмотрю, разберемся").
+0. The owner's test of items 21 («🌐 Язык PDF», 1f35285; «👁 Просмотр» after its push), 20 (Settings folded; on
+   the site, 83d7bd4), 19 («📄 Создать отчёт», ⚙️; a82f7e0), 18 («Оплатить до»), 17 and 16; ask how a card with no
+   address felt (the owner: "посмотрю, разберемся").
    The owner's test on the iPhone of items 15 («💵 Запросить оплату», the gentler reminder), 14 («Куда ехать»), 13
    (the main buttons at the bottom, the status filling the row) and 12 (the Money tab: Получено / Заработано, «Мне
    должны» folds, «Напомнить» with the list: does Messages / WhatsApp / the share window open with the text?).

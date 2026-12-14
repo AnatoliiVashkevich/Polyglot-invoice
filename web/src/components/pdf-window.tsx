@@ -1,7 +1,7 @@
-// 📄 The PDF window, opened from the sheet (the entry is saved first):
-//   "Send PDF"       → the PDF in the language picked on the sheet (lib/pdf-lang.ts), and "Send" at the bottom
-//                      (lib/entry-pdf.ts)
-//   "In my language" → what the client reads, translated back into the user's language, to check it (nothing to send)
+// 📄 The PDF window, opened from the sheet (the entry is saved first), with the PDF in the language picked on the
+// sheet (lib/pdf-lang.ts), just as the client gets it:
+//   "Send PDF" → the PDF, and "Send" at the bottom (lib/entry-pdf.ts)
+//   "Preview"  → the same PDF, only to look: no "Send" (owner, 2026-12-14: «На моём языке» became «Просмотр»)
 // The pages fit the screen's width (components/pdf-pages.tsx). Closing it frees the PDF from memory.
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -10,25 +10,23 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BigButton } from '@/components/form';
 import { PdfPages } from '@/components/pdf-pages';
 import { Modal } from '@/components/web-modal';
-import { LANGUAGES, t, type Lang } from '@/i18n';
+import { LANGUAGES, t } from '@/i18n';
 import type { ClientLang, DocKind } from '@/lib/client-words';
 import { downloadEntryPdf, sendPdf, type PdfFile, type SendTo } from '@/lib/entry-pdf';
 import { openUrl } from '@/lib/web-links';
 import { radius, SOFT_YELLOW, useColors } from '@/theme';
 
-/** lang: the PDF's language, picked on the sheet. */
-export type PdfAsk = { id: string; doc: DocKind; lang: ClientLang; check: boolean };
+/** lang: the PDF's language, picked on the sheet; preview: only to look (👁 Preview), no "Send". */
+export type PdfAsk = { id: string; doc: DocKind; lang: ClientLang; preview: boolean };
 
 export function PdfWindow({
   ask,
-  myLang,
   sendTo,
   desktop,
   onMade,
   onClose,
 }: {
   ask: PdfAsk | null;
-  myLang: Lang;
   sendTo: SendTo;
   desktop: boolean;
   /** the PDF is made: the entry now has its number and remembered translations (the screen loads them) */
@@ -50,7 +48,7 @@ export function PdfWindow({
     if (!ask) return;
     let alive = true;
     let made: PdfFile | null = null;
-    downloadEntryPdf(ask.id, ask.doc, ask.lang, ask.check ? myLang : undefined)
+    downloadEntryPdf(ask.id, ask.doc, ask.lang)
       .then((f) => {
         made = f;
         if (!alive) return URL.revokeObjectURL(f.uri);
@@ -62,7 +60,7 @@ export function PdfWindow({
       alive = false;
       if (made) URL.revokeObjectURL(made.uri); // closed: the PDF is only a copy in memory
     };
-  }, [ask, myLang, tries]);
+  }, [ask, tries]);
 
   const mine = loaded && loaded.ask === ask && loaded.tries === tries ? loaded : null;
   const file = mine?.file ?? null;
@@ -78,7 +76,6 @@ export function PdfWindow({
 
   const docName = ask?.doc === 'estimate' ? t('Estimate') : t('Invoice');
   const pdfLang = ask?.lang ?? 'en';
-  const shownLang = ask?.check ? myLang : pdfLang;
 
   return (
     <Modal visible={!!ask} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
@@ -88,15 +85,10 @@ export function PdfWindow({
             <Text style={[styles.topBtn, { color: colors.accent }]}>‹ {t('Back')}</Text>
           </Pressable>
           <Text numberOfLines={1} style={[styles.title, { color: colors.text }]}>
-            {docName} · {LANGUAGES[shownLang]}
+            {docName} · {LANGUAGES[pdfLang]}
           </Text>
         </View>
 
-        {ask?.check && (
-          <Text style={[styles.note, { color: colors.muted }]}>
-            {t('What the client reads, in your language. The client gets it in {language}.', { language: LANGUAGES[pdfLang] })}
-          </Text>
-        )}
         {file && !file.translated && (
           <View style={[styles.warn, { backgroundColor: SOFT_YELLOW }]}>
             <Text style={styles.warnText}>{t('The AI could not translate it right now: some lines are in your words.')}</Text>
@@ -119,7 +111,7 @@ export function PdfWindow({
           )}
         </View>
 
-        {!ask?.check && (
+        {!ask?.preview && (
           <View style={styles.bottom}>
             <BigButton title={`📤 ${t('Send')}`} onPress={() => void send()} busy={sending} disabled={!file} />
           </View>

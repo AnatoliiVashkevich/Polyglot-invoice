@@ -9,7 +9,7 @@ const NAMES = { en: 'English', es: 'Español', pt: 'Português', ru: 'Русск
 test('the PDF starts in English and goes in the language picked on the sheet', () => {
   assert.equal(FIRST_PDF_LANG, 'en');
   assert.equal(pdfQuery('invoice', 'en'), 'doc=invoice&lang=en');
-  assert.equal(pdfQuery('estimate', 'es', 'ru'), 'doc=estimate&lang=es&check=ru'); // "In my language"
+  assert.equal(pdfQuery('estimate', 'es'), 'doc=estimate&lang=es');
 });
 
 test('the «PDF language» list: every language, the picked one ticked, the client’s own marked', () => {
