@@ -678,6 +678,17 @@ site's deploy succeeded and its script is new.
    - the site's name (the browser tab and the phone's home screen) is still "Polyglot Invoice" (`web/app.json`,
      `web/public/manifest.json`). Should it become "Блокнот мастера" / "Handyman's Notebook"?
    - should invoice numbers continue the owner's own numbering (typed once), instead of starting at INV-0001?
+4. **Open question: the language of the estimate / invoice PDF** (owner, 2026-12-14; to think through, nothing built):
+   "Отправка того же инвойса происходит на языке, выбранном в клиенте… для документации требуется язык как бы
+   страны, где это происходит… И это не очевидно, где эта настройка находится… один из тех, которые приходят в
+   голову, на английском отправлять и на русском, либо сделать эту настройку более очевидной… Пока не знаю точно,
+   но нам определенно надо будет об этом думать".
+   - Now: the PDF is in the client card's «Язык клиента» (else the old `doc_language`, else English). The card's
+     hint says only «На этом языке уходят напоминания»; the sheet shows «Язык PDF: …» but can't change it.
+   - The options Claude gave: (1) «Язык PDF» on the sheet becomes a button (English or the client's language, for
+     this document), seen right before «📄 Отправить PDF», no extra step (Claude's advice); (2) one PDF in two
+     languages; (3) two PDFs; (4) documents always in English, messages in the client's language. Whichever: the
+     card's hint should say that documents go in that language too.
 
 ## How to run it on the PC
 - **Server:** `cd C:\polyglot-invoice\server`, then
