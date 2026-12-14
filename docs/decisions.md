@@ -495,6 +495,7 @@ their part, with the date.
     month go up too; a month swiped to that doesn't hold the week shows «Весь январь» alone; an empty week says «На
     этой неделе ничего нет.»; inside one day the entries stay by time, morning on top; «Требует внимания» and
     «Закрытые» stay (the owner's "эти фильтры" meant the switch); the «Проверить» list keeps its order.
+  - Replaced the same day: the list goes in date order, the chosen week framed (below).
 - **2026-12-14: a saved task reads like a document; «✏️ Изменить» opens the blocks.** The owner, with a screenshot of
   the client block: "Не нравится внешний вид этого блока. И в целом предлагаю таску после сохранения отображать в
   упрощенном виде, но чтобы по одному нажатию можно было вернуться в режим редактирования и это должно быть
@@ -552,6 +553,28 @@ their part, with the date.
     picked in the PDF window); a saved entry with no lines shows «Сначала добавьте работы и цены.» on the document,
     and ✏️ Изменить adds them (the page doesn't switch by itself); on a narrow phone the four round buttons share the
     width.
+- **2026-12-14: the calendar's list goes in date order; the chosen week is framed; a tap on a day brings it up.** The
+  owner: "мне все еще с календарем не очень нравится логика нашего отображения… Путаешься из-за того, что даты идут
+  не по порядку", then: "отображать записи по порядку… при выборе дня выделять, например, рамочкой неделю… и день
+  отдельно подсвечивать… можно было бы скроллить… список к этому дню. Только вот у нас календарь же уходит за
+  границу экрана во время скроллинга". Approved in pictures. It replaces the week-on-top list above.
+  - The list: the month's days from the 1st, in their order; nothing moves when a day is chosen (`calendarList` in
+    `lib/calendar-period.ts`).
+  - The chosen day's week has an orange frame in the calendar and in the list («Неделя: 6–12 декабря»); inside it the
+    chosen day is orange, with «●», on a light orange.
+  - A tap on a day brings that day up in the list. While the list is scrolled, the weekdays and the chosen week's row
+    stay on top, framed; a tap on a day there brings that day up. Another week: scroll back up to the month.
+  - The calendar still opens at the top on today, with no scrolling. «Требует внимания», «Закрытые», «Проверить» and
+    «＋ Новая запись» are as before.
+  - Claude's choices (the owner may change them):
+    - the chosen day shows even with nothing on it: «В этот день ничего нет.» (the list needs a day to come up to);
+    - the week's first day brings up the frame with its title; another day comes up itself, and near the month's end
+      the list stops where it can;
+    - some empty room stays under the month's end, so even the last week can come up under the pinned row;
+    - «Сегодня» at the top also brings today up;
+    - a month swiped to that doesn't hold the chosen week has no frame: its whole month in order;
+    - back from a task or Settings, the list is where it was;
+    - a week over the new year reads «27 декабря – 2 января» (no years: they made the title two lines).
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;

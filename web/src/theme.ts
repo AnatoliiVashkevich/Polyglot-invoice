@@ -17,6 +17,7 @@ const light = {
   panel: '#ECEEF4',
   accent: '#F26B1D', // orange: today, the ＋ button, the main action
   onAccent: '#FFFFFF',
+  chosen: '#FFF1E8', // the chosen day in the calendar's list: a light orange
   selected: '#14161F', // the selected day's circle
   onSelected: '#FFFFFF',
   backdrop: 'rgba(12, 14, 24, 0.35)',
@@ -34,6 +35,7 @@ const dark: typeof light = {
   panel: '#12141C',
   accent: '#FF7A2E',
   onAccent: '#FFFFFF',
+  chosen: '#2E1D12',
   selected: '#F1F2F7',
   onSelected: '#0B0C12',
   backdrop: 'rgba(0, 0, 0, 0.55)',

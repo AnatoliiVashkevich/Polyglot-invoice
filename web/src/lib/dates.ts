@@ -78,12 +78,14 @@ export function formatShort(iso: string, locale: string) {
 }
 
 /** Two days in the screen's language, as a calendar writes a week: "13–19 декабря", "December 13 – 19",
- *  "27 декабря – 2 января". */
+ *  "27 декабря – 2 января" (no years: the browser adds them when the week crosses the new year, and the week's title
+ *  then took two lines). */
 export function formatRange(from: string, to: string, locale: string) {
   const f = new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric' });
   const a = parseIso(from);
   const b = parseIso(to);
-  return typeof f.formatRange === 'function' ? f.formatRange(a, b) : `${f.format(a)} – ${f.format(b)}`;
+  const sameYear = a.getFullYear() === b.getFullYear();
+  return sameYear && typeof f.formatRange === 'function' ? f.formatRange(a, b) : `${f.format(a)} – ${f.format(b)}`;
 }
 
 /** "14:30" → "2:30 PM" in English, "14:30" in Russian: the clock the screen's language uses. */

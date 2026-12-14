@@ -1,16 +1,17 @@
 // CALENDAR, the main screen (docs/SPEC.md §3): the month with each day's entries as colored bars, and a list under it
-// (lib/calendar-period.ts): on top the chosen day's week, the day itself first, then the month's other days, the newest
-// first (owner, 2026-12-14), with a filter: "Требует внимания" (not closed) or the closed ones (owner, 2026-12-13).
+// (lib/calendar-period.ts): the month's days in their order, the chosen day's week framed in the grid and in the list,
+// the day itself highlighted. A tap on a day brings it up, and while the list is scrolled the week's row stays pinned
+// on top (owner, 2026-12-14). A filter: "Требует внимания" (not closed) or the closed ones (owner, 2026-12-13).
 // ＋ New entry for the chosen day. On top, the loose ends: entries whose day passed with no money marked ("Were you
 // there?") and late payments; a tap shows them. ⚙️ Settings at the top right, as on every tab
 // (components/settings-gear.tsx). Opened from another tab, it starts again from this month, today and no filter, at
 // the top (lib/tab-opening.ts); coming back from a task keeps the day and the filter.
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance, type ViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { MonthPager, type DayMark, type MonthPagerHandle } from '@/components/calendar/month-pager';
+import { CELL_HEIGHT, MonthPager, WeekRow, type DayMark, type MonthPagerHandle } from '@/components/calendar/month-pager';
 import { EntryRow } from '@/components/entry-row';
 import { BigButton, Chip } from '@/components/form';
 import { MainBar } from '@/components/main-bar';
@@ -20,8 +21,8 @@ import { showToast, whileBusy } from '@/components/toast';
 import { useEntryNews, useReloadOnChange } from '@/components/use-fresh';
 import { useTabOpening } from '@/components/use-tab-opening';
 import { locale, t } from '@/i18n';
-import { calendarList, passesFilter, type CalendarFilter, type DaySection } from '@/lib/calendar-period';
-import { addMonths, capitalize, formatDay, formatMonth, formatRange, formatShort, monthOf, todayIso, weekdayNames } from '@/lib/dates';
+import { calendarList, passesFilter, weekRow, type CalendarFilter, type DaySection } from '@/lib/calendar-period';
+import { addMonths, capitalize, formatDay, formatRange, formatShort, monthOf, todayIso, weekdayNames, weeksIn } from '@/lib/dates';
 import { fetchAttention, fetchEntries, knownAttention, knownEntries, patchEntry, type Entry, type EntryNews } from '@/lib/entries';
 import { byDay, looseWithNews, moneyChoiceOf, moneyLook, moneyPick, shortText, statusOf, threeMonthRange, withNews } from '@/lib/entry-rules';
 import { preloadTabs, tabOpened } from '@/lib/preload';
@@ -61,6 +62,17 @@ export default function CalendarScreen() {
   const [error, setError] = useState('');
   const [width, setWidth] = useState(0);
   const [filter, setFilter] = useState<CalendarFilter>(''); // the list's filter (owner, 2026-12-13)
+  // a chosen day comes up in the list, under its week pinned on top (owner, 2026-12-14: "можно было бы скроллить…
+  // список к этому дню. Только вот у нас календарь же уходит за границу экрана во время скроллинга")
+  const chosenRef = useRef<ViewInstance>(null); // the chosen day in the list
+  const frameRef = useRef<ViewInstance>(null); // the week's frame in the list
+  const scrolled = useRef(0);
+  const leftAt = useRef(-1); // where the list was when a task or Settings opened over it
+  const [pinned, setPinned] = useState(false); // the week's row in the grid is scrolled away: its copy is on top
+  const [lift, setLift] = useState(0); // a day was chosen: bring it up (counted: the same day again, again)
+  const [viewH, setViewH] = useState(0); // the list's window
+  const [daysH, setDaysH] = useState(0); // the weekdays' line over the grid
+  const [looseH, setLooseH] = useState(0); // «To check», over the grid
 
   // the «Loading…» card while there is nothing to show yet, as on Clients (owner, 2026-12-14: a server waking up takes
   // a minute, and the calendar stood empty: "надо… плашечку показывать… И на других страницах проверь")
@@ -95,10 +107,27 @@ export default function CalendarScreen() {
     setFilter('');
     setShowLoose(false);
     pager.current?.showMonth(monthOf(now));
+    leftAt.current = -1; // at the top (toTop), not where it was left
   }, []);
-  const toTop = useCallback(() => scroll.current?.scrollTo({ y: 0, animated: false }), []);
+  const toTop = useCallback(() => {
+    scroll.current?.scrollTo({ y: 0, animated: false });
+    scrolled.current = 0;
+    setPinned(false);
+  }, []);
   useTabOpening('index', reset, toTop);
 
+  // back from a task or Settings: the list where it was. The web hides this screen meanwhile, and a hidden list can
+  // lose its place: a chosen day brought up, a task opened, and back the list had jumped
+  useFocusEffect(
+    useCallback(() => {
+      const y = leftAt.current;
+      leftAt.current = -1;
+      if (y > 0) requestAnimationFrame(() => scroll.current?.scrollTo({ y, animated: false }));
+      return () => {
+        leftAt.current = scrolled.current;
+      };
+    }, []),
+  );
   // coming back from an entry: the month and the loose ends are read again
   useFocusEffect(
     useCallback(() => {
@@ -125,29 +154,71 @@ export default function CalendarScreen() {
     for (const [d, list] of days) out.set(d, list.map((e) => markOf(e, today)));
     return out;
   }, [days, today]);
-  // on top the chosen day's week, below the month's other days (owner, 2026-12-14: "по дню определять неделю… отображать
-  // день, неделю и дальше списком весь месяц"); the whole month when the week is in another month (swiped away)
+  // the month in its order, the chosen day's week framed in its place (owner, 2026-12-14: "Путаешься из-за того, что
+  // даты идут не по порядку"); no frame when the week is not in the month on screen (another month swiped to)
   const list = calendarList(day, month, days);
   const filtered = filter === 'open' ? t('Nothing needs attention.') : filter === 'closed' ? t('No closed entries.') : '';
-  const restTitle = list.week ? t('The rest of the month') : capitalize(t('All of {month}', { month: formatMonth(month, locale()) }));
   const pickFilter = (f: 'open' | 'closed') => setFilter((now) => (now === f ? '' : f)); // tapped again: everything
   const looseCount = loose.past.length + loose.late.length;
 
+  // the pinned week: the weekdays and the week's row, drawn exactly over the row when it starts to go under the top,
+  // so nothing jumps
+  const row = weekRow(day, month); // -1: another month on screen
+  const pinH = daysH + CELL_HEIGHT;
+  const gridTop = looseCount > 0 ? looseH + 12 : 0; // the grid's place in the list: under «To check»
+  const pinFor = (y: number, r: number) => r >= 0 && y > gridTop + r * CELL_HEIGHT;
+  const onScroll = (y: number, height: number) => {
+    if (!height) return; // hidden under a task: not a real scroll
+    scrolled.current = y;
+    setPinned(pinFor(y, row));
+  };
+  const choose = (d: string) => {
+    setDay(d);
+    setLift((n) => n + 1);
+  };
+  const changeMonth = (m: string) => {
+    setMonth(m);
+    setPinned(pinFor(scrolled.current, weekRow(day, m)));
+  };
+  // the chosen day right under the pinned week; the week's first day brings the frame with its title
+  const bringUp = useEffectEvent(() => {
+    const to = list.inWeek[0]?.day === day ? frameRef.current : chosenRef.current;
+    const content = scroll.current?.getInnerViewRef();
+    if (to && content) to.measureLayout(content, (_x, y) => scroll.current?.scrollTo({ y: Math.max(0, y - pinH - 8), animated: true }));
+  });
+  useEffect(() => {
+    if (lift) bringUp();
+  }, [lift]);
+
   const showMonth = (m: string) => pager.current?.showMonth(m);
   const goToday = () => {
-    setDay(today);
+    choose(today);
     showMonth(monthOf(today));
   };
   const open = (e: Entry) => router.push({ pathname: '/entry/[id]', params: { id: e.id } });
   const newEntry = () => router.push({ pathname: '/entry/[id]', params: { id: 'new', date: day } });
-  const daySection = (s: DaySection<Entry>) => (
-    <View key={s.day} style={{ gap: 8 }}>
-      <Text style={[styles.sectionDay, { color: s.day === today ? colors.accent : colors.muted }]}>
-        {s.day === today ? `${t('Today')} · ` : ''}
-        {formatDay(s.day, locale())}
-      </Text>
-      {s.rows.map((e) => (
-        <EntryRow key={e.id} entry={e} onPress={() => open(e)} />
+  const daySection = (s: DaySection<Entry>) => {
+    const chosen = !!list.week && s.day === day; // highlighted in the week's frame
+    return (
+      <View key={s.day} ref={chosen ? chosenRef : undefined} style={[styles.daySection, chosen && [styles.chosen, { backgroundColor: colors.chosen }]]}>
+        <Text style={[styles.sectionDay, { color: chosen || s.day === today ? colors.accent : colors.muted }]}>
+          {chosen ? '● ' : ''}
+          {s.day === today ? `${t('Today')} · ` : ''}
+          {formatDay(s.day, locale())}
+        </Text>
+        {s.rows.map((e) => (
+          <EntryRow key={e.id} entry={e} onPress={() => open(e)} />
+        ))}
+        {chosen && !s.rows.length && !error && <Text style={[styles.empty, { color: colors.muted }]}>{filtered || t('Nothing on this day.')}</Text>}
+      </View>
+    );
+  };
+  const weekdays = (
+    <View style={styles.weekdays} onLayout={(e) => e.nativeEvent.layout.height && setDaysH(e.nativeEvent.layout.height)}>
+      {weekdayNames(locale()).map((w, i) => (
+        <Text key={i} style={[styles.weekday, { color: colors.muted }]}>
+          {w}
+        </Text>
       ))}
     </View>
   );
@@ -202,81 +273,95 @@ export default function CalendarScreen() {
         <SettingsGear />
       </View>
 
-      <ScrollView ref={scroll} contentContainerStyle={{ paddingBottom: 24 }}>
-        {/* the same room under it, open or not (owner, 2026-12-14: "Отступы": the open list sat on the weekdays) */}
-        {looseCount > 0 && (
-          <View style={[styles.pad, { marginBottom: 12 }]}>
-            <Pressable
-              onPress={() => setShowLoose((v) => !v)}
-              accessibilityRole="button"
-              accessibilityState={{ expanded: showLoose }}
-              style={[styles.loose, { backgroundColor: loose.late.length ? SOFT_RED : colors.card, borderColor: loose.late.length ? RED : colors.line }]}>
-              <Text style={[styles.looseTitle, { color: loose.late.length ? RED : colors.text }]}>
-                ⚠️ {t('To check: {n}', { n: looseCount })}
-              </Text>
-              <Text style={[styles.looseSub, { color: colors.muted }]}>
-                {[
-                  loose.past.length ? t('the date passed: {n}', { n: loose.past.length }) : '',
-                  loose.late.length ? t('late payments: {n}', { n: loose.late.length }) : '',
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-                {'  '}
-                {showLoose ? '▲' : '▼'}
-              </Text>
-            </Pressable>
-            {showLoose && (
-              <View style={{ gap: 6, marginTop: 8 }}>
-                {loose.late.length > 0 && <Text style={[styles.section, { color: RED }]}>{t('LATE PAYMENTS')}</Text>}
-                {loose.late.map((e) => (
-                  <EntryRow key={e.id} entry={e} onPress={() => open(e)} showDate onStatus={() => void changeStatus(e)} />
-                ))}
-                {loose.past.length > 0 && <Text style={[styles.section, { color: colors.muted }]}>{t('THE DATE PASSED. WERE YOU THERE?')}</Text>}
-                {loose.past.map((e) => (
-                  <EntryRow key={e.id} entry={e} onPress={() => open(e)} showDate onStatus={() => void changeStatus(e)} />
-                ))}
-              </View>
+      <View style={styles.screen}>
+        <ScrollView
+          ref={scroll}
+          // a hidden screen measures 0: the sizes are kept, so the list keeps its height and its place
+          onLayout={(e) => e.nativeEvent.layout.height && setViewH(e.nativeEvent.layout.height)}
+          onScroll={(e) => onScroll(e.nativeEvent.contentOffset.y, e.nativeEvent.layoutMeasurement.height)}
+          scrollEventThrottle={16}
+          contentContainerStyle={{ paddingBottom: 24 }}>
+          {/* the same room under it, open or not (owner, 2026-12-14: "Отступы": the open list sat on the weekdays) */}
+          {looseCount > 0 && (
+            <View onLayout={(e) => e.nativeEvent.layout.height && setLooseH(e.nativeEvent.layout.height)} style={[styles.pad, { marginBottom: 12 }]}>
+              <Pressable
+                onPress={() => setShowLoose((v) => !v)}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: showLoose }}
+                style={[styles.loose, { backgroundColor: loose.late.length ? SOFT_RED : colors.card, borderColor: loose.late.length ? RED : colors.line }]}>
+                <Text style={[styles.looseTitle, { color: loose.late.length ? RED : colors.text }]}>
+                  ⚠️ {t('To check: {n}', { n: looseCount })}
+                </Text>
+                <Text style={[styles.looseSub, { color: colors.muted }]}>
+                  {[
+                    loose.past.length ? t('the date passed: {n}', { n: loose.past.length }) : '',
+                    loose.late.length ? t('late payments: {n}', { n: loose.late.length }) : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                  {'  '}
+                  {showLoose ? '▲' : '▼'}
+                </Text>
+              </Pressable>
+              {showLoose && (
+                <View style={{ gap: 6, marginTop: 8 }}>
+                  {loose.late.length > 0 && <Text style={[styles.section, { color: RED }]}>{t('LATE PAYMENTS')}</Text>}
+                  {loose.late.map((e) => (
+                    <EntryRow key={e.id} entry={e} onPress={() => open(e)} showDate onStatus={() => void changeStatus(e)} />
+                  ))}
+                  {loose.past.length > 0 && <Text style={[styles.section, { color: colors.muted }]}>{t('THE DATE PASSED. WERE YOU THERE?')}</Text>}
+                  {loose.past.map((e) => (
+                    <EntryRow key={e.id} entry={e} onPress={() => open(e)} showDate onStatus={() => void changeStatus(e)} />
+                  ))}
+                </View>
+              )}
+            </View>
+          )}
+
+          <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+            {weekdays}
+            {width > 0 ? (
+              <MonthPager ref={pager} month={month} itemsByDay={marks} selectedDay={day} onSelectDay={choose} onMonthChange={changeMonth} width={width} />
+            ) : (
+              <View style={{ height: CELL_HEIGHT * weeksIn(month) }} /> // its room while it has no width (hidden)
             )}
           </View>
+
+          <View style={[styles.pad, { gap: 8, marginTop: 12 }]}>
+            <View style={styles.chips}>
+              <Chip label={t('Needs attention')} active={filter === 'open'} onPress={() => pickFilter('open')} />
+              <Chip label={t('Closed')} active={filter === 'closed'} onPress={() => pickFilter('closed')} />
+            </View>
+            {!!error && <Text style={styles.error}>{error}</Text>}
+            {list.before.map(daySection)}
+            {list.week && (
+              // room under the week, so even at the month's end its days can come up under the pinned row
+              <View style={{ gap: 8, minHeight: Math.max(0, viewH - pinH - 32) }}>
+                <View ref={frameRef} style={[styles.frame, { borderColor: colors.accent }]}>
+                  <Text style={[styles.frameTitle, { color: colors.accent }]}>
+                    {t('Week: {range}', { range: formatRange(list.week[0], list.week[6], locale()) })}
+                  </Text>
+                  {list.inWeek.map(daySection)}
+                </View>
+                {list.after.map(daySection)}
+              </View>
+            )}
+            {!list.week && list.before.length === 0 && !error && (
+              <Text style={[styles.empty, { color: colors.muted }]}>{filtered || t('Nothing this month.')}</Text>
+            )}
+          </View>
+        </ScrollView>
+        {/* the chosen week stays on top while the list is scrolled; a tap on a day there brings it up. To choose another
+            week, the list goes back up to the month */}
+        {pinned && row >= 0 && list.week && (
+          <View style={[styles.pin, { width, backgroundColor: colors.bg }]}>
+            {weekdays}
+            <View style={styles.pinRow}>
+              <WeekRow days={list.week} monthKey={month} itemsByDay={marks} selectedDay={day} onSelectDay={choose} framed colors={colors} />
+            </View>
+          </View>
         )}
-
-        <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-          <View style={styles.weekdays}>
-            {weekdayNames(locale()).map((w, i) => (
-              <Text key={i} style={[styles.weekday, { color: colors.muted }]}>
-                {w}
-              </Text>
-            ))}
-          </View>
-          {width > 0 && <MonthPager ref={pager} month={month} itemsByDay={marks} selectedDay={day} onSelectDay={setDay} onMonthChange={setMonth} width={width} />}
-        </View>
-
-        <View style={[styles.pad, { gap: 8, marginTop: 12 }]}>
-          <View style={styles.chips}>
-            <Chip label={t('Needs attention')} active={filter === 'open'} onPress={() => pickFilter('open')} />
-            <Chip label={t('Closed')} active={filter === 'closed'} onPress={() => pickFilter('closed')} />
-          </View>
-          {!!error && <Text style={styles.error}>{error}</Text>}
-          {list.week && (
-            <>
-              <Text style={[styles.dayTitle, { color: colors.text }]}>
-                {t('Week: {range}', { range: formatRange(list.week[0], list.week[6], locale()) })}
-              </Text>
-              {list.top.map(daySection)}
-              {list.top.length === 0 && !error && (
-                <Text style={[styles.empty, { color: colors.muted }]}>{filtered || t('Nothing this week.')}</Text>
-              )}
-            </>
-          )}
-          {(list.rest.length > 0 || !list.week) && (
-            <Text style={[styles.dayTitle, { color: colors.text }, !!list.week && { marginTop: 14 }]}>{restTitle}</Text>
-          )}
-          {list.rest.map(daySection)}
-          {!list.week && list.rest.length === 0 && !error && (
-            <Text style={[styles.empty, { color: colors.muted }]}>{filtered || t('Nothing this month.')}</Text>
-          )}
-        </View>
-      </ScrollView>
+      </View>
       {/* the main button at the bottom, always in view (owner, 2026-12-13: "«Новая запись»… в самом низу… их хрен
           найдешь") */}
       <MainBar>
@@ -303,7 +388,13 @@ const styles = StyleSheet.create({
   section: { fontSize: 12, fontWeight: '800', letterSpacing: 0.5, marginTop: 6 },
   weekdays: { flexDirection: 'row', paddingHorizontal: 4, paddingBottom: 4 },
   weekday: { flex: 1, textAlign: 'center', fontSize: 12, fontWeight: '700' },
-  dayTitle: { fontSize: 18, fontWeight: '800' },
+  // the chosen day's week, framed like its row in the grid; the chosen day in a light orange
+  frame: { borderWidth: 2, borderRadius: radius.lg - 2, paddingHorizontal: 10, paddingTop: 8, paddingBottom: 10, marginHorizontal: -6, gap: 8 },
+  frameTitle: { fontSize: 15, fontWeight: '800' },
+  daySection: { gap: 8 },
+  chosen: { borderRadius: radius.md, paddingHorizontal: 8, paddingBottom: 8, marginHorizontal: -4 },
+  pin: { position: 'absolute', top: 0, left: 0, boxShadow: '0 6px 10px -8px rgba(20, 22, 31, 0.35)' },
+  pinRow: { paddingHorizontal: 4 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   sectionDay: { fontSize: 13, fontWeight: '800', letterSpacing: 0.3, marginTop: 6, textTransform: 'uppercase' },
   empty: { fontSize: 15, paddingVertical: 6 },

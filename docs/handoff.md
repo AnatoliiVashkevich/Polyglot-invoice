@@ -1,7 +1,8 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-14 (on the site, 7c9b8ef: the saved estimate and invoice read like their PDF. Before, 980694a:
-a saved task reads like a document, «✏️ Изменить» opens the blocks. Before, c7ab83f: every tab opens fresh, and the
+Last updated: 2026-12-14 (on the PC, not on the site yet: the calendar's list in date order, the chosen week framed
+and pinned on top. On the site, 7c9b8ef: the saved estimate and invoice read like their PDF. Before, 980694a: a saved
+task reads like a document, «✏️ Изменить» opens the blocks. Before, c7ab83f: every tab opens fresh, and the
 calendar's list is the chosen day's week, then the rest of the month, the newest first, with no «День | Неделя |
 Месяц». Before, bfa7c57: the PDF's language is picked in the PDF window, and «👁 На моём языке» is gone. Before,
 1f35285: «🌐 Язык PDF», English unless changed, the server too; 83d7bd4: Settings folded to its headings; a82f7e0: «📄
@@ -586,6 +587,30 @@ Pushed on the owner's "Da": the site's deploy succeeded; its new script has «De
   round buttons fit (the status was cut on 320 before too). Tests: web 177, server 152.
 Pushed on the owner's "Da": the site's deploy succeeded; its new script has «Client’s signature» and «Job site».
 
+**2026-12-14, the calendar's list in date order, the chosen week framed** (not on the site yet; web only;
+`docs/decisions.md`). The owner: "Путаешься из-за того, что даты идут не по порядку", and the idea: the list in
+order, the chosen week framed, the day highlighted, a tap on a day scrolls the list to it; the worry: "календарь же
+уходит за границу экрана во время скроллинга". Agreed in pictures (the week's row stays on top while the list is
+scrolled). Built:
+- `calendarList` (`lib/calendar-period.ts`): the month's days in order, before the week, the week (the chosen day
+  even when empty), after it; `weekRow`: the grid's framed row. `formatRange` writes a week over the new year without
+  the years. All tested.
+- `components/calendar/month-pager.tsx`: `WeekRow` (one week; `framed` draws the orange frame over it), used by the
+  grid and by the pinned copy.
+- `app/(tabs)/index.tsx`: the frame and the chosen day (`colors.chosen`, a light orange). A tap on a day (`choose`) →
+  `bringUp` measures the day (`measureLayout` against the list's inner view) and scrolls it under the pinned row; the
+  row is pinned once the list is scrolled past the grid's row (`pinFor`).
+  - On the web `onLayout` fires only when a size changes, so the places are measured when needed.
+  - A hidden screen (a task opened over it) measures 0: those sizes are ignored, and the pager keeps its room while
+    it has no width. Back from a task or Settings, the list goes back where it was (`leftAt`); it used to jump.
+- Checked in the demo (phone 390 and 320, computer, the dark look): it opens at the top on today, the week framed; a
+  tap on 8 дек. → the list comes up, the week 6–12 pinned, 8 highlighted; 10 and 12 tapped in the pinned row (12: «В
+  этот день ничего нет.»); 31 дек. → «Неделя: 27 декабря – 2 января», then 1 янв. in the pinned row; «Сегодня»;
+  January (the arrow and a swipe): no frame, «В этом месяце ничего нет.»; «Требует внимания» with 2 дек.; «Проверить»
+  open, then a tap; a task opened and back, Settings and back: the same place; Клиенты → Календарь: the top, today.
+  Tests: web 178, server 152.
+Not pushed yet: ask the owner «Выкладываем на сайт?».
+
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
    - It adds the new `entries` table.
@@ -651,6 +676,13 @@ Pushed on the owner's "Da": the site's deploy succeeded; its new script has «Cl
      ✓ Оплачено; tap "Скрыть" to fold. No «Напомнить всем».
    - 📨 Напомнить → the list: SMS, WhatsApp (and Email if the client has one) open with the number and the text;
      "Другое…" → the share window (Telegram…) with the text. A client with two late debts: one message for both.
+25. **Test the calendar's list in date order** (on the site after the push):
+   - Календарь: the list goes from the 1st, in order. Today's week has an orange frame in the calendar and in the
+     list («Неделя: 13–19 декабря»); today inside it is orange with «●».
+   - Tap a day (say 8): the list comes up to it, and its week's row stays on top, framed. Tap another day in that
+     row: the list comes to it.
+   - Scroll up: the whole month again; tap a day in another week.
+   - Open a task from the list, then «‹ Назад»: the list is where it was.
 24. **Test the estimate and the invoice as a document** (on the site now):
    - A saved task → «Смета»: like the paper (№, the business, «Кому», the lines, «Итого», «Подпись клиента»); the
      round buttons over it.
@@ -664,8 +696,7 @@ Pushed on the owner's "Da": the site's deploy succeeded; its new script has «Cl
    - 📎 on the sheet: the photo goes up at once. ✕ on it, and 🗑 on the open photo, ask «Удалить эту фотографию?».
    - A task with a second client (Куда ехать): 📞 asks whom to call.
 22. **Test the tabs and the calendar's list** (on the site now):
-   - Календарь: no «День | Неделя | Месяц». Under the chips: this week, today first; then «Остальные дни месяца»,
-     the newest day first. Tap a day: its week goes up, that day first.
+   - Календарь: no «День | Неделя | Месяц» (the list itself changed again: item 25).
    - Choose «Требует внимания» and another month, scroll down, open Клиенты and come back: this month, today, no
      filter, the top of the page.
    - The same on Клиенты (the search, the chips), Деньги (the period, «Мне должны» folded) and Расходы (the period).
@@ -720,11 +751,12 @@ Pushed on the owner's "Da": the site's deploy succeeded; its new script has «Cl
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. The owner's test of items 24 (the estimate and the invoice as a document; on the site, 7c9b8ef), 23 (the task as a
-   document; on the site, 980694a), then of items 22 (every tab opens fresh; the calendar's list: the week, then the
-   month; on the site, c7ab83f), 21 («🌐 Язык PDF» in the PDF window; on the site, bfa7c57), 20 (Settings folded; on
-   the site, 83d7bd4), 19 («📄 Создать отчёт», ⚙️; a82f7e0), 18 («Оплатить до»), 17 and 16; ask how a card with no
-   address felt (the owner: "посмотрю, разберемся").
+0. The owner's test of items 25 (the calendar's list in date order, the week framed and pinned; after the push), 24
+   (the estimate and the invoice as a document; on the site, 7c9b8ef), 23 (the task as a document; on the site,
+   980694a), then of items 22 (every tab opens fresh; the calendar's list: the week, then the month; on the site,
+   c7ab83f), 21 («🌐 Язык PDF» in the PDF window; on the site, bfa7c57), 20 (Settings folded; on the site, 83d7bd4),
+   19 («📄 Создать отчёт», ⚙️; a82f7e0), 18 («Оплатить до»), 17 and 16; ask how a card with no address felt (the
+   owner: "посмотрю, разберемся").
    The owner's test on the iPhone of items 15 («💵 Запросить оплату», the gentler reminder), 14 («Куда ехать»), 13
    (the main buttons at the bottom, the status filling the row) and 12 (the Money tab: Получено / Заработано, «Мне
    должны» folds, «Напомнить» with the list: does Messages / WhatsApp / the share window open with the text?).

@@ -1,5 +1,7 @@
 // The month calendar: swipe left / right between months, tap a day to select it.
 // Each day shows up to 2 colored bars (the entry's money color, the client's first name), then "+n".
+// The chosen day's week is framed (owner, 2026-12-14: "при выборе дня выделять, например, рамочкой неделю"); its row
+// is also pinned over the list while the list is scrolled (WeekRow, app/(tabs)/index.tsx).
 import * as Haptics from 'expo-haptics';
 import { forwardRef, memo, useImperativeHandle, useLayoutEffect, useRef, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
@@ -100,30 +102,50 @@ const MonthPage = memo(function MonthPage({ monthKey, width, itemsByDay, selecte
   const colors = useColors();
   const days = useMemo(() => monthGrid(monthKey).slice(0, weeksIn(monthKey) * 7), [monthKey]);
   const weeks = useMemo(() => Array.from({ length: days.length / 7 }, (_, w) => days.slice(w * 7, w * 7 + 7)), [days]);
-  const today = todayIso();
   // one row per week, 7 equal parts: a wrapping grid could push Saturday onto the next line on some screen widths
   // (owner's wife's iPhone, 2026-11-22)
   return (
     <View style={[styles.grid, { width }]}>
       {weeks.map((week) => (
-        <View key={week[0]} style={styles.week}>
-          {week.map((day) => (
-            <DayCell
-              key={day}
-              day={day}
-              items={itemsByDay.get(day) ?? []}
-              inMonth={monthOf(day) === monthKey}
-              isToday={day === today}
-              isSelected={day === selectedDay}
-              onPress={onSelectDay}
-              colors={colors}
-            />
-          ))}
-        </View>
+        <WeekRow
+          key={week[0]}
+          days={week}
+          monthKey={monthKey}
+          itemsByDay={itemsByDay}
+          selectedDay={selectedDay}
+          onSelectDay={onSelectDay}
+          framed={week.includes(selectedDay)}
+          colors={colors}
+        />
       ))}
     </View>
   );
 });
+
+type RowProps = Omit<PageProps, 'width'> & { days: string[]; framed: boolean; colors: Colors };
+
+/** One week of the grid; the chosen day's week framed. The same row is pinned over the list (app/(tabs)/index.tsx). */
+export function WeekRow({ days, monthKey, itemsByDay, selectedDay, onSelectDay, framed, colors }: RowProps) {
+  const today = todayIso();
+  return (
+    <View style={styles.week}>
+      {days.map((day) => (
+        <DayCell
+          key={day}
+          day={day}
+          items={itemsByDay.get(day) ?? []}
+          inMonth={monthOf(day) === monthKey}
+          isToday={day === today}
+          isSelected={day === selectedDay}
+          onPress={onSelectDay}
+          colors={colors}
+        />
+      ))}
+      {/* over the cells: the grid's line under it is covered, not drawn across the frame */}
+      {framed && <View pointerEvents="none" style={[styles.frame, { borderColor: colors.accent }]} />}
+    </View>
+  );
+}
 
 type CellProps = {
   day: string;
@@ -181,6 +203,8 @@ function DayCell({ day, items, inMonth, isToday, isSelected, onPress, colors }: 
 const styles = StyleSheet.create({
   grid: { paddingHorizontal: 4 },
   week: { flexDirection: 'row' },
+  // into the page's side room, so the first and last day's bars stay inside the rounded corners
+  frame: { position: 'absolute', top: 0, bottom: 0, left: -3, right: -3, borderWidth: 2, borderRadius: radius.sm },
   cell: {
     flex: 1,
     minWidth: 0,

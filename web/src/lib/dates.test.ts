@@ -53,7 +53,7 @@ test('a week as a calendar writes it, in the screen language (the list under the
   const ru = formatRange('2026-12-13', '2026-12-19', 'ru');
   assert.ok(ru.includes('13') && ru.includes('19 декабря') && !ru.includes('13 декабря'), ru); // "13–19 декабря"
   const cross = formatRange('2026-12-27', '2027-01-02', 'ru');
-  assert.ok(cross.includes('27 декабря') && cross.includes('2 января'), cross);
+  assert.equal(cross, '27 декабря – 2 января'); // no years: they made the week's title two lines
   const en = formatRange('2026-12-13', '2026-12-19', 'en-US');
   assert.ok(en.startsWith('December 13') && en.includes('19'), en);
 });
