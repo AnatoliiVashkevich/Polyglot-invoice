@@ -33,7 +33,6 @@ const uk: Record<string, string> = {
   "Clients owe me": "Мені винні",
   "Clients owe you {amount}": "Клієнти винні вам {amount}",
   "Client’s language": "Мова клієнта",
-  "Client’s language (for reminders and documents)": "Мова клієнта (для нагадувань і документів)",
   "Close": "Закрити",
   "Continue with Google": "Увійти через Google",
   "Copied. Paste it into a message to the client.": "Скопійовано. Вставте в повідомлення клієнту.",
@@ -508,5 +507,6 @@ const uk: Record<string, string> = {
   "Send or save": "Надіслати або зберегти",
   "The report is in your Downloads.": "Звіт у «Завантаженнях».",
   "Could not make the report. Please try again.": "Не вдалося створити звіт. Спробуйте ще раз.",
+  "PDF language": "Мова PDF",
 };
 export default uk;

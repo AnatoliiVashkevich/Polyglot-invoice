@@ -652,16 +652,18 @@ def _in_language(lines: list[dict], sources: list[str], lang: str, key: str, tra
 
 
 @app.get("/api/entries/{entry_id}/pdf")
-def entry_pdf(entry_id: str, doc: Literal["estimate", "invoice"], check: Lang | None = None,
+def entry_pdf(entry_id: str, doc: Literal["estimate", "invoice"], lang: Lang | None = None, check: Lang | None = None,
               uid: str = Depends(auth.current_user)):
-    """📄 The entry's estimate or invoice as a PDF, in the client's language (else the documents' language, else
-    English). check=<my language> ("In my language"): what the client reads, translated back for the user to check.
+    """📄 The entry's estimate or invoice as a PDF in `lang`, the language picked on the sheet: English unless the user
+    picks another (owner, 2026-12-14: "пусть будет строчка язык PDF. По умолчанию английский выбран"). Without it (an
+    older app): the client's language, else the documents' language, else English.
+    check=<my language> ("In my language"): what the client reads, translated back for the user to check.
     The first PDF of each kind gives the entry its number (EST-0001 / INV-0001), kept from then on.
     Header X-Not-Translated: the AI could not translate now, so some lines keep the user's words."""
     row = _entry_or_404(entry_id, uid)
     business = _business(uid)
     client = (db.get_row("clients", row["client_id"], uid) if row.get("client_id") else None) or {}
-    client_lang = client.get("preferred_language") or business.get("doc_language") or "en"
+    pdf_lang = lang or client.get("preferred_language") or business.get("doc_language") or "en"
     trade = business.get("trade") or ""
     save: dict = {}
 
@@ -676,11 +678,11 @@ def entry_pdf(entry_id: str, doc: Literal["estimate", "invoice"], check: Lang | 
     if not stored:   # no sheet yet: the task as one line (the app saves its sheet first, so this is rare)
         lines = [{"text": row.get("description") or "", "qty": 1, "price": float(row.get("amount") or 0), "kind": "work"}]
     before = json.dumps(lines, sort_keys=True, default=str)
-    texts, translated = _in_language(lines, [str(x.get("text") or "") for x in lines], client_lang, client_lang, trade)
-    lang = client_lang
-    if check and check != client_lang:
-        texts, back = _in_language(lines, texts, check, f"{client_lang}>{check}", trade)
-        translated, lang = translated and back, check
+    texts, translated = _in_language(lines, [str(x.get("text") or "") for x in lines], pdf_lang, pdf_lang, trade)
+    shown_lang = pdf_lang
+    if check and check != pdf_lang:
+        texts, back = _in_language(lines, texts, check, f"{pdf_lang}>{check}", trade)
+        translated, shown_lang = translated and back, check
     if stored and json.dumps(lines, sort_keys=True, default=str) != before:
         save["lines"] = lines   # the translations, remembered (not an edit by the user: updated_at stays)
     if save:
@@ -697,8 +699,8 @@ def entry_pdf(entry_id: str, doc: Literal["estimate", "invoice"], check: Lang | 
             "subtotal": float(sums["subtotal"]), "tax": float(sums["tax"]), "total": float(sums["total"]),
             "terms": business.get("invoice_terms") or "", "client_signature": row.get("client_signature") or "",
             "client_signed_name": row.get("client_signed_name") or "", "client_signed_at": row.get("client_signed_at") or ""}
-    pdf = invoice_pdf.build_pdf(item, client, business, lang)
-    headers = {"Content-Disposition": f'inline; filename="{invoice_pdf.file_name(item, lang)}"'}
+    pdf = invoice_pdf.build_pdf(item, client, business, shown_lang)
+    headers = {"Content-Disposition": f'inline; filename="{invoice_pdf.file_name(item, shown_lang)}"'}
     if not translated:
         headers["X-Not-Translated"] = "1"
     return Response(pdf, media_type="application/pdf", headers=headers)

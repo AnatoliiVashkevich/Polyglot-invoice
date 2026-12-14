@@ -33,7 +33,6 @@ const ru: Record<string, string> = {
   "Clients owe me": "Мне должны",
   "Clients owe you {amount}": "Клиенты должны вам {amount}",
   "Client’s language": "Язык клиента",
-  "Client’s language (for reminders and documents)": "Язык клиента (для напоминаний и документов)",
   "Close": "Закрыть",
   "Continue with Google": "Войти через Google",
   "Copied. Paste it into a message to the client.": "Скопировано. Вставьте в сообщение клиенту.",
@@ -508,5 +507,6 @@ const ru: Record<string, string> = {
   "Send or save": "Отправить или сохранить",
   "The report is in your Downloads.": "Отчёт в «Загрузках».",
   "Could not make the report. Please try again.": "Не получилось сделать отчёт. Попробуйте ещё раз.",
+  "PDF language": "Язык PDF",
 };
 export default ru;

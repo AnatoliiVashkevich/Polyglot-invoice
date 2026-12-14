@@ -4,8 +4,9 @@
 // / in a week / another day) · Paid · No charge. It is the bright button at the top, next to Back, on every tab
 // (owner, 2026-12-13: "чтобы легко было его всегда найти, увидеть, отметить"); the Money block keeps the pay-by day.
 // Estimate and Invoice show the same sheet (components/sheet-editor.tsx): Services · Purchases for the client · Goods
-// and the totals, then 📄 Send PDF · In my language · ✍️ Signature (the client signs the estimate). With no lines yet
-// the sheet shows the task as its first line. Once the sheet has lines, the entry's amount is the sheet's total.
+// and the totals, then 🌐 PDF language (English unless another is picked: lib/pdf-lang.ts), 📄 Send PDF · In my
+// language · ✍️ Signature (the client signs the estimate). With no lines yet the sheet shows the task as its first
+// line. Once the sheet has lines, the entry's amount is the sheet's total.
 // On top of the sheet (components/sheet-voice.tsx): the work said by 🎤 or typed, then "✨ Put into lines" → the AI's
 // lines, added after the lines already there (Undo in the note).
 // ✨ Tidy up in "What to do" (owner, 2026-12-12): the AI fixes the words heard wrong and writes one job a line, only
@@ -46,7 +47,7 @@ import { askAiConsent, tidyNote } from '@/lib/ai';
 import { addSaid, jobWords, tidied, toAsk, withAnswer, type Unclear } from '@/lib/ai-text';
 import { Alert } from '@/lib/alert-queue';
 import { addressAfterPick, addressOptions, callUrl, isNewAddress, textUrl } from '@/lib/client-tools';
-import { clientLangOf, signWords } from '@/lib/client-words';
+import { clientLangOf, isClientLang, signWords, type ClientLang } from '@/lib/client-words';
 import { addClientAddress, fetchSettings, getClient, type Client, type Settings } from '@/lib/clients';
 import { formatShort, formatWhen, isoDate, pad, parseIso, todayIso } from '@/lib/dates';
 import { defaultTime } from '@/lib/default-time';
@@ -64,6 +65,7 @@ import { moneyText } from '@/lib/expense-form';
 import { toJpeg } from '@/lib/expenses';
 import { goBack } from '@/lib/go-back';
 import { money } from '@/lib/money';
+import { FIRST_PDF_LANG, pdfLangChoices } from '@/lib/pdf-lang';
 import { pickFile, PDF_FILE, PICTURE_FILE } from '@/lib/pick-file';
 import { sendPaymentRequest, sendReminder } from '@/lib/remind';
 import { describeSheet, draftOf, newKey, parseRate, sheetLines, sheetProblem, sheetTotals, toEdit, type EditLine, type SheetLine } from '@/lib/sheet';
@@ -192,6 +194,7 @@ export default function EntryScreen() {
   const [aiDraft, setAiDraft] = useState(''); // the sheet's words for the AI: kept while the tabs are switched
   const [busy, setBusy] = useState<'' | 'pdf' | 'check' | 'sign'>(''); // a sheet button saving first
   const [pdfAsk, setPdfAsk] = useState<PdfAsk | null>(null);
+  const [pdfLang, setPdfLang] = useState<ClientLang>(FIRST_PDF_LANG); // 🌐 English until another is picked
   const [signFor, setSignFor] = useState<Entry | null>(null); // the saved entry the client is signing
   // 📎 the task's photos and PDFs: the saved ones, those marked to remove and those picked now (both wait for Save)
   const [files, setFiles] = useState<SavedFile[]>([]);
@@ -516,7 +519,13 @@ export default function EntryScreen() {
     setBusy(check ? 'check' : 'pdf');
     const e = await saveNow();
     setBusy('');
-    if (e) setPdfAsk({ id: e.id, doc: tab === 'estimate' ? 'estimate' : 'invoice', check });
+    if (e) setPdfAsk({ id: e.id, doc: tab === 'estimate' ? 'estimate' : 'invoice', lang: pdfLang, check });
+  };
+
+  // 🌐 the PDF's language, from the app's list (the client's own language is marked in it)
+  const pickPdfLang = async () => {
+    const picked = await askChoice(t('PDF language'), pdfLangChoices(LANGUAGES, pdfLang, client?.preferred_language, t('Client’s language')));
+    if (isClientLang(picked)) setPdfLang(picked);
   };
 
   const sign = async () => {
@@ -664,7 +673,7 @@ export default function EntryScreen() {
     client_language: client?.preferred_language ?? '',
   };
   // the sheet
-  const clientLang = clientLangOf(client?.preferred_language, settings?.doc_language);
+  const clientLang = clientLangOf(client?.preferred_language, settings?.doc_language); // the letter, the signature window
   const docNumber = tab === 'estimate' ? entry?.est_number : entry?.inv_number;
   const signedChange = !!entry?.client_signed && ('lines' in pending || 'tax_rate' in pending || 'client_id' in pending);
   const words = signWords(clientLang, { number: signFor?.est_number, total: Number(signFor?.total ?? 0) });
@@ -752,9 +761,7 @@ export default function EntryScreen() {
       {tab !== 'task' ? (
         <ScrollView key="sheet" keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: 24 }]}>
           {clientBlock}
-          <Text style={[styles.hint, { color: colors.muted }]}>
-            {[docNumber ? `№ ${docNumber}` : '', t('PDF language: {language}', { language: LANGUAGES[clientLang] })].filter(Boolean).join(' · ')}
-          </Text>
+          {!!docNumber && <Text style={[styles.hint, { color: colors.muted }]}>№ {docNumber}</Text>}
           {tab === 'estimate' && entry?.client_signed && (
             <View style={[styles.signed, { borderColor: GREEN, backgroundColor: colors.card }]}>
               <Text style={[styles.signedText, { color: colors.text }]}>
@@ -792,6 +799,16 @@ export default function EntryScreen() {
           />
 
           {!hasLines && <Text style={[styles.hint, { color: colors.muted, textAlign: 'center' }]}>{t('Add the work and prices first.')}</Text>}
+          {/* 🌐 right above «Send PDF» (owner, 2026-12-14: "пусть будет строчка язык PDF. По умолчанию английский") */}
+          <Pressable
+            onPress={() => void pickPdfLang()}
+            accessibilityRole="button"
+            accessibilityLabel={t('PDF language: {language}', { language: LANGUAGES[pdfLang] })}
+            style={({ pressed }) => [styles.pdfLang, { backgroundColor: pressed ? colors.line : colors.field, borderColor: colors.fieldLine }]}>
+            <Text style={[styles.pdfLangLabel, { color: colors.muted }]}>🌐 {t('PDF language')}</Text>
+            <Text style={[styles.pdfLangValue, { color: colors.text }]}>{LANGUAGES[pdfLang]}</Text>
+            <Text style={[styles.pdfLangMark, { color: colors.muted }]}>▾</Text>
+          </Pressable>
           <BigButton kind="second" title={`📄 ${t('Send PDF')}`} onPress={() => void openPdf(false)} busy={busy === 'pdf'} disabled={!hasLines || listening} />
           <View style={styles.sheetActions}>
             <SheetAction title={`👁 ${t('In my language')}`} onPress={() => void openPdf(true)} busy={busy === 'check'} disabled={!hasLines || listening} />
@@ -1194,6 +1211,10 @@ const styles = StyleSheet.create({
   signed: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1.5, borderRadius: radius.md, padding: 12 },
   signedText: { flex: 1, fontSize: 15, fontWeight: '700' },
   sheetActions: { flexDirection: 'row', gap: 10 },
+  pdfLang: { minHeight: 50, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  pdfLangLabel: { flex: 1, fontSize: 16, fontWeight: '600' },
+  pdfLangValue: { fontSize: 17, fontWeight: '800' },
+  pdfLangMark: { fontSize: 20 },
   action: { flex: 1, minHeight: 50, borderRadius: radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
   actionText: { fontSize: 15, fontWeight: '700', textAlign: 'center' },
 });

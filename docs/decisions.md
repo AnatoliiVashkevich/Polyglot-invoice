@@ -446,6 +446,16 @@ their part, with the date.
   отображаются". Язык приложения · Ваш бизнес · ✍️ Моя подпись are folded each time Settings opens; a tap on a
   heading opens its block, another tap folds it (`components/fold.tsx`). Claude's choices: several blocks can be open
   at once; «Выйти» stays a button under them.
+- **2026-12-14: «🌐 Язык PDF» on the sheet, English unless changed.** The owner: the invoice goes out in the client's
+  language, but "для документации требуется язык как бы страны, где это происходит… И это не очевидно, где эта
+  настройка находится"; then, to Claude's options: "Да, пусть будет строчка язык PDF. По умолчанию английский
+  выбран".
+  - On «Смета» and «Счёт», right above «📄 Отправить PDF»: «🌐 Язык PDF  English ▾». A tap opens the app's list of
+    the five languages (the picked one ✓, the client's own marked «Язык клиента»). The PDF and «👁 На моём языке»
+    use the language picked (`lib/pdf-lang.ts`; the server: `GET /api/entries/{id}/pdf?lang=`).
+  - Claude's choices (the owner may change them): each time a task opens, it starts with English (the choice is not
+    remembered); the letter that goes with the PDF on a computer, the signature window and the reminders stay in
+    the client's language; the new-client form says just «Язык клиента» (it said «для напоминаний и документов»).
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;
@@ -510,7 +520,8 @@ their part, with the date.
   next number continues from the highest. The number can't be typed by hand yet (ask the owner if they want to
   continue their own numbering from another app).
 - **The PDF's language:** the client's language, else the documents' language, else English. It shows on top of the
-  sheet ("PDF language: English").
+  sheet ("PDF language: English"). (Replaced 2026-12-14 by the owner's «🌐 Язык PDF» above «📄 Отправить PDF»,
+  English unless changed.)
 - **"In my language"** shows what the client reads, translated back into the user's language: a real check of the
   translation, not just the user's own words.
 - **Translations are kept in each line.** Only new or changed lines go to the AI. When the AI can't translate, the PDF
@@ -530,8 +541,9 @@ their part, with the date.
 - **🎤 on the sheet is a card on top of the sheet** ("Say the work and prices"), with the same round 🎤 as the Task
   tab. The words appear when the recording stops.
 - **The lines are in the words and language spoken**, like typed lines. The PDF translates them into the client's
-  language (step 2), and "In my language" checks the translation. The spec says the AI translates into the client's
-  language: the client still gets their language, and the sheet never mixes two languages.
+  language (step 2; since 2026-12-14, the language picked in «🌐 Язык PDF»), and "In my language" checks the
+  translation. The spec says the AI translates into the client's language: the client still gets their language, and
+  the sheet never mixes two languages.
 - **The AI's lines are added after the lines already on the sheet.** Nothing is replaced: the task's line stays (✕
   removes it if the voice already says the same work).
 - **Prices said → straight onto the sheet**, with "Lines added: N · Undo".

@@ -1,10 +1,10 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-14 (on the site, 83d7bd4: Settings folded to its headings. Before, a82f7e0: «📄 Создать отчёт»
-on the Money screen and ⚙️ on every tab, the server too. On the site, 9240f4f: «Оплатить до» with every status and as
-one tappable day. Before, d316c4c: the Clients chips, the status buttons in «To check», «Loading…», the search field,
-the calendar's gap; 79cb878: the address goes with the person, «Добавить новый адрес клиенту?», «💵 Запросить
-оплату»).
+Last updated: 2026-12-14 (not on the site yet: «🌐 Язык PDF» on the sheet, English unless changed, the server too. On
+the site, 83d7bd4: Settings folded to its headings. Before, a82f7e0: «📄 Создать отчёт» on the Money screen and ⚙️ on
+every tab, the server too. On the site, 9240f4f: «Оплатить до» with every status and as one tappable day. Before,
+d316c4c: the Clients chips, the status buttons in «To check», «Loading…», the search field, the calendar's gap;
+79cb878: the address goes with the person, «Добавить новый адрес клиенту?», «💵 Запросить оплату»).
 Update this file at the end of every session.
 
 ## Status
@@ -513,6 +513,16 @@ with ▾ / ▴, the block under it after a tap) holds Язык приложен�
 and «Сохранить», a second tap folds it; the language and the signature open too. Pushed on the owner's "Да": the
 site's deploy succeeded and its script is new.
 
+**2026-12-14, «🌐 Язык PDF»** (local, not pushed yet; the server changed, no database update; `docs/decisions.md`).
+The owner's open question (the PDF went out in the client's language, while documents may need the country's
+language, and the setting was hard to find), then: "Да, пусть будет строчка язык PDF. По умолчанию английский
+выбран". On «Смета» / «Счёт», right above «📄 Отправить PDF»: «🌐 Язык PDF  English ▾»; a tap opens `askChoice` with
+the five languages (the picked one ✓, the client's own marked «Язык клиента»). `lib/pdf-lang.ts` (+ test); the
+server's PDF takes `lang=` (`tests/test_entry_pdf.py`); the top of the sheet now shows only «№ EST-…». The new-client
+form says just «Язык клиента» (no more «для напоминаний и документов»). Checked in the demo with Иван (Russian card):
+English by default (ESTIMATE), Русский → СМЕТА, «На моём языке» says the client gets English; the invoice tab and a
+computer screen look right.
+
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
    - It adds the new `entries` table.
@@ -578,6 +588,10 @@ site's deploy succeeded and its script is new.
      ✓ Оплачено; tap "Скрыть" to fold. No «Напомнить всем».
    - 📨 Напомнить → the list: SMS, WhatsApp (and Email if the client has one) open with the number and the text;
      "Другое…" → the share window (Telegram…) with the text. A client with two late debts: one message for both.
+21. **Test «🌐 Язык PDF»** (after the push):
+   - A task with a client → «Смета» → right above «📄 Отправить PDF»: «🌐 Язык PDF  English ▾». «📄 Отправить
+     PDF»: the PDF is in English.
+   - Tap the row → choose the client's language (marked «Язык клиента») → «📄 Отправить PDF»: the PDF is in it.
 20. **Test Settings** (on the site now): ⚙️ → only the headings; a tap opens a block, another tap folds it.
 19. **Test «📄 Создать отчёт» and ⚙️** (on the site now):
    - Деньги → «📄 Создать отчёт» at the bottom → tick what goes in, set «С» / «По» → PDF: «✓ Отчёт готов» →
@@ -623,8 +637,9 @@ site's deploy succeeded and its script is new.
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. The owner's test of items 20 (Settings folded; on the site, 83d7bd4), 19 («📄 Создать отчёт», ⚙️; a82f7e0), 18
-   («Оплатить до»), 17 and 16; ask how a card with no address felt (the owner: "посмотрю, разберемся").
+0. The owner's test of items 21 («🌐 Язык PDF»; after the push), 20 (Settings folded; on the site, 83d7bd4), 19
+   («📄 Создать отчёт», ⚙️; a82f7e0), 18 («Оплатить до»), 17 and 16; ask how a card with no address felt (the
+   owner: "посмотрю, разберемся").
    The owner's test on the iPhone of items 15 («💵 Запросить оплату», the gentler reminder), 14 («Куда ехать»), 13
    (the main buttons at the bottom, the status filling the row) and 12 (the Money tab: Получено / Заработано, «Мне
    должны» folds, «Напомнить» with the list: does Messages / WhatsApp / the share window open with the text?).
@@ -678,17 +693,9 @@ site's deploy succeeded and its script is new.
    - the site's name (the browser tab and the phone's home screen) is still "Polyglot Invoice" (`web/app.json`,
      `web/public/manifest.json`). Should it become "Блокнот мастера" / "Handyman's Notebook"?
    - should invoice numbers continue the owner's own numbering (typed once), instead of starting at INV-0001?
-4. **Open question: the language of the estimate / invoice PDF** (owner, 2026-12-14; to think through, nothing built):
-   "Отправка того же инвойса происходит на языке, выбранном в клиенте… для документации требуется язык как бы
-   страны, где это происходит… И это не очевидно, где эта настройка находится… один из тех, которые приходят в
-   голову, на английском отправлять и на русском, либо сделать эту настройку более очевидной… Пока не знаю точно,
-   но нам определенно надо будет об этом думать".
-   - Now: the PDF is in the client card's «Язык клиента» (else the old `doc_language`, else English). The card's
-     hint says only «На этом языке уходят напоминания»; the sheet shows «Язык PDF: …» but can't change it.
-   - The options Claude gave: (1) «Язык PDF» on the sheet becomes a button (English or the client's language, for
-     this document), seen right before «📄 Отправить PDF», no extra step (Claude's advice); (2) one PDF in two
-     languages; (3) two PDFs; (4) documents always in English, messages in the client's language. Whichever: the
-     card's hint should say that documents go in that language too.
+4. **Decided 2026-12-14: the language of the estimate / invoice PDF.** The owner's open question, then "Да, пусть
+   будет строчка язык PDF. По умолчанию английский выбран": built (the status, «🌐 Язык PDF»; item 21). If the owner
+   later wants the PDF in two languages, or the choice remembered for a client, ask first.
 
 ## How to run it on the PC
 - **Server:** `cd C:\polyglot-invoice\server`, then

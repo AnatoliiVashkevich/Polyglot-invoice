@@ -81,6 +81,20 @@ def test_in_my_language_shows_what_the_client_reads_translated_back(api, made, t
     assert len(translator) == 2                                        # both remembered
 
 
+def test_the_pdf_is_in_the_language_picked_on_the_sheet(api, made, translator):
+    """Owner, 2026-12-14: «Язык PDF» on the sheet, English unless changed: the client's language doesn't pick it."""
+    cid = new_client(api, preferred_language="ru")["id"]
+    e = new_entry(api, client_id=cid, lines=LINES[:1])
+    r = api.get(f"/api/entries/{e['id']}/pdf", params={"doc": "invoice", "lang": "en"})
+    assert 'filename="INV-0001-EN.pdf"' in r.headers["content-disposition"]
+    assert made[-1]["lang"] == "en" and made[-1]["item"]["lines"][0]["text"] == "[en] Замена смесителя"
+    # "In my language" checks the language picked, not the client's
+    api.get(f"/api/entries/{e['id']}/pdf", params={"doc": "invoice", "lang": "es", "check": "ru"})
+    assert translator == [("en", ["Замена смесителя"]), ("es", ["Замена смесителя"]), ("ru", ["[es] Замена смесителя"])]
+    assert made[-1]["lang"] == "ru" and made[-1]["item"]["lines"][0]["text"] == "[ru] [es] Замена смесителя"
+    assert api.get(f"/api/entries/{e['id']}/pdf", params={"doc": "invoice", "lang": "fr"}).status_code == 422
+
+
 def test_without_the_ai_the_pdf_keeps_the_users_words_and_says_so(api, made):
     cid = new_client(api, preferred_language="es")["id"]
     e = new_entry(api, client_id=cid, lines=LINES)

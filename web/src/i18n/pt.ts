@@ -33,7 +33,6 @@ const pt: Record<string, string> = {
   "Clients owe me": "Me devem",
   "Clients owe you {amount}": "Seus clientes devem {amount}",
   "Client’s language": "Idioma do cliente",
-  "Client’s language (for reminders and documents)": "Idioma do cliente (para lembretes e documentos)",
   "Close": "Fechar",
   "Continue with Google": "Continuar com o Google",
   "Copied. Paste it into a message to the client.": "Copiado. Cole em uma mensagem para o cliente.",
@@ -508,5 +507,6 @@ const pt: Record<string, string> = {
   "Send or save": "Enviar ou salvar",
   "The report is in your Downloads.": "O relatório está em Downloads.",
   "Could not make the report. Please try again.": "Não foi possível criar o relatório. Tente novamente.",
+  "PDF language": "Idioma do PDF",
 };
 export default pt;

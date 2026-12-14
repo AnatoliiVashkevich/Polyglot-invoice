@@ -10,17 +10,18 @@ import { showToast } from '@/components/toast';
 import { t, type Lang } from '@/i18n';
 import { API_URL, freshToken } from '@/lib/api';
 import { docLetter, type ClientLang, type DocKind } from '@/lib/client-words';
+import { pdfQuery } from '@/lib/pdf-lang';
 import { gmailUrl, mailtoUrl, openUrl, whatsappUrl } from '@/lib/web-links';
 import { fetchFileWith, fileNameOf, saveFile } from '@/lib/web-download';
 import { sendWays } from '@/lib/web-send';
 
 export type PdfFile = { uri: string; blob: Blob; name: string; translated: boolean };
 
-/** The PDF in the client's language; check = my language ("In my language": what the client reads, translated back). */
-export async function downloadEntryPdf(id: string, doc: DocKind, check?: Lang): Promise<PdfFile> {
+/** The PDF in `lang`, the language picked on the sheet (lib/pdf-lang.ts); check = my language ("In my language":
+ * what the client reads, translated back). */
+export async function downloadEntryPdf(id: string, doc: DocKind, lang: ClientLang, check?: Lang): Promise<PdfFile> {
   const token = await freshToken();
-  const query = `doc=${doc}${check ? `&check=${check}` : ''}`;
-  const { blob: raw, headers } = await fetchFileWith(`${API_URL}/api/entries/${id}/pdf?${query}`, token);
+  const { blob: raw, headers } = await fetchFileWith(`${API_URL}/api/entries/${id}/pdf?${pdfQuery(doc, lang, check)}`, token);
   const blob = raw.type === 'application/pdf' ? raw : new Blob([raw], { type: 'application/pdf' });
   return {
     uri: URL.createObjectURL(blob),
@@ -36,7 +37,7 @@ export type SendTo = {
   kind: DocKind;
   number: string;
   total: number;
-  lang: ClientLang;
+  lang: ClientLang; // the letter's language: the client's (the PDF's own is picked on the sheet)
   clientName: string;
   email: string;
   phone: string;

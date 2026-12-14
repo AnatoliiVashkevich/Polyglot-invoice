@@ -34,7 +34,6 @@ const es: Record<string, string> = {
   "Clients owe me": "Me deben",
   "Clients owe you {amount}": "Tus clientes te deben {amount}",
   "Client’s language": "Idioma del cliente",
-  "Client’s language (for reminders and documents)": "Idioma del cliente (para recordatorios y documentos)",
   "Close": "Cerrar",
   "Continue with Google": "Continuar con Google",
   "Copied. Paste it into a message to the client.": "Copiado. Pégalo en un mensaje al cliente.",
@@ -509,5 +508,6 @@ const es: Record<string, string> = {
   "Send or save": "Enviar o guardar",
   "The report is in your Downloads.": "El informe está en Descargas.",
   "Could not make the report. Please try again.": "No se pudo crear el informe. Inténtelo de nuevo.",
+  "PDF language": "Idioma del PDF",
 };
 export default es;

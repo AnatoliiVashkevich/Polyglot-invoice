@@ -96,7 +96,7 @@ export function ClientPicker({
               <Field label={t('Name')} value={form.name} onChangeText={(name) => setForm({ ...form, name })} autoCapitalize="words" autoFocus />
               <Field label={t('Phone')} value={form.phone} onChangeText={(phone) => setForm({ ...form, phone })} keyboardType="phone-pad" />
               <Field label={t('Address')} value={form.address} onChangeText={(address) => setForm({ ...form, address })} />
-              <Text style={[styles.label, { color: colors.muted }]}>{t('Client’s language (for reminders and documents)')}</Text>
+              <Text style={[styles.label, { color: colors.muted }]}>{t('Client’s language')}</Text>
               <View style={styles.chips}>
                 {(Object.keys(LANGUAGES) as Lang[]).map((l) => (
                   <Chip key={l} label={LANGUAGES[l]} active={form.preferred_language === l} onPress={() => setForm({ ...form, preferred_language: form.preferred_language === l ? '' : l })} />

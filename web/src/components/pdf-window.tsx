@@ -1,5 +1,6 @@
 // 📄 The PDF window, opened from the sheet (the entry is saved first):
-//   "Send PDF"       → the PDF in the client's language, and "Send" at the bottom (lib/entry-pdf.ts)
+//   "Send PDF"       → the PDF in the language picked on the sheet (lib/pdf-lang.ts), and "Send" at the bottom
+//                      (lib/entry-pdf.ts)
 //   "In my language" → what the client reads, translated back into the user's language, to check it (nothing to send)
 // The pages fit the screen's width (components/pdf-pages.tsx). Closing it frees the PDF from memory.
 import { useEffect, useRef, useState } from 'react';
@@ -10,12 +11,13 @@ import { BigButton } from '@/components/form';
 import { PdfPages } from '@/components/pdf-pages';
 import { Modal } from '@/components/web-modal';
 import { LANGUAGES, t, type Lang } from '@/i18n';
-import type { DocKind } from '@/lib/client-words';
+import type { ClientLang, DocKind } from '@/lib/client-words';
 import { downloadEntryPdf, sendPdf, type PdfFile, type SendTo } from '@/lib/entry-pdf';
 import { openUrl } from '@/lib/web-links';
 import { radius, SOFT_YELLOW, useColors } from '@/theme';
 
-export type PdfAsk = { id: string; doc: DocKind; check: boolean };
+/** lang: the PDF's language, picked on the sheet. */
+export type PdfAsk = { id: string; doc: DocKind; lang: ClientLang; check: boolean };
 
 export function PdfWindow({
   ask,
@@ -48,7 +50,7 @@ export function PdfWindow({
     if (!ask) return;
     let alive = true;
     let made: PdfFile | null = null;
-    downloadEntryPdf(ask.id, ask.doc, ask.check ? myLang : undefined)
+    downloadEntryPdf(ask.id, ask.doc, ask.lang, ask.check ? myLang : undefined)
       .then((f) => {
         made = f;
         if (!alive) return URL.revokeObjectURL(f.uri);
@@ -75,7 +77,8 @@ export function PdfWindow({
   };
 
   const docName = ask?.doc === 'estimate' ? t('Estimate') : t('Invoice');
-  const shownLang = ask?.check ? myLang : sendTo.lang;
+  const pdfLang = ask?.lang ?? 'en';
+  const shownLang = ask?.check ? myLang : pdfLang;
 
   return (
     <Modal visible={!!ask} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
@@ -91,7 +94,7 @@ export function PdfWindow({
 
         {ask?.check && (
           <Text style={[styles.note, { color: colors.muted }]}>
-            {t('What the client reads, in your language. The client gets it in {language}.', { language: LANGUAGES[sendTo.lang] })}
+            {t('What the client reads, in your language. The client gets it in {language}.', { language: LANGUAGES[pdfLang] })}
           </Text>
         )}
         {file && !file.translated && (
