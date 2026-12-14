@@ -1,8 +1,8 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-14 (NOT on the site yet, to push on the owner's word: the address goes with the person,
-«Добавить новый адрес клиенту?», «💵 Запросить оплату» with every status but paid. On the site, 472b3a9: «💵
-Запросить оплату» and a gentler reminder; the task's «Куда ехать»; the task's status fills the bottom row).
+Last updated: 2026-12-14 (on the site, 79cb878: the address goes with the person, «Добавить новый адрес
+клиенту?», «💵 Запросить оплату» with every status but paid. Before, 472b3a9: «💵 Запросить оплату» and a gentler
+reminder; the task's «Куда ехать»; the task's status fills the bottom row).
 Update this file at the end of every session.
 
 ## Status
@@ -437,8 +437,11 @@ The site's `entry-*.js` has "Request payment", "Add the client we go to", "Who d
 (`>6?124:100`); the server's `openapi.json` has `/api/ai/translate`, `site_client_id` in `/api/entries` and in
 `EntryFields`. Not checked: the real database's new column (only the owner's own data shows it).
 
-**2026-12-14, after the owner's test on the site: the address goes with the person** (`docs/decisions.md`; NOT
-pushed yet, no database update needed). The owner: "не вижу запросить оплату кнопки"; the address stayed the old
+**2026-12-14, after the owner's test on the site: the address goes with the person** (`docs/decisions.md`; no
+database update needed). Pushed (79cb878) on the owner's "Da": Render said success, and the site's `entry-*.js` has
+the new texts («Добавить новый адрес клиенту?», «Сначала выберите клиента.», «Сначала впишите сумму.»). During the
+push the owner wrote "Стоп… Если в карточке человека адрес не вписанный", then "Ладно, делаю как сделаю, посмотрю,
+разберемся": ask how the card with no address felt after their test. The owner: "не вижу запросить оплату кнопки"; the address stayed the old
 client's after «Изменить», and the added person's after ✕ Убрать; "Если даже я вручную забил этот адрес и потом
 выбрал клиента, один хрен"; a new address typed by hand → «Добавить новый адрес клиенту?» first.
 - `lib/client-tools.ts`: `addressAfterPick` (the address on the card of the person we go to), `isNewAddress`,
@@ -518,12 +521,12 @@ client's after «Изменить», and the added person's after ✕ Убрат
      ✓ Оплачено; tap "Скрыть" to fold. No «Напомнить всем».
    - 📨 Напомнить → the list: SMS, WhatsApp (and Email if the client has one) open with the number and the text;
      "Другое…" → the share window (Telegram…) with the text. A client with two late debts: one message for both.
-16. **Test the address and the new address question** (after the push):
+16. **Test the address and the new address question** (on the site now):
    - A new task → «Выбрать клиента» → someone → «Изменить» → another: the address is the new client's, even if you
      typed one first.
    - «＋ Добавить, к кому едем» → someone → ✕ Убрать: the address is the payer's again.
    - Type a new address → Сохранить → «Добавить новый адрес клиенту?» → «Добавить»: it is on the client's page.
-15. **Test «💵 Запросить оплату» and the reminder** (on the site now; after the push, in a new task too):
+15. **Test «💵 Запросить оплату» and the reminder** (on the site now; in a new task too):
    - A task with a client and an amount → status «Жду оплату» → «Деньги» → «💵 Запросить оплату» → SMS / WhatsApp
      open with the message (the work, «Стоимость работ», «Пожалуйста, оплатите до…», how to pay). For a client with
      another language the whole message is in that language.
@@ -548,9 +551,9 @@ client's after «Изменить», and the added person's after ✕ Убрат
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. Push on the owner's word (no database update needed): the address goes with the person, «Добавить новый адрес
-   клиенту?», and «💵 Запросить оплату» with every status but paid (the owner's report of 2026-12-14). Then their
-   test of item 16.
+0. The owner's test of item 16 (on the site, 79cb878): the address goes with the person, «Добавить новый адрес
+   клиенту?», and «💵 Запросить оплату» with every status but paid (the owner's report of 2026-12-14). Ask how a
+   card with no address felt (the owner: "посмотрю, разберемся").
    The owner's test on the iPhone of items 15 («💵 Запросить оплату», the gentler reminder), 14 («Куда ехать»), 13
    (the main buttons at the bottom, the status filling the row) and 12 (the Money tab: Получено / Заработано, «Мне
    должны» folds, «Напомнить» with the list: does Messages / WhatsApp / the share window open with the text?).
