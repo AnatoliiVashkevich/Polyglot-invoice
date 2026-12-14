@@ -1,6 +1,6 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-14 (NOT on the site yet: «📄 Создать отчёт» on the Money screen and ⚙️ on every tab, the server
+Last updated: 2026-12-14 (on the site, a82f7e0: «📄 Создать отчёт» on the Money screen and ⚙️ on every tab, the server
 too. On the site, 9240f4f: «Оплатить до» with every status and as one tappable day. Before, d316c4c: the Clients
 chips, the status buttons in «To check», «Loading…», the search field, the calendar's gap; 79cb878: the address goes
 with the person, «Добавить новый адрес клиенту?», «💵 Запросить оплату»).
@@ -494,14 +494,16 @@ saved (2026-12-25), a new task says «Выбрать дату», a late debt is 
 a real iPhone: the owner's test (item 18). Pushed on the owner's "Великолепно"; both Render deploys succeeded, the
 site's script has «Выбрать дату» and no «Через неделю», the server answers (401 without sign-in).
 
-**2026-12-14, «📄 Создать отчёт» and ⚙️ on every tab** (step 5 of `docs/PLAN.md`; NOT pushed yet; the server changed,
-no database update; `docs/decisions.md`). Money has the main button at the bottom like the other tabs; it opens
-`components/report-window.tsx`: ticks (`lib/report-rules.ts`), «С» / «По» as `DayField` with the year, PDF / Excel /
-CSV. The file comes from `GET /api/report` (`server/app_report.py`, `tests/test_report.py`: the parts, the period,
-the statuses, only my own rows, Excel's sheets in Russian, PDF). The gear is `components/settings-gear.tsx` on the
-four tabs. Checked in the demo: the window, the ticks, nothing ticked → «Выберите, что войдёт в отчёт.» and dim
-buttons, PDF → «✓ Отчёт готов» → «📤 Отправить или сохранить»; on a computer Excel goes to Downloads; the PDF, the
+**2026-12-14, «📄 Создать отчёт» and ⚙️ on every tab** (step 5 of `docs/PLAN.md`; on the site, a82f7e0; the server
+changed, no database update; `docs/decisions.md`). Money has the main button at the bottom like the other tabs; it
+opens `components/report-window.tsx`: ticks (`lib/report-rules.ts`), «С» / «По» as `DayField` with the year, PDF /
+Excel / CSV. The file comes from `GET /api/report` (`server/app_report.py`, `tests/test_report.py`: the parts, the
+period, the statuses, only my own rows, Excel's sheets in Russian, PDF). The gear is `components/settings-gear.tsx`
+on the four tabs. Checked in the demo: the window, the ticks, nothing ticked → «Выберите, что войдёт в отчёт.» and
+dim buttons, PDF → «✓ Отчёт готов» → «📤 Отправить или сохранить»; on a computer Excel goes to Downloads; the PDF, the
 Excel and the CSV look right (Russian). The share window itself only a real iPhone shows: the owner's test (item 19).
+Pushed on the owner's "Да": both Render deploys succeeded, the site's script has «Создать отчёт», `/api/report`
+answers 401 without sign-in.
 
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
@@ -568,7 +570,7 @@ Excel and the CSV look right (Russian). The share window itself only a real iPho
      ✓ Оплачено; tap "Скрыть" to fold. No «Напомнить всем».
    - 📨 Напомнить → the list: SMS, WhatsApp (and Email if the client has one) open with the number and the text;
      "Другое…" → the share window (Telegram…) with the text. A client with two late debts: one message for both.
-19. **Test «📄 Создать отчёт» and ⚙️** (NOT on the site yet):
+19. **Test «📄 Создать отчёт» and ⚙️** (on the site now):
    - Деньги → «📄 Создать отчёт» at the bottom → tick what goes in, set «С» / «По» → PDF: «✓ Отчёт готов» →
      «📤 Отправить или сохранить» → e.g. Mail or «Сохранить в Файлы». Try Excel and CSV too.
    - ⚙️ at the top right of every tab opens the settings.
@@ -612,9 +614,8 @@ Excel and the CSV look right (Russian). The share window itself only a real iPho
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. Push on the owner's word (the server too; no database update): «📄 Создать отчёт» and ⚙️ on every tab. Then
-   their test of items 19, 18 («Оплатить до», on the site, 9240f4f), 17 and 16; ask how a card with no address felt
-   (the owner: "посмотрю, разберемся").
+0. The owner's test of items 19 («📄 Создать отчёт», ⚙️; on the site, a82f7e0), 18 («Оплатить до»), 17 and 16; ask
+   how a card with no address felt (the owner: "посмотрю, разберемся").
    The owner's test on the iPhone of items 15 («💵 Запросить оплату», the gentler reminder), 14 («Куда ехать»), 13
    (the main buttons at the bottom, the status filling the row) and 12 (the Money tab: Получено / Заработано, «Мне
    должны» folds, «Напомнить» with the list: does Messages / WhatsApp / the share window open with the text?).
