@@ -1,8 +1,8 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-14 (NOT on the site yet, to push on the owner's word: the Clients chips, the status button
-in «To check», «Loading…» on every tab's first load, the search field's height, the calendar's gap. On the site,
-79cb878: the address goes with the person, «Добавить новый адрес клиенту?», «💵 Запросить оплату» for all but paid).
+Last updated: 2026-12-14 (on the site, d316c4c: the Clients chips, the status buttons in «To check», «Loading…» on
+every tab's first load, the search field's height, the calendar's gap. Before, 79cb878: the address goes with the
+person, «Добавить новый адрес клиенту?», «💵 Запросить оплату» for all but paid).
 Update this file at the end of every session.
 
 ## Status
@@ -457,7 +457,9 @@ client's after «Изменить», and the added person's after ✕ Убрат
   and Maria's card has it; an old task saved again doesn't ask; a late task has the button and «📨 Напомнить» (166
   web tests, types, lint; 144 server). Not checked: a real iPhone.
 
-**2026-12-14, the owner's next screenshots (NOT pushed yet; no database update; the server changed):**
+**2026-12-14, the owner's next screenshots** (pushed, d316c4c, on the owner's "давай"; no database update; Render
+said success for the site and the server, and the site's `entry-*.js` has «Awaiting payment», «Payment overdue»,
+«Saved: {status}»):
 - "Отступы" (the calendar): the open «To check» list sat on the weekday row. Now 12 px under it, open or not
   (`app/(tabs)/index.tsx`, 0ea226b).
 - The Clients tab: «Clients owe you $400» → chips «Ожидаю оплаты $…», «Оплата просрочена $…», «Запланировано»
@@ -542,7 +544,7 @@ client's after «Изменить», and the added person's after ✕ Убрат
      ✓ Оплачено; tap "Скрыть" to fold. No «Напомнить всем».
    - 📨 Напомнить → the list: SMS, WhatsApp (and Email if the client has one) open with the number and the text;
      "Другое…" → the share window (Telegram…) with the text. A client with two late debts: one message for both.
-17. **Test the latest changes** (after the push; the server changes too, no database update):
+17. **Test the latest changes** (on the site now):
    - Clients: the chips «Ожидаю оплаты $…», «Оплата просрочена $…», «Запланировано» filter the list; the search
      field is as tall as in Claude's picture.
    - Calendar → «To check» → a passed job: «📅 Запланировано ▾» → choose → saved, «Отменить» brings it back. A late
@@ -578,8 +580,8 @@ client's after «Изменить», and the added person's after ✕ Убрат
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. Push on the owner's word (the server changed too; no database update): item 17. Then their test of items 17 and
-   16; ask how a card with no address felt (the owner: "посмотрю, разберемся").
+0. The owner's test of items 17 and 16 (on the site, d316c4c); ask how a card with no address felt (the owner:
+   "посмотрю, разберемся").
    The owner's test on the iPhone of items 15 («💵 Запросить оплату», the gentler reminder), 14 («Куда ехать»), 13
    (the main buttons at the bottom, the status filling the row) and 12 (the Money tab: Получено / Заработано, «Мне
    должны» folds, «Напомнить» with the list: does Messages / WhatsApp / the share window open with the text?).
