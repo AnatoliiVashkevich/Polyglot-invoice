@@ -377,7 +377,7 @@ const styles = StyleSheet.create({
   section: { fontSize: 12, fontWeight: '700', letterSpacing: 0.6, marginTop: 6 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   text: { minHeight: 70, borderRadius: radius.md, borderWidth: 1, padding: 12, fontSize: 16, textAlignVertical: 'top' },
-  search: { marginHorizontal: 16, height: 46, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: 14, fontSize: 17 },
+  search: { flexShrink: 0, marginHorizontal: 16, height: 46, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: 14, fontSize: 17 },
   error: { color: '#E5484D', fontSize: 14, fontWeight: '600' },
   big: { flex: 1, backgroundColor: '#000' },
   bigBar: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between' },

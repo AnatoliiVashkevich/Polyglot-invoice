@@ -1,13 +1,13 @@
 // SETTINGS (the ⚙️ on the Calendar): the app's language; your business (the name, phone, email, address and how
 // clients pay you: reminders and documents show them) and ✍️ your signature for documents; Sign out.
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BigButton, Chip, Field } from '@/components/form';
 import { SignatureCard } from '@/components/signature-card';
-import { showToast } from '@/components/toast';
+import { showToast, whileBusy } from '@/components/toast';
 import { language, LANGUAGES, setLanguage, t, type Lang } from '@/i18n';
 import { Alert } from '@/lib/alert-queue';
 import { useAuth } from '@/lib/auth';
@@ -27,10 +27,15 @@ export default function SettingsScreen() {
   const [error, setError] = useState('');
   const { signOut } = useAuth();
 
+  // the «Loading…» card while there is nothing to show yet, as on Clients (owner, 2026-12-14: a server waking up takes
+  // a minute, and the calendar stood empty: "надо… плашечку показывать… И на других страницах проверь")
+  const loaded = useRef(false);
   useFocusEffect(
     useCallback(() => {
-      fetchSettings()
+      const asked = fetchSettings();
+      (loaded.current ? asked : whileBusy(asked))
         .then((s) => {
+          loaded.current = true;
           setSettings(s);
           setForm(formOf(s));
         })

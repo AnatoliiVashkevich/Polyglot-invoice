@@ -3,13 +3,14 @@
 // from photos», «📄 Choose a file (PDF)» and «✏️ Type it in by hand» for an expense without a receipt (owner,
 // 2026-12-13). Under it, the list of a period with its total.
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { askChoice } from '@/components/choice-host';
 import { BigButton, Chip } from '@/components/form';
 import { MainBar } from '@/components/main-bar';
+import { whileBusy } from '@/components/toast';
 import { useReloadOnChange } from '@/components/use-fresh';
 import { locale, t } from '@/i18n';
 import { Alert } from '@/lib/alert-queue';
@@ -33,10 +34,15 @@ export default function ExpensesScreen() {
   const [error, setError] = useState('');
 
   useEffect(() => tabOpened('expenses'), []);
+  // the «Loading…» card while there is nothing to show yet, as on Clients (owner, 2026-12-14: a server waking up takes
+  // a minute, and the calendar stood empty: "надо… плашечку показывать… И на других страницах проверь")
+  const loaded = useRef(rows !== null);
   const load = useCallback(() => {
     const { start, end } = periodRange(period, todayIso());
-    fetchExpenses(start, end)
+    const asked = fetchExpenses(start, end);
+    (loaded.current ? asked : whileBusy(asked))
       .then((r) => {
+        loaded.current = true;
         setRows(r);
         setError('');
         preloadTabs(); // the first screen has its data: the other tabs now, quietly

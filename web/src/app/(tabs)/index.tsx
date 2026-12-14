@@ -11,6 +11,7 @@ import { MonthPager, type DayMark, type MonthPagerHandle } from '@/components/ca
 import { EntryRow } from '@/components/entry-row';
 import { BigButton, Chip } from '@/components/form';
 import { MainBar } from '@/components/main-bar';
+import { whileBusy } from '@/components/toast';
 import { useEntryNews, useReloadOnChange } from '@/components/use-fresh';
 import { locale, t } from '@/i18n';
 import { passesFilter, periodDays, periodSections, type CalendarFilter, type CalendarPeriod } from '@/lib/calendar-period';
@@ -56,10 +57,15 @@ export default function CalendarScreen() {
   const [period, setPeriod] = useState<CalendarPeriod>('day');
   const [filter, setFilter] = useState<CalendarFilter>('');
 
+  // the «Loading…» card while there is nothing to show yet, as on Clients (owner, 2026-12-14: a server waking up takes
+  // a minute, and the calendar stood empty: "надо… плашечку показывать… И на других страницах проверь")
+  const loaded = useRef(entries.length > 0);
   const load = useCallback((m: string) => {
     const { start, end } = threeMonthRange(m);
-    fetchEntries(start, end)
+    const asked = fetchEntries(start, end);
+    (loaded.current ? asked : whileBusy(asked))
       .then((rows) => {
+        loaded.current = true;
         setEntries(rows);
         setError('');
         preloadTabs(); // the first screen has its data: the other tabs now, quietly

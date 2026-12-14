@@ -4,14 +4,14 @@
 // gone: its window showed the same list again). Below: the totals for any period, Received (by the day paid), Spent
 // (expenses) and Earned = Received − Spent (owner, 2026-12-13), and the payments of that period.
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import DateTimePicker from '@/components/date-field';
 import { EntryRow, lookText } from '@/components/entry-row';
 import { Chip } from '@/components/form';
-import { showToast } from '@/components/toast';
+import { showToast, whileBusy } from '@/components/toast';
 import { useDesktop } from '@/components/use-desktop';
 import { useEntryNews, useReloadOnChange } from '@/components/use-fresh';
 import { locale, t } from '@/i18n';
@@ -39,9 +39,14 @@ export default function MoneyScreenView() {
   const [error, setError] = useState('');
   const [showDebts, setShowDebts] = useState(false); // «Мне должны» stays folded until tapped (owner, 2026-12-13)
 
+  // the «Loading…» card while there is nothing to show yet, as on Clients (owner, 2026-12-14: a server waking up takes
+  // a minute, and the calendar stood empty: "надо… плашечку показывать… И на других страницах проверь")
+  const loaded = useRef(data !== null);
   const load = useCallback(() => {
-    fetchMoney(period.start, period.end)
+    const asked = fetchMoney(period.start, period.end);
+    (loaded.current ? asked : whileBusy(asked))
       .then((d) => {
+        loaded.current = true;
         setData(d);
         setError('');
         preloadTabs(); // the first screen has its data: the other tabs now, quietly
