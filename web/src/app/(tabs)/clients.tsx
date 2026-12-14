@@ -2,6 +2,7 @@
 // phone, and what they owe (red when late). Tap → the client's page. ＋ New client.
 // On top, chips like the calendar's (owner, 2026-12-14): «Ожидаю оплаты $…», «Оплата просрочена $…», «Запланировано».
 // A tap shows only those clients (with what they owe there); tapped again: everyone.
+// Opened from another tab: no chip, an empty search, the top of the list (lib/tab-opening.ts).
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -12,6 +13,7 @@ import { MainBar } from '@/components/main-bar';
 import { SettingsGear } from '@/components/settings-gear';
 import { whileBusy } from '@/components/toast';
 import { useReloadOnChange } from '@/components/use-fresh';
+import { useTabOpening } from '@/components/use-tab-opening';
 import { t } from '@/i18n';
 import { chipSum, inChip, matches, owedIn, type MoneyChip } from '@/lib/client-tools';
 import { fetchClients, knownClients, type Client } from '@/lib/clients';
@@ -28,6 +30,15 @@ export default function ClientsScreen() {
   const [query, setQuery] = useState('');
   const [chip, setChip] = useState<MoneyChip>('');
   const pickChip = (c: MoneyChip) => setChip((now) => (now === c ? '' : c)); // tapped again: everyone
+  const list = useRef<FlatList<Client>>(null);
+  useTabOpening(
+    'clients',
+    useCallback(() => {
+      setQuery('');
+      setChip('');
+    }, []),
+    useCallback(() => list.current?.scrollToOffset({ offset: 0, animated: false }), []),
+  );
 
   // the loader card only while there is nothing to show; coming back to the tab updates the list quietly
   const loaded = useRef(clients !== null);
@@ -87,6 +98,7 @@ export default function ClientsScreen() {
       />
 
       <FlatList
+        ref={list}
         data={shown}
         keyExtractor={(c) => c.id}
         keyboardShouldPersistTaps="handled"

@@ -3,9 +3,13 @@
 // the closed ones (owner, 2026-12-13). ＋ New entry for the chosen day. On top, the loose ends: entries whose day
 // passed with no money marked ("Were you there?") and late payments; a tap shows them. ⚙️ Settings at the top right,
 // as on every tab (components/settings-gear.tsx).
+// The list starts with the whole month (owner, 2026-12-14: "по умолчанию… месяц"), the newest days first, and the day
+// tapped on top (lib/calendar-period.ts). Opened from another tab, it starts again from this month, today, the whole
+// month and no filter, at the top (lib/tab-opening.ts); coming back from a task keeps the day, the period and the
+// filter.
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MonthPager, type DayMark, type MonthPagerHandle } from '@/components/calendar/month-pager';
@@ -16,6 +20,7 @@ import { SettingsGear } from '@/components/settings-gear';
 import { askStatus, STATUS_ICON, statusName } from '@/components/status-choice';
 import { showToast, whileBusy } from '@/components/toast';
 import { useEntryNews, useReloadOnChange } from '@/components/use-fresh';
+import { useTabOpening } from '@/components/use-tab-opening';
 import { locale, t } from '@/i18n';
 import { passesFilter, periodDays, periodSections, type CalendarFilter, type CalendarPeriod } from '@/lib/calendar-period';
 import { addMonths, capitalize, formatDay, formatMonth, formatRange, formatShort, monthOf, todayIso, weekdayNames } from '@/lib/dates';
@@ -44,6 +49,7 @@ export default function CalendarScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const pager = useRef<MonthPagerHandle>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   const today = todayIso();
   const [month, setMonth] = useState(monthOf(today));
   const [day, setDay] = useState(today);
@@ -57,7 +63,7 @@ export default function CalendarScreen() {
   const [error, setError] = useState('');
   const [width, setWidth] = useState(0);
   // the list under the calendar: the chosen day, its week or the whole month, and the filter (owner, 2026-12-13)
-  const [period, setPeriod] = useState<CalendarPeriod>('day');
+  const [period, setPeriod] = useState<CalendarPeriod>('month'); // owner, 2026-12-14: the month by default
   const [filter, setFilter] = useState<CalendarFilter>('');
 
   // the «Loading…» card while there is nothing to show yet, as on Clients (owner, 2026-12-14: a server waking up takes
@@ -80,6 +86,23 @@ export default function CalendarScreen() {
   }, []);
 
   useEffect(() => tabOpened('calendar'), []);
+
+  // opened from another tab: this month, today, the whole month, no filter, «To check» folded, at the top (owner,
+  // 2026-12-14: "состояние страницы давай не сохранять… всегда в верхней части… по умолчанию выбранные фильтры")
+  const reset = useCallback(() => {
+    const now = todayIso();
+    const { start, end } = threeMonthRange(monthOf(now));
+    const known = knownEntries(start, end);
+    if (known) setEntries(known);
+    setMonth(monthOf(now));
+    setDay(now);
+    setPeriod('month');
+    setFilter('');
+    setShowLoose(false);
+    pager.current?.showMonth(monthOf(now));
+  }, []);
+  const toTop = useCallback(() => scroll.current?.scrollTo({ y: 0, animated: false }), []);
+  useTabOpening('index', reset, toTop);
 
   // coming back from an entry: the month and the loose ends are read again
   useFocusEffect(
@@ -108,7 +131,7 @@ export default function CalendarScreen() {
     return out;
   }, [days, today]);
   const shownDays = periodDays(period, day, month);
-  const sections = periodSections(shownDays, days);
+  const sections = periodSections(shownDays, days, day);
   const listTitle =
     period === 'day'
       ? formatDay(day, locale())
@@ -191,7 +214,7 @@ export default function CalendarScreen() {
         <SettingsGear />
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
+      <ScrollView ref={scroll} contentContainerStyle={{ paddingBottom: 24 }}>
         {/* the same room under it, open or not (owner, 2026-12-14: "Отступы": the open list sat on the weekdays) */}
         {looseCount > 0 && (
           <View style={[styles.pad, { marginBottom: 12 }]}>
@@ -237,7 +260,7 @@ export default function CalendarScreen() {
               </Text>
             ))}
           </View>
-          {width > 0 && <MonthPager ref={pager} itemsByDay={marks} selectedDay={day} onSelectDay={setDay} onMonthChange={setMonth} width={width} />}
+          {width > 0 && <MonthPager ref={pager} month={month} itemsByDay={marks} selectedDay={day} onSelectDay={setDay} onMonthChange={setMonth} width={width} />}
         </View>
 
         <View style={[styles.pad, { gap: 8, marginTop: 12 }]}>

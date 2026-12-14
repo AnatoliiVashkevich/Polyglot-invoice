@@ -1,10 +1,11 @@
 // EXPENSES (docs/SPEC.md §3): one button «＋ Add an expense», and its tap shows the four ways in the app's list:
 // «📷 Take a photo of a receipt» (the AI reads the amount, the store and the date; the user checks it), «🖼 Choose
 // from photos», «📄 Choose a file (PDF)» and «✏️ Type it in by hand» for an expense without a receipt (owner,
-// 2026-12-13). Under it, the list of a period with its total.
+// 2026-12-13). Under it, the list of a period with its total. Opened from another tab: the first period, the top
+// (lib/tab-opening.ts).
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { askChoice } from '@/components/choice-host';
@@ -13,6 +14,7 @@ import { MainBar } from '@/components/main-bar';
 import { SettingsGear } from '@/components/settings-gear';
 import { whileBusy } from '@/components/toast';
 import { useReloadOnChange } from '@/components/use-fresh';
+import { useTabOpening } from '@/components/use-tab-opening';
 import { locale, t } from '@/i18n';
 import { Alert } from '@/lib/alert-queue';
 import { formatShort, todayIso } from '@/lib/dates';
@@ -33,6 +35,17 @@ export default function ExpensesScreen() {
     return knownExpenses(start, end) ?? null;
   });
   const [error, setError] = useState('');
+  const scroll = useRef<ScrollViewInstance>(null);
+  useTabOpening(
+    'expenses',
+    useCallback(() => {
+      const { start, end } = periodRange(EXPENSES_PERIOD, todayIso());
+      const known = knownExpenses(start, end);
+      if (known) setRows(known);
+      setPeriod(EXPENSES_PERIOD);
+    }, []),
+    useCallback(() => scroll.current?.scrollTo({ y: 0, animated: false }), []),
+  );
 
   useEffect(() => tabOpened('expenses'), []);
   // the «Loading…» card while there is nothing to show yet, as on Clients (owner, 2026-12-14: a server waking up takes
@@ -82,7 +95,7 @@ export default function ExpensesScreen() {
         <Text style={[styles.title, { color: colors.text }]}>{t('Expenses')}</Text>
         <SettingsGear />
       </View>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 24 }}>
+      <ScrollView ref={scroll} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 24 }}>
         <Text style={[styles.hint, { color: colors.muted }]}>
           {t('Only receipts you add here go to expenses. Things bought for a client on an invoice are not counted as expenses.')}
         </Text>

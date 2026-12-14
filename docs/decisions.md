@@ -248,10 +248,12 @@ their part, with the date.
     статуса… Требует внимания… все открытые таски, которые не в конечном статусе… А второй в конечном статусе".
   - The list under the calendar shows the entries of the period, with the filter.
   - Claude's way (the owner may change any): under the calendar a switch "День | Неделя | Месяц" (День when the app
-    opens), then two chips, "Требует внимания" and "Закрытые": a tap turns one on, a second tap turns it off (then
-    everything shows). The filter changes the calendar's bars too, so the calendar shows what the list shows.
+    opens; Месяц since 2026-12-14, below), then two chips, "Требует внимания" and "Закрытые": a tap turns one on, a
+    second tap turns it off (then everything shows). The filter changes the calendar's bars too, so the calendar
+    shows what the list shows.
   - Week and Month list the entries by day, with a small heading for each day that has some ("СЕГОДНЯ · …" in
     orange); a day with nothing is left out. A tap on a day picks its week; in Month the list stays the month.
+    (Since 2026-12-14, below: the newest day first, and the tapped day on top.)
   - "＋ Новая запись" stays at the end of the list; in Week and Month it says the day it is for ("Новая запись на 13
     дек.").
   - Not built: "с даты по дату", the quarter and the year from the owner's first message (the last one named the
@@ -468,6 +470,23 @@ their part, with the date.
     first thought of the top); English each time the task opens, and the language picked stays while the task is
     open. The check of the translation (the client's PDF translated back into the user's language) is gone from the
     app; the server still can (`?check=`).
+- **2026-12-14: every tab opens fresh; the calendar starts with the month, the newest day first.** The owner: "На
+  вкладке календаря сделай по умолчанию, чтобы был выбран месяц. При переходе по вкладкам состояние страницы давай
+  не сохранять. То есть всегда в верхней части страницы… открывается вкладка. И по умолчанию выбранные фильтры… не
+  те, которые выбирал пользователь в предыдущем взаимодействии с окном… И при нажатии на день, на любой в этом
+  месяце, записи вот этого дня, они вверх списка перемещаются", then: "Записи в календаре должны отображаться в
+  обратном порядке от более новых к более старым".
+  - The calendar opens on «Месяц». The list goes from the newest day to the oldest; a tapped day's entries go to the
+    top, and the other days follow, newest first (`lib/calendar-period.ts`).
+  - A tab opened from the tab bar (the menu on a computer) starts from its first look, at the top
+    (`lib/tab-opening.ts`): Календарь: this month, today, «Месяц», no filter, «Проверить» folded; Клиенты: no chip,
+    an empty search; Деньги: «Этот месяц», «Мне должны» folded; Расходы: «Этот год».
+  - Claude's choices (the owner may change them): in «Неделя» too, the tapped day goes first and the rest newest
+    first; inside one day the entries stay by time, morning on top; the «Проверить» list keeps its order. Coming
+    back from a task, a client's page or ⚙️ Settings is not a tab change: the day, the period and the filters stay.
+    A tap on the tab that is already open changes nothing.
+  - Fixed on the way: after Settings or another tab, the calendar's title could name one month while the grid showed
+    today's month; now the grid always shows the title's month.
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;

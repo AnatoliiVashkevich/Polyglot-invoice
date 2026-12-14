@@ -25,7 +25,11 @@ export function periodDays(period: CalendarPeriod, day: string, month: string): 
 export const passesFilter = (e: { money_status: MoneyStatus }, filter: CalendarFilter): boolean =>
   !filter || (e.money_status === 'paid') === (filter === 'closed');
 
-/** The list of a period: only the days that have something, in date order. */
-export function periodSections<T>(days: string[], byDay: Map<string, T[]>): { day: string; rows: T[] }[] {
-  return days.filter((d) => (byDay.get(d) ?? []).length > 0).map((d) => ({ day: d, rows: byDay.get(d) ?? [] }));
+/** The list of a period: only the days that have something, the newest first (owner, 2026-12-14: "в обратном порядке
+ *  от более новых к более старым"), and the chosen day on top ("при нажатии на день, на любой в этом месяце, записи
+ *  вот этого дня, они вверх списка перемещаются"). A day's own entries keep their order (by the time). */
+export function periodSections<T>(days: string[], byDay: Map<string, T[]>, chosen?: string): { day: string; rows: T[] }[] {
+  const newest = days.filter((d) => (byDay.get(d) ?? []).length > 0).reverse();
+  const order = chosen && newest.includes(chosen) ? [chosen, ...newest.filter((d) => d !== chosen)] : newest;
+  return order.map((d) => ({ day: d, rows: byDay.get(d) ?? [] }));
 }

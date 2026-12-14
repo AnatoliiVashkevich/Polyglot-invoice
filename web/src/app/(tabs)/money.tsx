@@ -4,9 +4,10 @@
 // gone: its window showed the same list again). Below: the totals for any period, Received (by the day paid), Spent
 // (expenses) and Earned = Received − Spent (owner, 2026-12-13), and the payments of that period. At the bottom, like
 // every screen's main button: «📄 Создать отчёт» (owner, 2026-12-14; components/report-window.tsx).
+// Opened from another tab: the first period, «Мне должны» folded, the top (lib/tab-opening.ts).
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import DateTimePicker from '@/components/date-field';
@@ -18,6 +19,7 @@ import { SettingsGear } from '@/components/settings-gear';
 import { showToast, whileBusy } from '@/components/toast';
 import { useDesktop } from '@/components/use-desktop';
 import { useEntryNews, useReloadOnChange } from '@/components/use-fresh';
+import { useTabOpening } from '@/components/use-tab-opening';
 import { locale, t } from '@/i18n';
 import { fetchSettings, knownSettings, type Settings } from '@/lib/clients';
 import { formatShort, isoDate, parseIso, todayIso } from '@/lib/dates';
@@ -43,6 +45,18 @@ export default function MoneyScreenView() {
   const [error, setError] = useState('');
   const [showDebts, setShowDebts] = useState(false); // «Мне должны» stays folded until tapped (owner, 2026-12-13)
   const [reporting, setReporting] = useState(false); // the «Создать отчёт» window
+  const scroll = useRef<ScrollViewInstance>(null);
+  useTabOpening(
+    'money',
+    useCallback(() => {
+      const first = { key: MONEY_PERIOD, ...periodRange(MONEY_PERIOD, todayIso()) };
+      const known = knownMoney(first.start, first.end);
+      if (known) setData(known);
+      setPeriod(first);
+      setShowDebts(false);
+    }, []),
+    useCallback(() => scroll.current?.scrollTo({ y: 0, animated: false }), []),
+  );
 
   // the «Loading…» card while there is nothing to show yet, as on Clients (owner, 2026-12-14: a server waking up takes
   // a minute, and the calendar stood empty: "надо… плашечку показывать… И на других страницах проверь")
@@ -112,7 +126,7 @@ export default function MoneyScreenView() {
         <Text style={[styles.title, { color: colors.text }]}>{t('Money')}</Text>
         <SettingsGear />
       </View>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: insets.bottom + 40 }}>
+      <ScrollView ref={scroll} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: insets.bottom + 40 }}>
         {!!error && <Text style={styles.error}>{error}</Text>}
 
         {/* who owes me: the sum, how many clients, how many of them late; a tap shows the debts inside (owner,

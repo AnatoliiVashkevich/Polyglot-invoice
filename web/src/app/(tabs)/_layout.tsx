@@ -2,6 +2,7 @@
 // Calendar. Phone width → a bar at the bottom; computer width → a menu on the left (lib/layout.ts).
 // While the phone's keyboard is open (the search in Clients), the bar at the bottom hides: the app is then drawn
 // above the keyboard (use-keyboard-room.ts), and the bar would sit on it, taking the room for the list.
+// A tab opened from another one starts from its first look: the top, the default filters (lib/tab-opening.ts).
 import { TabList, Tabs, TabSlot, TabTrigger, type TabTriggerSlotProps } from 'expo-router/ui';
 import { Pressable, StyleSheet, Text, View, type PressableProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,6 +11,7 @@ import { useDesktop } from '@/components/use-desktop';
 import { useKeyboardOpen } from '@/components/use-keyboard-room';
 import { t } from '@/i18n';
 import { PAGE_MAX, SIDEBAR_WIDTH } from '@/lib/layout';
+import { openTab } from '@/lib/tab-opening';
 import { radius, useColors } from '@/theme';
 
 const TABS = [
@@ -19,13 +21,17 @@ const TABS = [
   { name: 'expenses', href: '/expenses', icon: '🧾', label: 'Expenses' },
 ] as const;
 
-type ButtonProps = TabTriggerSlotProps & { icon: string; label: string; desktop: boolean };
+type ButtonProps = TabTriggerSlotProps & { icon: string; label: string; desktop: boolean; onOpen: () => void };
 
-function TabButton({ icon, label, desktop, isFocused, ...props }: ButtonProps) {
+function TabButton({ icon, label, desktop, isFocused, onOpen, onPress, ...props }: ButtonProps) {
   const colors = useColors();
   return (
     <Pressable
       {...(props as PressableProps)} // the library types its ref as the View class, not an instance
+      onPress={(e) => {
+        if (!isFocused) onOpen(); // from another tab: it starts from its first look
+        onPress?.(e);
+      }}
       accessibilityRole="tab"
       style={({ hovered }: { hovered?: boolean }) => [
         desktop ? styles.side : styles.bottom,
@@ -56,7 +62,7 @@ export default function TabsLayout() {
       {desktop && <Text style={[styles.brandText, { color: colors.accent }]}>{t('Handyman’s Notebook')}</Text>}
       {TABS.map((tab) => (
         <TabTrigger key={tab.name} name={tab.name} href={tab.href} asChild>
-          <TabButton icon={tab.icon} label={t(tab.label)} desktop={desktop} />
+          <TabButton icon={tab.icon} label={t(tab.label)} desktop={desktop} onOpen={() => openTab(tab.name)} />
         </TabTrigger>
       ))}
     </TabList>

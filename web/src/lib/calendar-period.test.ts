@@ -37,16 +37,23 @@ test('the filter: "Требует внимания" is all not closed, the other
   for (const s of ['none', 'waiting', 'paid'] as const) assert.equal(passesFilter({ money_status: s }, ''), true);
 });
 
-test('the list of a period: only the days with something, in date order', () => {
+test('the list of a period: only the days with something, the newest first, the chosen day on top', () => {
   const byDay = new Map([
     ['2026-12-15', ['b']],
     ['2026-12-13', ['a', 'a2']],
     ['2026-12-20', ['c']], // the next week
     ['2026-12-17', []],
   ]);
-  assert.deepEqual(periodSections(periodDays('week', '2026-12-16', '2026-12'), byDay), [
-    { day: '2026-12-13', rows: ['a', 'a2'] },
+  const week = periodDays('week', '2026-12-16', '2026-12');
+  assert.deepEqual(periodSections(week, byDay), [
     { day: '2026-12-15', rows: ['b'] },
+    { day: '2026-12-13', rows: ['a', 'a2'] }, // a day's own entries keep their order
   ]);
   assert.deepEqual(periodSections(['2026-12-14'], byDay), []);
+  const month = periodDays('month', '2026-12-16', '2026-12');
+  assert.deepEqual(periodSections(month, byDay).map((s) => s.day), ['2026-12-20', '2026-12-15', '2026-12-13']);
+  // a day tapped: its entries on top, the others still the newest first
+  assert.deepEqual(periodSections(month, byDay, '2026-12-13').map((s) => s.day), ['2026-12-13', '2026-12-20', '2026-12-15']);
+  // a tapped day with nothing: the list as it was
+  assert.deepEqual(periodSections(month, byDay, '2026-12-17').map((s) => s.day), ['2026-12-20', '2026-12-15', '2026-12-13']);
 });

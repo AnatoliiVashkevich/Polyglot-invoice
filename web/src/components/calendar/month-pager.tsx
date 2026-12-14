@@ -17,6 +17,9 @@ const MAX_BARS = 2;
 export type MonthPagerHandle = { showMonth: (monthKey: string, animated?: boolean) => void };
 
 type Props = {
+  /** the month shown when the pager is drawn: the screen's. A hidden screen has no width, so the pager is drawn
+   *  again when the screen comes back: it used to start on today's month under the old month's title. */
+  month: string;
   itemsByDay: Map<string, DayMark[]>;
   selectedDay: string;
   onSelectDay: (day: string) => void;
@@ -28,14 +31,14 @@ type Props = {
 // every swipe (lib/month-pages.ts). The iPhone app's list of 121 months lost its place in the browser: it opened on
 // January 2022 and blinked, and once the title said November while the grid showed February 2022.
 export const MonthPager = forwardRef<MonthPagerHandle, Props>(function MonthPager(
-  { itemsByDay, selectedDay, onSelectDay, onMonthChange, width: paneWidth },
+  { month, itemsByDay, selectedDay, onSelectDay, onMonthChange, width: paneWidth },
   ref,
 ) {
   const window = useWindowDimensions();
   const width = paneWidth ?? window.width; // web, computer: the calendar's column, not the whole window
   const scrollRef = useRef<ScrollViewInstance>(null);
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null); // the scrolling stopped
-  const [visibleMonth, setVisibleMonth] = useState(() => monthOf(todayIso()));
+  const [visibleMonth, setVisibleMonth] = useState(month);
   const pages = useMemo(() => threeMonths(visibleMonth), [visibleMonth]);
 
   const show = (month: string) => {
