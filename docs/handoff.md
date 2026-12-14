@@ -1,7 +1,7 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-14 (the task's «Куда ехать»: the client we go to, NOT pushed: the database update comes
-first; the task's status fills the bottom row; before: every screen's main button at the bottom; the Money tab).
+Last updated: 2026-12-14 (NOT pushed: «💵 Запросить оплату» and a gentler reminder; the task's «Куда ехать», which
+needs the database update first; the task's status fills the bottom row. Before: the main buttons, the Money tab).
 Update this file at the end of every session.
 
 ## Status
@@ -411,6 +411,21 @@ client is, and said "Да" to "Делаем сейчас?"; `docs/decisions.md`)
   Maria's shows "👤 Иван Петров" and owes $200; ✕ Убрать leaves the address; choosing Ivan as the payer removes him
   from «Куда ехать». Not checked: the real database (the column is new).
 
+**2026-12-14: «💵 Запросить оплату» and a gentler reminder** (the owner asked for a button like «Отправить PDF» that
+sends a ready message, polite, and disliked «ещё не оплачено»; `docs/decisions.md`). NOT pushed.
+- `lib/reminder-text.ts`: the reminder's new words in all 5 languages (and "already paid? ignore this"), `requestText`
+  / `requestSubject`, `alreadyIn` (Cyrillic words already in ru / uk), `dot` (a date like «3 дек.» gets no second
+  period). Tested (`reminder-text.test.ts`).
+- `lib/remind.ts`: one `sendMessage` for both; `sendPaymentRequest` puts the job's first line into the client's
+  language first (`lib/ai.ts translateTexts`, the AI consent once), so its list always shows (the share window
+  needs a fresh tap). Server: `POST /api/ai/translate` (`ai.translate_texts`; test in `tests/test_ai.py`, 144 pass).
+- `app/entry/[id].tsx`: the button at the end of «Деньги» while «Жду оплату» and not late, with a client and an
+  amount.
+- Checked in the demo (the AI faked): Ivan (ru) «Работа выполнена: Покраска забора (14 дек.). К оплате: $250, до 21
+  дек.» with no AI; Maria (es) «El trabajo está terminado: Pintar la puerta principal (8 dic)…»; Ivan's late debt
+  «Небольшое напоминание об оплате: $350 за работу 1 дек.» (162 web tests, types, lint). Not checked: a real iPhone,
+  the real AI's translation.
+
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
    - It adds the new `entries` table.
@@ -476,6 +491,11 @@ client is, and said "Да" to "Делаем сейчас?"; `docs/decisions.md`)
      ✓ Оплачено; tap "Скрыть" to fold. No «Напомнить всем».
    - 📨 Напомнить → the list: SMS, WhatsApp (and Email if the client has one) open with the number and the text;
      "Другое…" → the share window (Telegram…) with the text. A client with two late debts: one message for both.
+15. **Test «💵 Запросить оплату» and the reminder** (NOT on the site yet):
+   - A task with a client and an amount → status «Жду оплату» → «Деньги» → «💵 Запросить оплату» → SMS / WhatsApp
+     open with the message (what was done, the amount, the day, how to pay). For a client with another language the
+     whole message is in that language.
+   - Деньги → «Мне должны» → «📨 Напомнить»: the gentler text.
 14. **«Куда ехать»: update the database, then test** (NOT on the site yet):
    - First, the database: Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run. It adds one column
      (`site_client_id`), deletes nothing, and is safe to run again. Then Claude pushes.
@@ -506,7 +526,9 @@ client is, and said "Да" to "Делаем сейчас?"; `docs/decisions.md`)
      Built 2026-12-14 (see the status section), NOT pushed. Next: the owner looks at the pictures; then the owner
      runs `server/schema.sql` in Supabase (item 14); only then push (on the owner's word), check the site, and ask
      for the test of item 14.
-   - Also local, not pushed: the status fills the bottom row (e944d55; the owner got the pictures).
+   - Also local, not pushed: the status fills the bottom row (e944d55; the owner got the pictures), and
+     «💵 Запросить оплату» with the gentler reminder (item 15; the owner was shown the texts and asked "Так
+     подойдёт?").
    - Done 2026-12-13 (item 13): the main button of every screen in one place. The owner: "«Новая запись»…
      в самом низу… их хрен найдешь… чтобы они располагались плюс-минус в одном и том же месте на каждом экране…
      но… еще и удобно" (their example: where the task's status is, top right). Claude offered: a wide orange button

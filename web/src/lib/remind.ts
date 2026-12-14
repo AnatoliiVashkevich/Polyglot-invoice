@@ -1,28 +1,49 @@
-// "Remind" (docs/SPEC.md §3): the ready message in the client's language.
+// "Remind" (docs/SPEC.md §3) and «💵 Запросить оплату» in the task (owner, 2026-12-14): the ready message in the
+// client's language (lib/reminder-text.ts), sent the same way:
 //   a phone    → the app's list: SMS · WhatsApp · Email, each with the client's number or address and the text ready,
 //                and «Other…» = the phone's share window (Telegram and the rest; the client is picked there). With no
 //                number and no address, the share window at once (owner, 2026-12-13).
 //   a computer → Gmail · my mail app · WhatsApp · copy the text
 // Call it right from the tap: browsers open Messages / a new tab only then (so the screen loads the settings first).
+// The payment request first puts the job's words into the client's language (the AI, as for the PDF), so its tap in
+// the list is a new one: the list always shows there.
 import { askChoice } from '@/components/choice-host';
 import { showToast } from '@/components/toast';
 import { t } from '@/i18n';
+import { askAiConsent, translateTexts } from '@/lib/ai';
 import type { Settings } from '@/lib/clients';
+import { todayIso } from '@/lib/dates';
 import type { Entry } from '@/lib/entries';
-import { isReminderLang, phoneWays, reminderSubject, reminderText, smsUrl, type ReminderLang } from '@/lib/reminder-text';
+import { shortText } from '@/lib/entry-rules';
+import {
+  alreadyIn,
+  isReminderLang,
+  phoneWays,
+  reminderSubject,
+  reminderText,
+  requestSubject,
+  requestText,
+  smsUrl,
+  type ReminderLang,
+} from '@/lib/reminder-text';
 import { gmailUrl, mailtoUrl, openUrl, whatsappUrl } from '@/lib/web-links';
 import { copyText, shareText } from '@/lib/web-share';
 
 type Debtor = Pick<Entry, 'entry_date' | 'amount' | 'inv_number' | 'client_name' | 'client_phone' | 'client_email' | 'client_language'>;
+/** The payment request: the debt, plus the job's words and the pay-by day. */
+type Asked = Debtor & Pick<Entry, 'description' | 'due_date'>;
+type Message = { text: string; subject: string; phone: string; email: string };
 
-/** The message: in the client's language when the client card has one, else in the documents' language. */
+/** In the client's language when the client card has one, else in the documents' language. */
+function langFor(client: string | null | undefined, settings: Settings | null): ReminderLang {
+  if (isReminderLang(client)) return client;
+  return isReminderLang(settings?.doc_language) ? settings.doc_language : 'en';
+}
+
+/** The reminder's message. */
 export function reminderFor(debts: Debtor[], settings: Settings | null) {
   const first = debts[0];
-  const lang: ReminderLang = isReminderLang(first.client_language)
-    ? first.client_language
-    : isReminderLang(settings?.doc_language)
-      ? settings.doc_language
-      : 'en';
+  const lang = langFor(first.client_language, settings);
   const text = reminderText(
     lang,
     first.client_name,
@@ -37,20 +58,55 @@ export function reminderFor(debts: Debtor[], settings: Settings | null) {
 export async function sendReminder(debts: Debtor[], settings: Settings | null, desktop: boolean): Promise<boolean> {
   if (!debts.length) return false;
   const { text, subject } = reminderFor(debts, settings);
-  const phone = debts[0].client_phone ?? '';
-  const email = (debts[0].client_email ?? '').trim();
+  const to = { phone: debts[0].client_phone ?? '', email: (debts[0].client_email ?? '').trim() };
+  return sendMessage({ text, subject, ...to }, t('How to send the reminder?'), desktop, false);
+}
+
+/** The job's first line in the client's language: as it is when it clearly is in it already, else by the AI (with
+ *  the user's consent). '' = name the job by its date (no words, no consent, or the AI could not). */
+async function jobWords(description: string, lang: ReminderLang): Promise<string> {
+  const words = shortText(description, 120);
+  if (!words || alreadyIn(words, lang)) return words;
+  if (!(await askAiConsent())) return '';
+  try {
+    return (await translateTexts([words], lang))[0] ?? '';
+  } catch {
+    return '';
+  }
+}
+
+/** «💵 Запросить оплату»: the job is done, what it was, the amount and when, how to pay. true = it went to an app. */
+export async function sendPaymentRequest(job: Asked, settings: Settings | null, desktop: boolean): Promise<boolean> {
+  const lang = langFor(job.client_language, settings);
+  const what = await jobWords(job.description, lang);
+  const text = requestText(
+    lang,
+    job.client_name,
+    { date: job.entry_date, amount: Number(job.amount), number: job.inv_number || undefined, due: job.due_date, what },
+    settings?.name ?? '',
+    settings?.payment_info ?? '',
+    todayIso(),
+  );
+  const to = { phone: job.client_phone ?? '', email: (job.client_email ?? '').trim() };
+  return sendMessage({ text, subject: requestSubject(lang), ...to }, t('How to send the payment request?'), desktop, true);
+}
+
+/** The list of ways, then the chosen app with the text ready. waited: the text came after a wait, so even with no
+ *  number and no address the list shows (with «Other…»): the share window opens only from a fresh tap. */
+async function sendMessage({ text, subject, phone, email }: Message, question: string, desktop: boolean, waited: boolean): Promise<boolean> {
   const copied = () => showToast({ text: t('Copied. Paste it into a message to the client.') });
   if (!desktop) {
     // the owner, 2026-12-13: "не по умолчанию сразу переходить в СМС-сообщение, а дать возможность выбрать, куда
     // перейти… WhatsApp, Telegram, СМС и так далее. Email"
     const ways = phoneWays(phone, email);
     const look = { sms: { icon: '📱', title: 'SMS', sub: phone }, whatsapp: { icon: '💬', title: 'WhatsApp', sub: phone }, mail: { icon: '✉️', title: t('Email'), sub: email } };
-    const key = ways.length
-      ? await askChoice(t('How to send the reminder?'), [
-          ...ways.map((way) => ({ key: way, ...look[way] })),
-          { key: 'share', icon: '📤', title: `${t('Other')}…`, sub: t('Telegram and others: you pick the client there') },
-        ])
-      : 'share';
+    const key =
+      ways.length || waited
+        ? await askChoice(question, [
+            ...ways.map((way) => ({ key: way, ...look[way] })),
+            { key: 'share', icon: '📤', title: `${t('Other')}…`, sub: t('Telegram and others: you pick the client there') },
+          ])
+        : 'share';
     if (!key) return false;
     // each right from the tap in the list: a browser opens another app only then
     if (key === 'sms') openUrl(smsUrl(phone, text));
@@ -63,7 +119,7 @@ export async function sendReminder(debts: Debtor[], settings: Settings | null, d
     }
     return true;
   }
-  const key = await askChoice(t('How to send the reminder?'), [
+  const key = await askChoice(question, [
     ...(email
       ? [
           { key: 'gmail', icon: '📧', title: 'Gmail', sub: email },

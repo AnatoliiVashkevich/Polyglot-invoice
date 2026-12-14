@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { isReminderLang, phoneWays, reminderSubject, reminderText, smsUrl } from './reminder-text.ts';
+import { alreadyIn, isReminderLang, phoneWays, reminderSubject, reminderText, requestSubject, requestText, smsUrl } from './reminder-text.ts';
 
-test('one debt: hello by first name, the job by its date, how to pay, the business', () => {
+test('one debt: hello by first name, the job by its date, how to pay, "already paid? ignore", the business', () => {
   const text = reminderText('en', 'Ann Lee', [{ date: '2026-12-03', amount: 200 }], 'Fix-It Pro', 'Zelle 561-555-0100');
   assert.equal(
     text,
-    'Hi Ann!\nA friendly reminder: $200 for the job on Dec 3 is still unpaid.\nHow to pay: Zelle 561-555-0100\nThank you! Fix-It Pro',
+    'Hi Ann!\nJust a friendly reminder about the payment of $200 for the job on Dec 3.\nHow to pay: Zelle 561-555-0100\n' +
+      "If you've already paid, please ignore this message.\nThank you! Fix-It Pro",
   );
 });
 
@@ -18,18 +19,68 @@ test('several debts: the total, then each one, oldest first; an invoice number w
   ]);
   assert.equal(
     text,
-    'Hello!\nA friendly reminder: $350.50 is still unpaid:\n• the job on Dec 3 — $200.50\n• invoice INV-0007 (Dec 5) — $150\nThank you!',
+    'Hello!\nJust a friendly reminder about the payment of $350.50:\n• the job on Dec 3 — $200.50\n• invoice INV-0007 (Dec 5) — $150\n' +
+      "If you've already paid, please ignore this message.\nThank you!",
   );
+});
+
+test('the reminder never blames: no "still unpaid" in any language (owner, 2026-12-14)', () => {
+  for (const lang of ['en', 'es', 'pt', 'ru', 'uk'] as const) {
+    const one = reminderText(lang, 'Ann', [{ date: '2026-12-03', amount: 80 }]);
+    const many = reminderText(lang, 'Ann', [
+      { date: '2026-12-03', amount: 80 },
+      { date: '2026-12-04', amount: 20, number: '12' },
+    ]);
+    for (const text of [one, many]) assert.doesNotMatch(text, /still unpaid|sigue pendiente|ainda não foi pago|ещё не оплачено|ще не сплачено/);
+  }
 });
 
 test('in the client’s language', () => {
   const ru = reminderText('ru', 'Иван', [{ date: '2026-12-03', amount: 200 }]);
-  assert.match(ru, /^Здравствуйте, Иван!\nНапоминаю: \$200 за работу 3 дек\.? ещё не оплачено\.\nСпасибо!$/);
-  assert.match(reminderText('es', 'Ana', [{ date: '2026-12-03', amount: 80 }]), /^¡Hola, Ana!\nUn recordatorio amable: \$80 por el trabajo del 3 dic/);
-  assert.match(reminderText('pt', 'Ana', [{ date: '2026-12-03', amount: 80 }]), /^Olá, Ana!\nUm lembrete amigável: \$80 pelo serviço de 3 de dez/);
-  assert.match(reminderText('uk', 'Олена', [{ date: '2026-12-03', amount: 80 }]), /^Добрий день, Олена!\nНагадую: \$80 за роботу 3 груд/);
+  // a date that ends with a period («3 дек.») gets no second one
+  assert.equal(ru, 'Здравствуйте, Иван!\nНебольшое напоминание об оплате: $200 за работу 3 дек.\nЕсли вы уже оплатили, просто не обращайте внимания на это сообщение.\nСпасибо!');
+  assert.match(reminderText('uk', 'Олена', [{ date: '2026-12-03', amount: 80 }]), /за роботу 3 груд\.\n/);
+  assert.match(reminderText('pt', 'Ana', [{ date: '2026-12-03', amount: 80 }]), /pelo serviço de 3 de dez\.\n/);
+  assert.match(reminderText('es', 'Ana', [{ date: '2026-12-03', amount: 80 }]), /por el trabajo del 3 dic\.\n/);
+  const two = reminderText('ru', 'Иван', [
+    { date: '2026-12-03', amount: 200 },
+    { date: '2026-12-05', amount: 50, number: '12' },
+  ]);
+  assert.match(two, /всего \$250:\n• работа 3 дек\. — \$200\n• счёт 12 \(5 дек\.\) — \$50\n/);
+  assert.match(reminderText('es', 'Ana', [{ date: '2026-12-03', amount: 80 }]), /^¡Hola, Ana!\nSolo un recordatorio amable del pago de \$80 por el trabajo del 3 dic/);
+  assert.match(reminderText('pt', 'Ana', [{ date: '2026-12-03', amount: 80, number: '7' }]), /^Olá, Ana!\nSó um lembrete amigável sobre o pagamento de \$80 pela fatura 7 \(3 de dez/);
+  assert.match(reminderText('uk', 'Олена', [{ date: '2026-12-03', amount: 80 }]), /^Добрий день, Олена!\nНевелике нагадування про оплату: \$80 за роботу 3 груд/);
   assert.equal(reminderSubject('es'), 'Recordatorio de pago');
   assert.ok(isReminderLang('uk') && !isReminderLang('fr') && !isReminderLang(''));
+});
+
+test('the payment request: the job is done, what it was, the amount, the pay-by day, how to pay', () => {
+  const job = { date: '2026-12-08', amount: 200, due: '2026-12-15', what: 'Paint the front door.' };
+  assert.equal(
+    requestText('en', 'Maria Lopez', job, 'Fix-It Pro', 'Zelle 561-555-0100', '2026-12-08'),
+    'Hi Maria!\nThe job is done: Paint the front door (Dec 8).\nAmount due: $200, by Dec 15.\nHow to pay: Zelle 561-555-0100\nThank you! Fix-It Pro',
+  );
+  // pay today ("Due: Now"): no day; no words: the job by its date; the invoice number when there is one
+  assert.equal(
+    requestText('en', '', { date: '2026-12-08', amount: 99.5, due: '2026-12-08', number: 'INV-0012' }, '', '', '2026-12-08'),
+    'Hello!\nThe job on Dec 8 is done.\nAmount due: $99.50 (invoice INV-0012).\nThank you!',
+  );
+  const ru = requestText('ru', 'Иван Петров', { date: '2026-12-01', amount: 350, due: '2026-12-03', what: 'Замена розеток в спальне' }, '', '', '2026-12-01');
+  assert.equal(ru, 'Здравствуйте, Иван!\nРабота выполнена: Замена розеток в спальне (1 дек.).\nК оплате: $350, до 3 дек.\nСпасибо!');
+  assert.match(requestText('uk', 'Олена', { date: '2026-12-01', amount: 5 }), /^Добрий день, Олена!\nРоботу 1 груд\. виконано\.\nДо сплати: \$5\.\n/);
+  const long = requestText('es', 'Ana', { date: '2026-12-01', amount: 5, what: 'x'.repeat(300) }, '', '', '2026-12-01');
+  assert.match(long, /: x{119}… \(1 dic/);
+  assert.equal(requestSubject('ru'), 'Оплата за работу');
+});
+
+test('words already in the client’s language go as they are (no AI)', () => {
+  assert.ok(alreadyIn('Замена розеток в спальне, 2 шт.', 'ru'));
+  assert.ok(alreadyIn('Заміна розеток у спальні', 'uk'));
+  assert.ok(!alreadyIn('Заміна розеток у спальні', 'ru')); // Ukrainian letters: not Russian
+  assert.ok(!alreadyIn('Замена розеток', 'uk'));
+  assert.ok(!alreadyIn('Paint the front door', 'ru'));
+  assert.ok(!alreadyIn('Paint the front door', 'en')); // Latin languages can't be told apart: the AI is asked
+  assert.ok(!alreadyIn('123', 'ru'));
 });
 
 test('the text message link', () => {

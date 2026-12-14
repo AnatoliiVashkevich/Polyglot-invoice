@@ -320,6 +320,26 @@ their part, with the date.
     changes.
   - Claude's way (the owner may change it): «Сохранить» is 124 px for a long word (RU, UK, ES) and 100 px for a short
     one («Save», «Salvar»), so «⏳ Waiting for payment ▾» fits on a 375 px phone.
+- **2026-12-14: «💵 Запросить оплату» in the task, and a gentler reminder.** The owner: "нужно добавить такую же
+  кнопку, как «Отправить PDF», только для запроса оплаты… так же, как отправку напоминания… подготовленный шаблон
+  сообщения, где будет… описание работы и сумма, дата… И постарайся делать это вежливо… Мне не очень нравится
+  формулировка, типа «все еще не оплачено»… как будто бы обвинение".
+  - The button looks like «📄 Отправить PDF» and is at the end of the «Деньги» block. It sends the same way as
+    «Напомнить»: on a phone the list SMS · WhatsApp · Email · «Другое…»; on a computer Gmail · mail app · WhatsApp ·
+    copy.
+  - The message (in Russian; in the client's language for others): «Здравствуйте, Иван! / Работа выполнена: Покраска
+    забора (14 дек.). / К оплате: $250, до 21 дек. / Как оплатить: Zelle… / Спасибо! Fix-It Pro».
+  - The reminder now: «Небольшое напоминание об оплате: $350 за работу 1 дек.» and, before the thanks, «Если вы уже
+    оплатили, просто не обращайте внимания на это сообщение». No «ещё не оплачено» in any language.
+  - Claude's way (the owner may change any):
+    - The button shows while the status is «Жду оплату» and the task has a client and an amount. Once the money is
+      late, the red note at the top has «📨 Напомнить» instead.
+    - The job is named by the first line of «Что сделать». When the client's language is another one, the AI puts
+      those words into it, as for the PDF (with the AI consent asked once). Words already in the client's language
+      (Russian for a Russian client) go as they are, with no AI. If the AI can't, the job is named by its day.
+    - The pay-by day is in the message only when it is later than today («Due: Now» has none). An invoice number is
+      added when there is one.
+    - The message is made from what is on the screen, saved or not; nothing is changed or saved by it.
 - **2026-12-14: «Куда ехать» is built** (step c of `docs/PLAN.md`; the owner: "Да" to "Делаем сейчас?"). 📎 is only
   for photos and files now, so the button is in the «Куда ехать» block itself: «＋ Добавить, к кому едем», with the
   owner's words under it: «Если платит один, а едете к другому: его адрес и телефон будут в задаче». The rest is as
@@ -369,6 +389,7 @@ their part, with the date.
 - **Reminders:**
   - They go in the client's language (if not set, the documents' language, then English).
   - The text has no job description, because that is written in the master's language. The job is named by its day.
+    (The payment request of 2026-12-14 has it, put into the client's language: see "«💵 Запросить оплату»".)
   - One client with several debts gets one message with the total and a list.
   - On a phone, Messages opens with the text ready (with no phone number, email; with neither, share or copy).
     Since 2026-12-13 a list first (see "«Напомнить» asks where to send").

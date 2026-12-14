@@ -67,7 +67,7 @@ import { toJpeg } from '@/lib/expenses';
 import { goBack } from '@/lib/go-back';
 import { money } from '@/lib/money';
 import { pickFile, PDF_FILE, PICTURE_FILE } from '@/lib/pick-file';
-import { sendReminder } from '@/lib/remind';
+import { sendPaymentRequest, sendReminder } from '@/lib/remind';
 import { describeSheet, draftOf, newKey, parseRate, sheetLines, sheetProblem, sheetTotals, toEdit, type EditLine, type SheetLine } from '@/lib/sheet';
 import { filesChanged, jpegName, kindOf, MAX_FILE_BYTES, shownFiles, type PickedFile, type SavedFile, type ShownFile } from '@/lib/task-files';
 import { imageSize, listTaskFiles, openTaskPdf, photoPictures, removeTaskFile, sendTaskFile, type Picture } from '@/lib/task-files-api';
@@ -188,6 +188,7 @@ export default function EntryScreen() {
   const [picking, setPicking] = useState(false);
   const [siteClient, setSiteClient] = useState<Client | null>(null); // «Куда ехать»: the client the job is at
   const [pickingSite, setPickingSite] = useState(false);
+  const [asking, setAsking] = useState(false); // 💵 the payment request is being made
   const [otherDue, setOtherDue] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -660,6 +661,17 @@ export default function EntryScreen() {
   const shownPhotos = shown.filter((f) => f.kind === 'photo');
   const shownPdfs = shown.filter((f) => f.kind === 'pdf');
 
+  // 💵 the message from what is on the screen (saved or not): the job's words, the amount, the day, pay by
+  const requestPayment = async () => {
+    if (asking) return;
+    setAsking(true);
+    try {
+      await sendPaymentRequest({ ...debt, description: form.description, due_date: form.due_date }, settings, desktop);
+    } finally {
+      setAsking(false);
+    }
+  };
+
   // the client: the same block on the Task, Estimate and Invoice tabs (owner, 2026-12-09)
   const clientBlock =
     client && form.client_id ? (
@@ -959,6 +971,11 @@ export default function EntryScreen() {
                 <Text style={[styles.label, { color: colors.muted }]}>{t('When did they pay?')}</Text>
                 <DayButtons value={form.paid_at ?? ''} onChange={(paid_at) => change({ paid_at })} noFuture />
               </View>
+            )}
+            {/* «💵 Запросить оплату», like «📄 Отправить PDF» (owner, 2026-12-14: "такую же кнопку… только для запроса
+                оплаты… подготовленный шаблон сообщения"): while waiting for the money; once late, «📨 Напомнить» above */}
+            {form.choice === 'waiting' && look !== 'late' && !!client && !!form.client_id && debt.amount > 0 && (
+              <BigButton kind="second" title={`💵 ${t('Request payment')}`} onPress={() => void requestPayment()} busy={asking} disabled={listening} />
             )}
           </View>
 

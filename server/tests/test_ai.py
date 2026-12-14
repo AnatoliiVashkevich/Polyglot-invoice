@@ -375,3 +375,29 @@ def test_lines_in_the_wrong_alphabet_are_asked_again(api, monkeypatch):
 
 
 # ---------- ✏️ fixing a translation by hand (§6w) ----------
+
+
+def test_the_jobs_words_go_to_the_client_in_their_language(api, monkeypatch):
+    """«💵 Запросить оплату» (owner, 2026-12-14): the job's words, in the client's language. A text already in that
+    language never goes to the AI."""
+    fake_ai = use_fake(monkeypatch, answer=None)
+    same = api.post("/api/ai/translate", json={"texts": ["Замена розеток в спальне"], "lang": "ru"})
+    assert same.status_code == 200 and same.json() == {"texts": ["Замена розеток в спальне"]} and fake_ai.calls == []
+
+    seen = []
+
+    def translate(texts, lang, trade="", strict=True):
+        seen.append((texts, lang, trade))
+        return [f"[{lang}] {t}" for t in texts]
+    monkeypatch.setattr(ai, "translate_texts", translate)
+    api.patch("/api/settings", json={"trade": "Handyman"})
+    r = api.post("/api/ai/translate", json={"texts": ["  Замена розеток в спальне "], "lang": "en"})
+    assert r.status_code == 200 and r.json() == {"texts": ["[en] Замена розеток в спальне"]}
+    assert seen == [(["Замена розеток в спальне"], "en", "Handyman")]
+    assert api.post("/api/ai/translate", json={"texts": ["x"], "lang": "fr"}).status_code == 422
+    assert api.post("/api/ai/translate", json={"texts": [], "lang": "en"}).status_code == 422
+
+    def down(*args, **kw):
+        raise ai.AiUnavailable("The AI is not available right now.")
+    monkeypatch.setattr(ai, "translate_texts", down)
+    assert api.post("/api/ai/translate", json={"texts": ["x"], "lang": "en"}).status_code == 503

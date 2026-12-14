@@ -485,5 +485,7 @@ const pt: Record<string, string> = {
   "Who do we go to?": "A qual cliente vamos?",
   "This client already pays for the task.": "Este cliente já paga a tarefa.",
   "via {name}": "via {name}",
+  "Request payment": "Pedir o pagamento",
+  "How to send the payment request?": "Como enviar o pedido de pagamento?",
 };
 export default pt;

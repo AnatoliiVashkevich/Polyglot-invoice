@@ -486,5 +486,7 @@ const es: Record<string, string> = {
   "Who do we go to?": "¿A qué cliente vamos?",
   "This client already pays for the task.": "Este cliente ya paga la tarea.",
   "via {name}": "vía {name}",
+  "Request payment": "Pedir el pago",
+  "How to send the payment request?": "¿Cómo enviar la solicitud de pago?",
 };
 export default es;

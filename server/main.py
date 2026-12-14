@@ -978,6 +978,22 @@ def ai_lines(body: AiText, uid: str = Depends(ai_user)):
         raise HTTPException(503, str(e))
 
 
+class AiTranslate(BaseModel):
+    texts: list[str] = Field(..., min_length=1, max_length=5)
+    lang: Lang
+
+
+@app.post("/api/ai/translate")
+def ai_translate(body: AiTranslate, uid: str = Depends(ai_user)):
+    """A few short texts in the client's language: «💵 Запросить оплату» names the job by its words, which the user
+    wrote in their own language (owner, 2026-12-14). Text already in that language stays as it is."""
+    texts = [t.strip()[:500] for t in body.texts]
+    try:
+        return {"texts": ai.translate_texts(texts, body.lang, _business(uid).get("trade") or "")}
+    except ai.AiUnavailable as e:
+        raise HTTPException(503, str(e))
+
+
 @app.post("/api/ai/receipt")
 async def ai_receipt(photo: UploadFile = File(...), uid: str = Depends(ai_user)):
     """🧾 A receipt photo -> {store, date, amount, category, description} for the user to check. 503 = no AI."""

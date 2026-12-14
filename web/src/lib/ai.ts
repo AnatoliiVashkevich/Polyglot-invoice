@@ -3,7 +3,7 @@
 import { fetch } from 'expo/fetch';
 import * as SecureStore from '@/lib/storage';
 
-import { t } from '@/i18n';
+import { t, type Lang } from '@/i18n';
 import { accessToken, api, API_URL } from '@/lib/api';
 import { Alert } from '@/lib/alert-queue';
 import type { Unclear } from '@/lib/ai-text';
@@ -35,6 +35,11 @@ export async function askAiConsent(): Promise<boolean> {
   );
   if (yes) await SecureStore.setItemAsync(CONSENT_KEY, 'yes').catch(() => {});
   return yes;
+}
+
+/** A few short texts in the client's language (server: POST /api/ai/translate; text already in it stays as it is). */
+export async function translateTexts(texts: string[], lang: Lang): Promise<string[]> {
+  return (await api<{ texts: string[] }>('/api/ai/translate', { method: 'POST', body: { texts, lang } })).texts;
 }
 
 /** 🎤 A recording → the words, in the language spoken (server: OpenAI transcription). */

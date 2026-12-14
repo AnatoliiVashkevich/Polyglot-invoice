@@ -485,5 +485,7 @@ const ru: Record<string, string> = {
   "Who do we go to?": "К кому едем?",
   "This client already pays for the task.": "Этот клиент уже платит за задачу.",
   "via {name}": "через {name}",
+  "Request payment": "Запросить оплату",
+  "How to send the payment request?": "Как отправить запрос оплаты?",
 };
 export default ru;
