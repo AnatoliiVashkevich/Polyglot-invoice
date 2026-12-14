@@ -88,8 +88,8 @@ export type MoneyScreen = {
   owed_total: number;
   late_total: number;
   paid: Entry[]; // paid in the period, newest first
-  earned: number;
-  spent: number;
+  earned: number; // what CAME IN in the period (the paid ones, by the day paid): shown as «Получено», not the profit
+  spent: number; // the expenses dated in the period; «Заработано» = earned − spent (lib/money.ts earnedFrom)
   expenses_count: number;
 };
 

@@ -204,7 +204,7 @@ approved from a picture; `docs/decisions.md`). On the site (8be63d4, pushed on t
 - Not checked: a real iPhone, whose keyboard can behave differently. If a field is still covered, ask the owner for
   a screenshot with the keyboard open.
 
-**2026-12-12: a receipt's date is read as printed** (the owner: "дата у нас определяет криво", with his Lowe's
+**2026-12-12: a receipt's date is read as printed** (the owner: "дата у нас определяет криво", with their Lowe's
 receipt of 12/11/26; `docs/decisions.md`). On the site (78de08a, pushed on the owner's "Да отправь"; both
 Render deploys say "success").
 - Server: `AiReceipt.date_printed` (the date copied as printed) + `printed_date()` (month/day/year, the year last;
@@ -354,6 +354,15 @@ Calendar kept the old mark; "в других местах его тоже мен
   ways (✏️ → the empty form; 📷, 🖼 and 📄 → the form with the photo read). Not checked: a real iPhone's camera from
   the list (the owner checks on the site).
 
+**2026-12-13, later: the Money tab: Получено, Потрачено, Заработано** (the owner: "Это не заработано отображается, а
+получено сколько… а заработано — это разница между полученным и потраченным"; `docs/decisions.md`). Not pushed yet.
+- `app/(tabs)/money.tsx`: the first tile says "ПОЛУЧЕНО" (the server's `earned`: what came in, by the day paid; the
+  API's name stays, `lib/entries.ts` says what it is). A new tile under the two: "ЗАРАБОТАНО" = `lib/money.ts
+  earnedFrom` (in cents, tested), red with a minus when below 0. No server change.
+- Checked: the web checks (154 tests, types, lint); the demo in Russian: $240 − $86.43 = $153.57, and with a $500
+  test expense −$346.43 in red.
+- The owner spoke of "пару моментов" on this screen and named one: ask for the other.
+
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
    - It adds the new `entries` table.
@@ -413,6 +422,8 @@ Calendar kept the old mark; "в других местах его тоже мен
 11. **Test "＋ Добавить расход" on the phone** (on the site now):
    - Расходы → ＋ Добавить расход → the list. 📷 Сфоткать чек: the camera opens, and the photo is read into the form.
      Then 🖼 Выбрать из фото, 📄 Выбрать файл (PDF), and ✏️ Ввести вручную (the empty form). Отмена closes the list.
+12. **Test the Money tab's sums** (on the site after the push):
+   - Деньги → ЗА ПЕРИОД: ПОЛУЧЕНО (what clients paid), ПОТРАЧЕНО (the receipts), ЗАРАБОТАНО (the difference).
 
 ## What carries over from the old app
 - Clients, the business info, the signature and expenses carry over (the same tables).
@@ -422,7 +433,8 @@ Calendar kept the old mark; "в других местах его тоже мен
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. The owner's test on the site: items 11 ("＋ Добавить расход", the camera from the list on the iPhone), 10 (the
+0. Ask the owner for the other point about the Money tab ("пару моментов"), and whether to push item 12.
+   The owner's test on the site: items 11 ("＋ Добавить расход", the camera from the list on the iPhone), 10 (the
    calendar's Day / Week / Month and filter) and 9 (a change shows everywhere at once), then 8 (✨ Структурировать
    текст, the chips on a real phone's keyboard) and 6 (the status at the top, Вложения). If the owner still wants
    "с даты по дату", the quarter or the year in the calendar (their first message), ask how before building.
@@ -440,10 +452,11 @@ Calendar kept the old mark; "в других местах его тоже мен
      Estimate and on Invoice: each stays above the keyboard, with "Done" just over it.
    - The owner doesn't like the Money screen as a whole (2026-12-12, a screenshot with "SPENT $0" circled): "Не
      нравится мне этот раздел в целом. Но пока не придумал что делать. Какую информацию и где отображать как
-     называть". Nothing decided. "Spent" = the receipts from Expenses dated in the period (his December receipt
-     was $0 there because it was saved as Nov 26: the date bug, fixed the same day). Also
-     seen: "This month" lists a Nov 30 job, because Earned counts by the day paid. Claude offered to draw 2–3
-     variants; wait for the owner's answer and change nothing before it.
+     называть". 2026-12-13: the first point is done (Получено / Потрачено / Заработано, item 12); the owner spoke of
+     "пару моментов", so ask for the other. "Spent" = the receipts from Expenses dated in the period (their December
+     receipt was $0 there because it was saved as Nov 26: the date bug, fixed the same day). Also seen: "This month"
+     lists a Nov 30 job, because Received counts by the day paid. Change nothing else on this screen before the owner
+     says what.
    - The owner's screenshot shows the app in English, in Chrome on the iPhone (not the home-screen app).
    - The owner's test of "✨ Tidy up" (on the site): a task → say or type "What to do" → ✨ Tidy up (and Undo);
      Estimate → type the work → ✨ Put into lines; 🎤 there now writes the words into the field first.

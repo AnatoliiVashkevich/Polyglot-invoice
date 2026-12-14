@@ -1,7 +1,7 @@
 // MONEY (docs/SPEC.md §3). On top «Clients owe me»: late ones first (red), then the ones waiting. Each row has two
 // buttons: «Remind» (one tap → a ready message in the client's language) and «Paid». «Remind everyone» goes through
-// the debtors one by one, one message per client. Below: the totals for any period, Earned (by the day paid) and
-// Spent (expenses), and the payments of that period.
+// the debtors one by one, one message per client. Below: the totals for any period, Received (by the day paid),
+// Spent (expenses) and Earned = Received − Spent (owner, 2026-12-13), and the payments of that period.
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -20,7 +20,7 @@ import { fetchSettings, knownSettings, type Settings } from '@/lib/clients';
 import { formatShort, isoDate, parseIso, todayIso } from '@/lib/dates';
 import { fetchMoney, knownMoney, patchEntry, type Entry, type EntryNews, type MoneyScreen } from '@/lib/entries';
 import { moneyLook, moneyWithNews, shortText } from '@/lib/entry-rules';
-import { money, sum } from '@/lib/money';
+import { earnedFrom, money, sum } from '@/lib/money';
 import { MONEY_PERIOD, PERIODS, periodRange, type PeriodKey } from '@/lib/periods';
 import { preloadTabs, tabOpened } from '@/lib/preload';
 import { sendReminder } from '@/lib/remind';
@@ -111,6 +111,7 @@ export default function MoneyScreenView() {
   const owed = useMemo(() => data?.owed ?? [], [data]);
   const groups = useMemo(() => byClient(owed.filter((e) => Number(e.amount) > 0)), [owed]); // no reminder about $0
   const open = (e: Entry) => router.push({ pathname: '/entry/[id]', params: { id: e.id } });
+  const earned = earnedFrom(data?.earned, data?.spent); // the server's "earned" is what came in
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.bg, paddingTop: insets.top + 6 }]}>
@@ -166,7 +167,8 @@ export default function MoneyScreenView() {
           );
         })}
 
-        {/* any period: earned and spent */}
+        {/* any period: received, spent, and earned = the difference (owner, 2026-12-13: "Это не заработано
+            отображается, а получено сколько… а заработано — это разница между полученным и потраченным") */}
         <Text style={[styles.section, { color: colors.muted }]}>{t('FOR A PERIOD')}</Text>
         <View style={styles.chips}>
           {PERIODS.map((p) => (
@@ -188,13 +190,17 @@ export default function MoneyScreenView() {
           <>
             <View style={styles.sums}>
               <View style={[styles.sum, { backgroundColor: colors.card }]}>
-                <Text style={[styles.sumLabel, { color: colors.muted }]}>{t('EARNED')}</Text>
+                <Text style={[styles.sumLabel, { color: colors.muted }]}>{t('RECEIVED')}</Text>
                 <Text style={[styles.sumValue, { color: GREEN }]}>{money(data?.earned ?? 0)}</Text>
               </View>
               <Pressable onPress={() => router.push('/expenses')} accessibilityRole="button" style={[styles.sum, { backgroundColor: colors.card }]}>
                 <Text style={[styles.sumLabel, { color: colors.muted }]}>{t('SPENT')}</Text>
                 <Text style={[styles.sumValue, { color: colors.text }]}>{money(data?.spent ?? 0)}</Text>
               </Pressable>
+            </View>
+            <View style={[styles.earned, { backgroundColor: colors.card }]}>
+              <Text style={[styles.sumLabel, { color: colors.muted }]}>{t('EARNED')}</Text>
+              <Text style={[styles.sumValue, { color: earned < 0 ? RED : GREEN }]}>{money(earned)}</Text>
             </View>
             {(data?.paid ?? []).length > 0 && <Text style={[styles.section, { color: colors.muted }]}>{t('PAYMENTS')}</Text>}
             {(data?.paid ?? []).map((e) => (
@@ -285,6 +291,7 @@ const styles = StyleSheet.create({
   range: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
   sums: { flexDirection: 'row', gap: 8 },
   sum: { flex: 1, borderRadius: radius.md, padding: 12, gap: 2 },
+  earned: { borderRadius: radius.md, padding: 12, gap: 2 },
   sumLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.6 },
   sumValue: { fontSize: 24, fontWeight: '800' },
   wrap: { flex: 1, justifyContent: 'flex-end' },

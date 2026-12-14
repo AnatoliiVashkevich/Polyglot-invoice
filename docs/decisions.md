@@ -260,6 +260,13 @@ their part, with the date.
   - A tap opens the app's list at the bottom of the screen: "📷 Сфоткать чек", "🖼 Выбрать из фото", "📄 Выбрать файл
     (PDF)", "✏️ Ввести вручную", and "Отмена". The camera and the photos open straight from the list.
   - Nothing else changed: the expense form is the same.
+- **2026-12-13: the Money tab shows Получено, Потрачено and Заработано.** The owner: "Это не заработано отображается,
+  а получено сколько. Потому что в полученных есть же те, которые потрачены, а заработано — это разница между
+  полученным и потраченным".
+  - "ПОЛУЧЕНО" (it said "ЗАРАБОТАНО"): what clients paid in the period, by the day paid, as before.
+  - "ПОТРАЧЕНО": the expenses dated in the period, as before (a tap opens Расходы).
+  - "ЗАРАБОТАНО" = Получено − Потрачено. Claude's way (the owner may change it): a tile of its own under the two,
+    green, or red with a minus when more was spent than came in.
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;

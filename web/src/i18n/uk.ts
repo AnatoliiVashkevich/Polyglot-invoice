@@ -474,5 +474,6 @@ const uk: Record<string, string> = {
   "No closed entries.": "Закритих записів немає.",
   "New entry on {day}": "Новий запис на {day}",
   "Add an expense": "Додати витрату", // the Expenses tab's one button (owner, 2026-12-13)
+  "RECEIVED": "ОТРИМАНО",
 };
 export default uk;

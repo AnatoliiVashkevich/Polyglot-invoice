@@ -474,5 +474,6 @@ const ru: Record<string, string> = {
   "No closed entries.": "Закрытых записей нет.",
   "New entry on {day}": "Новая запись на {day}",
   "Add an expense": "Добавить расход", // the Expenses tab's one button (owner, 2026-12-13)
+  "RECEIVED": "ПОЛУЧЕНО",
 };
 export default ru;

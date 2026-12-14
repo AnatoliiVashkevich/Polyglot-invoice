@@ -474,5 +474,6 @@ const pt: Record<string, string> = {
   "No closed entries.": "Nenhum registro fechado.",
   "New entry on {day}": "Novo registro para {day}",
   "Add an expense": "Adicionar despesa", // the Expenses tab's one button (owner, 2026-12-13)
+  "RECEIVED": "RECEBIDO",
 };
 export default pt;

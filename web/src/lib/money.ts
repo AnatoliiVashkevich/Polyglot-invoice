@@ -14,3 +14,9 @@ export function money(amount: number | string | null | undefined): string {
 export function sum(amounts: (number | string | null | undefined)[]): number {
   return amounts.reduce<number>((total, a) => total + Math.round((Number(a) || 0) * 100), 0) / 100;
 }
+
+/** Earned = what came in minus what was spent, in cents; below 0 when more was spent (owner, 2026-12-13: "заработано
+ *  — это разница между полученным и потраченным"). */
+export function earnedFrom(received: number | string | null | undefined, spent: number | string | null | undefined): number {
+  return sum([received, -(Number(spent) || 0)]);
+}
