@@ -152,7 +152,15 @@ def test_they_owe_me_then_paid(api):
     paid = api.patch(f"/api/entries/{e['id']}", json={"money_status": "paid"}).json()
     assert paid["paid_at"] == TODAY and paid["due_date"] == TODAY   # paid keeps the due date (an invoice prints it)
     back = api.patch(f"/api/entries/{e['id']}", json={"money_status": "none"}).json()
-    assert back["paid_at"] is None and back["due_date"] is None
+    assert back["paid_at"] is None and back["due_date"] == TODAY   # the pay-by day stays (owner, 2026-12-14)
+
+
+def test_a_planned_job_can_have_a_pay_by_day(api):
+    """«Оплатить до» works with every status (owner, 2026-12-14: "в любой момент времени"); not late while planned."""
+    e = new_entry(api, money_status="none", due_date="2026-12-01")
+    assert e["due_date"] == "2026-12-01" and not e["late"]
+    moved = api.patch(f"/api/entries/{e['id']}", json={"due_date": "2026-12-20"}).json()
+    assert moved["due_date"] == "2026-12-20" and moved["money_status"] == "none"
 
 
 def test_waiting_with_a_chosen_due_date_and_late_is_computed(api):

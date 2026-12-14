@@ -1,8 +1,8 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-14 (on the site, d316c4c: the Clients chips, the status buttons in «To check», «Loading…» on
-every tab's first load, the search field's height, the calendar's gap. Before, 79cb878: the address goes with the
-person, «Добавить новый адрес клиенту?», «💵 Запросить оплату» for all but paid).
+Last updated: 2026-12-14 (NOT on the site yet: «Оплатить до» with every status, the server too. On the site,
+d316c4c: the Clients chips, the status buttons in «To check», «Loading…», the search field, the calendar's gap.
+Before, 79cb878: the address goes with the person, «Добавить новый адрес клиенту?», «💵 Запросить оплату»).
 Update this file at the end of every session.
 
 ## Status
@@ -479,6 +479,13 @@ said success for the site and the server, and the site's `entry-*.js` has «Awai
 - «Loading…» (the owner: the calendar stood empty while the server woke up): the Calendar, Money, Expenses and
   Settings show the card on their first load, as Clients did. Checked with the demo server 3 s slower per request.
 
+**2026-12-14, «Оплатить до» with every status** (NOT pushed yet; the server changed, no database update;
+`docs/decisions.md`). The owner: "не надо его скрывать при смене статусов"; to the grey version: "Нет. Поля эти
+нажимаются в любой момент времени… Не надо ограничивать его". Web: the block always shows (`app/entry/[id].tsx`),
+`moneyPick('scheduled')` keeps the day (`entry-rules.test.ts`). Server: `_money_rules` no longer clears it for
+«none» (`test_a_planned_job_can_have_a_pay_by_day`, 146 pass). Checked in the demo: a planned job, «Через неделю»,
+saved, the server kept 2026-12-21 and «Запланировано»; with «Оплачено» both «Оплатить до» and «Когда заплатили?».
+
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
    - It adds the new `entries` table.
@@ -580,8 +587,8 @@ said success for the site and the server, and the site's `entry-*.js` has «Awai
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. The owner's test of items 17 and 16 (on the site, d316c4c); ask how a card with no address felt (the owner:
-   "посмотрю, разберемся").
+0. Push on the owner's word (the server too; no database update): «Оплатить до» with every status. Then their test
+   of items 17 and 16; ask how a card with no address felt (the owner: "посмотрю, разберемся").
    The owner's test on the iPhone of items 15 («💵 Запросить оплату», the gentler reminder), 14 («Куда ехать»), 13
    (the main buttons at the bottom, the status filling the row) and 12 (the Money tab: Получено / Заработано, «Мне
    должны» folds, «Напомнить» with the list: does Messages / WhatsApp / the share window open with the text?).

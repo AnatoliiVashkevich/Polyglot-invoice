@@ -69,7 +69,8 @@ test('the status menu: Scheduled by default, the days a pick sets, when the entr
   assert.deepEqual(moneyPick('waiting', { due_date: '2026-12-15', paid_at: null }, TODAY), { due_date: '2026-12-15', paid_at: null });
   assert.deepEqual(moneyPick('paid', { due_date: '2026-12-15', paid_at: null }, TODAY), { due_date: '2026-12-15', paid_at: TODAY });
   assert.deepEqual(moneyPick('free', none, TODAY), { due_date: null, paid_at: TODAY });
-  assert.deepEqual(moneyPick('scheduled', { due_date: TODAY, paid_at: TODAY }, TODAY), none);
+  // «Оплатить до» works with every status, so going back to Scheduled keeps it (owner, 2026-12-14)
+  assert.deepEqual(moneyPick('scheduled', { due_date: TODAY, paid_at: TODAY }, TODAY), { due_date: TODAY, paid_at: null });
   // saving: a wrong amount never; Paid needs an amount (or a sheet); Waiting with $0 is fine (Money asks "Amount?")
   assert.equal(entryProblem('scheduled', '', false), '');
   assert.equal(entryProblem('scheduled', 'abc', false), 'amount');

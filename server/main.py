@@ -359,8 +359,9 @@ def _shown(rows: list[dict], uid: str, clients: list[dict] | None = None) -> lis
 
 
 def _money_rules(data: dict, old: dict) -> dict:
-    """Waiting gets a due date (today if none is chosen); paid gets the day it was paid (today if none);
-    back to nothing clears both. Paid keeps its due date (an invoice still prints it)."""
+    """Waiting gets a due date (today if none is chosen); paid gets the day it was paid (today if none); any
+    other status clears the paid day. The due date stays with every status: it can be set at any time (owner,
+    2026-12-14: "Поля эти нажимаются в любой момент времени… Не надо ограничивать")."""
     if "money_status" not in data:
         return data
     today = db.today_local()
@@ -372,8 +373,6 @@ def _money_rules(data: dict, old: dict) -> dict:
         data["paid_at"] = None
     if status == "waiting":
         data["due_date"] = data.get("due_date") or old.get("due_date") or today
-    elif status == "none":
-        data["due_date"] = None
     return data
 
 

@@ -410,6 +410,12 @@ their part, with the date.
   активный, но на нем не отображаются никакие объекты… надо… плашечку показывать… И на других страницах проверь".
   The Calendar, Money, Expenses and Settings show the «Loading…» card on their first load, as Clients did; later
   loads stay quiet.
+- **2026-12-14: «Оплатить до» is always there and always works.** The owner: "поле выбора даты… когда ожидается
+  оплата, не надо его скрывать при смене статусов"; then, to Claude's first try (grey unless «Жду оплату»): "Нет.
+  Поля эти нажимаются в любой момент времени, когда человеку захочется. Не надо ограничивать его".
+  - The task's «Деньги» shows «Оплатить до» (Сегодня / Через неделю / Другой день) with every status.
+  - The day stays when the status changes (before, «Запланировано» cleared it), on the server too. A planned job with
+    a pay-by day is not late; «Запросить оплату» then has «Пожалуйста, оплатите до…».
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;

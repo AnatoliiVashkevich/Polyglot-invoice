@@ -70,9 +70,9 @@ export function moneyChoiceOf(e: { money_status: MoneyStatus; amount: number | s
 export const statusOf = (c: MoneyChoice): MoneyStatus => (c === 'scheduled' ? 'none' : c === 'waiting' ? 'waiting' : 'paid');
 
 /** The days after a pick: Waiting starts with "pay by today", Paid with "paid today"; a day already set is kept.
- *  Scheduled clears both; Paid keeps the due day (an invoice still prints it). */
+ *  Scheduled clears the paid day and keeps the due day (it can be set with any status); Paid keeps the due day too. */
 export function moneyPick(c: MoneyChoice, now: { due_date: string | null; paid_at: string | null }, today: string) {
-  if (c === 'scheduled') return { due_date: null, paid_at: null };
+  if (c === 'scheduled') return { due_date: now.due_date, paid_at: null }; // «Оплатить до» stays (owner, 2026-12-14)
   if (c === 'waiting') return { due_date: now.due_date || today, paid_at: null };
   return { due_date: now.due_date, paid_at: now.paid_at || today };
 }

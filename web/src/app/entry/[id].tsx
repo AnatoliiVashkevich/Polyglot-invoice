@@ -970,29 +970,29 @@ export default function EntryScreen() {
               />
             )}
 
-            {/* the status itself is at the top, next to Back; here only what goes with it: pay by when, paid when */}
-            {form.choice === 'waiting' && (
-              <View style={{ gap: 8 }}>
-                <Text style={[styles.label, { color: look === 'late' ? RED : colors.muted }]}>{t('Pay by')}</Text>
-                <View style={styles.chips}>
-                  {(
-                    [
-                      ['today', 'Today'],
-                      ['week', 'In a week'],
-                      ['other', 'Another day'],
-                    ] as const
-                  ).map(([k, label]) => (
-                    <Chip key={k} label={t(label)} active={(otherDue ? 'other' : dueChoiceOf(form.due_date, today)) === k} onPress={() => pickDue(k)} />
-                  ))}
-                </View>
-                {(otherDue || dueChoiceOf(form.due_date, today) === 'other') && (
-                  <DateTimePicker value={parseIso(form.due_date || today)} mode="date" onValueChange={(_, d) => change({ due_date: isoDate(d) })} />
-                )}
-                {!!form.due_date && (
-                  <Text style={[styles.dayText, { color: look === 'late' ? RED : colors.text }]}>{formatDay(form.due_date, locale())}</Text>
-                )}
+            {/* the status itself is at the bottom, next to Save; here only what goes with it: pay by when, paid when.
+                «Оплатить до» stays in its place and works with every status (owner, 2026-12-14: "не надо его скрывать
+                при смене статусов… Поля эти нажимаются в любой момент времени… Не надо ограничивать") */}
+            <View style={{ gap: 8 }}>
+              <Text style={[styles.label, { color: look === 'late' ? RED : colors.muted }]}>{t('Pay by')}</Text>
+              <View style={styles.chips}>
+                {(
+                  [
+                    ['today', 'Today'],
+                    ['week', 'In a week'],
+                    ['other', 'Another day'],
+                  ] as const
+                ).map(([k, label]) => (
+                  <Chip key={k} label={t(label)} active={(otherDue ? 'other' : dueChoiceOf(form.due_date, today)) === k} onPress={() => pickDue(k)} />
+                ))}
               </View>
-            )}
+              {(otherDue || dueChoiceOf(form.due_date, today) === 'other') && (
+                <DateTimePicker value={parseIso(form.due_date || today)} mode="date" onValueChange={(_, d) => change({ due_date: isoDate(d) })} />
+              )}
+              {!!form.due_date && (
+                <Text style={[styles.dayText, { color: look === 'late' ? RED : colors.text }]}>{formatDay(form.due_date, locale())}</Text>
+              )}
+            </View>
             {form.choice === 'paid' && (
               <View style={{ gap: 8 }}>
                 <Text style={[styles.label, { color: colors.muted }]}>{t('When did they pay?')}</Text>
