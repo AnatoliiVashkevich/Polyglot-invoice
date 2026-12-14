@@ -441,7 +441,8 @@ The site's `entry-*.js` has "Request payment", "Add the client we go to", "Who d
 database update needed). Pushed (79cb878) on the owner's "Da": Render said success, and the site's `entry-*.js` has
 the new texts («Добавить новый адрес клиенту?», «Сначала выберите клиента.», «Сначала впишите сумму.»). During the
 push the owner wrote "Стоп… Если в карточке человека адрес не вписанный", then "Ладно, делаю как сделаю, посмотрю,
-разберемся": ask how the card with no address felt after their test. The owner: "не вижу запросить оплату кнопки"; the address stayed the old
+разберемся": ask how the card with no address felt after their test.
+The owner: "не вижу запросить оплату кнопки"; the address stayed the old
 client's after «Изменить», and the added person's after ✕ Убрать; "Если даже я вручную забил этот адрес и потом
 выбрал клиента, один хрен"; a new address typed by hand → «Добавить новый адрес клиенту?» first.
 - `lib/client-tools.ts`: `addressAfterPick` (the address on the card of the person we go to), `isNewAddress`,
