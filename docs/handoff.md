@@ -361,6 +361,8 @@ Calendar kept the old mark; "в других местах его тоже мен
   `FormBar`, next to «Сохранить» (`styles.mainRow`, `statusBtn`, `saveBtn`).
 - Checked: the web checks (157 tests, types, lint); the demo at 390 and 320 px (at 320 «📅 Запланировано ▾» is cut
   off next to «Сохранить»); a tap on Clients' search hides the bar, and it comes back.
+- Pushed to `main` (792830e) on the owner's "Супер": Render said success (only the site), and the site's `entry-*.js`
+  has the task's new bar (`minWidth:104`, the «Сохранить» next to the status).
 
 **2026-12-13, later: the Money tab: Получено, Потрачено, Заработано; «Мне должны» folds; no «Напомнить всем»** (the
 owner: "Это не заработано отображается, а получено сколько… а заработано — это разница между полученным и
@@ -450,7 +452,7 @@ owner: "Это не заработано отображается, а получ
      ✓ Оплачено; tap "Скрыть" to fold. No «Напомнить всем».
    - 📨 Напомнить → the list: SMS, WhatsApp (and Email if the client has one) open with the number and the text;
      "Другое…" → the share window (Telegram…) with the text. A client with two late debts: one message for both.
-13. **Test the main buttons at the bottom** (on the site after the push):
+13. **Test the main buttons at the bottom** (on the site now):
    - Календарь, Клиенты, Расходы, a client's page: the orange button at the bottom, above the tabs, always in view.
    - A task: the status at the bottom left, «Сохранить» next to it; a tap on the status opens its list as before.
    - Tap a field (the search in Клиенты, «Что сделать» in a task): the bar goes away (in a task, a small «Готово»).
@@ -466,6 +468,11 @@ owner: "Это не заработано отображается, а получ
 0. The owner's test of items 13 (the main buttons at the bottom) and 12 on the iPhone (the Money tab: Получено /
    Заработано, «Мне должны» folds, «Напомнить» with the list: does Messages / WhatsApp / the share window open with
    the text?).
+   - The owner asked (2026-12-13) where the second client in a task is ("клиент, который деньги платит, и клиент, у
+     которого работа будет происходить"): step c of `docs/PLAN.md` (📎 → Куда ехать, decided 2026-12-10), never
+     built: it waited for the owner's test of steps a and b. Told the owner; asked "Делаем сейчас?". 📎 is only for
+     photos and files now, so its button goes into the «Куда ехать» block itself. It needs a new column: the owner
+     runs `server/schema.sql` once, after it is built.
    - Done 2026-12-13 (item 13): the main button of every screen in one place. The owner: "«Новая запись»…
      в самом низу… их хрен найдешь… чтобы они располагались плюс-минус в одном и том же месте на каждом экране…
      но… еще и удобно" (their example: where the task's status is, top right). Claude offered: a wide orange button
