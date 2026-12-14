@@ -1,8 +1,8 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-14 (NOT on the site yet: «Оплатить до» with every status and as one tappable day, the server
-too. On the site, d316c4c: the Clients chips, the status buttons in «To check», «Loading…», the search field, the
-calendar's gap. Before, 79cb878: the address goes with the person, «Добавить новый адрес клиенту?», «💵 Запросить
+Last updated: 2026-12-14 (on the site, 9240f4f: «Оплатить до» with every status and as one tappable day, the server
+too. Before, d316c4c: the Clients chips, the status buttons in «To check», «Loading…», the search field, the
+calendar's gap; 79cb878: the address goes with the person, «Добавить новый адрес клиенту?», «💵 Запросить
 оплату»).
 Update this file at the end of every session.
 
@@ -480,7 +480,7 @@ said success for the site and the server, and the site's `entry-*.js` has «Awai
 - «Loading…» (the owner: the calendar stood empty while the server woke up): the Calendar, Money, Expenses and
   Settings show the card on their first load, as Clients did. Checked with the demo server 3 s slower per request.
 
-**2026-12-14, «Оплатить до» with every status** (NOT pushed yet; the server changed, no database update;
+**2026-12-14, «Оплатить до» with every status** (on the site, 9240f4f; the server changed, no database update;
 `docs/decisions.md`). The owner: "не надо его скрывать при смене статусов"; to the grey version: "Нет. Поля эти
 нажимаются в любой момент времени… Не надо ограничивать его". Web: the block always shows (`app/entry/[id].tsx`),
 `moneyPick('scheduled')` keeps the day (`entry-rules.test.ts`). Server: `_money_rules` no longer clears it for
@@ -491,7 +491,8 @@ Then the owner: "уберем вот эти плашки сегодня, чер�
 field on top, so a tap opens the phone's calendar (`DayField`, `components/date-field.tsx`). `dueFor` /
 `dueChoiceOf` and «Через неделю» are gone. Checked in the demo: the field shows the day, a picked day is shown and
 saved (2026-12-25), a new task says «Выбрать дату», a late debt is red, a tap lands on the date field. Not checked on
-a real iPhone: the owner's test (item 18).
+a real iPhone: the owner's test (item 18). Pushed on the owner's "Великолепно"; both Render deploys succeeded, the
+site's script has «Выбрать дату» and no «Через неделю», the server answers (401 without sign-in).
 
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
@@ -558,7 +559,7 @@ a real iPhone: the owner's test (item 18).
      ✓ Оплачено; tap "Скрыть" to fold. No «Напомнить всем».
    - 📨 Напомнить → the list: SMS, WhatsApp (and Email if the client has one) open with the number and the text;
      "Другое…" → the share window (Telegram…) with the text. A client with two late debts: one message for both.
-18. **Test «Оплатить до»** (NOT on the site yet):
+18. **Test «Оплатить до»** (on the site now):
    - A task → «Деньги» → «Оплатить до» shows with every status; with no day it says «Выбрать дату».
    - Tap it: the iPhone's calendar opens. Choose a day: it is written out («Пятница, 25 декабря»). Сохранить.
    - Change the status (even to «Запланировано»): the day stays. A late debt shows it in red.
@@ -598,8 +599,8 @@ a real iPhone: the owner's test (item 18).
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. Push on the owner's word (the server too; no database update): «Оплатить до» with every status, as one day.
-   Then their test of items 18, 17 and 16; ask how a card with no address felt (the owner: "посмотрю, разберемся").
+0. The owner's test of items 18 («Оплатить до», on the site, 9240f4f), 17 and 16; ask how a card with no address
+   felt (the owner: "посмотрю, разберемся").
    The owner's test on the iPhone of items 15 («💵 Запросить оплату», the gentler reminder), 14 («Куда ехать»), 13
    (the main buttons at the bottom, the status filling the row) and 12 (the Money tab: Получено / Заработано, «Мне
    должны» folds, «Напомнить» with the list: does Messages / WhatsApp / the share window open with the text?).
