@@ -1,13 +1,13 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-14 (not on the site yet: a saved task reads like a document, «✏️ Изменить» opens the blocks. On
-the site, c7ab83f: every tab opens fresh, and the calendar's list is the chosen day's week, then the rest of the
-month, the newest first, with no «День | Неделя | Месяц». Before, bfa7c57: the PDF's language is picked in the PDF
-window, and «👁 На моём языке» is gone. Before, 1f35285: «🌐 Язык PDF», English unless changed, the server too;
-83d7bd4: Settings folded to its headings; a82f7e0: «📄 Создать отчёт» on the Money screen and ⚙️ on every tab, the
-server too. On the site, 9240f4f: «Оплатить до» with every status and as one tappable day. Before, d316c4c: the
-Clients chips, the status buttons in «To check», «Loading…», the search field, the calendar's gap; 79cb878: the
-address goes with the person, «Добавить новый адрес клиенту?», «💵 Запросить оплату»).
+Last updated: 2026-12-14 (on the site, 980694a: a saved task reads like a document, «✏️ Изменить» opens the blocks.
+Before, c7ab83f: every tab opens fresh, and the calendar's list is the chosen day's week, then the rest of the month,
+the newest first, with no «День | Неделя | Месяц». Before, bfa7c57: the PDF's language is picked in the PDF window,
+and «👁 На моём языке» is gone. Before, 1f35285: «🌐 Язык PDF», English unless changed, the server too; 83d7bd4:
+Settings folded to its headings; a82f7e0: «📄 Создать отчёт» on the Money screen and ⚙️ on every tab, the server too.
+On the site, 9240f4f: «Оплатить до» with every status and as one tappable day. Before, d316c4c: the Clients chips,
+the status buttons in «To check», «Loading…», the search field, the calendar's gap; 79cb878: the address goes with
+the person, «Добавить новый адрес клиенту?», «💵 Запросить оплату»).
 Update this file at the end of every session.
 
 ## Status
@@ -559,9 +559,9 @@ first, 946977c), then the list is "всегда месяц" with the near days o
 Pushed on the owner's "Да": the site's deploy succeeded; its new script has «The rest of the month» and no «Nothing
 on this day.».
 
-**2026-12-14, a saved task reads like a document** (not pushed yet; web only; `docs/decisions.md`). The owner did not
-like the client block, and asked for the task "в упрощенном виде… после сохранения" with one obvious tap back to the
-blocks; then, as a document. Agreed in pictures, built:
+**2026-12-14, a saved task reads like a document** (on the site, 980694a; web only; `docs/decisions.md`). The owner
+did not like the client block, and asked for the task "в упрощенном виде… после сохранения" with one obvious tap back
+to the blocks; then, as a document. Agreed in pictures, built:
 - `components/task-sheet.tsx` (the sheet), `components/action-row.tsx` (the round buttons), `lib/task-actions.ts`
   (which buttons show; tested), used in `app/entry/[id].tsx`: `editing` (a new task starts with it), `reading` =
   saved and not editing. «Сохранить» → `save()` → the sheet; «Сохранить» in Back's question → `save()` → back.
@@ -572,6 +572,7 @@ blocks; then, as a document. Agreed in pictures, built:
   the sheet goes up (a spinner on a slow line); ✕ and 🗑 ask first (the question shows over the open photo); a task
   with two people: Позвонить asks whom; «Оплачено» with no amount → the blocks at «Деньги»; a new task → Сохранить →
   its sheet; on the Смета tab Позвонить / Сообщение stay under the client. Tests: web 174, server 152.
+Pushed on the owner's "Da": the site's deploy succeeded; its new script has «Delete this photo?».
 
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
@@ -638,7 +639,7 @@ blocks; then, as a document. Agreed in pictures, built:
      ✓ Оплачено; tap "Скрыть" to fold. No «Напомнить всем».
    - 📨 Напомнить → the list: SMS, WhatsApp (and Email if the client has one) open with the number and the text;
      "Другое…" → the share window (Telegram…) with the text. A client with two late debts: one message for both.
-23. **Test the task as a document** (after it is pushed):
+23. **Test the task as a document** (on the site now):
    - Open a saved task: the sheet, the round buttons over it, «Вложения» under it; «✏️ Изменить» at the bottom.
    - «✏️ Изменить» → the blocks → change something → «Сохранить»: the sheet again, with the change.
    - On the sheet: the status → «Оплачено»: saved at once; «Отменить» in the note brings it back.
@@ -703,8 +704,7 @@ blocks; then, as a document. Agreed in pictures, built:
 ## Next
 0. Build the estimate and the invoice as a document, as agreed with the owner (2026-12-14; the picture was approved):
    «СМЕТА» / «СЧЁТ» with №, the business, «Кому», the lines, «Итого», the signature line (or ✓ signed); 📞 💬 📤
-   Отправить ✍️ Подпись over it; «✏️ Изменить» opens today's sheet editor. Then ask «Выкладываем на сайт?» for item
-   23 and this.
+   Отправить ✍️ Подпись over it; «✏️ Изменить» opens today's sheet editor. Then ask «Выкладываем на сайт?».
    The owner's test of item 23 (the task as a document), then of items 22 (every tab opens fresh; the calendar's
    list: the week, then the month; on the site, c7ab83f), 21 («🌐 Язык PDF» in the PDF window; on the site, bfa7c57),
    20 (Settings folded; on the site, 83d7bd4), 19 («📄 Создать отчёт», ⚙️; a82f7e0), 18 («Оплатить до»), 17 and 16;
