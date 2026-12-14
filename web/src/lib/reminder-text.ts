@@ -2,6 +2,7 @@
 // The job's description is in the master's own language, so the message names the job by its date (and the
 // invoice number, when there is one), never by the description. No "@/" imports: tested with plain Node.
 import { money } from './money.ts';
+import { whatsappUrl } from './web-links.ts';
 
 export type ReminderLang = 'en' | 'es' | 'pt' | 'ru' | 'uk';
 export type Debt = { date: string; amount: number; number?: string };
@@ -106,4 +107,17 @@ export const reminderSubject = (lang: ReminderLang) => WORDS[lang].subject;
 export function smsUrl(phone: string, text: string): string {
   const number = (phone ?? '').replace(/[^\d+]/g, '');
   return number ? `sms:${number}?&body=${encodeURIComponent(text)}` : '';
+}
+
+export type PhoneWay = 'sms' | 'whatsapp' | 'mail';
+
+/** On a phone, «Напомнить» offers these, each with the client's number or address and the text ready (owner,
+ *  2026-12-13: "не по умолчанию сразу переходить в СМС-сообщение, а дать возможность выбрать, куда перейти"): SMS and
+ *  WhatsApp with a phone number, Email with an address. «Other…» (the phone's share window) is always there too. */
+export function phoneWays(phone: string, email: string): PhoneWay[] {
+  const ways: PhoneWay[] = [];
+  if (smsUrl(phone, '')) ways.push('sms');
+  if (whatsappUrl(phone)) ways.push('whatsapp');
+  if ((email ?? '').trim()) ways.push('mail');
+  return ways;
 }

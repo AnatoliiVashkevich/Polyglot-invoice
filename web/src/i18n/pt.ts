@@ -479,5 +479,6 @@ const pt: Record<string, string> = {
   "Hide": "Ocultar",
   "Clients: {n}": "Clientes: {n}",
   "Late: {n} · {amount}": "Atrasados: {n} · {amount}",
+  "Telegram and others: you pick the client there": "Telegram e outros: você escolhe o cliente lá",
 };
 export default pt;

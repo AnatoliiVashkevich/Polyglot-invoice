@@ -366,9 +366,14 @@ owner: "Это не заработано отображается, а получ
   window are gone (`RemindAll` in `money.tsx`); the row buttons' words are 15 (they fit at 320 px inside the block).
 - Checked: the web checks (155 tests, types, lint); the demo in Russian: $240 − $86.43 = $153.57, and with a $500
   test expense −$346.43 in red; «Мне должны» folded, open, folded again, at 390 and 320 px.
-- Asked the owner (not built): how «Напомнить» sends. The owner: "не по умолчанию сразу переходить в СМС-сообщение, а
-  дать возможность выбрать, куда перейти… WhatsApp, Telegram, СМС и так далее. Email… будет ли у нас возможность
-  тогда шаблон подставить"; and a client's debts with the same status in one message.
+- «Напомнить» (the owner chose "второй вариант"): on a phone, the app's list SMS · WhatsApp · Email (with the number
+  or the address and the text ready) · "Другое…" (the share window); `lib/reminder-text.ts phoneWays` (tested),
+  `lib/remind.ts`. On the Money tab a client's debts with the same status go in one message
+  (`lib/entry-rules.ts remindTogether`, tested). The computer's choice is as before.
+  - Checked (157 tests, types, lint; the demo with a second late debt for Ivan): the list shows SMS and WhatsApp with
+    his number and no Email (he has none); WhatsApp got one message "$470: • работу 1 дек. — $350 • работу 4 дек. —
+    $120" from either row; Maria's "Другое…" gave the share window her Spanish text. Not checked: a real iPhone
+    (Messages, WhatsApp, the share window).
 
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
@@ -433,6 +438,8 @@ owner: "Это не заработано отображается, а получ
    - Деньги → ЗА ПЕРИОД: ПОЛУЧЕНО (what clients paid), ПОТРАЧЕНО (the receipts), ЗАРАБОТАНО (the difference).
    - «Мне должны» is folded: the sum, how many clients, how many late. Tap it: the debts with 📨 Напомнить and
      ✓ Оплачено; tap "Скрыть" to fold. No «Напомнить всем».
+   - 📨 Напомнить → the list: SMS, WhatsApp (and Email if the client has one) open with the number and the text;
+     "Другое…" → the share window (Telegram…) with the text. A client with two late debts: one message for both.
 
 ## What carries over from the old app
 - Clients, the business info, the signature and expenses carry over (the same tables).
@@ -442,9 +449,8 @@ owner: "Это не заработано отображается, а получ
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. The owner's answer on how «Напомнить» sends (the phone's share window, or the app's list: SMS · WhatsApp · Почта
-   with the number and text ready + "Другое…"), and a client's same-status debts in one message; then build it and
-   ask whether to push item 12 with it.
+0. Ask the owner whether to push item 12 (the Money tab: Получено / Заработано, «Мне должны» folds, «Напомнить» with
+   the list), then their test of it on the iPhone.
    The owner's test on the site: items 11 ("＋ Добавить расход", the camera from the list on the iPhone), 10 (the
    calendar's Day / Week / Month and filter) and 9 (a change shows everywhere at once), then 8 (✨ Структурировать
    текст, the chips on a real phone's keyboard) and 6 (the status at the top, Вложения). If the owner still wants

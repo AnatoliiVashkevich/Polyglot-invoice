@@ -479,5 +479,6 @@ const ru: Record<string, string> = {
   "Hide": "Скрыть",
   "Clients: {n}": "Клиентов: {n}",
   "Late: {n} · {amount}": "Просрочили: {n} · {amount}",
+  "Telegram and others: you pick the client there": "Telegram и другие: клиента выберете там",
 };
 export default ru;

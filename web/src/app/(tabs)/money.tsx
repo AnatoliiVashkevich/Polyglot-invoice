@@ -18,7 +18,7 @@ import { locale, t } from '@/i18n';
 import { fetchSettings, knownSettings, type Settings } from '@/lib/clients';
 import { formatShort, isoDate, parseIso, todayIso } from '@/lib/dates';
 import { fetchMoney, knownMoney, patchEntry, type Entry, type EntryNews, type MoneyScreen } from '@/lib/entries';
-import { debtorCounts, moneyLook, moneyWithNews, shortText } from '@/lib/entry-rules';
+import { debtorCounts, moneyLook, moneyWithNews, remindTogether, shortText } from '@/lib/entry-rules';
 import { earnedFrom, money } from '@/lib/money';
 import { MONEY_PERIOD, PERIODS, periodRange, type PeriodKey } from '@/lib/periods';
 import { preloadTabs, tabOpened } from '@/lib/preload';
@@ -147,7 +147,7 @@ export default function MoneyScreenView() {
                     </Pressable>
                     <View style={styles.debtButtons}>
                       <Pressable
-                        onPress={() => (Number(e.amount) > 0 ? void sendReminder([e], settings, desktop) : open(e))}
+                        onPress={() => (Number(e.amount) > 0 ? void sendReminder(remindTogether(owed, e, today), settings, desktop) : open(e))}
                         accessibilityRole="button"
                         style={({ pressed }) => [styles.debtBtn, { borderColor: colors.accent, backgroundColor: pressed ? colors.line : colors.card }]}>
                         <Text style={[styles.debtBtnText, { color: colors.accent }]}>{Number(e.amount) > 0 ? `📨 ${t('Remind')}` : `✏️ ${t('Add amount')}`}</Text>

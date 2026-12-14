@@ -11,6 +11,7 @@ import {
   entryProblem,
   looseWithNews,
   moneyChoiceOf,
+  remindTogether,
   moneyPick,
   moneyWithNews,
   statusOf,
@@ -201,4 +202,21 @@ test('«Мне должны» counts the clients, not the debts, and the late on
   const owed = [d('1', 'ivan', true), d('2', 'maria'), d('3', 'ivan'), d('4', null)];
   assert.deepEqual(debtorCounts(owed), { clients: 3, late: 1 });
   assert.deepEqual(debtorCounts([d('5', null, true), d('6', null, true)]), { clients: 2, late: 2 }); // no client: each on its own
+});
+
+test('«Напомнить»: the client\'s debts with the same status go in one message, this one first', () => {
+  const today = '2026-12-13';
+  const d = (id: string, client_id: string | null, due_date: string, amount = 100) =>
+    ({ id, client_id, due_date, amount, money_status: 'waiting' as const, entry_date: '2026-12-01', paid_at: null });
+  const late1 = d('1', 'ivan', '2026-12-03');
+  const soon = d('2', 'ivan', '2026-12-20');
+  const late2 = d('3', 'ivan', '2026-12-05');
+  const noSum = d('4', 'ivan', '2026-12-04', 0);
+  const maria = d('5', 'maria', '2026-12-02');
+  const nobody = d('6', null, '2026-12-01');
+  const owed = [late1, late2, noSum, maria, nobody, soon];
+  assert.deepEqual(remindTogether(owed, late2, today), [late2, late1]); // both late; not the one due later, not $0
+  assert.deepEqual(remindTogether(owed, soon, today), [soon]); // not late yet: alone
+  assert.deepEqual(remindTogether(owed, maria, today), [maria]);
+  assert.deepEqual(remindTogether(owed, nobody, today), [nobody]); // no client: never with others
 });

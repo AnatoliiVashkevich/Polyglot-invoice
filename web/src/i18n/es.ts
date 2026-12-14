@@ -480,5 +480,6 @@ const es: Record<string, string> = {
   "Hide": "Ocultar",
   "Clients: {n}": "Clientes: {n}",
   "Late: {n} · {amount}": "Atrasados: {n} · {amount}",
+  "Telegram and others: you pick the client there": "Telegram y otras: eliges al cliente allí",
 };
 export default es;

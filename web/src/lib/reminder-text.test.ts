@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { isReminderLang, reminderSubject, reminderText, smsUrl } from './reminder-text.ts';
+import { isReminderLang, phoneWays, reminderSubject, reminderText, smsUrl } from './reminder-text.ts';
 
 test('one debt: hello by first name, the job by its date, how to pay, the business', () => {
   const text = reminderText('en', 'Ann Lee', [{ date: '2026-12-03', amount: 200 }], 'Fix-It Pro', 'Zelle 561-555-0100');
@@ -35,4 +35,11 @@ test('in the client’s language', () => {
 test('the text message link', () => {
   assert.equal(smsUrl('(561) 555-0101', 'Hi & bye'), 'sms:5615550101?&body=Hi%20%26%20bye');
   assert.equal(smsUrl('', 'x'), '');
+});
+
+test('a phone offers SMS and WhatsApp with a number, Email with an address', () => {
+  assert.deepEqual(phoneWays('561-555-0101', 'ann@example.com'), ['sms', 'whatsapp', 'mail']);
+  assert.deepEqual(phoneWays('561-555-0101', ''), ['sms', 'whatsapp']);
+  assert.deepEqual(phoneWays('', ' ann@example.com '), ['mail']);
+  assert.deepEqual(phoneWays('', ''), []); // then the share window opens at once
 });

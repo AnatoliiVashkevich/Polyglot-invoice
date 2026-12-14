@@ -278,9 +278,24 @@ their part, with the date.
     "✓ Оплачено".
   - Claude's way (the owner may change any): "Показать ▾" / "Скрыть ▴" at the right of the title; the buttons' words
     are a size smaller (15), so "📨 Напомнить" fits on one line inside the block on a narrow phone.
-  - Lost with «Напомнить всем»: one message per client about all their debts. The owner's next message: debts with
-    the same status may go in one message, and «Напомнить» should offer where to send (WhatsApp, Telegram, SMS, email)
-    with the text ready. Asked how, not built yet.
+  - Lost with «Напомнить всем»: one message per client about all their debts. Back the same day in «Напомнить»
+    (below).
+- **2026-12-13: «Напомнить» asks where to send; a client's debts with the same status go in one message.** The owner:
+  "если у клиента несколько долгов, с одинаковым статусом, наверное, можно… вставлять"; "не по умолчанию сразу
+  переходить в СМС-сообщение, а дать возможность выбрать, куда перейти… WhatsApp, Telegram, СМС и так далее. Email…
+  будет ли у нас возможность тогда шаблон подставить". Claude: the text goes into any app; the share window doesn't
+  know the client, SMS / WhatsApp / email opened directly have the number and the text. The owner chose the app's
+  list: "Да, второй вариант".
+  - On a phone, «📨 Напомнить» opens the app's list "Как отправить напоминание?": 📱 SMS and 💬 WhatsApp (when the
+    client has a phone number), ✉️ Email (when there is an address), each with the number or address under it and
+    the text ready, and 📤 "Другое…" ("Telegram и другие: клиента выберете там") = the phone's share window. With no
+    number and no address, the share window opens at once. On a computer, as before (Gmail · my mail app · WhatsApp
+    · copy).
+  - On the Money tab, «Напомнить» on a debt writes about all of that client's debts with the same status in one
+    message: the late ones together, the ones not late yet together (the message has the total and a list). Debts
+    without an amount stay out.
+  - Claude's way (the owner may change it): «📨 Напомнить» on the task screen writes about that task only (the screen
+    doesn't see the client's other debts).
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;
@@ -317,6 +332,7 @@ their part, with the date.
   - The text has no job description, because that is written in the master's language. The job is named by its day.
   - One client with several debts gets one message with the total and a list.
   - On a phone, Messages opens with the text ready (with no phone number, email; with neither, share or copy).
+    Since 2026-12-13 a list first (see "«Напомнить» asks where to send").
   - On a computer, a choice: Gmail / my mail app / WhatsApp / copy.
 - **"Remind everyone"** makes one message per client, in a window with ✓ Sent marks. Debts with $0 are left out.
   Removed on 2026-12-13: its window showed the same list again (see "«Мне должны» folds").

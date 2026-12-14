@@ -479,5 +479,6 @@ const uk: Record<string, string> = {
   "Hide": "Сховати",
   "Clients: {n}": "Клієнтів: {n}",
   "Late: {n} · {amount}": "Прострочили: {n} · {amount}",
+  "Telegram and others: you pick the client there": "Telegram та інші: клієнта оберете там",
 };
 export default uk;

@@ -203,3 +203,13 @@ export function debtorCounts(owed: { id: string; client_id: string | null; late:
   }
   return { clients: all.size, late: late.size };
 }
+
+/** «📨 Напомнить» on a debt (the Money tab): the client's debts with the same status (late, or not yet) go in one
+ *  message, this one first (owner, 2026-12-13: "если у клиента несколько долгов, с одинаковым статусом, наверное,
+ *  можно… вставлять"). A debt without a client goes alone; the client's debts without an amount stay out. */
+export function remindTogether<T extends EntryMoney & { id: string; client_id: string | null }>(owed: T[], debt: T, today: string): T[] {
+  if (!debt.client_id) return [debt];
+  const look = moneyLook(debt, today);
+  const same = (e: T) => e.id !== debt.id && e.client_id === debt.client_id && Number(e.amount) > 0 && moneyLook(e, today) === look;
+  return [debt, ...owed.filter(same)];
+}

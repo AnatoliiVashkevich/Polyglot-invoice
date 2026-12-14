@@ -1,5 +1,7 @@
-// "Remind" (docs/SPEC.md §3): the ready message in the client's language goes out in one tap.
-//   a phone    → Messages with the words ready (no phone number: the email app; neither: the phone's share window)
+// "Remind" (docs/SPEC.md §3): the ready message in the client's language.
+//   a phone    → the app's list: SMS · WhatsApp · Email, each with the client's number or address and the text ready,
+//                and «Other…» = the phone's share window (Telegram and the rest; the client is picked there). With no
+//                number and no address, the share window at once (owner, 2026-12-13).
 //   a computer → Gmail · my mail app · WhatsApp · copy the text
 // Call it right from the tap: browsers open Messages / a new tab only then (so the screen loads the settings first).
 import { askChoice } from '@/components/choice-host';
@@ -7,7 +9,7 @@ import { showToast } from '@/components/toast';
 import { t } from '@/i18n';
 import type { Settings } from '@/lib/clients';
 import type { Entry } from '@/lib/entries';
-import { isReminderLang, reminderSubject, reminderText, smsUrl, type ReminderLang } from '@/lib/reminder-text';
+import { isReminderLang, phoneWays, reminderSubject, reminderText, smsUrl, type ReminderLang } from '@/lib/reminder-text';
 import { gmailUrl, mailtoUrl, openUrl, whatsappUrl } from '@/lib/web-links';
 import { copyText, shareText } from '@/lib/web-share';
 
@@ -39,17 +41,27 @@ export async function sendReminder(debts: Debtor[], settings: Settings | null, d
   const email = (debts[0].client_email ?? '').trim();
   const copied = () => showToast({ text: t('Copied. Paste it into a message to the client.') });
   if (!desktop) {
-    if (smsUrl(phone, text)) {
-      openUrl(smsUrl(phone, text));
-      return true;
+    // the owner, 2026-12-13: "не по умолчанию сразу переходить в СМС-сообщение, а дать возможность выбрать, куда
+    // перейти… WhatsApp, Telegram, СМС и так далее. Email"
+    const ways = phoneWays(phone, email);
+    const look = { sms: { icon: '📱', title: 'SMS', sub: phone }, whatsapp: { icon: '💬', title: 'WhatsApp', sub: phone }, mail: { icon: '✉️', title: t('Email'), sub: email } };
+    const key = ways.length
+      ? await askChoice(t('How to send the reminder?'), [
+          ...ways.map((way) => ({ key: way, ...look[way] })),
+          { key: 'share', icon: '📤', title: `${t('Other')}…`, sub: t('Telegram and others: you pick the client there') },
+        ])
+      : 'share';
+    if (!key) return false;
+    // each right from the tap in the list: a browser opens another app only then
+    if (key === 'sms') openUrl(smsUrl(phone, text));
+    else if (key === 'whatsapp') openUrl(whatsappUrl(phone, text));
+    else if (key === 'mail') openUrl(mailtoUrl(email, subject, text));
+    else {
+      const how = await shareText(text);
+      if (how === 'copied') copied();
+      return how === 'shared' || how === 'copied';
     }
-    if (email) {
-      openUrl(mailtoUrl(email, subject, text));
-      return true;
-    }
-    const how = await shareText(text);
-    if (how === 'copied') copied();
-    return how === 'shared' || how === 'copied';
+    return true;
   }
   const key = await askChoice(t('How to send the reminder?'), [
     ...(email
