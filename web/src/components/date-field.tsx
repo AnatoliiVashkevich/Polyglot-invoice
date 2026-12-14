@@ -2,9 +2,11 @@
 // day or time field (a calendar / clock pops up when tapped). Used everywhere instead of the wheel.
 // big (owner, 2026-12-02, New task "When?"): a large full-width field, the same for the day and the time.
 import { createElement } from 'react';
-import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { locale, t } from '@/i18n';
 import { fromInputValue, toInputValue } from '@/lib/date-input';
+import { formatDay } from '@/lib/dates';
 import { radius, useColors } from '@/theme';
 
 type Props = {
@@ -64,3 +66,60 @@ export default function DateTimePicker({ value, mode = 'date', accentColor, mini
     },
   });
 }
+
+/**
+ * A day you tap to change (owner, 2026-12-14, «Оплатить до»: "уберем вот эти плашки сегодня, через неделю, другой
+ * день. Пусть там будет просто дата, которую нажимаешь и выбираешь"). The day is written out in full, as the app
+ * writes it (the browser's small field alone went unnoticed, 2026-12-02), or «Choose a date» while there is none.
+ * An invisible day field lies on top, so a tap opens the phone's calendar (on a computer, the browser's).
+ */
+export function DayField({ value, onChange, color, label }: { value: string; onChange: (iso: string) => void; color?: string; label?: string }) {
+  const colors = useColors();
+  return (
+    <View style={[styles.box, { backgroundColor: colors.field, borderColor: colors.fieldLine }]}>
+      <Text numberOfLines={1} style={[styles.day, value ? { color: color ?? colors.text, fontWeight: '700' } : { color: colors.faint }]}>
+        {value ? formatDay(value, locale()) : t('Choose a date')}
+      </Text>
+      <Text style={[styles.mark, { color: colors.muted }]}>▾</Text>
+      {createElement('input', {
+        type: 'date',
+        value,
+        'aria-label': label,
+        onChange: (e: { target: { value: string } }) => {
+          if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) onChange(e.target.value); // emptied: the day stays
+        },
+        // a computer's browser opens its calendar only from the field's small icon: open it on any click
+        onClick: (e: { currentTarget: { showPicker?: () => void } }) => {
+          if (!window.matchMedia?.('(pointer: fine)').matches) return; // the phone opens it by itself
+          try {
+            e.currentTarget.showPicker?.();
+          } catch {
+            // an old browser: the field still opens from its icon
+          }
+        },
+        style: {
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          width: '100%',
+          height: '100%',
+          boxSizing: 'border-box',
+          margin: 0,
+          padding: 0,
+          border: 0,
+          opacity: 0,
+          cursor: 'pointer',
+          WebkitAppearance: 'none',
+          appearance: 'none',
+          fontSize: 17, // 16 or more: the iPhone doesn't zoom in on a tap
+        },
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  box: { minHeight: 50, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  day: { flex: 1, fontSize: 17 },
+  mark: { fontSize: 20 },
+});

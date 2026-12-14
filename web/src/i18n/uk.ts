@@ -87,7 +87,6 @@ const uk: Record<string, string> = {
   "I couldn't read this receipt. Please take a clearer photo, or type it in.": "Не вдалося прочитати чек. Сфотографуйте чіткіше або введіть вручну.",
   "I didn’t catch that": "Я не розчув",
   "If this email has an account, a letter with a link is on its way. Open it to set a new password.": "Якщо на цей email є акаунт, лист із посиланням уже в дорозі. Відкрийте його, щоб задати новий пароль.",
-  "In a week": "Через тиждень",
   "Insurance": "Страховка",
   "Invoice": "Рахунок",
   "Invoices in your client’s language, in a minute.": "Інвойси мовою клієнта за хвилину.",
@@ -496,5 +495,6 @@ const uk: Record<string, string> = {
   "Payment overdue {amount}": "Оплату прострочено {amount}",
   "No such clients.": "Таких клієнтів немає.",
   "Saved: {status}": "Збережено: {status}",
+  "Choose a date": "Вибрати дату",
 };
 export default uk;

@@ -1,8 +1,9 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-14 (NOT on the site yet: «Оплатить до» with every status, the server too. On the site,
-d316c4c: the Clients chips, the status buttons in «To check», «Loading…», the search field, the calendar's gap.
-Before, 79cb878: the address goes with the person, «Добавить новый адрес клиенту?», «💵 Запросить оплату»).
+Last updated: 2026-12-14 (NOT on the site yet: «Оплатить до» with every status and as one tappable day, the server
+too. On the site, d316c4c: the Clients chips, the status buttons in «To check», «Loading…», the search field, the
+calendar's gap. Before, 79cb878: the address goes with the person, «Добавить новый адрес клиенту?», «💵 Запросить
+оплату»).
 Update this file at the end of every session.
 
 ## Status
@@ -485,6 +486,12 @@ said success for the site and the server, and the site's `entry-*.js` has «Awai
 `moneyPick('scheduled')` keeps the day (`entry-rules.test.ts`). Server: `_money_rules` no longer clears it for
 «none» (`test_a_planned_job_can_have_a_pay_by_day`, 146 pass). Checked in the demo: a planned job, «Через неделю»,
 saved, the server kept 2026-12-21 and «Запланировано»; with «Оплачено» both «Оплатить до» and «Когда заплатили?».
+Then the owner: "уберем вот эти плашки сегодня, через неделю, другой день. Пусть там будет просто дата, которую
+нажимаешь и выбираешь". Now one field: the day written out (red when late) or «Выбрать дату», with an invisible date
+field on top, so a tap opens the phone's calendar (`DayField`, `components/date-field.tsx`). `dueFor` /
+`dueChoiceOf` and «Через неделю» are gone. Checked in the demo: the field shows the day, a picked day is shown and
+saved (2026-12-25), a new task says «Выбрать дату», a late debt is red, a tap lands on the date field. Not checked on
+a real iPhone: the owner's test (item 18).
 
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
@@ -551,6 +558,10 @@ saved, the server kept 2026-12-21 and «Запланировано»; with «О�
      ✓ Оплачено; tap "Скрыть" to fold. No «Напомнить всем».
    - 📨 Напомнить → the list: SMS, WhatsApp (and Email if the client has one) open with the number and the text;
      "Другое…" → the share window (Telegram…) with the text. A client with two late debts: one message for both.
+18. **Test «Оплатить до»** (NOT on the site yet):
+   - A task → «Деньги» → «Оплатить до» shows with every status; with no day it says «Выбрать дату».
+   - Tap it: the iPhone's calendar opens. Choose a day: it is written out («Пятница, 25 декабря»). Сохранить.
+   - Change the status (even to «Запланировано»): the day stays. A late debt shows it in red.
 17. **Test the latest changes** (on the site now):
    - Clients: the chips «Ожидаю оплаты $…», «Оплата просрочена $…», «Запланировано» filter the list; the search
      field is as tall as in Claude's picture.
@@ -587,8 +598,8 @@ saved, the server kept 2026-12-21 and «Запланировано»; with «О�
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. Push on the owner's word (the server too; no database update): «Оплатить до» with every status. Then their test
-   of items 17 and 16; ask how a card with no address felt (the owner: "посмотрю, разберемся").
+0. Push on the owner's word (the server too; no database update): «Оплатить до» with every status, as one day.
+   Then their test of items 18, 17 and 16; ask how a card with no address felt (the owner: "посмотрю, разберемся").
    The owner's test on the iPhone of items 15 («💵 Запросить оплату», the gentler reminder), 14 («Куда ехать»), 13
    (the main buttons at the bottom, the status filling the row) and 12 (the Money tab: Получено / Заработано, «Мне
    должны» folds, «Напомнить» with the list: does Messages / WhatsApp / the share window open with the text?).

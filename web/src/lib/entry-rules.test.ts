@@ -7,8 +7,6 @@ import {
   otherClient,
   daysLate,
   debtorCounts,
-  dueChoiceOf,
-  dueFor,
   entryProblem,
   looseWithNews,
   moneyChoiceOf,
@@ -44,17 +42,6 @@ test('days late', () => {
   assert.equal(daysLate(TODAY, TODAY), 0);
   assert.equal(daysLate(null, TODAY), 0);
   assert.equal(daysLate('2026-03-07', '2026-03-09'), 2); // across the clock change
-});
-
-test('due date buttons: today, in a week, another day', () => {
-  assert.equal(dueFor('today', TODAY), TODAY);
-  assert.equal(dueFor('week', TODAY), '2026-12-15');
-  assert.equal(dueFor('other', TODAY, '2026-12-20'), '2026-12-20');
-  assert.equal(dueFor('other', TODAY, TODAY), '2026-12-22');
-  assert.equal(dueChoiceOf(TODAY, TODAY), 'today');
-  assert.equal(dueChoiceOf('2026-12-15', TODAY), 'week');
-  assert.equal(dueChoiceOf('2026-12-20', TODAY), 'other');
-  assert.equal(dueChoiceOf(null, TODAY), '');
 });
 
 test('the status menu: Scheduled by default, the days a pick sets, when the entry can be saved', () => {

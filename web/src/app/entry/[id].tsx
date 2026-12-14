@@ -27,7 +27,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { askChoice } from '@/components/choice-host';
 import { ClientPicker } from '@/components/client-picker';
-import DateTimePicker from '@/components/date-field';
+import DateTimePicker, { DayField } from '@/components/date-field';
 import { DayButtons } from '@/components/day-buttons';
 import { BigButton, Chip, Field } from '@/components/form';
 import { FormBar } from '@/components/form-bar';
@@ -48,19 +48,16 @@ import { Alert } from '@/lib/alert-queue';
 import { addressAfterPick, addressOptions, callUrl, isNewAddress, textUrl } from '@/lib/client-tools';
 import { clientLangOf, signWords } from '@/lib/client-words';
 import { addClientAddress, fetchSettings, getClient, type Client, type Settings } from '@/lib/clients';
-import { formatDay, formatShort, formatWhen, isoDate, pad, parseIso, todayIso } from '@/lib/dates';
+import { formatShort, formatWhen, isoDate, pad, parseIso, todayIso } from '@/lib/dates';
 import { defaultTime } from '@/lib/default-time';
 import { createEntry, deleteEntry, getEntry, patchEntry, type Entry, type EntryFields } from '@/lib/entries';
 import {
-  dueChoiceOf,
-  dueFor,
   entryProblem,
   moneyChoiceOf,
   moneyLook,
   moneyPick,
   parseAmount,
   statusOf,
-  type DueChoice,
   type MoneyChoice,
 } from '@/lib/entry-rules';
 import { moneyText } from '@/lib/expense-form';
@@ -186,7 +183,6 @@ export default function EntryScreen() {
   const [siteClient, setSiteClient] = useState<Client | null>(null); // «Куда ехать»: the client the job is at
   const [pickingSite, setPickingSite] = useState(false);
   const [asking, setAsking] = useState(false); // 💵 the payment request is being made
-  const [otherDue, setOtherDue] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
@@ -230,7 +226,6 @@ export default function EntryScreen() {
           setEntry(e);
           setForm(formOf(e));
           setSaved(formOf(e));
-          setOtherDue(dueChoiceOf(e.due_date, todayIso()) === 'other');
           if (e.client_id)
             getClient(e.client_id)
               .then((c) => alive && setClient(c))
@@ -610,7 +605,6 @@ export default function EntryScreen() {
   };
 
   const setChoice = (c: MoneyChoice) => {
-    setOtherDue(false);
     setSaveError('');
     setForm((f) => f && { ...f, choice: c, ...moneyPick(c, f, today), ...(c === 'free' ? { amount: '' } : {}) });
   };
@@ -619,11 +613,6 @@ export default function EntryScreen() {
     if (!form) return;
     const c = await askStatus(form.choice, !sheetOn && !parseAmount(form.amount));
     if (c) setChoice(c);
-  };
-
-  const pickDue = (c: DueChoice) => {
-    setOtherDue(c === 'other');
-    setForm((f) => f && { ...f, due_date: dueFor(c, today, f.due_date) });
   };
 
   if (!form) {
@@ -972,26 +961,11 @@ export default function EntryScreen() {
 
             {/* the status itself is at the bottom, next to Save; here only what goes with it: pay by when, paid when.
                 «Оплатить до» stays in its place and works with every status (owner, 2026-12-14: "не надо его скрывать
-                при смене статусов… Поля эти нажимаются в любой момент времени… Не надо ограничивать") */}
+                при смене статусов… Поля эти нажимаются в любой момент времени… Не надо ограничивать"), and it is just
+                the day, tapped to choose another ("уберем вот эти плашки… Пусть там будет просто дата") */}
             <View style={{ gap: 8 }}>
               <Text style={[styles.label, { color: look === 'late' ? RED : colors.muted }]}>{t('Pay by')}</Text>
-              <View style={styles.chips}>
-                {(
-                  [
-                    ['today', 'Today'],
-                    ['week', 'In a week'],
-                    ['other', 'Another day'],
-                  ] as const
-                ).map(([k, label]) => (
-                  <Chip key={k} label={t(label)} active={(otherDue ? 'other' : dueChoiceOf(form.due_date, today)) === k} onPress={() => pickDue(k)} />
-                ))}
-              </View>
-              {(otherDue || dueChoiceOf(form.due_date, today) === 'other') && (
-                <DateTimePicker value={parseIso(form.due_date || today)} mode="date" onValueChange={(_, d) => change({ due_date: isoDate(d) })} />
-              )}
-              {!!form.due_date && (
-                <Text style={[styles.dayText, { color: look === 'late' ? RED : colors.text }]}>{formatDay(form.due_date, locale())}</Text>
-              )}
+              <DayField value={form.due_date ?? ''} onChange={(due_date) => change({ due_date })} color={look === 'late' ? RED : undefined} label={t('Pay by')} />
             </View>
             {form.choice === 'paid' && (
               <View style={{ gap: 8 }}>
@@ -1196,7 +1170,6 @@ const styles = StyleSheet.create({
   routeText: { fontSize: 15, fontWeight: '700' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   whenRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 },
-  dayText: { fontSize: 16, fontWeight: '700' },
   text: { borderRadius: radius.md, borderWidth: 1, padding: 12, fontSize: 17, textAlignVertical: 'top' },
   photos: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   photo: { width: 86, height: 86, borderRadius: radius.sm + 4, borderWidth: 1 },

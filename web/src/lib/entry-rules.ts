@@ -1,7 +1,6 @@
-// One entry = one job (docs/SPEC.md §2). What its money looks like, the due-date buttons, and how lists are made.
+// One entry = one job (docs/SPEC.md §2). What its money looks like, and how lists are made.
 // There are no job statuses: only the money mark (none → waiting → paid). "Late" and "the day passed" are
 // worked out on the fly. No "@/" imports: tested with plain Node (entry-rules.test.ts).
-import { addDays } from './dates.ts';
 import { parseMoney } from './expense-form.ts';
 import { sum } from './money.ts';
 
@@ -37,22 +36,6 @@ export function daysLate(due: string | null | undefined, today: string): number 
   const ms = Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10)) -
     Date.UTC(+due.slice(0, 4), +due.slice(5, 7) - 1, +due.slice(8, 10));
   return Math.round(ms / 86_400_000);
-}
-
-/** "Waiting for payment" asks by when: today · in a week · another day. */
-export type DueChoice = 'today' | 'week' | 'other';
-
-export function dueChoiceOf(due: string | null | undefined, today: string): DueChoice | '' {
-  if (!due) return '';
-  if (due === today) return 'today';
-  if (due === addDays(today, 7)) return 'week';
-  return 'other';
-}
-
-export function dueFor(choice: DueChoice, today: string, current?: string | null): string {
-  if (choice === 'today') return today;
-  if (choice === 'week') return addDays(today, 7);
-  return current && current !== today && current !== addDays(today, 7) ? current : addDays(today, 14);
 }
 
 /** The entry's status menu (owner, 2026-12-09): Scheduled (the default: nothing about money yet) · Waiting for

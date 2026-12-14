@@ -88,7 +88,6 @@ const es: Record<string, string> = {
   "I couldn't read this receipt. Please take a clearer photo, or type it in.": "No pude leer este recibo. Toma una foto más clara o escríbelo.",
   "I didn’t catch that": "No lo entendí",
   "If this email has an account, a letter with a link is on its way. Open it to set a new password.": "Si este correo tiene una cuenta, le llegará un mensaje con un enlace. Ábralo para crear una contraseña nueva.",
-  "In a week": "En una semana",
   "Insurance": "Seguro",
   "Invoice": "Factura",
   "Invoices in your client’s language, in a minute.": "Facturas en el idioma de tu cliente, en un minuto.",
@@ -497,5 +496,6 @@ const es: Record<string, string> = {
   "Payment overdue {amount}": "Pago vencido {amount}",
   "No such clients.": "No hay clientes así.",
   "Saved: {status}": "Guardado: {status}",
+  "Choose a date": "Elegir fecha",
 };
 export default es;

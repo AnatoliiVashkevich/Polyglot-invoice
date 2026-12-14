@@ -87,7 +87,6 @@ const ru: Record<string, string> = {
   "I couldn't read this receipt. Please take a clearer photo, or type it in.": "Не получилось прочитать чек. Сфотографируйте чётче или введите вручную.",
   "I didn’t catch that": "Я не расслышал",
   "If this email has an account, a letter with a link is on its way. Open it to set a new password.": "Если на этот email есть аккаунт, письмо со ссылкой уже в пути. Откройте его, чтобы задать новый пароль.",
-  "In a week": "Через неделю",
   "Insurance": "Страховка",
   "Invoice": "Счёт",
   "Invoices in your client’s language, in a minute.": "Инвойсы на языке клиента за минуту.",
@@ -496,5 +495,6 @@ const ru: Record<string, string> = {
   "Payment overdue {amount}": "Оплата просрочена {amount}",
   "No such clients.": "Таких клиентов нет.",
   "Saved: {status}": "Сохранено: {status}",
+  "Choose a date": "Выбрать дату",
 };
 export default ru;

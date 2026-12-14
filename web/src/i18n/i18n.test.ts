@@ -11,9 +11,9 @@ import { test } from 'node:test';
 import { dictionaries, langFromLocale, setLanguage, t } from './index.ts';
 
 export const EXTRA = [
-  // the four tabs, the entry card's tabs, the periods (lib/periods.ts), the due buttons
+  // the four tabs, the entry card's tabs, the periods (lib/periods.ts), the day buttons
   'Calendar', 'Clients', 'Money', 'Expenses',
-  'Task', 'Estimate', 'Invoice', 'Today', 'Yesterday', 'In a week', 'Another day',
+  'Task', 'Estimate', 'Invoice', 'Today', 'Yesterday', 'Another day',
   // the sheet's blocks and their examples (components/sheet-editor.tsx)
   'Services', 'Purchases for the client', 'Goods',
   'e.g. Replace the kitchen faucet', 'e.g. Faucet, supply lines', 'e.g. Ceiling fan',

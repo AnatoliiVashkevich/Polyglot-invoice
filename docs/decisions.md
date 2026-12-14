@@ -413,9 +413,15 @@ their part, with the date.
 - **2026-12-14: «Оплатить до» is always there and always works.** The owner: "поле выбора даты… когда ожидается
   оплата, не надо его скрывать при смене статусов"; then, to Claude's first try (grey unless «Жду оплату»): "Нет.
   Поля эти нажимаются в любой момент времени, когда человеку захочется. Не надо ограничивать его".
-  - The task's «Деньги» shows «Оплатить до» (Сегодня / Через неделю / Другой день) with every status.
+  - The task's «Деньги» shows «Оплатить до» with every status.
   - The day stays when the status changes (before, «Запланировано» cleared it), on the server too. A planned job with
     a pay-by day is not late; «Запросить оплату» then has «Пожалуйста, оплатите до…».
+- **2026-12-14: «Оплатить до» is just the day, no buttons.** The owner: "давай уберем вот эти плашки сегодня,
+  через неделю, другой день. Пусть там будет просто дата, которую нажимаешь и выбираешь".
+  - One field: the day written out («Пятница, 25 декабря ▾»; red when the debt is late), or «Выбрать дату» while
+    there is none. A tap opens the phone's calendar (`DayField` in `components/date-field.tsx`).
+  - Claude's choices: the field can't be emptied (as before); «Когда заплатили?» keeps Сегодня / Вчера / Другой
+    день, since the owner asked only about «Оплатить до».
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;

@@ -87,7 +87,6 @@ const pt: Record<string, string> = {
   "I couldn't read this receipt. Please take a clearer photo, or type it in.": "Não consegui ler este recibo. Tire uma foto mais nítida ou digite.",
   "I didn’t catch that": "Não entendi",
   "If this email has an account, a letter with a link is on its way. Open it to set a new password.": "Se este e-mail tiver uma conta, um e-mail com um link está a caminho. Abra-o para criar uma nova senha.",
-  "In a week": "Em uma semana",
   "Insurance": "Seguro",
   "Invoice": "Fatura",
   "Invoices in your client’s language, in a minute.": "Faturas no idioma do seu cliente, em um minuto.",
@@ -496,5 +495,6 @@ const pt: Record<string, string> = {
   "Payment overdue {amount}": "Pagamento atrasado {amount}",
   "No such clients.": "Nenhum cliente assim.",
   "Saved: {status}": "Salvo: {status}",
+  "Choose a date": "Escolher data",
 };
 export default pt;
