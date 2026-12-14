@@ -357,7 +357,9 @@ Calendar kept the old mark; "в других местах его тоже мен
 **2026-12-13, later: the Money tab: Получено, Потрачено, Заработано; «Мне должны» folds; no «Напомнить всем»** (the
 owner: "Это не заработано отображается, а получено сколько… а заработано — это разница между полученным и
 потраченным"; then "не надо remind all кнопку отображать… дублируем функционал" and "этот блок… должен быть
-разворачиваемым"; `docs/decisions.md`). Not pushed yet.
+разворачиваемым"; `docs/decisions.md`). Pushed to `main` (2ec3782, 65ee407, 224ca89; HEAD 1554895) on the owner's
+"изменения надо сейчас принять все": Render said success (only the site redeployed), and the site's `entry-*.js` has
+"RECEIVED", "Clients: {n}", "Late: {n} · {amount}" and "Telegram and others: you pick the client there".
 - `app/(tabs)/money.tsx`: the first tile says "ПОЛУЧЕНО" (the server's `earned`: what came in, by the day paid; the
   API's name stays, `lib/entries.ts` says what it is). A new tile under the two: "ЗАРАБОТАНО" = `lib/money.ts
   earnedFrom` (in cents, tested), red with a minus when below 0. No server change.
@@ -434,7 +436,7 @@ owner: "Это не заработано отображается, а получ
 11. **Test "＋ Добавить расход" on the phone** (on the site now):
    - Расходы → ＋ Добавить расход → the list. 📷 Сфоткать чек: the camera opens, and the photo is read into the form.
      Then 🖼 Выбрать из фото, 📄 Выбрать файл (PDF), and ✏️ Ввести вручную (the empty form). Отмена closes the list.
-12. **Test the Money tab** (on the site after the push):
+12. **Test the Money tab** (on the site now):
    - Деньги → ЗА ПЕРИОД: ПОЛУЧЕНО (what clients paid), ПОТРАЧЕНО (the receipts), ЗАРАБОТАНО (the difference).
    - «Мне должны» is folded: the sum, how many clients, how many late. Tap it: the debts with 📨 Напомнить and
      ✓ Оплачено; tap "Скрыть" to fold. No «Напомнить всем».
@@ -449,8 +451,8 @@ owner: "Это не заработано отображается, а получ
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. Ask the owner whether to push item 12 (the Money tab: Получено / Заработано, «Мне должны» folds, «Напомнить» with
-   the list), then their test of it on the iPhone.
+0. The owner's test of item 12 on the iPhone (the Money tab: Получено / Заработано, «Мне должны» folds, «Напомнить»
+   with the list: does Messages / WhatsApp / the share window open with the text?).
    - Asked the owner (2026-12-13), waiting: the main button of every screen in one place. The owner: "«Новая запись»…
      в самом низу… их хрен найдешь… чтобы они располагались плюс-минус в одном и том же месте на каждом экране…
      но… еще и удобно" (their example: where the task's status is, top right). Claude offered: a wide orange button
