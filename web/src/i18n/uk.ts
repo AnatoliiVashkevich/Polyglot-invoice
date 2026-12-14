@@ -487,5 +487,10 @@ const uk: Record<string, string> = {
   "via {name}": "через {name}",
   "Request payment": "Запросити оплату",
   "How to send the payment request?": "Як надіслати запит на оплату?",
+  "Choose the client first.": "Спочатку виберіть клієнта.",
+  "Enter the amount first.": "Спочатку впишіть суму.",
+  "Add the new address to the client?": "Додати нову адресу клієнту?",
+  "Add": "Додати",
+  "Address added to the client.": "Адресу додано клієнту.",
 };
 export default uk;

@@ -488,5 +488,10 @@ const es: Record<string, string> = {
   "via {name}": "vía {name}",
   "Request payment": "Pedir el pago",
   "How to send the payment request?": "¿Cómo enviar la solicitud de pago?",
+  "Choose the client first.": "Primero elija el cliente.",
+  "Enter the amount first.": "Primero escriba el importe.",
+  "Add the new address to the client?": "¿Agregar la nueva dirección al cliente?",
+  "Add": "Agregar",
+  "Address added to the client.": "Dirección agregada al cliente.",
 };
 export default es;

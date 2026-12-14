@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { addressOptions, callUrl, clientCard, splitByToday, clientMoney, filterJobs, mapsUrl, matches, monthGroups, newestFirst, filterClients, hasFilter, missingInfo, phoneKey, textUrl } from './client-tools.ts';
+import { addressAfterPick, addressOptions, callUrl, clientCard, splitByToday, clientMoney, filterJobs, mapsUrl, matches, monthGroups, newestFirst, filterClients, hasFilter, isNewAddress, missingInfo, phoneKey, textUrl, withAddress } from './client-tools.ts';
 
 test('search finds by any part of the name, email, or 3+ digits of the phone', () => {
   assert.equal(matches('ann', 'Ann Lee', '561-555-0101', ''), true);
@@ -133,4 +133,34 @@ test('share a client: name, phone, email, every address; empty ones skipped; no 
 test('missing client info: Review points out an empty address, email, phone', () => {
   assert.deepEqual(missingInfo({ address: ' ', email: 'a@b.co', phone: '' }), ['address', 'phone']);
   assert.deepEqual(missingInfo({ address: '5 Oak St', email: 'a@b.co', phone: '555' }), []);
+});
+
+test('the address follows the person we go to (owner, 2026-12-14), over one typed by hand too', () => {
+  const ann = { address: '12 Palm St' };
+  const ivan = { address: '7 Oak Ave', addresses: [{ label: 'Rental', address: '99 Sea Rd' }] };
+  const maria = { address: '' };
+  assert.equal(addressAfterPick('', ann, []), '12 Palm St'); // the client is chosen
+  assert.equal(addressAfterPick('12 Palm St', ivan, [ann]), '7 Oak Ave'); // another client instead
+  assert.equal(addressAfterPick('1 Typed Rd', ivan, [ann]), '7 Oak Ave'); // "один хрен": over one typed by hand
+  assert.equal(addressAfterPick('7 Oak Ave', ann, [ivan]), '12 Palm St'); // the person we went to is removed
+  assert.equal(addressAfterPick(' 99 sea rd ', ivan, [ann]), ' 99 sea rd '); // one of theirs (a button chose it) stays
+  // their card has no address: another card's address goes, one typed by hand stays
+  assert.equal(addressAfterPick('12 Palm St', maria, [ann, null]), '');
+  assert.equal(addressAfterPick('1 Typed Rd', maria, [ann]), '1 Typed Rd');
+  assert.equal(addressAfterPick('7 Oak Ave', null, [ivan]), '');
+});
+
+test('a new address for the card: «Добавить новый адрес клиенту?»', () => {
+  const ivan = { address: '7 Oak Ave', addresses: [{ label: 'Rental', address: '99 Sea Rd' }] };
+  assert.ok(isNewAddress('1 Typed Rd', ivan));
+  assert.ok(!isNewAddress(' 99 SEA RD', ivan));
+  assert.ok(!isNewAddress('  ', ivan));
+  // a card with no address gets it as its own; otherwise one more
+  assert.deepEqual(withAddress({ address: ' ' }, ' 1 Typed Rd '), { address: '1 Typed Rd' });
+  assert.deepEqual(withAddress(ivan, '1 Typed Rd'), {
+    addresses: [
+      { label: 'Rental', address: '99 Sea Rd' },
+      { label: '', address: '1 Typed Rd' },
+    ],
+  });
 });

@@ -87,6 +87,33 @@ export function addressOptions(main: string, others: ClientAddress[] = []): (Cli
   return out;
 }
 
+type Card = { address: string; addresses?: ClientAddress[] };
+const sameAddress = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+const onCard = (address: string, card: Card) => addressOptions(card.address, card.addresses).some((o) => sameAddress(o.address, address));
+
+/**
+ * The task's address once a person in it is chosen, changed or removed (owner, 2026-12-14: "адрес меняем на тот,
+ * который к этому клиенту привязан. Если даже я вручную забил этот адрес… один хрен"): an address on the card of the
+ * one we go to (the person at the job, else the one who pays). One of theirs stays (an address button may have chosen
+ * it); any other becomes their first one. With none on their card, an address from the other cards goes, and one
+ * typed by hand stays.
+ */
+export function addressAfterPick(current: string, goTo: Card | null, others: (Card | null)[]): string {
+  const theirs = goTo ? addressOptions(goTo.address, goTo.addresses) : [];
+  if (theirs.some((o) => sameAddress(o.address, current))) return current;
+  if (theirs.length) return theirs[0].address;
+  return others.some((c) => c && onCard(current, c)) ? '' : current;
+}
+
+/** An address that is not on the card of the one we go to: «Добавить новый адрес клиенту?» (owner, 2026-12-14). */
+export const isNewAddress = (address: string, card: Card) => !!address.trim() && !onCard(address, card);
+
+/** What the card gets: the address itself when it has none, else one more address. */
+export function withAddress(card: Card, address: string): { address: string } | { addresses: ClientAddress[] } {
+  const a = address.trim();
+  return card.address.trim() ? { addresses: [...(card.addresses ?? []), { label: '', address: a }] } : { address: a };
+}
+
 /**
  * The client's page: Upcoming (after today, soonest first; a repeating series only once, its next visit) and
  * History (today and before, newest first). Otherwise a year of weekly visits would bury the real history.

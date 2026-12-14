@@ -1,7 +1,8 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-14 (on the site, 472b3a9: «💵 Запросить оплату» and a gentler reminder; the task's «Куда
-ехать», with its database update done; the task's status fills the bottom row. Before: the main buttons, Money).
+Last updated: 2026-12-14 (NOT on the site yet, to push on the owner's word: the address goes with the person,
+«Добавить новый адрес клиенту?», «💵 Запросить оплату» with every status but paid. On the site, 472b3a9: «💵
+Запросить оплату» and a gentler reminder; the task's «Куда ехать»; the task's status fills the bottom row).
 Update this file at the end of every session.
 
 ## Status
@@ -436,6 +437,22 @@ The site's `entry-*.js` has "Request payment", "Add the client we go to", "Who d
 (`>6?124:100`); the server's `openapi.json` has `/api/ai/translate`, `site_client_id` in `/api/entries` and in
 `EntryFields`. Not checked: the real database's new column (only the owner's own data shows it).
 
+**2026-12-14, after the owner's test on the site: the address goes with the person** (`docs/decisions.md`; NOT
+pushed yet, no database update needed). The owner: "не вижу запросить оплату кнопки"; the address stayed the old
+client's after «Изменить», and the added person's after ✕ Убрать; "Если даже я вручную забил этот адрес и потом
+выбрал клиента, один хрен"; a new address typed by hand → «Добавить новый адрес клиенту?» first.
+- `lib/client-tools.ts`: `addressAfterPick` (the address on the card of the person we go to), `isNewAddress`,
+  `withAddress` (a card with no address gets it as its own, else one more). Tested (`client-tools.test.ts`).
+- `lib/clients.ts`: `addClientAddress(client, address)` (it was unused: the old app's).
+- `app/entry/[id].tsx`: `pickClient`, `pickSite`, `removeSite` use `addressAfterPick`; Save asks
+  «Добавить новый адрес клиенту?» once the task is saved (`offerAddress`). «💵 Запросить оплату» shows with every
+  status but «Оплачено» / «Без оплаты»; no client or no amount → a note.
+- Checked in the demo: a new task («Запланировано») shows the button, a tap says «Сначала выберите клиента.»; typed
+  «1 Typed Rd», then Ivan → Ivan's address; «Rental» chosen, then «Изменить» → Maria → Maria's; Ivan added → his,
+  ✕ Убрать → Maria's again; «1 Typed Rd» typed → Сохранить → the question → «Добавить» → «Адрес добавлен клиенту.»,
+  and Maria's card has it; an old task saved again doesn't ask; a late task has the button and «📨 Напомнить» (166
+  web tests, types, lint; 144 server). Not checked: a real iPhone.
+
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
    - It adds the new `entries` table.
@@ -501,7 +518,12 @@ The site's `entry-*.js` has "Request payment", "Add the client we go to", "Who d
      ✓ Оплачено; tap "Скрыть" to fold. No «Напомнить всем».
    - 📨 Напомнить → the list: SMS, WhatsApp (and Email if the client has one) open with the number and the text;
      "Другое…" → the share window (Telegram…) with the text. A client with two late debts: one message for both.
-15. **Test «💵 Запросить оплату» and the reminder** (on the site now):
+16. **Test the address and the new address question** (after the push):
+   - A new task → «Выбрать клиента» → someone → «Изменить» → another: the address is the new client's, even if you
+     typed one first.
+   - «＋ Добавить, к кому едем» → someone → ✕ Убрать: the address is the payer's again.
+   - Type a new address → Сохранить → «Добавить новый адрес клиенту?» → «Добавить»: it is on the client's page.
+15. **Test «💵 Запросить оплату» and the reminder** (on the site now; after the push, in a new task too):
    - A task with a client and an amount → status «Жду оплату» → «Деньги» → «💵 Запросить оплату» → SMS / WhatsApp
      open with the message (the work, «Стоимость работ», «Пожалуйста, оплатите до…», how to pay). For a client with
      another language the whole message is in that language.
@@ -526,7 +548,10 @@ The site's `entry-*.js` has "Request payment", "Add the client we go to", "Who d
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. The owner's test on the iPhone of items 15 («💵 Запросить оплату», the gentler reminder), 14 («Куда ехать»), 13
+0. Push on the owner's word (no database update needed): the address goes with the person, «Добавить новый адрес
+   клиенту?», and «💵 Запросить оплату» with every status but paid (the owner's report of 2026-12-14). Then their
+   test of item 16.
+   The owner's test on the iPhone of items 15 («💵 Запросить оплату», the gentler reminder), 14 («Куда ехать»), 13
    (the main buttons at the bottom, the status filling the row) and 12 (the Money tab: Получено / Заработано, «Мне
    должны» folds, «Напомнить» with the list: does Messages / WhatsApp / the share window open with the text?).
    - 2026-12-14, all on the site (472b3a9): the second client in a task (step c of `docs/PLAN.md`; the owner ran the

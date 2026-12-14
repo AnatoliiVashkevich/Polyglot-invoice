@@ -487,5 +487,10 @@ const ru: Record<string, string> = {
   "via {name}": "через {name}",
   "Request payment": "Запросить оплату",
   "How to send the payment request?": "Как отправить запрос оплаты?",
+  "Choose the client first.": "Сначала выберите клиента.",
+  "Enter the amount first.": "Сначала впишите сумму.",
+  "Add the new address to the client?": "Добавить новый адрес клиенту?",
+  "Add": "Добавить",
+  "Address added to the client.": "Адрес добавлен клиенту.",
 };
 export default ru;

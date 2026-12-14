@@ -69,7 +69,8 @@ their part, with the date.
   - Right after the person is added, their main address is chosen, and a tap on another button goes elsewhere ("он
     изначально выбран… если человек изменит, он поедет в другое место").
   - Nothing else hides or changes by itself ("никакой автоматизации"): the owner turned down hiding an address shown
-    twice.
+    twice. (Since 2026-12-14 the address does change when a person is chosen, changed or removed: the owner's
+    rule, see "the address goes with the person".)
 - **2026-12-10: the help "Как сделать файл контакта?" is back.** The owner missed it on the new client screen: it
   stayed in the old app. It is the same page, with the owner's 12 steps and pictures (`/help-contacts`). Claude's way:
   - it is the last row of the "Заполнить из…" list ("Пошагово, с картинками"), only where a contact file is needed
@@ -337,8 +338,10 @@ their part, with the date.
   - The reminder now: «Небольшое напоминание об оплате: $350 за работу 1 дек.» and, before the thanks, «Если вы уже
     оплатили, просто не обращайте внимания на это сообщение». No «ещё не оплачено» in any language.
   - Claude's way (the owner may change any):
-    - The button shows while the status is «Жду оплату» and the task has a client and an amount. Once the money is
-      late, the red note at the top has «📨 Напомнить» instead.
+    - The button shows with every status but «Оплачено» and «Без оплаты». At first it was only for «Жду оплату», but
+      a new task is «Запланировано» (the owner, 2026-12-14: "не вижу запросить оплату кнопки"). With no client or no
+      amount, a tap shows «Сначала выберите клиента.» or «Сначала впишите сумму.». Once the money is late, the red
+      note at the top has «📨 Напомнить» too.
     - The work is «Что сделать», line by line (a list's "- " left out; at most 8 lines). When the client's language
       is another one, the AI puts those words into it, as for the PDF (with the AI consent asked once). Words
       already in the client's language (Russian for a Russian client) go as they are, with no AI. If the AI can't,
@@ -354,13 +357,30 @@ their part, with the date.
   - The button shows once the task has a client (with no client there is no one who pays).
   - The list «К кому едем?» is the usual client list (with «＋ Новый клиент»), without the client who pays.
   - ✕ Убрать leaves the address as it is; a tap on an address button changes it. A tap on the person's name opens
-    their page.
+    their page. (Changed by the owner the same day: the address goes with the person, see below.)
   - Choosing the person we go to as the one who pays («Изменить» on top) takes them off «Куда ехать»: one person
     can't be both.
   - The person's page shows the task with "через Maria Lopez", but its money is the payer's: not in the person's
     «Должен сейчас» or «Заплатил всего».
   - The calendar's rows stay as they were (the payer and the job); the PDF shows only the payer, as before.
   - It needs one database update (`server/schema.sql`, a new column) before the push.
+- **2026-12-14: the address goes with the person, and a new one can go on their card.** The owner, testing on the
+  site: picked the wrong client and chose another, "Адрес… не поменялся на адрес нового клиента"; "Добавил второго
+  человека… потом удалил, и адрес этого человека остался". Then: "Если мы убираем, меняем… карточку, выбираем
+  клиента, адрес меняем на тот, который к этому клиенту привязан. Если даже я вручную забил этот адрес и потом
+  выбрал клиента, один хрен… Но если я… уже выбрал клиента и… вручную забил новый адрес, то мы этому клиенту этот
+  адрес добавляем. Но перед этим уведомление «Добавить новый адрес клиенту»".
+  - «Выбрать клиента», «Изменить», «＋ Добавить, к кому едем» and ✕ Убрать: the address becomes the one on the card
+    of the person we go to (the added person, else the one who pays), even over one typed by hand.
+  - «Сохранить» with an address that is not on that person's card asks «Добавить новый адрес клиенту?», with the
+    name and the address under it: «Добавить» / «Не сейчас».
+  - Claude's way (the owner may change any):
+    - An address of theirs that is already chosen stays (say «Rental» from the address buttons); only an address
+      that is not theirs is replaced, by their main one.
+    - If their card has no address, an address from the other person's card is cleared and one typed by hand stays.
+    - The question comes once the task is saved, and only when the address or a person changed (an old task saved
+      again doesn't ask). A card with no address gets it as its own address; otherwise it is one more address, with
+      no name.
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;

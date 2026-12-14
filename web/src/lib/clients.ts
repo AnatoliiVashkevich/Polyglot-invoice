@@ -1,7 +1,7 @@
 // Clients and settings from the server.
 import { api } from '@/lib/api';
 import type { Lang } from '@/i18n';
-import type { ClientAddress } from '@/lib/client-tools';
+import { withAddress, type ClientAddress } from '@/lib/client-tools';
 import { recall } from '@/lib/remembered';
 
 export type Client = {
@@ -43,9 +43,10 @@ export type ClientFields = Pick<Client, 'name' | 'phone' | 'email' | 'address' |
   addresses: ClientAddress[];
 };
 
-/** "＋ Another address" while making a job: added to the client, returns the client as it is now. */
-export const addClientAddress = (client: Client, a: ClientAddress) =>
-  api<Client>(`/api/clients/${client.id}`, { method: 'PATCH', body: { addresses: [...(client.addresses ?? []), a] } });
+/** «Добавить новый адрес клиенту?» when a task is saved (owner, 2026-12-14): the card's own address when it has
+ *  none, else one more. Returns the client as it is now. */
+export const addClientAddress = (client: Client, address: string) =>
+  api<Client>(`/api/clients/${client.id}`, { method: 'PATCH', body: withAddress(client, address) });
 
 /** The client page's Edit / New client: create (id empty) or update. */
 export const storeClient = (fields: ClientFields, id?: string) =>

@@ -44,9 +44,9 @@ import { language, LANGUAGES, locale, t } from '@/i18n';
 import { askAiConsent, tidyNote } from '@/lib/ai';
 import { addSaid, jobWords, tidied, toAsk, withAnswer, type Unclear } from '@/lib/ai-text';
 import { Alert } from '@/lib/alert-queue';
-import { addressOptions, callUrl, textUrl } from '@/lib/client-tools';
+import { addressAfterPick, addressOptions, callUrl, isNewAddress, textUrl } from '@/lib/client-tools';
 import { clientLangOf, signWords } from '@/lib/client-words';
-import { fetchSettings, getClient, type Client, type Settings } from '@/lib/clients';
+import { addClientAddress, fetchSettings, getClient, type Client, type Settings } from '@/lib/clients';
 import { formatDay, formatShort, formatWhen, isoDate, pad, parseIso, todayIso } from '@/lib/dates';
 import { defaultTime } from '@/lib/default-time';
 import { createEntry, deleteEntry, getEntry, patchEntry, type Entry, type EntryFields } from '@/lib/entries';
@@ -382,10 +382,35 @@ export default function EntryScreen() {
         if (filesPending) apply(e); // saved: if a file then fails, Save again sends only the files (not a second entry)
       }
       if (entryId && filesPending) await saveFiles(entryId);
-      goBack('/');
     } catch (e) {
       setSaveError(t(e instanceof Error ? e.message : 'Something went wrong.'));
       setSaving(false);
+      return;
+    }
+    await offerAddress(form);
+    goBack('/');
+  };
+
+  /** The task is saved, and its address is a new one for the person we go to (typed by hand, or theirs has none):
+   *  «Добавить новый адрес клиенту?» (owner, 2026-12-14: "если я уже выбрал клиента и вручную забил новый адрес, то мы
+   *  этому клиенту этот адрес добавляем. Но перед этим уведомление"). Asked only when the address or the person
+   *  changed now. */
+  const offerAddress = async (f: Form) => {
+    const who = f.site_client_id ? siteClient : f.client_id ? client : null;
+    const now = 'address' in pending || 'client_id' in pending || 'site_client_id' in pending;
+    if (!who || !now || !isNewAddress(f.address, who)) return;
+    const add = await new Promise<boolean>((answer) =>
+      Alert.alert(t('Add the new address to the client?'), `${who.name}\n${f.address.trim()}`, [
+        { text: t('Add'), onPress: () => answer(true) },
+        { text: t('Not now'), style: 'cancel', onPress: () => answer(false) },
+      ]),
+    );
+    if (!add) return;
+    try {
+      await addClientAddress(who, f.address);
+      showToast({ text: t('Address added to the client.') });
+    } catch (e) {
+      showToast({ text: t(e instanceof Error ? e.message : 'Something went wrong.') });
     }
   };
 
@@ -553,12 +578,23 @@ export default function EntryScreen() {
       },
     ]);
 
+  // Whoever is chosen, changed or removed, the address is the one on the card of the person we go to, even over one
+  // typed by hand (owner, 2026-12-14: "Если даже я вручную забил этот адрес и потом выбрал клиента, один хрен").
   const pickClient = (c: Client) => {
     setPicking(false);
     setClient(c);
     // the person we go to now pays: one person, so «Куда ехать» has no one else to show
     if (c.id === form?.site_client_id) setSiteClient(null);
-    setForm((f) => f && { ...f, client_id: c.id, address: f.address.trim() ? f.address : c.address || '', ...(c.id === f.site_client_id ? { site_client_id: null } : {}) });
+    const goTo = form?.site_client_id && form.site_client_id !== c.id ? siteClient : c;
+    setForm(
+      (f) =>
+        f && {
+          ...f,
+          client_id: c.id,
+          address: addressAfterPick(f.address, goTo, [client, siteClient]),
+          ...(c.id === f.site_client_id ? { site_client_id: null } : {}),
+        },
+    );
   };
 
   // «Куда ехать»: one client pays, the job is at another's place (owner, 2026-12-10). Their main address is chosen at
@@ -567,13 +603,13 @@ export default function EntryScreen() {
     setPickingSite(false);
     if (c.id === form?.client_id) return showToast({ text: t('This client already pays for the task.') });
     setSiteClient(c);
-    const main = addressOptions(c.address, c.addresses)[0];
-    setForm((f) => f && { ...f, site_client_id: c.id, ...(main ? { address: main.address } : {}) });
+    setForm((f) => f && { ...f, site_client_id: c.id, address: addressAfterPick(f.address, c, [client, siteClient]) });
   };
-  // ✕ Убрать: the address stays as it is (nothing changes by itself)
+  // ✕ Убрать: we go to the one who pays again, so their address (owner, 2026-12-14: "удалил, и адрес этого человека
+  // остался")
   const removeSite = () => {
     setSiteClient(null);
-    change({ site_client_id: null });
+    setForm((f) => f && { ...f, site_client_id: null, address: addressAfterPick(f.address, f.client_id ? client : null, [siteClient]) });
   };
 
   const setChoice = (c: MoneyChoice) => {
@@ -661,9 +697,12 @@ export default function EntryScreen() {
   const shownPhotos = shown.filter((f) => f.kind === 'photo');
   const shownPdfs = shown.filter((f) => f.kind === 'pdf');
 
-  // 💵 the message from what is on the screen (saved or not): the job's words, the amount, the day, pay by
+  // 💵 the message from what is on the screen (saved or not): the job's words, the amount, the day, pay by. With no
+  // client or no amount yet, a note says what to do first.
   const requestPayment = async () => {
     if (asking) return;
+    if (!client || !form.client_id) return showToast({ text: t('Choose the client first.') });
+    if (!(debt.amount > 0)) return showToast({ text: sheetOn ? t('Add the work and prices first.') : t('Enter the amount first.') });
     setAsking(true);
     try {
       await sendPaymentRequest({ ...debt, description: form.description, due_date: form.due_date }, settings, desktop);
@@ -973,8 +1012,9 @@ export default function EntryScreen() {
               </View>
             )}
             {/* «💵 Запросить оплату», like «📄 Отправить PDF» (owner, 2026-12-14: "такую же кнопку… только для запроса
-                оплаты… подготовленный шаблон сообщения"): while waiting for the money; once late, «📨 Напомнить» above */}
-            {form.choice === 'waiting' && look !== 'late' && !!client && !!form.client_id && debt.amount > 0 && (
+                оплаты… подготовленный шаблон сообщения"). Always there until the money came: a new task is
+                «Запланировано», and the owner looked for it there ("не вижу запросить оплату кнопки") */}
+            {form.choice !== 'paid' && form.choice !== 'free' && (
               <BigButton kind="second" title={`💵 ${t('Request payment')}`} onPress={() => void requestPayment()} busy={asking} disabled={listening} />
             )}
           </View>
