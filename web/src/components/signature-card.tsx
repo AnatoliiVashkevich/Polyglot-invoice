@@ -1,9 +1,11 @@
 // WEB VERSION (owner, 2026-12-02): Settings → ✍️ My signature. Draw it once with a finger (or the mouse); it is
 // printed at the bottom of every invoice and estimate PDF, above "SIGNATURE · your business name". Change or remove.
+// Folded to its heading until tapped, like every Settings block (owner, 2026-12-14; components/fold.tsx).
 import { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Fold } from '@/components/fold';
 import { BigButton, Field } from '@/components/form';
 import { Modal } from '@/components/web-modal';
 import { t } from '@/i18n';
@@ -17,8 +19,7 @@ export function SignatureCard({ signature, onSave }: { signature: string; onSave
   const colors = useColors();
   const [drawing, setDrawing] = useState(false);
   return (
-    <View style={[styles.card, { backgroundColor: colors.card }]}>
-      <Text style={[styles.title, { color: colors.text }]}>✍️ {t('My signature')}</Text>
+    <Fold title={`✍️ ${t('My signature')}`}>
       <Text style={[styles.sub, { color: colors.muted }]}>{t('Printed at the bottom of your invoices and estimates.')}</Text>
       {signature ? (
         <View style={[styles.preview, { borderColor: colors.line }]}>
@@ -38,7 +39,7 @@ export function SignatureCard({ signature, onSave }: { signature: string; onSave
           />
         )}
       </Modal>
-    </View>
+    </Fold>
   );
 }
 
@@ -176,8 +177,6 @@ export function SignaturePad({
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radius.md, padding: 14, gap: 8 },
-  title: { fontSize: 16, fontWeight: '700' },
   sub: { fontSize: 14, lineHeight: 20 },
   preview: { height: 90, borderRadius: radius.md, borderWidth: 1, backgroundColor: '#FFFFFF', padding: 8 },
   previewImg: { flex: 1 },

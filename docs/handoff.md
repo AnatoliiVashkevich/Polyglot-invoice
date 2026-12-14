@@ -1,9 +1,10 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-14 (on the site, a82f7e0: «📄 Создать отчёт» on the Money screen and ⚙️ on every tab, the server
-too. On the site, 9240f4f: «Оплатить до» with every status and as one tappable day. Before, d316c4c: the Clients
-chips, the status buttons in «To check», «Loading…», the search field, the calendar's gap; 79cb878: the address goes
-with the person, «Добавить новый адрес клиенту?», «💵 Запросить оплату»).
+Last updated: 2026-12-14 (NOT on the site yet: Settings folded to its headings. On the site, a82f7e0: «📄 Создать
+отчёт» on the Money screen and ⚙️ on every tab, the server too. On the site, 9240f4f: «Оплатить до» with every status
+and as one tappable day. Before, d316c4c: the Clients chips, the status buttons in «To check», «Loading…», the search
+field, the calendar's gap; 79cb878: the address goes with the person, «Добавить новый адрес клиенту?», «💵 Запросить
+оплату»).
 Update this file at the end of every session.
 
 ## Status
@@ -505,6 +506,12 @@ Excel and the CSV look right (Russian). The share window itself only a real iPho
 Pushed on the owner's "Да": both Render deploys succeeded, the site's script has «Создать отчёт», `/api/report`
 answers 401 without sign-in.
 
+**2026-12-14, Settings folded to its headings** (NOT pushed yet; web only; `docs/decisions.md`). The owner: "Пока
+не нажато, пусть это будет все компактно. Только заголовки отображаются". `components/fold.tsx` (a card: the heading
+with ▾ / ▴, the block under it after a tap) holds Язык приложения, Ваш бизнес and ✍️ Моя подпись
+(`components/signature-card.tsx`). Checked in the demo: only the headings at first; Ваш бизнес opens with its fields
+and «Сохранить», a second tap folds it; the language and the signature open too.
+
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
    - It adds the new `entries` table.
@@ -570,6 +577,7 @@ answers 401 without sign-in.
      ✓ Оплачено; tap "Скрыть" to fold. No «Напомнить всем».
    - 📨 Напомнить → the list: SMS, WhatsApp (and Email if the client has one) open with the number and the text;
      "Другое…" → the share window (Telegram…) with the text. A client with two late debts: one message for both.
+20. **Test Settings** (NOT on the site yet): ⚙️ → only the headings; a tap opens a block, another tap folds it.
 19. **Test «📄 Создать отчёт» and ⚙️** (on the site now):
    - Деньги → «📄 Создать отчёт» at the bottom → tick what goes in, set «С» / «По» → PDF: «✓ Отчёт готов» →
      «📤 Отправить или сохранить» → e.g. Mail or «Сохранить в Файлы». Try Excel and CSV too.
@@ -614,8 +622,9 @@ answers 401 without sign-in.
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. The owner's test of items 19 («📄 Создать отчёт», ⚙️; on the site, a82f7e0), 18 («Оплатить до»), 17 and 16; ask
-   how a card with no address felt (the owner: "посмотрю, разберемся").
+0. Push on the owner's word (web only): Settings folded to its headings. Then their test of items 20, 19 («📄 Создать
+   отчёт», ⚙️; on the site, a82f7e0), 18 («Оплатить до»), 17 and 16; ask how a card with no address felt (the owner:
+   "посмотрю, разберемся").
    The owner's test on the iPhone of items 15 («💵 Запросить оплату», the gentler reminder), 14 («Куда ехать»), 13
    (the main buttons at the bottom, the status filling the row) and 12 (the Money tab: Получено / Заработано, «Мне
    должны» folds, «Напомнить» with the list: does Messages / WhatsApp / the share window open with the text?).

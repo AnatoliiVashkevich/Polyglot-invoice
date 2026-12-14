@@ -441,6 +441,11 @@ their part, with the date.
 - **2026-12-14: ⚙️ on every tab.** The owner: "Кнопка Settings, вот эта вот шестеренка. Пусть она отображается на
   всех экранах у нас в том углу". At the top right of Календарь, Клиенты, Деньги and Расходы (before: the Calendar
   only). Claude's choice: "all screens" read as the four tabs; a task or a client's page keeps only «‹ Назад».
+- **2026-12-14: Settings shows only the headings.** The owner: "В settings содержимое под заголовками спрячь. То
+  есть на заголовок нажимаешь, разворачивается блок. Пока не нажато, пусть это будет все компактно. Только заголовки
+  отображаются". Язык приложения · Ваш бизнес · ✍️ Моя подпись are folded each time Settings opens; a tap on a
+  heading opens its block, another tap folds it (`components/fold.tsx`). Claude's choices: several blocks can be open
+  at once; «Выйти» stays a button under them.
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;

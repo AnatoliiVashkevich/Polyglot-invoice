@@ -1,10 +1,13 @@
-// SETTINGS (the ⚙️ on the Calendar): the app's language; your business (the name, phone, email, address and how
-// clients pay you: reminders and documents show them) and ✍️ your signature for documents; Sign out.
+// SETTINGS (the ⚙️ at the top right of every tab): the app's language; your business (the name, phone, email, address
+// and how clients pay you: reminders and documents show them) and ✍️ your signature for documents; Sign out. Each
+// block shows only its heading until it is tapped (owner, 2026-12-14: "Пока не нажато, пусть это будет все
+// компактно. Только заголовки отображаются"; components/fold.tsx).
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Fold } from '@/components/fold';
 import { BigButton, Chip, Field } from '@/components/form';
 import { SignatureCard } from '@/components/signature-card';
 import { showToast, whileBusy } from '@/components/toast';
@@ -13,7 +16,7 @@ import { Alert } from '@/lib/alert-queue';
 import { useAuth } from '@/lib/auth';
 import { fetchSettings, saveSettings, type Settings } from '@/lib/clients';
 import { goBack } from '@/lib/go-back';
-import { radius, useColors } from '@/theme';
+import { useColors } from '@/theme';
 
 type Form = Pick<Settings, 'name' | 'phone' | 'email' | 'address' | 'payment_info'>;
 const formOf = (s: Settings): Form => ({ name: s.name, phone: s.phone, email: s.email, address: s.address, payment_info: s.payment_info });
@@ -72,8 +75,7 @@ export default function SettingsScreen() {
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: insets.bottom + 40 }}>
         <Text style={[styles.title, { color: colors.text }]}>{t('Settings')}</Text>
-        <View style={[styles.card, { backgroundColor: colors.card }]}>
-          <Text style={[styles.cardTitle, { color: colors.text }]}>{t('App language')}</Text>
+        <Fold title={t('App language')}>
           <View style={styles.chips}>
             {(Object.keys(LANGUAGES) as Lang[]).map((l) => (
               <Chip
@@ -87,12 +89,11 @@ export default function SettingsScreen() {
               />
             ))}
           </View>
-        </View>
+        </Fold>
         {form && settings && (
           <>
-            <Text style={[styles.cardTitle, { color: colors.text, marginTop: 8 }]}>{t('Your business')}</Text>
-            <Text style={[styles.sub, { color: colors.muted }]}>{t('Reminders and documents show it.')}</Text>
-            <View style={[styles.card, { backgroundColor: colors.card }]}>
+            <Fold title={t('Your business')}>
+              <Text style={[styles.sub, { color: colors.muted }]}>{t('Reminders and documents show it.')}</Text>
               <Field label={t('Business name')} value={form.name} onChangeText={set('name')} autoCapitalize="words" />
               <Field label={t('Phone')} value={form.phone} onChangeText={set('phone')} keyboardType="phone-pad" />
               <Field label={t('Email')} value={form.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" />
@@ -106,7 +107,7 @@ export default function SettingsScreen() {
               />
               {!!error && <Text style={styles.error}>{error}</Text>}
               <BigButton title={t('Save')} onPress={save} busy={busy} disabled={!changed} />
-            </View>
+            </Fold>
             <SignatureCard
               signature={settings.signature ?? ''}
               onSave={async (signature) => {
@@ -139,9 +140,7 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', paddingHorizontal: 16, minHeight: 40, alignItems: 'center' },
   topBtn: { fontSize: 17, fontWeight: '600' },
   title: { fontSize: 30, fontWeight: '800', letterSpacing: -0.5 },
-  cardTitle: { fontSize: 18, fontWeight: '800' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   sub: { fontSize: 15 },
-  card: { borderRadius: radius.md, padding: 14, gap: 12 },
   error: { color: '#E5484D', fontSize: 14, fontWeight: '600' },
 });
