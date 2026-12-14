@@ -1,15 +1,14 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-14 (on the PC, not on the site yet: the calendar's list in date order, the chosen week framed
-and pinned on top. On the site, 7c9b8ef: the saved estimate and invoice read like their PDF. Before, 980694a: a saved
-task reads like a document, «✏️ Изменить» opens the blocks. Before, c7ab83f: every tab opens fresh, and the
-calendar's list is the chosen day's week, then the rest of the month, the newest first, with no «День | Неделя |
-Месяц». Before, bfa7c57: the PDF's language is picked in the PDF window, and «👁 На моём языке» is gone. Before,
-1f35285: «🌐 Язык PDF», English unless changed, the server too; 83d7bd4: Settings folded to its headings; a82f7e0: «📄
-Создать отчёт» on the Money screen and ⚙️ on every tab, the server too. On the site, 9240f4f: «Оплатить до» with
-every status and as one tappable day. Before, d316c4c: the Clients chips, the status buttons in «To check»,
-«Loading…», the search field, the calendar's gap; 79cb878: the address goes with the person, «Добавить новый адрес
-клиенту?», «💵 Запросить оплату»).
+Last updated: 2026-12-14 (on the site, ba51b6d: the calendar's list in date order, the chosen week framed and pinned
+on top. Before, 7c9b8ef: the saved estimate and invoice read like their PDF. Before, 980694a: a saved task reads like
+a document, «✏️ Изменить» opens the blocks. Before, c7ab83f: every tab opens fresh, and the calendar's list is the
+chosen day's week, then the rest of the month, the newest first, with no «День | Неделя | Месяц». Before, bfa7c57:
+the PDF's language is picked in the PDF window, and «👁 На моём языке» is gone. Before, 1f35285: «🌐 Язык PDF», English
+unless changed, the server too; 83d7bd4: Settings folded to its headings; a82f7e0: «📄 Создать отчёт» on the Money
+screen and ⚙️ on every tab, the server too. On the site, 9240f4f: «Оплатить до» with every status and as one tappable
+day. Before, d316c4c: the Clients chips, the status buttons in «To check», «Loading…», the search field, the
+calendar's gap; 79cb878: the address goes with the person, «Добавить новый адрес клиенту?», «💵 Запросить оплату»).
 Update this file at the end of every session.
 
 ## Status
@@ -587,7 +586,7 @@ Pushed on the owner's "Da": the site's deploy succeeded; its new script has «De
   round buttons fit (the status was cut on 320 before too). Tests: web 177, server 152.
 Pushed on the owner's "Da": the site's deploy succeeded; its new script has «Client’s signature» and «Job site».
 
-**2026-12-14, the calendar's list in date order, the chosen week framed** (not on the site yet; web only;
+**2026-12-14, the calendar's list in date order, the chosen week framed** (on the site, ba51b6d; web only;
 `docs/decisions.md`). The owner: "Путаешься из-за того, что даты идут не по порядку", and the idea: the list in
 order, the chosen week framed, the day highlighted, a tap on a day scrolls the list to it; the worry: "календарь же
 уходит за границу экрана во время скроллинга". Agreed in pictures (the week's row stays on top while the list is
@@ -609,7 +608,8 @@ scrolled). Built:
   January (the arrow and a swipe): no frame, «В этом месяце ничего нет.»; «Требует внимания» with 2 дек.; «Проверить»
   open, then a tap; a task opened and back, Settings and back: the same place; Клиенты → Календарь: the top, today.
   Tests: web 178, server 152.
-Not pushed yet: ask the owner «Выкладываем на сайт?».
+Pushed on the owner's "Да выкладывай": the site's deploy succeeded; its new script has «Nothing on this day.» and no
+«The rest of the month».
 
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
@@ -676,7 +676,7 @@ Not pushed yet: ask the owner «Выкладываем на сайт?».
      ✓ Оплачено; tap "Скрыть" to fold. No «Напомнить всем».
    - 📨 Напомнить → the list: SMS, WhatsApp (and Email if the client has one) open with the number and the text;
      "Другое…" → the share window (Telegram…) with the text. A client with two late debts: one message for both.
-25. **Test the calendar's list in date order** (on the site after the push):
+25. **Test the calendar's list in date order** (on the site now):
    - Календарь: the list goes from the 1st, in order. Today's week has an orange frame in the calendar and in the
      list («Неделя: 13–19 декабря»); today inside it is orange with «●».
    - Tap a day (say 8): the list comes up to it, and its week's row stays on top, framed. Tap another day in that
@@ -751,12 +751,12 @@ Not pushed yet: ask the owner «Выкладываем на сайт?».
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. The owner's test of items 25 (the calendar's list in date order, the week framed and pinned; after the push), 24
-   (the estimate and the invoice as a document; on the site, 7c9b8ef), 23 (the task as a document; on the site,
-   980694a), then of items 22 (every tab opens fresh; the calendar's list: the week, then the month; on the site,
-   c7ab83f), 21 («🌐 Язык PDF» in the PDF window; on the site, bfa7c57), 20 (Settings folded; on the site, 83d7bd4),
-   19 («📄 Создать отчёт», ⚙️; a82f7e0), 18 («Оплатить до»), 17 and 16; ask how a card with no address felt (the
-   owner: "посмотрю, разберемся").
+0. The owner's test of items 25 (the calendar's list in date order, the week framed and pinned; on the site,
+   ba51b6d), 24 (the estimate and the invoice as a document; on the site, 7c9b8ef), 23 (the task as a document; on
+   the site, 980694a), then of items 22 (every tab opens fresh; the calendar's list: the week, then the month; on the
+   site, c7ab83f), 21 («🌐 Язык PDF» in the PDF window; on the site, bfa7c57), 20 (Settings folded; on the site,
+   83d7bd4), 19 («📄 Создать отчёт», ⚙️; a82f7e0), 18 («Оплатить до»), 17 and 16; ask how a card with no address felt
+   (the owner: "посмотрю, разберемся").
    The owner's test on the iPhone of items 15 («💵 Запросить оплату», the gentler reminder), 14 («Куда ехать»), 13
    (the main buttons at the bottom, the status filling the row) and 12 (the Money tab: Получено / Заработано, «Мне
    должны» folds, «Напомнить» with the list: does Messages / WhatsApp / the share window open with the text?).
