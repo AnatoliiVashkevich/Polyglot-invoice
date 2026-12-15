@@ -74,6 +74,21 @@ def fonts() -> tuple[str, str]:
     return _fonts
 
 
+# The totals' sums (owner, 2026-12-14, an estimate's PDF: "$4,900.0" over "0" next to ESTIMATED TOTAL: "меня подводит
+# то что Тотал 0"): in 14 pt bold the site's font (DejaVu, wider than Arial) didn't fit 1.2 in, so the sum wrapped.
+TOTALS_W = 6.9 * inch   # the page's width inside the margins (8.5 in - 2 x 0.8 in)
+SUM_W = 2.2 * inch      # the sums' column: $99,999,999.99 fits in 14 pt
+SUM_PAD = 6 + 4         # the cell's left padding (ReportLab's own 6) and right padding (4)
+
+
+def one_line_size(text: str, font: str, size: float, width: float, smallest: float = 9) -> float:
+    """The biggest font size up to `size` at which `text` fits in `width` on one line: a sum never wraps."""
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+    while size > smallest and stringWidth(text, font, size) > width:
+        size -= 0.5
+    return size
+
+
 def usd(x) -> str:
     """$1,250.00 · a discount: -$50.00"""
     c = cents(x)
@@ -243,9 +258,10 @@ def build_pdf(item: dict, client: dict, business: dict, lang: str = "en") -> byt
     if cents(item.get("tax")) > 0:
         rate = f"{float(item.get('tax_rate') or 0):g}%"
         sums.append([P(f"{L['SALES TAX']} {rate}", right), P(usd(item.get("tax")), right)])
-    sums.append([P(total_label, right_bold),
-                 P(usd(item.get("total")), ParagraphStyle("t", parent=right_bold, fontSize=14, leading=18))])
-    totals = Table(sums, colWidths=[5.7 * inch, 1.2 * inch])
+    total = usd(item.get("total"))
+    size = one_line_size(total, heavy, 14, SUM_W - SUM_PAD)
+    sums.append([P(total_label, right_bold), P(total, ParagraphStyle("t", parent=right_bold, fontSize=size, leading=size + 4))])
+    totals = Table(sums, colWidths=[TOTALS_W - SUM_W, SUM_W])
     totals.setStyle(TableStyle([("LINEABOVE", (0, len(sums) - 1), (-1, len(sums) - 1), 1, DARK),
                                 ("TOPPADDING", (0, 0), (-1, -1), 4), ("RIGHTPADDING", (0, 0), (-1, -1), 4)]))
 
