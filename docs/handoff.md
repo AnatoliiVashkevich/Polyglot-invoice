@@ -1,6 +1,6 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-14 (committed, not on the site yet: the PDF's total on one line, the server only. On the site,
+Last updated: 2026-12-14 (on the site, 3abcbd6: the PDF's total on one line, the server only. Before, on the site,
 1078eed: one message window for every message, the server too. Before, ba51b6d: the calendar's list in date order,
 the chosen week framed and pinned on top. Before, 7c9b8ef: the saved estimate and invoice read like their PDF.
 Before, 980694a: a saved task reads like a document, «✏️ Изменить» opens the blocks. Before, c7ab83f: every tab opens
@@ -638,13 +638,14 @@ Claude's choices in `docs/decisions.md`). The owner, with a screenshot of the pa
 Pushed on the owner's "Da": both deploys succeeded; the site's new script has «Translate into which language?»,
 and the server answers `/api/ai/message` and `/api/ai/message/translate` (401 without a sign-in, not 404).
 
-**2026-12-14, the PDF's total on one line** (committed, not on the site yet; the server only). The owner, with an
+**2026-12-14, the PDF's total on one line** (on the site, 3abcbd6; the server only). The owner, with an
 estimate's PDF from the site, the sum split as "$4,900.0" over "0", so «ESTIMATED TOTAL» stood next to "0": "Как
 минимум меня подводит то что Тотал 0" ("как минимум": ask what else bothers them in that PDF). In 14 pt bold the
 site's font (DejaVu, wider than the PC's Arial) didn't fit the 1.2 in column. Now the sums' column is 2.2 in, and the
 total's size goes down if it still doesn't fit (`one_line_size` in `invoice_pdf.py`). Tested with DejaVu up to
 $987,654,321.98 (`tests/test_pdf.py`; it failed on the old code), and seen in the demo's PDF window. Tests: server
 155.
+Pushed on the owner's "Да": the server's deploy succeeded.
 
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
@@ -794,7 +795,7 @@ $987,654,321.98 (`tests/test_pdf.py`; it failed on the old code), and seen in th
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. The owner's look at an estimate's PDF (the total on one line; after the push), and their test of item 26 (the
+0. The owner's look at an estimate's PDF (the total in one line; on the site, 3abcbd6), their test of item 26 (the
    message window; on the site, 1078eed), then of items 25 (the calendar's list in date order, the week framed and
    pinned; on the site, ba51b6d), 24 (the estimate and the invoice as a document; on the site, 7c9b8ef), 23 (the task
    as a document; on the site, 980694a), then of items 22 (every tab opens fresh; the calendar's list: the week, then
