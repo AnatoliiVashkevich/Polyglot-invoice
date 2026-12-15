@@ -1,8 +1,10 @@
 # Where we stopped (handoff between sessions)
 
-Last updated: 2026-12-14 (on the site, 3abcbd6: the PDF's total on one line, the server only. Before, on the site,
-1078eed: one message window for every message, the server too. Before, ba51b6d: the calendar's list in date order,
-the chosen week framed and pinned on top. Before, 7c9b8ef: the saved estimate and invoice read like their PDF.
+Last updated: 2026-12-14 (committed, not on the site yet: no button hidden or greyed out for the job's words or sum
+missing, the tap says what and takes it; the web only. On the site, 3abcbd6: the PDF's total on one line, the server
+only. Before, on the site, 1078eed: one message window for every message, the server too. Before, ba51b6d: the
+calendar's list in date order, the chosen week framed and pinned on top. Before, 7c9b8ef: the saved estimate and
+invoice read like their PDF.
 Before, 980694a: a saved task reads like a document, «✏️ Изменить» opens the blocks. Before, c7ab83f: every tab opens
 fresh, and the calendar's list is the chosen day's week, then the rest of the month, the newest first, with no «День
 | Неделя | Месяц». Before, bfa7c57: the PDF's language is picked in the PDF window, and «👁 На моём языке» is gone.
@@ -647,6 +649,23 @@ $987,654,321.98 (`tests/test_pdf.py`; it failed on the old code), and seen in th
 155.
 Pushed on the owner's "Да": the server's deploy succeeded.
 
+**2026-12-14, no button hidden for something missing** (committed, not on the site yet; the web only). The owner:
+"вместо того, чтобы прятать кнопки… надо решение предлагать… окошко… не заполнено описание и сумма, вы можете это
+заполнить здесь кратко, либо отредактировать документ… Не надо прятать никаких кнопок", then "2 кнопки… ввести данные
+и отправить… А вторая отредактировать документы". Approved in pictures ("Давай"); `docs/decisions.md` has the rules.
+- «📤 Отправить» and «✍️ Подпись» over the saved estimate and invoice show with no lines too; in the sheet editor
+  «📄 Отправить PDF» and «✍️ Подпись» are never grey for it.
+- A tap with the words or the sum missing (📤, ✍️, 💵) opens the window (`components/fill-window.tsx`, its rules in
+  `lib/fill-needs.ts`): what is missing, the fields («Что сделать» with 🎤, «Сумма ($)», or a price for each line with
+  none), the button tapped (it goes on with what was typed) and «✏️ Изменить счёт / смету / задачу».
+- 💵 with no client works now («Здравствуйте!», no name). A sheet emptied by hand gets the task's line back for
+  the PDF.
+- Seen in the demo (Russian, 390 / 320 / a computer / dark): the invoice with nothing → the window → red fields →
+  typed → saved and the PDF window; the estimate's lines with no prices → «Не заполнены цены» → one price → $80 and
+  the PDF; «✏️ Изменить смету» → the sheet editor; 💵 with no client and no amount → saved → «Hello!» and «Другое…»;
+  «✏️ Изменить задачу» → the blocks at «Деньги»; 💵 in the blocks → the amount waits for «Сохранить». The old flows
+  open at once (💵 with an amount, 📤 and ✍️ with lines). Tests: web 189.
+
 ## What the owner must do
 1. ~~**Update the database once**~~ (done 2026-12-09): Supabase → SQL Editor → paste ALL of `server/schema.sql` → Run.
    - It adds the new `entries` table.
@@ -712,6 +731,11 @@ Pushed on the owner's "Да": the server's deploy succeeded.
      ✓ Оплачено; tap "Скрыть" to fold. No «Напомнить всем».
    - 📨 Напомнить → the list: SMS, WhatsApp (and Email if the client has one) open with the number and the text;
      "Другое…" → the share window (Telegram…) with the text. A client with two late debts: one message for both.
+27. **Test the buttons with something missing** (after the push):
+   - A task with no description and no amount → «Счёт» → «📤 Отправить»: the window «Не заполнено: описание и сумма».
+     Tap «📤 Отправить» empty: the fields turn red. Fill them, tap again: the PDF window, and the invoice has them.
+   - A task with no amount → 💵 «Запросить оплату»: «Не заполнена сумма»; or «✏️ Изменить задачу» → «Деньги».
+   - An estimate with lines and no prices → «✍️ Подпись»: a price for each line; or «✏️ Изменить смету».
 26. **Test the message window** (on the site now):
    - A task with a client and an amount → 💵 «Запросить оплату»: the window with the ready text. Change a word, or
      say something with 🎤.
@@ -795,7 +819,8 @@ Pushed on the owner's "Да": the server's deploy succeeded.
 - The old iPhone app (`mobile/`) does not work with the new server.
 
 ## Next
-0. The owner's look at an estimate's PDF (the total in one line; on the site, 3abcbd6), their test of item 26 (the
+0. Ask the owner to push the buttons with something missing (item 27; committed, not on the site yet). The owner's
+   look at an estimate's PDF (the total in one line; on the site, 3abcbd6), their test of item 26 (the
    message window; on the site, 1078eed), then of items 25 (the calendar's list in date order, the week framed and
    pinned; on the site, ba51b6d), 24 (the estimate and the invoice as a document; on the site, 7c9b8ef), 23 (the task
    as a document; on the site, 980694a), then of items 22 (every tab opens fresh; the calendar's list: the week, then

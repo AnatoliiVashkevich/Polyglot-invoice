@@ -24,6 +24,9 @@
 // «🗑 Удалить» on the open photo). A new entry opens with the blocks. The saved estimate and invoice read the same
 // way, as a document like their PDF (components/sheet-doc.tsx), with 📞 💬 📤 Отправить and ✍️ Подпись (an estimate)
 // or the money's button (an invoice) over it; ✏️ Edit opens the sheet editor.
+// No button is hidden or greyed out for the job's words or its sum missing (owner, 2026-12-14): 📤, ✍️ and 💵 then
+// open a window that says what is missing, takes it right there and goes on, or opens the place to change it
+// (components/fill-window.tsx, lib/fill-needs.ts).
 // 📎 Attachments, a block at the bottom of the task (owner, 2026-12-10 and 2026-12-13): the task's photos and PDFs (a
 // work order, the place…), only for the user, never on the estimate or the invoice. In the blocks they wait for
 // «Сохранить» too (lib/task-files.ts); under the sheet they go up at once.
@@ -39,6 +42,7 @@ import { askChoice } from '@/components/choice-host';
 import { ClientPicker } from '@/components/client-picker';
 import DateTimePicker, { DayField } from '@/components/date-field';
 import { DayButtons } from '@/components/day-buttons';
+import { askFill } from '@/components/fill-window';
 import { BigButton, Chip, Field } from '@/components/form';
 import { FormBar } from '@/components/form-bar';
 import { MarkedInput } from '@/components/marked-input';
@@ -74,6 +78,7 @@ import {
 } from '@/lib/entry-rules';
 import { moneyText } from '@/lib/expense-form';
 import { toJpeg } from '@/lib/expenses';
+import { applyFill, docNeeds, needsNothing, payNeeds, type Needs } from '@/lib/fill-needs';
 import { goBack } from '@/lib/go-back';
 import { money } from '@/lib/money';
 import { FIRST_PDF_LANG } from '@/lib/pdf-lang';
@@ -220,6 +225,7 @@ export default function EntryScreen() {
   const [editing, setEditing] = useState(params.id === 'new');
   const blocks = useRef<ScrollViewInstance>(null); // the blocks, scrolled to the money when it needs the amount
   const toMoney = useRef(false);
+  const moneyY = useRef(0); // where the money's block is in the blocks
   const screen = useWindowDimensions();
 
   // open: a saved entry, or a new one for the day (and the client) it was made from
@@ -549,11 +555,12 @@ export default function EntryScreen() {
     setSaved(f);
   };
 
-  /** Saves what is on the screen and stays: a PDF and the client's signature are made from the saved entry. A sheet
-   *  still showing the task as its first line is saved as that line. → the saved entry, or null (the error shows). */
-  const saveNow = async (): Promise<Entry | null> => {
-    if (!form || !saved) return null;
-    const f = form.lines === null ? { ...form, lines: draftOf(form.description, form.amount) } : form;
+  /** Saves what is on the screen (or the entry given: the window's answers in it) and stays: a PDF and the client's
+   *  signature are made from the saved entry. A sheet still showing the task as its first line is saved as that line;
+   *  a sheet emptied by hand shows it again. → the saved entry, or null (the error shows). */
+  const saveNow = async (now: Form | null = form): Promise<Entry | null> => {
+    if (!now || !saved) return null;
+    const f = sheetLines(now.lines).length ? now : { ...now, lines: draftOf(now.description, now.amount) };
     if (!sheetLines(f.lines).length) {
       setSaveError(t('Add the work and prices first.'));
       return null;
@@ -575,18 +582,50 @@ export default function EntryScreen() {
     }
   };
 
-  const openPdf = async () => {
-    if (busy) return;
-    setBusy('pdf');
-    const e = await saveNow();
-    setBusy('');
-    if (e) setPdfAsk({ id: e.id, doc: tab === 'estimate' ? 'estimate' : 'invoice' });
+  /** «✏️ Изменить…» in the window: straight to the place to change it (owner, 2026-12-14: "Сразу перенаправление на
+   *  экран на нужный"): the task's blocks at «Деньги», or the estimate's / invoice's sheet editor. */
+  const openToChange = (place: Tab) => {
+    if (place === 'task' && editing && tab === 'task') blocks.current?.scrollTo({ y: Math.max(0, moneyY.current - 8), animated: true });
+    else if (place === 'task') toMoney.current = true; // the blocks open at the money
+    setTab(place);
+    setEditing(true);
   };
 
-  const sign = async () => {
-    if (busy) return;
+  /** A button tapped with the job's words or its sum missing (owner, 2026-12-14: "Не надо прятать никаких кнопок"):
+   *  the window says what is missing and takes it right there, then the button goes on with it; «✏️ Изменить…» opens
+   *  the place to change it instead (lib/fill-needs.ts). → the entry to go on with (on the screen too), or null. */
+  const fillFirst = async (needs: Needs, go: string, place: Tab): Promise<Form | null> => {
+    if (!form) return null;
+    if (needsNothing(needs)) return form;
+    const got = await askFill({ needs, go, doc: place });
+    if (got === 'edit') openToChange(place);
+    if (!got || got === 'edit') return null;
+    const next: Form = { ...form, ...applyFill(form, needs, got) };
+    // a description made from the sheet keeps following it (as editLines)
+    if (next.autoDesc && next.lines && sheetLines(next.lines).length) next.description = describeSheet(next.lines);
+    setSaveError('');
+    setForm(next);
+    return next;
+  };
+
+  /** 📤 the PDF window, with what is missing asked first. go: the button tapped (the window's main button). */
+  const openPdf = async (go: string) => {
+    if (busy || !form) return;
+    const doc = tab === 'estimate' ? 'estimate' : 'invoice';
+    const f = await fillFirst(docNeeds(form, form.choice === 'free'), go, doc);
+    if (!f) return;
+    setBusy('pdf');
+    const e = await saveNow(f);
+    setBusy('');
+    if (e) setPdfAsk({ id: e.id, doc });
+  };
+
+  const sign = async (go: string) => {
+    if (busy || !form) return;
+    const f = await fillFirst(docNeeds(form, form.choice === 'free'), go, 'estimate');
+    if (!f) return;
     setBusy('sign');
-    const e = await saveNow();
+    const e = await saveNow(f);
     setBusy('');
     if (e) setSignFor(e);
   };
@@ -768,14 +807,25 @@ export default function EntryScreen() {
   const shownPdfs = shown.filter((f) => f.kind === 'pdf');
 
   // 💵 the message from what is on the screen (saved or not): the job's words, the amount, the day, pay by. With no
-  // client or no amount yet, a note says what to do first.
+  // amount yet, the window takes it first (owner, 2026-12-14); on the saved sheet what is typed there is saved at once
+  // (as the status there), in the blocks it waits for «Сохранить» like every field. With no client the message goes
+  // too: «Здравствуйте!» with no name, and the ways with no number («Другое…», «Скопировать»).
   const requestPayment = async () => {
     if (asking) return;
-    if (!client || !form.client_id) return showToast({ text: t('Choose the client first.') });
-    if (!(debt.amount > 0)) return showToast({ text: sheetOn ? t('Add the work and prices first.') : t('Enter the amount first.') });
+    const needs = payNeeds(form);
+    const f = await fillFirst(needs, `💵 ${t('Request payment')}`, tab !== 'task' ? tab : sheetOn ? 'invoice' : 'task');
+    if (!f) return;
+    if (!needsNothing(needs) && onSheet && id && saved) {
+      try {
+        apply(await patchEntry(id, changes(saved, f)));
+      } catch (e) {
+        return showToast({ text: t(e instanceof Error ? e.message : 'Something went wrong.') });
+      }
+    }
+    const amount = sheetLines(f.lines).length ? sheetTotals(f.lines, f.tax_rate).total : (parseAmount(f.amount) ?? 0);
     setAsking(true);
     try {
-      await sendPaymentRequest({ ...debt, description: form.description, due_date: form.due_date }, settings, desktop, () => setAsking(false));
+      await sendPaymentRequest({ ...debt, amount, description: f.description, due_date: f.due_date }, settings, desktop, () => setAsking(false));
     } finally {
       setAsking(false);
     }
@@ -805,8 +855,8 @@ export default function EntryScreen() {
     route: { icon: '📍', label: t('Route'), onPress: () => openUrl(googleMapsUrl(form.address)) },
     remind: { icon: '📨', label: t('Remind'), onPress: () => void sendReminder([debt], settings, desktop) },
     request: { icon: '💵', label: t('Request payment'), onPress: () => void requestPayment(), busy: asking },
-    send: { icon: '📤', label: t('Send'), onPress: () => void openPdf(), busy: busy === 'pdf' },
-    sign: { icon: '✍️', label: t('Signature'), onPress: () => void sign(), busy: busy === 'sign' },
+    send: { icon: '📤', label: t('Send'), onPress: () => void openPdf(`📤 ${t('Send')}`), busy: busy === 'pdf' },
+    sign: { icon: '✍️', label: t('Signature'), onPress: () => void sign(`✍️ ${t('Signature')}`), busy: busy === 'sign' },
   };
   const roundActions = taskActions({ people, address: form.address, choice: form.choice, late: look === 'late', desktop }).map((key) => ({
     key,
@@ -816,7 +866,6 @@ export default function EntryScreen() {
   const docActions = sheetActions({
     doc: tab === 'estimate' ? 'estimate' : 'invoice',
     people: reachable(payer, null),
-    hasLines,
     signed: !!entry?.client_signed,
     choice: form.choice,
     late: look === 'late',
@@ -1035,10 +1084,11 @@ export default function EntryScreen() {
           />
 
           {!hasLines && <Text style={[styles.hint, { color: colors.muted, textAlign: 'center' }]}>{t('Add the work and prices first.')}</Text>}
-          <BigButton kind="second" title={`📄 ${t('Send PDF')}`} onPress={() => void openPdf()} busy={busy === 'pdf'} disabled={!hasLines || listening} />
+          {/* never greyed out for lines missing: the tap asks for them (owner, 2026-12-14: "Не надо прятать никаких кнопок") */}
+          <BigButton kind="second" title={`📄 ${t('Send PDF')}`} onPress={() => void openPdf(`📄 ${t('Send PDF')}`)} busy={busy === 'pdf'} disabled={listening} />
           {tab === 'estimate' && (
             <View style={styles.sheetActions}>
-              <SheetAction title={`✍️ ${t('Signature')}`} onPress={() => void sign()} busy={busy === 'sign'} disabled={!hasLines || listening} />
+              <SheetAction title={`✍️ ${t('Signature')}`} onPress={() => void sign(`✍️ ${t('Signature')}`)} busy={busy === 'sign'} disabled={listening} />
             </View>
           )}
         </ScrollView>
@@ -1193,6 +1243,7 @@ export default function EntryScreen() {
           <View
             style={[styles.card, { backgroundColor: colors.card }]}
             onLayout={(e) => {
+              moneyY.current = e.nativeEvent.layout.y;
               if (!toMoney.current) return;
               toMoney.current = false;
               blocks.current?.scrollTo({ y: Math.max(0, e.nativeEvent.layout.y - 8), animated: true });

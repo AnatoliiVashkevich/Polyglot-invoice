@@ -21,12 +21,12 @@ export function taskActions(p: { people: Person[]; address: string; choice: Mone
 }
 
 /** Over a saved estimate or invoice (owner, 2026-12-14: 📞 💬 📤 Отправить ✍️ Подпись): Call and Text the client, Send
- *  (the PDF window) once there are lines; an estimate's Signature until it is signed; an invoice's money button, as on
- *  the task. */
+ *  (the PDF window), an estimate's Signature until it is signed, an invoice's money button, as on the task. Send and
+ *  Signature show with no lines too: the tap says what is missing and takes it (lib/fill-needs.ts; owner, 2026-12-14:
+ *  "Не надо прятать никаких кнопок"). */
 export function sheetActions(p: {
   doc: 'estimate' | 'invoice';
   people: Person[];
-  hasLines: boolean;
   signed: boolean;
   choice: MoneyChoice;
   late: boolean;
@@ -34,9 +34,9 @@ export function sheetActions(p: {
 }): TaskAction[] {
   const out: TaskAction[] = [];
   if (!p.desktop && p.people.length) out.push('call', 'text');
-  if (p.hasLines) out.push('send');
+  out.push('send');
   if (p.doc === 'estimate') {
-    if (p.hasLines && !p.signed) out.push('sign');
+    if (!p.signed) out.push('sign');
   } else if (p.choice === 'waiting' && p.late) out.push('remind');
   else if (p.choice === 'scheduled' || p.choice === 'waiting') out.push('request');
   return out;

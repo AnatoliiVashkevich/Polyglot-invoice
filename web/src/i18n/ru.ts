@@ -518,5 +518,18 @@ const ru: Record<string, string> = {
   "Close without sending?": "Закрыть, не отправив?",
   "The text you wrote will be lost.": "Написанный текст пропадёт.",
   "Back to the text": "Вернуться к тексту",
+  "Not filled in: the description and the amount": "Не заполнено: описание и сумма",
+  "Not filled in: the description": "Не заполнено описание",
+  "Not filled in: the amount": "Не заполнена сумма",
+  "Not filled in: the price": "Не заполнена цена",
+  "Not filled in: the prices": "Не заполнены цены",
+  "Edit the task": "Изменить задачу",
+  "Edit the estimate": "Изменить смету",
+  "Edit the invoice": "Изменить счёт",
+  "Write it here, or change the task.": "Впишите здесь или измените задачу.",
+  "Write it here, or change the estimate.": "Впишите здесь или измените смету.",
+  "Write it here, or change the invoice.": "Впишите здесь или измените счёт.",
+  "e.g. Paint the fence": "Например: покраска забора",
+  "{qty} × the price for one": "{qty} × цена за одну",
 };
 export default ru;

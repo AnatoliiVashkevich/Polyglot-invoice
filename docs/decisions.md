@@ -340,8 +340,9 @@ their part, with the date.
     оплатили, просто не обращайте внимания на это сообщение». No «ещё не оплачено» in any language.
   - Claude's way (the owner may change any):
     - The button shows with every status but «Оплачено» and «Без оплаты». At first it was only for «Жду оплату», but
-      a new task is «Запланировано» (the owner, 2026-12-14: "не вижу запросить оплату кнопки"). With no client or no
-      amount, a tap shows «Сначала выберите клиента.» or «Сначала впишите сумму.». Once the money is late, the red
+      a new task is «Запланировано» (the owner, 2026-12-14: "не вижу запросить оплату кнопки"). With no amount, a
+      tap opens the window that takes it, and with no client the message has no name (since 2026-12-14, below;
+      before, it said «Сначала выберите клиента.» or «Сначала впишите сумму.»). Once the money is late, the red
       note at the top has «📨 Напомнить» too.
     - The work is «Что сделать», line by line (a list's "- " left out; at most 8 lines). When the client's language
       is another one, the AI puts those words into it, as for the PDF (with the AI consent asked once). Words
@@ -552,8 +553,8 @@ their part, with the date.
     and Сообщение left the editor's client block (they are over the document).
   - Claude's choices (the owner may change them): the document is in the user's language (the PDF's own language is
     picked in the PDF window); a saved entry with no lines shows «Сначала добавьте работы и цены.» on the document,
-    and ✏️ Изменить adds them (the page doesn't switch by itself); on a narrow phone the four round buttons share the
-    width.
+    and ✏️ Изменить adds them (the page doesn't switch by itself; since 2026-12-14 📤 and ✍️ show anyway and their
+    tap asks for the lines, below); on a narrow phone the four round buttons share the width.
 - **2026-12-14: the calendar's list goes in date order; the chosen week is framed; a tap on a day brings it up.** The
   owner: "мне все еще с календарем не очень нравится логика нашего отображения… Путаешься из-за того, что даты идут
   не по порядку", then: "отображать записи по порядку… при выборе дня выделять, например, рамочкой неделю… и день
@@ -602,6 +603,33 @@ their part, with the date.
     - with no text yet, «Другое…» and «Скопировать текст» say «Сначала напишите сообщение.»; SMS and WhatsApp open
       with no text, as before;
     - the text box is at most a third of the screen and scrolls inside, so a small phone still shows the first way.
+- **2026-12-14: no button is hidden or greyed out for something missing; the tap says what and takes it.** The
+  owner: "вместо того, чтобы прятать кнопки, типа отправить инвойс… надо решение предлагать… окошко… у вас не
+  заполнено описание и сумма, вы можете это заполнить здесь кратко, либо отредактировать документ… Не надо прятать
+  никаких кнопок. Это ужасно, потому что я сам открыл и не знаю, что делать"; then "2 кнопки… ввести данные и
+  отправить… А вторая отредактировать документы. Сразу перенаправление на экран на нужный". Approved in pictures
+  ("Давай").
+  - «📤 Отправить» and «✍️ Подпись» over the saved estimate and invoice show with no lines too; «📄 Отправить PDF»
+    and «✍️ Подпись» in the sheet editor are never grey for it.
+  - A tap with the job's words or its sum missing opens a window from the bottom (`components/fill-window.tsx`,
+    `lib/fill-needs.ts`): what is missing («Не заполнено: описание и сумма», «Не заполнена сумма», «Не заполнены
+    цены»), the fields for it, and two buttons:
+    - the one tapped («📤 Отправить», «✍️ Подпись», «💵 Запросить оплату»): what is typed goes into the entry, and
+      the button goes on;
+    - «✏️ Изменить счёт / смету / задачу»: straight to the place to change it (the sheet editor, or the task's
+      blocks at «Деньги»).
+  - 📤 and ✍️ need the job's words and its sum; 💵 only the sum.
+  - Claude's choices (the owner may change them):
+    - a sheet whose lines have no prices asks a price for each (for one: «2 × цена за одну» under a line of 2); one
+      price is enough, as a line may be free;
+    - a field left empty or wrong turns red, and the window stays; «Отмена» closes it, as in every window;
+    - 📤 and ✍️ save what was typed with the entry, as before (the PDF and the signature are made from the saved
+      entry); 💵 saves it at once over the saved task, and in the blocks it waits for «Сохранить» like every field;
+    - 💵 with no client works too: «Здравствуйте!» with no name, and the ways with no number («Другое…», «Скопировать
+      текст»); before, it said «Сначала выберите клиента.»;
+    - «Без оплаты» needs no sum for the PDF;
+    - a sheet emptied by hand shows the task as its first line again when the PDF is made (before, it said «Сначала
+      добавьте работы и цены.»).
 - **2026-12-08: the core scenario** (the owner's words):
   - at the end of the day, "мне должны" in 2 taps; "мне заплатили" in 1 tap;
   - an invoice only sometimes;

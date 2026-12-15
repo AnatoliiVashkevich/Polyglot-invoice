@@ -519,5 +519,18 @@ const es: Record<string, string> = {
   "Close without sending?": "¿Cerrar sin enviar?",
   "The text you wrote will be lost.": "Se perderá el texto que escribió.",
   "Back to the text": "Volver al texto",
+  "Not filled in: the description and the amount": "Falta: la descripción y el importe",
+  "Not filled in: the description": "Falta la descripción",
+  "Not filled in: the amount": "Falta el importe",
+  "Not filled in: the price": "Falta el precio",
+  "Not filled in: the prices": "Faltan los precios",
+  "Edit the task": "Editar la tarea",
+  "Edit the estimate": "Editar el presupuesto",
+  "Edit the invoice": "Editar la factura",
+  "Write it here, or change the task.": "Escríbalo aquí o edite la tarea.",
+  "Write it here, or change the estimate.": "Escríbalo aquí o edite el presupuesto.",
+  "Write it here, or change the invoice.": "Escríbalo aquí o edite la factura.",
+  "e.g. Paint the fence": "p. ej. Pintar la cerca",
+  "{qty} × the price for one": "{qty} × precio por unidad",
 };
 export default es;

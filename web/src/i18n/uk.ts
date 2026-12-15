@@ -518,5 +518,18 @@ const uk: Record<string, string> = {
   "Close without sending?": "Закрити, не надіславши?",
   "The text you wrote will be lost.": "Написаний текст зникне.",
   "Back to the text": "Повернутися до тексту",
+  "Not filled in: the description and the amount": "Не заповнено: опис і сума",
+  "Not filled in: the description": "Не заповнено опис",
+  "Not filled in: the amount": "Не заповнено суму",
+  "Not filled in: the price": "Не заповнено ціну",
+  "Not filled in: the prices": "Не заповнено ціни",
+  "Edit the task": "Змінити завдання",
+  "Edit the estimate": "Змінити кошторис",
+  "Edit the invoice": "Змінити рахунок",
+  "Write it here, or change the task.": "Впишіть тут або змініть завдання.",
+  "Write it here, or change the estimate.": "Впишіть тут або змініть кошторис.",
+  "Write it here, or change the invoice.": "Впишіть тут або змініть рахунок.",
+  "e.g. Paint the fence": "Наприклад: фарбування паркану",
+  "{qty} × the price for one": "{qty} × ціна за одну",
 };
 export default uk;

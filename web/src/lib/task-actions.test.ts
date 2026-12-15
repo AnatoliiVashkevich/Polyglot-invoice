@@ -20,12 +20,11 @@ test('the round buttons over a saved task: only those that can work', () => {
   assert.deepEqual(taskActions({ ...base, desktop: true }), ['route', 'request']); // nobody calls from a computer
 });
 
-test('the round buttons over a saved estimate or invoice: Send with lines, Signature until signed, the money on the invoice', () => {
+test('the round buttons over a saved estimate or invoice: Send, Signature until signed, the money on the invoice', () => {
   const people = reachable(ivan, null);
-  const est = { doc: 'estimate' as const, people, hasLines: true, signed: false, choice: 'scheduled' as const, late: false, desktop: false };
-  assert.deepEqual(sheetActions(est), ['call', 'text', 'send', 'sign']);
+  const est = { doc: 'estimate' as const, people, signed: false, choice: 'scheduled' as const, late: false, desktop: false };
+  assert.deepEqual(sheetActions(est), ['call', 'text', 'send', 'sign']); // with no lines too: the tap asks for them
   assert.deepEqual(sheetActions({ ...est, signed: true }), ['call', 'text', 'send']); // signed: no Signature
-  assert.deepEqual(sheetActions({ ...est, hasLines: false }), ['call', 'text']); // nothing to send or to sign yet
   assert.deepEqual(sheetActions({ ...est, desktop: true }), ['send', 'sign']);
   const inv = { ...est, doc: 'invoice' as const };
   assert.deepEqual(sheetActions(inv), ['call', 'text', 'send', 'request']);
